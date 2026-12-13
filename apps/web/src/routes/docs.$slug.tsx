@@ -34,7 +34,7 @@ export const Route = createFileRoute("/docs/$slug")({
       ? {}
       : {
           meta: [
-            { title: `${loaderData.title} · Do Computer` },
+            { title: `${loaderData.title} · Janet` },
             { name: "description", content: loaderData.summary },
           ],
           links: [{ rel: "alternate", type: "text/markdown", href: `/docs/${loaderData.slug}.md` }],

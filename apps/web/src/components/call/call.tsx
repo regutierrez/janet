@@ -85,7 +85,7 @@ function LiveDot({ className }: { className?: string }) {
   )
 }
 
-/** Calls a Dood: the button under its name in its panel. Nothing where it cannot be called. */
+/** Calls a Janet: the button under its name in its panel. Nothing where it cannot be called. */
 export function CallButton({ agent, chatId }: { agent: AgentSummary; chatId: string }) {
   const calls = useCalls(agent.id)
   const call = useAtomValue(callAtom)
@@ -94,7 +94,7 @@ export function CallButton({ agent, chatId }: { agent: AgentSummary; chatId: str
     <Button
       variant="secondary"
       size="sm"
-      // One call at a time: while one is on with another Dood, this one waits.
+      // One call at a time: while one is on with another Janet, this one waits.
       disabled={call !== undefined}
       onClick={() => void startCall(agent, chatId)}
       className="mt-2.5 rounded-full bg-primary/12 px-4 font-medium text-primary hover:bg-primary/18 dark:text-[oklch(from_var(--agent-color)_0.8_c_h)]"
@@ -106,7 +106,7 @@ export function CallButton({ agent, chatId }: { agent: AgentSummary; chatId: str
 }
 
 /**
- * What a way to call a Dood needs to know, wherever it is drawn: whether it can be called at
+ * What a way to call a Janet needs to know, wherever it is drawn: whether it can be called at
  * all, whether a call with it is on, and whether one is on with anyone, which is one at a time.
  */
 export function useCallButton(agent: AgentSummary): {
@@ -127,12 +127,12 @@ export function useCallButton(agent: AgentSummary): {
 
 /**
  * The same, as the round button at the end of the message box, where sending is once there is
- * something to send. Nothing where the Dood cannot be called.
+ * something to send. Nothing where the Janet cannot be called.
  */
 export function CallComposerButton({ agent, chatId }: { agent: AgentSummary; chatId: string }) {
   const call = useCallButton(agent)
   if (!call.available || !agent.hatched) return null
-  const name = agent.name ?? "your Dood"
+  const name = agent.name ?? "your Janet"
   return (
     <Button
       type="button"
@@ -196,7 +196,7 @@ function Control({
 }
 
 /**
- * The top of a Dood's panel while it is on a call: the call happens where its face is. Its
+ * The top of a Janet's panel while it is on a call: the call happens where its face is. Its
  * creature talks and listens, rings around it show who is speaking, and what is said is under it.
  */
 export function CallFace({ call, face }: { call: CallView; face: ReactNode }) {
@@ -281,7 +281,7 @@ export function CallFace({ call, face }: { call: CallView; face: ReactNode }) {
 }
 
 /**
- * A call that is not being shown where its Dood is: a card in the corner of the window, on any
+ * A call that is not being shown where its Janet is: a card in the corner of the window, on any
  * page. The call belongs to the app and not to the page it was started on.
  */
 export function CallCard() {
@@ -329,7 +329,7 @@ export function CallCard() {
     <section
       aria-label={`Call with ${call.agentName}`}
       data-call={call.phase}
-      // Its Dood's color, whichever Dood's page is open.
+      // Its Janet's color, whichever Janet's page is open.
       style={
         { ...clear, ...(color === undefined ? {} : { "--agent-color": color }) } as CSSProperties
       }
@@ -440,7 +440,7 @@ function Said({
 
 /**
  * A call as its chat shows it while it lasts: what is being said, and what was handed on to the
- * Dood, with what the Dood is doing about it. That is in the main chat too, where the call is
+ * Janet, with what the Janet is doing about it. That is in the main chat too, where the call is
  * held, and what takes longer goes to a sub-agent, as any work does.
  */
 export function LiveCall({ call }: { call: CallView }) {
@@ -497,7 +497,7 @@ export function CallRecord({ part, at }: { part: NoticePart; at?: number | undef
   const [open, setOpen] = useState(false)
   const agentId = useContext(AgentIdContext)
   const agents = useAgentsById()
-  const name = (agentId === undefined ? undefined : agents.get(agentId)?.name) ?? "Your Dood"
+  const name = (agentId === undefined ? undefined : agents.get(agentId)?.name) ?? "Your Janet"
   const call = part.call
   const openWork = useCallChat(agentId, call?.chatId)
   if (call === undefined) return null
@@ -546,7 +546,7 @@ export function CallRecord({ part, at }: { part: NoticePart; at?: number | undef
           </Button>
         )}
         {openWork === undefined ? null : (
-          // What the Dood did for a call from before is in that call's old side chat.
+          // What the Janet did for a call from before is in that call's old side chat.
           <Button variant="outline" size="xs" onClick={openWork} className="font-normal">
             <ChatsIcon data-icon="inline-start" />
             Open its side chat

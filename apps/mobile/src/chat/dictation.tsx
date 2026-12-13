@@ -18,7 +18,7 @@ export type DictationEnd = "draft" | "send"
 const REFUSED =
   Platform.OS === "web"
     ? "The microphone is not available. Check the browser's permission for this site."
-    : "The microphone is not available. Allow it for Do Computer in Settings."
+    : "The microphone is not available. Allow it for Janet in Settings."
 
 /**
  * Dictating a message: record with the microphone, hear how loud it is for the waveform, and

@@ -45,10 +45,10 @@ export async function choosePictures(from: "library" | "camera"): Promise<Chosen
   const ImagePicker = await import("expo-image-picker")
   if (from === "camera") {
     const { granted } = await ImagePicker.requestCameraPermissionsAsync()
-    if (!granted) throw new Refused("Allow the camera for Do Computer in Settings to take a photo.")
+    if (!granted) throw new Refused("Allow the camera for Janet in Settings to take a photo.")
   } else if (Platform.OS !== "web") {
     const { granted } = await ImagePicker.requestMediaLibraryPermissionsAsync()
-    if (!granted) throw new Refused("Allow photos for Do Computer in Settings to attach one.")
+    if (!granted) throw new Refused("Allow photos for Janet in Settings to attach one.")
   }
   const options = { mediaTypes: ["images" as const], quality: 0.6, base64: Platform.OS !== "web" }
   const result =

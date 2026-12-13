@@ -394,7 +394,7 @@ export class Connectors {
     return new McpOAuthProvider({
       serverUrl: url,
       redirectUrl,
-      clientMetadata: { client_name: "Do Computer" },
+      clientMetadata: { client_name: "Janet" },
       ...(client === undefined
         ? {}
         : {

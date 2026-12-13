@@ -110,7 +110,7 @@ const ABILITIES: readonly Ability[] = [
   {
     id: "tool:bash",
     label: "Run commands",
-    hint: "Also applies to an automation's check, a command that is run each time before the Dood is started.",
+    hint: "Also applies to an automation's check, a command that is run each time before the Janet is started.",
     tools: ["bash"],
   },
   {
@@ -157,7 +157,7 @@ const ABILITIES: readonly Ability[] = [
   {
     id: SIGN_IN_ABILITY,
     label: "Sign in with saved passwords",
-    hint: "On a website, with a login the workspace saved for it. The Dood is never shown the password.",
+    hint: "On a website, with a login the workspace saved for it. The Janet is never shown the password.",
     tools: ["sign_in"],
     ask: true,
   },
@@ -201,7 +201,7 @@ const ABILITIES: readonly Ability[] = [
   {
     id: "tool:connectors_change",
     label: "Add and change connectors",
-    hint: "A connector gives the Dood the tools of another service.",
+    hint: "A connector gives the Janet the tools of another service.",
     tools: ["connectors"],
     actions: ["add", "add_apps", "reconnect", "enable", "disable", "remove"],
     ask: true,
@@ -215,7 +215,7 @@ const ABILITIES: readonly Ability[] = [
   },
   {
     id: "tool:agents_create",
-    label: "Make new Doods",
+    label: "Make new Janets",
     tools: ["agents"],
     actions: ["create"],
     ask: true,
@@ -262,7 +262,7 @@ const TOOL_TITLES: Record<string, string> = {
   sign_in: "Sign in with a saved login",
   pay: "Pay with a saved card",
   settings: "See its settings",
-  agents: "Work with the other Doods",
+  agents: "Work with the other Janets",
   slack: "Read Slack",
 }
 
@@ -366,7 +366,7 @@ function asked(call: ToolCall): { title: string; detail: string } | undefined {
   }
   if (call.name === "agents" && action === "create") {
     return {
-      title: "Make a new Dood",
+      title: "Make a new Janet",
       detail: [name, word(args.tagline)].filter(Boolean).join(": "),
     }
   }

@@ -1,4 +1,4 @@
-// The app served by Do Computer's own server at `/x/` (`DC_EXACT_APP`), in a browser beside the
+// The app served by Janet's own server at `/x/` (`DC_EXACT_APP`), in a browser beside the
 // React app on the same origin: signing in to either is signing in to both, signing out of the
 // Exact app signs the React app out, a deep link under /x/ opens there, and /x/off goes back.
 // Exact's own driver drives one app on one page, so this is Playwright's (apps/web has it).
@@ -46,8 +46,8 @@ try {
     await page.getByTestId('account').waitFor({ timeout: 20000 });
     check(await page.getByTestId('sign-submit').count() === 0, 'the Exact app is signed in as the React app is');
 
-    // A Dood made in the Exact app, opened by a deep link under /x/ and by its own address after a reload.
-    // The final first run owns an empty account, rather than the old New Dood button.
+    // A Janet made in the Exact app, opened by a deep link under /x/ and by its own address after a reload.
+    // The final first run owns an empty account, rather than the old New Janet button.
     await page.getByTestId('welcome-skip').click();
     await page.getByTestId('welcome-hello').click();
     await page.getByTestId('welcome-name').fill('Pip');
@@ -56,7 +56,7 @@ try {
     await page.getByTestId('welcome-start').click();
     await page.getByTestId('screen-dood').waitFor({ timeout: 20000 });
     const dood = new URL(page.url()).pathname;
-    check(/^\/a\/[^/]+$/.test(dood), `a Dood opens at ${dood}`);
+    check(/^\/a\/[^/]+$/.test(dood), `a Janet opens at ${dood}`);
     await page.goto(`/x${dood}/library`);
     check(new URL(page.url()).pathname === `${dood}/library`, 'a deep link under /x/ opens at its own address');
     await page.getByTestId('screen-library').waitFor({ timeout: 20000 });

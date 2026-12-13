@@ -178,7 +178,7 @@ describe("a model the deployment's settings add", () => {
       await signIn(who, workspaceId)
     }
     expect(await offersModel(ADDED, theirs)).toBe(false)
-    // A team with someone in it who is no admin: what its Doods run on, that person sees.
+    // A team with someone in it who is no admin: what its Janets run on, that person sees.
     expect(await offersModel(ADDED, mixed)).toBe(false)
     expect(await counted(jon, theirs)).toBe((await counted(sawyer, mine)) - 1)
     expect(await counted(sawyer, mixed)).toBe(await counted(jon, theirs))

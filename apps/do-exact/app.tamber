@@ -1,4 +1,4 @@
-// Do Computer's colours, from the React app's apps/web/src/theme-tokens.css (written from
+// Janet's colours, from the React app's apps/web/src/theme-tokens.css (written from
 // packages/protocol/src/theme.ts). Every token there is ink mixed into canvas in OKLCH, and both
 // share a hue, so each mix is written out here as the colour it comes to. Change them together
 // with theme.ts.
@@ -26,19 +26,19 @@ theme
   bubble = light-dark(oklch(0.27 0.008 212 / 0.11), oklch(0.9 0.006 212 / 0.11))
   notice = light-dark(oklch(0.5 0.08 195), oklch(0.52 0.08 195))
   danger = light-dark(oklch(0.5 0.19 26), oklch(0.7 0.17 24))
-  // Every filled button, whichever Dood is open: the default agent colour, oklch(0.5 0.08 195),
-  // deepened. A Dood's own colour is on its creature and in its profile, not on buttons.
+  // Every filled button, whichever Janet is open: the default agent colour, oklch(0.5 0.08 195),
+  // deepened. A Janet's own colour is on its creature and in its profile, not on buttons.
   primary = light-dark(oklch(0.5 0.104 195), oklch(0.52 0.104 195))
   primary.ink = light-dark(oklch(0.985 0.01 195), oklch(0.97 0.012 195))
-  // A Dood that asks for someone: amber, under white.
+  // A Janet that asks for someone: amber, under white.
   asking = #f59e0b  scheme=fixed
   ink.on-asking = #ffffff  scheme=fixed
-  // What a Dood's colour is deepened with, under its initial (creature.contract).
+  // What a Janet's colour is deepened with, under its initial (creature.contract).
   shade = #000000  scheme=fixed
   // The first run's night, and words over it.
   night = #05071a  scheme=fixed
   ink.on-night = #ffffff  scheme=fixed
-  // Words on a Dood's or a workspace's own colour.
+  // Words on a Janet's or a workspace's own colour.
   ink.on-color = #ffffff  scheme=fixed
 
   // A connected service or active automation, matching the React status badges.

@@ -1,7 +1,7 @@
 {
-  "name": "Do Computer",
-  "short_name": "Do Computer",
-  "description": "Meet your Dood, an always-on personal assistant.",
+  "name": "Janet",
+  "short_name": "Janet",
+  "description": "Meet your Janet, an always-on personal assistant.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

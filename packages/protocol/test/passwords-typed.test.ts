@@ -48,7 +48,7 @@ describe("a site added to a login", () => {
   })
 })
 
-describe("the answer to a Dood's asking for a login", () => {
+describe("the answer to a Janet's asking for a login", () => {
   const typed = { username: " test.user@example.com ", password: " hunter2 ", sites: [], site: "" }
 
   it("sends the username, the password and the sites, the one that asked first", () => {
@@ -120,7 +120,7 @@ describe("when a login was last used", () => {
   const now = Date.UTC(2026, 9, 13, 12)
   const hour = 3_600_000
 
-  it("says how long ago and by which Dood", () => {
+  it("says how long ago and by which Janet", () => {
     expect(usedWords({ usedAt: now - 2 * hour, usedBy: "Juniper" }, now)).toBe(
       "Used 2 hours ago by Juniper",
     )

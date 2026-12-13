@@ -2,8 +2,8 @@ import type { Page } from "@playwright/test"
 import { expect, test } from "./fixtures.ts"
 import { asOwner, card, composer, owner, signIn } from "./helpers.ts"
 
-// Someone who has Doods already and signs in to the desktop app on another computer is taken
-// straight to them: no egg comes down, and no Dood is hatched to ask about the computer. That
+// Someone who has Janets already and signs in to the desktop app on another computer is taken
+// straight to them: no egg comes down, and no Janet is hatched to ask about the computer. That
 // is asked in the app, and what is given the computer is a workspace. Here the app is stood in
 // for by what it gives a page.
 asOwner()
@@ -67,17 +67,17 @@ const paired = async (page: Page) =>
   ).computers.filter((computer) => computer.kind === "paired")
 
 const question = (page: Page) =>
-  page.getByRole("dialog").filter({ hasText: "Let your Doods work on this computer?" })
+  page.getByRole("dialog").filter({ hasText: "Let your Janets work on this computer?" })
 
 let team = ""
 let own: string[] = []
 let teams: string[] = []
 
-test("someone who has Doods is taken straight to them, and asked about this computer there", async ({
+test("someone who has Janets is taken straight to them, and asked about this computer there", async ({
   page,
 }) => {
   await signIn(page)
-  // Two Doods of their own, and a team with one.
+  // Two Janets of their own, and a team with one.
   const made = async (workspaceId?: string) => {
     const response = await page.request.post("/api/agents", {
       data: workspaceId === undefined ? {} : { workspaceId },
@@ -106,7 +106,7 @@ test("someone who has Doods is taken straight to them, and asked about this comp
   await expect(dialog).toContainText("sawyers-air")
   await expect(dialog.getByRole("radio", { name: /Personal/ })).toBeChecked()
   await expect(
-    dialog.getByText("It stays yours: only you decide which Doods use it."),
+    dialog.getByText("It stays yours: only you decide which Janets use it."),
   ).toBeVisible()
   // Nothing else on the page puts it away: it is asked once.
   await page.keyboard.press("Escape")
@@ -118,7 +118,7 @@ test("someone who has Doods is taken straight to them, and asked about this comp
   await expect(dialog.getByRole("status")).toContainText("sawyers-air is paired.")
   await expect(dialog).toHaveCount(0)
 
-  // The computer is the team's, with every Dood of the team and none of their own.
+  // The computer is the team's, with every Janet of the team and none of their own.
   const [computer] = await paired(page)
   expect(computer).toMatchObject({ name: "sawyers-air", workspaceId: team, readOnly: false })
   expect(computer!.agentIds).toEqual(teams)
@@ -135,14 +135,14 @@ test("told not now, the app is told so and nothing is paired", async ({ page }) 
   await asDesktopApp(page)
   await page.goto("/")
   const dialog = question(page)
-  await dialog.getByRole("checkbox", { name: /^Open Do Computer when I sign in/ }).click()
+  await dialog.getByRole("checkbox", { name: /^Open Janet when I sign in/ }).click()
   await dialog.getByRole("button", { name: "Not now" }).click()
   await expect(dialog).toHaveCount(0)
   expect(await asked(page)).toEqual([{ finish: { openAtLogin: false } }])
   expect(await paired(page)).toHaveLength(before)
 })
 
-test("asked for their own workspace, every Dood of theirs is given it, to read", async ({
+test("asked for their own workspace, every Janet of theirs is given it, to read", async ({
   page,
 }) => {
   await signIn(page)
@@ -212,7 +212,7 @@ test("someone with an account says so before the egg has said hello, and is sign
   await you.getByLabel("Email").fill(owner.email)
   await you.getByLabel("Password").fill(owner.password)
   await you.getByRole("button", { name: "Sign in" }).click()
-  // No Dood of theirs comes out of the egg: they are where they left off, and asked there.
+  // No Janet of theirs comes out of the egg: they are where they left off, and asked there.
   await page.waitForURL(/\/a\/[^/]+\/c\/\d+/)
   await expect(page.locator("[data-welcome]")).toHaveCount(0)
   await expect(question(page)).toBeVisible()

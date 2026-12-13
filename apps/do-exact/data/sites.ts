@@ -8,7 +8,7 @@ export const librarySiteSources: Pick<Sources, 'loadLibrarySites' | 'shareLibrar
   loadLibrarySites: async ([owner, agentId], store): Promise<Result<'loadLibrarySites'>> => {
     if (!current(owner, store) || agentId === '') return { owner: NOBODY, agentId: '', sites: [] };
     const [{ sites }, listing] = await Promise.all([get<{ sites: SiteSummary[] }>(store, base(agentId)), get<LibraryListing>(store, `/api/agents/${seg(agentId)}/library`)]);
-    return { owner, agentId, sites: sites.map(s => ({ id: s.id, path: s.path, title: s.title, public: s.public, url: `${API}${sitePath(s.id)}`, when: new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(s.createdAt)), by: s.agentId ? 'A Dood' : 'You', missing: !listing.files.some(f => f.path === s.path || f.path.startsWith(`${s.path}/`)) })) };
+    return { owner, agentId, sites: sites.map(s => ({ id: s.id, path: s.path, title: s.title, public: s.public, url: `${API}${sitePath(s.id)}`, when: new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(s.createdAt)), by: s.agentId ? 'A Janet' : 'You', missing: !listing.files.some(f => f.path === s.path || f.path.startsWith(`${s.path}/`)) })) };
   },
   shareLibrary: ([agentId, path], store) => reply(() => post(store, base(agentId), { path })),
   changeLibrarySite: ([agentId, siteId, publicSite], store) => reply(() => patch(store, `${base(agentId)}/${seg(siteId)}`, { public: publicSite })),

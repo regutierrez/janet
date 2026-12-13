@@ -229,7 +229,7 @@ export function createCardVault(
       // Only ever asked by an agent of the workspace, through its host. The gateway has no
       // route here.
       const agent = (await body()).agent
-      return json({ card: await use(id, typeof agent === "string" ? agent : "A Dood") })
+      return json({ card: await use(id, typeof agent === "string" ? agent : "A Janet") })
     }
     return json({ error: "Not found" }, 404)
   }

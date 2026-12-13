@@ -18,10 +18,10 @@ import { playCallScript } from "./call-script.ts"
 import { addWords, NOTHING_SAID, type Said, takePause, takePauses, turnDone } from "./call-said.ts"
 
 /**
- * A voice call with a Dood, as one device holds it. The sound goes straight between the device
+ * A voice call with a Janet, as one device holds it. The sound goes straight between the device
  * and the provider of the voice; the server starts the call and keeps what was said. The voice
- * is not the Dood and can only talk: what it hands on is sent to the Dood's main chat, where the
- * call is held, as a message said out loud. What the Dood sends there in answer is handed back for
+ * is not the Janet and can only talk: what it hands on is sent to the Janet's main chat, where the
+ * call is held, as a message said out loud. What the Janet sends there in answer is handed back for
  * the voice to say; what takes longer it hands to a sub-agent, as it does any work.
  *
  * Everything here is the same in a browser and on a phone. What differs is handed in: how the
@@ -31,12 +31,12 @@ import { addWords, NOTHING_SAID, type Said, takePause, takePauses, turnDone } fr
 
 /**
  * `starting`: the microphone is being asked for. `connecting`: the call is being placed.
- * `listening`: nobody is talking. `hearing`: the person is. `speaking`: the Dood's voice is.
- * `working`: the Dood has been handed something and has not answered yet.
+ * `listening`: nobody is talking. `hearing`: the person is. `speaking`: the Janet's voice is.
+ * `working`: the Janet has been handed something and has not answered yet.
  */
 export type CallPhase = "starting" | "connecting" | "listening" | "hearing" | "speaking" | "working"
 
-/** Something the voice handed on to the Dood, and what the Dood is doing about it right now. */
+/** Something the voice handed on to the Janet, and what the Janet is doing about it right now. */
 export type CallWork = { id: string; ask: string; done: boolean; step?: string }
 
 export type CallView = {
@@ -56,7 +56,7 @@ export type CallView = {
   works: CallWork[]
 }
 
-/** Why a call could not be started, or ended by itself, for the Dood it was with. */
+/** Why a call could not be started, or ended by itself, for the Janet it was with. */
 export type CallProblem = { agentId: string; text: string }
 
 /**
@@ -114,7 +114,7 @@ export type CallerOptions = {
   follow(agentId: string, chatId: string, onState: (state: ChatState) => void): () => void
   /** Where what is handed on is said from, as with a message that was typed. */
   origin?(): MessageOrigin | undefined | Promise<MessageOrigin | undefined>
-  /** The Dood's voice made a sound, `amount` how loud where that is known: its mouth moves. */
+  /** The Janet's voice made a sound, `amount` how loud where that is known: its mouth moves. */
   onVoice?(agentId: string, amount?: number): void
 }
 
@@ -132,10 +132,10 @@ const TURN_MS = 8_000
 const SOUND_MS = 350
 /** How loud counts as talking, of the 0 to 1 a level is given as. */
 const TALKING = 0.035
-/** How often the Dood's steps are passed on to its voice while it works, and how many. */
+/** How often the Janet's steps are passed on to its voice while it works, and how many. */
 const PROGRESS_MS = 4_000
 const MAX_PROGRESS = 5
-/** How long the Dood is waited for before the voice is told to say the answer will be in the chat. */
+/** How long the Janet is waited for before the voice is told to say the answer will be in the chat. */
 const ANSWER_MS = 4 * 60_000
 /** How long a call's record is waited for once it has ended. */
 const WRAP_UP_MS = 25_000
@@ -198,7 +198,7 @@ const wordsOf = (message: ChatMessage) =>
     .trim()
 
 /**
- * Whether a message is something the Dood sent, whole: words a person was given. Its own words
+ * Whether a message is something the Janet sent, whole: words a person was given. Its own words
  * are not text in the chat, and a send that failed was not said.
  */
 const isSent = (message: ChatMessage) =>
@@ -307,7 +307,7 @@ export function createCaller(options: CallerOptions) {
     }
   }
 
-  /** The voice handed something on: it goes to the Dood's chat, as said out loud. */
+  /** The voice handed something on: it goes to the Janet's chat, as said out loud. */
   async function handOn(id: string, given: string | undefined): Promise<void> {
     const mine = session
     if (mine === undefined || mine.id === undefined) return
@@ -335,7 +335,7 @@ export function createCaller(options: CallerOptions) {
       toldAt: Date.now(),
     }
     mine.handoffs.push(handoff)
-    // The Dood is shown what was said before this, so the server is told first.
+    // The Janet is shown what was said before this, so the server is told first.
     await tell()
     if (session !== mine) return
     try {
@@ -357,7 +357,7 @@ export function createCaller(options: CallerOptions) {
 
   /**
    * The chat the call's work goes to is followed for as long as the call lasts, wherever the
-   * person goes: what the Dood sends there is what its voice says.
+   * person goes: what the Janet sends there is what its voice says.
    */
   function follow(mine: Session, chatId: string): void {
     if (mine.workChatId === chatId) return
@@ -389,7 +389,7 @@ export function createCaller(options: CallerOptions) {
     })
   }
 
-  /** What the Dood is doing about something handed on is shown where the call is. */
+  /** What the Janet is doing about something handed on is shown where the call is. */
   function showStep(id: string, step: string | undefined): void {
     const current = view()
     const work = current?.works.find((one) => one.id === id)
@@ -407,7 +407,7 @@ export function createCaller(options: CallerOptions) {
   }
 
   /**
-   * The chat the call is held in changed: what the Dood sends there in answer to something handed
+   * The chat the call is held in changed: what the Janet sends there in answer to something handed
    * on goes back to its voice.
    */
   function chatChanged(chat: ChatState): void {
@@ -436,8 +436,8 @@ export function createCaller(options: CallerOptions) {
         return false
       })
       const after = chat.messages.slice(at + 1, next === -1 ? undefined : next)
-      // What the Dood sent. The first send is said as soon as it is whole, so that the voice is not
-      // kept waiting while the Dood carries on, or hands the work to a sub-agent; at rest,
+      // What the Janet sent. The first send is said as soon as it is whole, so that the voice is not
+      // kept waiting while the Janet carries on, or hands the work to a sub-agent; at rest,
       // everything it sent is said.
       const sent = after.filter(isSent)
       if (chat.busy && sent.length > 0) {
@@ -479,7 +479,7 @@ export function createCaller(options: CallerOptions) {
 
   // --- Starting and ending.
 
-  /** Call a Dood, in a chat of its own that the person talks in. Does nothing while a call is on. */
+  /** Call a Janet, in a chat of its own that the person talks in. Does nothing while a call is on. */
   async function start(agent: { id: string; name: string | null }, chatId: string): Promise<void> {
     if (session !== undefined) return
     const mine: Session = {
@@ -506,7 +506,7 @@ export function createCaller(options: CallerOptions) {
       wrapUp: undefined,
       call: {
         agentId: agent.id,
-        agentName: agent.name ?? "Your Dood",
+        agentName: agent.name ?? "Your Janet",
         chatId,
         phase: "starting",
         startedAt: undefined,
@@ -598,7 +598,7 @@ export function createCaller(options: CallerOptions) {
           const paused = takePauses(mine.said, now, turns ? TURN_MS : SENTENCE_MS, turns)
           if (paused.lines.length > 0) keep(mine, paused.said, paused.lines)
           if (mine.unsent.length > 0) void tell()
-          // What the Dood was handed is looked at again, for one that never answers.
+          // What the Janet was handed is looked at again, for one that never answers.
           chatChanged(mine.workChat)
           if (now >= deadline) return void end("The call reached its longest length.")
           const busy = mine.handoffs.length > 0 || now - Math.max(mine.youAt, mine.doodAt) < 5_000
@@ -647,7 +647,7 @@ export function createCaller(options: CallerOptions) {
   return {
     start,
     end,
-    /** Stop the person being heard, or let them be heard again. The Dood's voice goes on. */
+    /** Stop the person being heard, or let them be heard again. The Janet's voice goes on. */
     setMuted(muted: boolean): void {
       if (session === undefined) return
       session.line?.setMuted(muted)

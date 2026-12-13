@@ -114,7 +114,7 @@ describe("an agent using the screen", () => {
 
   it("is refused, in words for its owner, when the system does not allow it", async () => {
     const { screen, driver, state } = service({
-      forbidden: () => "Allow Do Computer under Accessibility.",
+      forbidden: () => "Allow Janet under Accessibility.",
     })
     const answer = await screen.answer({
       id: "1",
@@ -124,7 +124,7 @@ describe("an agent using the screen", () => {
     })
     expect(answer).toEqual({
       id: "1",
-      error: { refused: true, message: "Allow Do Computer under Accessibility." },
+      error: { refused: true, message: "Allow Janet under Accessibility." },
     })
     expect(driver.done).toEqual([])
     expect(state.active).toBe(false)
@@ -827,7 +827,7 @@ describe("the driver", () => {
       // One the driver does not say is hidden is there to be seen.
       { window_id: 2, pid: 11, app_name: "Mail", title: "Inbox", bounds, z_index: 5 },
       // The app's own.
-      { window_id: 3, pid: 500, app_name: "Do Computer", title: "Pip", bounds, z_index: 9 },
+      { window_id: 3, pid: 500, app_name: "Janet", title: "Pip", bounds, z_index: 9 },
       // Scraps: too small on a side, and with no name and nowhere to be seen.
       {
         window_id: 4,

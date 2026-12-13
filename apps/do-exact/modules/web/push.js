@@ -1,4 +1,4 @@
-// do-push: whether this browser shows the notifications a Do Computer server pushes, as the
+// do-push: whether this browser shows the notifications a Janet server pushes, as the
 // React app's lib/notifications.ts. It draws nothing. A data module cannot reach the browser's
 // service workers or its Notification permission, so this view does, and says what it found in
 // `message=` words; the Contract caller sends what the server must hear (the subscription, its

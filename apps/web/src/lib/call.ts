@@ -16,7 +16,7 @@ import { callMoodAtom, feedMascot, type MascotMood } from "./mascot.ts"
 import { holdChat } from "./use-live-chat.ts"
 
 /**
- * A voice call with a Dood, as this tab holds it. What a call does is the same on a phone and
+ * A voice call with a Janet, as this tab holds it. What a call does is the same on a phone and
  * is in `@do-computer/client` (`createCaller`); this is the browser's part of it: the
  * microphone and the voice through the browser's own WebRTC, the chats this tab already
  * follows, and what the page shows of a call kept where the page reads it.
@@ -30,7 +30,7 @@ export { callClock, type CallPhase, type CallView, type CallWork } from "@do-com
 /** The call this tab is on, if it is on one. */
 export const callAtom = atom<CallView | undefined>(undefined)
 
-/** Why a call could not be started, or ended by itself, for the Dood it was with. */
+/** Why a call could not be started, or ended by itself, for the Janet it was with. */
 export const callProblemAtom = atom<CallProblem | undefined>(undefined)
 
 /**
@@ -42,12 +42,12 @@ export const callWrapUpAtom = atom<CallWrapUp | undefined>(undefined)
 /** Whether what is said is shown as it is said. Kept from one call to the next. */
 export const callWordsAtom = atomWithStorage("dc.call.words", true)
 
-/** Whether the call is being shown where its Dood is, so that nothing else need show it. */
+/** Whether the call is being shown where its Janet is, so that nothing else need show it. */
 export const callShownAtom = atom(false)
 
 const store = getDefaultStore()
 
-/** What the Dood's creature does at each moment of a call. */
+/** What the Janet's creature does at each moment of a call. */
 function moodOf(phase: CallPhase): MascotMood {
   if (phase === "speaking") return { state: "speaking" }
   if (phase === "hearing") return { state: "listening" }
@@ -225,12 +225,12 @@ if (typeof window !== "undefined") {
   })
 }
 
-/** Call a Dood, in a chat of its own that the person talks in. Does nothing while a call is on. */
+/** Call a Janet, in a chat of its own that the person talks in. Does nothing while a call is on. */
 export const startCall = (agent: { id: string; name: string | null }, chatId: string) =>
   caller.start(agent, chatId)
 
 /** Hang up. `problem` is why, where the call ended by itself. */
 export const endCall = (problem?: string) => caller.end(problem)
 
-/** Stop the person being heard, or let them be heard again. The Dood's voice goes on. */
+/** Stop the person being heard, or let them be heard again. The Janet's voice goes on. */
 export const setCallMuted = (muted: boolean) => caller.setMuted(muted)

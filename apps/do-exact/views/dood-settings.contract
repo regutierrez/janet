@@ -1,4 +1,4 @@
-// A Dood's settings, as a list of their sections (`/a/:agentId/settings`): the React app's
+// A Janet's settings, as a list of their sections (`/a/:agentId/settings`): the React app's
 // settings window opened on an agent with no section named. A phone shows the list; a wide
 // window the list beside the first section, its profile.
 use Page from "./shapes.contract"

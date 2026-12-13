@@ -30,7 +30,7 @@ component TeamInviteScreen
           button press=retry testId="team-preview-retry"
             text "Try again"
           link href=path("doods") color="ink.muted"
-            text "Go to Do Computer"
+            text "Go to Janet"
         else
           TeamTile(name=preview.name, color=preview.color, size=56)
           text `${preview.inviter} invited you to ${preview.name}` role="heading" font-size="1.25rem" font-weight=600 testId="team-preview-title"
@@ -42,7 +42,7 @@ component TeamInviteScreen
                 column gap=6 align-items="center"
                   DoodFace(seed=d.seed, color=d.color, state="idle", name=d.name, size=72)
                   text d.name font-size="0.875rem" font-weight=500
-          text (preview.doods.length == 0 ? `${preview.people} ${preview.people.includes(",") ? "are" : "is"} in it` : `You would share these Doods and their chats with ${preview.people}`) class=TeamHint
+          text (preview.doods.length == 0 ? `${preview.people} ${preview.people.includes(",") ? "are" : "is"} in it` : `You would share these Janets and their chats with ${preview.people}`) class=TeamHint
           match answer
             case some(r)
               if r.error != "" and not busy

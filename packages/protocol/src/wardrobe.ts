@@ -1,6 +1,6 @@
 /**
  * What an agent's creature can be given and can wear. A workspace has one wardrobe, which every
- * one of its Doods wears from: a box turns up for them six hours after their last was opened,
+ * one of its Janets wears from: a box turns up for them six hours after their last was opened,
  * one waiting at most, and holds one thing to wear that the wardrobe does not have yet. Any of
  * them can open it, and any of them can wear what it held, two at once if they like. Each can be
  * given a treat whenever anyone likes, which it enjoys and which comes to nothing more. None of
@@ -260,7 +260,7 @@ export type TreatKind = (typeof TREAT_KINDS)[number]
 
 /**
  * What a creature has been given and has on, with the wardrobe of its workspace, which it shares
- * with the workspace's other Doods: the boxes, and the things that came out of them.
+ * with the workspace's other Janets: the boxes, and the things that came out of them.
  */
 export type CreatureState = {
   /** Treats it has been given, ever. There is always another to give it. */
@@ -278,7 +278,7 @@ export type CreatureState = {
   nextBoxAt?: number
   /** The ids of the things in the workspace's wardrobe, in the order they were found. */
   owned: string[]
-  /** Which Dood found each of them, by id, where that is known. */
+  /** Which Janet found each of them, by id, where that is known. */
   foundBy: Record<string, string>
   outfit: Outfit
 }

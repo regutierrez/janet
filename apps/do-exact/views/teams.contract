@@ -332,7 +332,7 @@ component TeamDialogs
             text "New team" role="heading" font-size="1.125rem" font-weight=600 flex=1
             button commandfor="team-create" command="close" aria-label="Close new team" class=IconButton disabled=teamCreating
               image "symbol:icon.x" width=16 height=16
-          text (made ? "Each link works once, for seven days. Copy any you need before going on." : "A place for Doods you share. Your own Doods stay yours unless you move them.") class=TeamHint
+          text (made ? "Each link works once, for seven days. Copy any you need before going on." : "A place for Janets you share. Your own Janets stay yours unless you move them.") class=TeamHint
         if made
           match teamMade
             case some(r)
@@ -354,12 +354,12 @@ component TeamDialogs
                     image "symbol:icon.check" color="ink.on-color" width=14 height=14
           if doodList.filter(d => d.workspaceId.startsWith("personal:")).length > 0
             column gap=8
-              text "Bring a Dood along" class=FieldLabel
+              text "Bring a Janet along" class=FieldLabel
               for d in doodList.filter(x => x.workspaceId.startsWith("personal:")) key=d.id
                 row gap=10 padding=10 border="1px solid var(--hairline)" border-radius=12 align-items="center"
-                  input type="checkbox" checked=teamCreateMoving.includes(d.id) change=teamBring(d.id) aria-label=`Bring ${d.name == "" ? "New Dood" : d.name}` testId=`team-bring-${d.id}`
+                  input type="checkbox" checked=teamCreateMoving.includes(d.id) change=teamBring(d.id) aria-label=`Bring ${d.name == "" ? "New Janet" : d.name}` testId=`team-bring-${d.id}`
                   column gap=4 min-width=0
-                    text (d.name == "" ? "New Dood" : d.name) font-size="0.875rem" font-weight=500
+                    text (d.name == "" ? "New Janet" : d.name) font-size="0.875rem" font-weight=500
                     text "Moves with its chats, library and memory. The team will be able to read them." class=TeamHint
           column gap=6
             text "Invite people" class=FieldLabel
@@ -383,7 +383,7 @@ component TeamDialogs
             text `Invite people to ${teamOf(teamList, teamInviteWorkspace).name}` role="heading" font-size="1.125rem" font-weight=600 flex=1
             button commandfor="team-invite" command="close" aria-label="Close invite people" class=IconButton disabled=teamSending
               image "symbol:icon.x" width=16 height=16
-          text (sent ? "Each link works once, for seven days. It is only shown here, so copy any you need before closing." : "They will be able to use every Dood here and read its chats.") class=TeamHint
+          text (sent ? "Each link works once, for seven days. It is only shown here, so copy any you need before closing." : "They will be able to use every Janet here and read its chats.") class=TeamHint
         if sent
           match teamSent
             case some(r)

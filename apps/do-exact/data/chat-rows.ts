@@ -1,7 +1,7 @@
 // A chat's state, as the server and `reduceChat` have it, made into the rows the transcript draws
 // (views/chat.contract `MessageRow`). It decides what the React app's transcript decides
 // (apps/web/src/components/chat/transcript.tsx): which messages show, how failures fold, what each
-// part is drawn as, and the line that says what the Dood is doing. The stream itself is data/chat.ts.
+// part is drawn as, and the line that says what the Janet is doing. The stream itself is data/chat.ts.
 import type { Result } from '../app.contract.d.ts';
 import {
   chatActivity, chatUses, continuesMain, isAgentMessage, isJobStart, isPinning, isSentFile, isShownPart,
@@ -54,7 +54,7 @@ function useBlock(id: string, use: Use): Block {
   const took = use.ms === undefined || use.ms < 1000 ? '' : ` for ${spanOf(use.ms)}`;
   const last = use.steps.at(-1);
   return block(id, 'use', {
-    // The view puts the Dood's name in front: "Juniper used …".
+    // The view puts the Janet's name in front: "Juniper used …".
     text: 'used',
     name: computer,
     after: `${rest}${took} · ${count} ${count === 1 ? 'step' : 'steps'}`,
@@ -65,7 +65,7 @@ function useBlock(id: string, use: Use): Block {
   });
 }
 
-/** One shown part of the Dood's message, as the transcript draws it (`AssistantPart`). */
+/** One shown part of the Janet's message, as the transcript draws it (`AssistantPart`). */
 function partBlock(part: MessagePart, id: string, uses: Map<string, Use>): Block | undefined {
   const kept = keptLine(part);
   if (kept !== undefined) return block(id, 'kept', { text: kept.words, status: kept.of, going: kept.going, outcome: kept.refused ? 'refused' : '' });
@@ -195,7 +195,7 @@ function noticeBlock(part: NoticePart | undefined, id: string): Block {
       const call = part.call;
       return block(id, 'notice', {
         status: kind, text: call === undefined ? '' : callLength(call.seconds), lines: call?.summary ?? [], detail: call?.id ?? '', chatId: call?.chatId ?? '',
-        more: (call?.lines ?? []).map((line) => `${line.who === 'you' ? 'You' : 'Dood'}: ${line.text}`).join('\n'),
+        more: (call?.lines ?? []).map((line) => `${line.who === 'you' ? 'You' : 'Janet'}: ${line.text}`).join('\n'),
       });
     }
     case 'compaction':
@@ -291,7 +291,7 @@ export function rowsOf(state: ChatState, me: string): Row[] {
 }
 
 /**
- * What the Dood is doing, as one line under the transcript, or "" when there is nothing to say:
+ * What the Janet is doing, as one line under the transcript, or "" when there is nothing to say:
  * idle, its answer being written on screen, or a step on a screen or a sign-in under way, which
  * say so themselves.
  */
@@ -307,7 +307,7 @@ export function activityOf(state: ChatState): string {
 }
 
 /**
- * The inputs the Dood has not been given yet, as messages of the user's marked as on their way:
+ * The inputs the Janet has not been given yet, as messages of the user's marked as on their way:
  * those that join the work under way (`steer`). What the server lined up for its next turn was
  * written by nobody here (apps/web/src/lib/sending.ts `settleSends`).
  */

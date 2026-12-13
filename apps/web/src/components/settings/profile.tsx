@@ -154,7 +154,7 @@ function Usage({ agentId }: { agentId: string }) {
   return (
     <Section
       title="Usage"
-      hint="What this Dood's thinking has cost so far, across its chats and scheduled runs."
+      hint="What this Janet's thinking has cost so far, across its chats and scheduled runs."
     >
       <Loads key={agentId} fallback={<RowsPlaceholder />}>
         <UsageNumbers agentId={agentId} />
@@ -273,7 +273,7 @@ function DeleteAgent({ agentId, name }: { agentId: string; name: string | null }
   })
   return (
     <Section
-      title="Delete this Dood"
+      title="Delete this Janet"
       hint="Removes its memory, chats, schedules, skills and connectors, and disconnects it from every computer. Files in the library stay with the workspace. This cannot be undone."
     >
       {open ? (
@@ -305,8 +305,8 @@ function DeleteAgent({ agentId, name }: { agentId: string; name: string | null }
               </label>
               <p className="pl-6 text-sm text-muted-foreground">
                 {alone.length === 1
-                  ? "No other Dood can use this computer. Deleting it deletes everything on it."
-                  : "No other Dood can use these computers. Deleting them deletes everything on them."}
+                  ? "No other Janet can use this computer. Deleting it deletes everything on it."
+                  : "No other Janet can use these computers. Deleting them deletes everything on them."}
               </p>
             </div>
           ) : null}
@@ -344,7 +344,7 @@ function DeleteAgent({ agentId, name }: { agentId: string; name: string | null }
           className="self-start text-destructive"
           onClick={() => setOpen(true)}
         >
-          Delete Dood…
+          Delete Janet…
         </Button>
       )}
     </Section>
@@ -369,7 +369,7 @@ function Voice({ agentId, name }: { agentId: string; name: string }) {
   return (
     <Section
       title="Voice"
-      hint={`How ${name} sounds when you call it. It was given one of its own, so that two Doods seldom sound alike. Call it to hear a change.`}
+      hint={`How ${name} sounds when you call it. It was given one of its own, so that two Janets seldom sound alike. Call it to hear a change.`}
     >
       <div role="radiogroup" aria-label="Voice" className="flex flex-wrap gap-1.5">
         {calls.voices.map((voice) => (
@@ -468,8 +468,8 @@ function Workspace({ agentId, name }: { agentId: string; name: string }) {
         <Alert role="note" className="border-transparent bg-muted px-3 py-2">
           <AlertDescription className="text-foreground">
             {to.kind === "team"
-              ? `Everyone in ${to.name} will be able to use ${name}, read all of its chats and what it remembers, and use its connectors and paired computers. Machines it shares with other Doods stay behind, and it can work on the ones ${to.name} has open to every Dood.`
-              : `Only you will be able to use ${name}. Everyone else loses its chats. Machines it shares with other Doods stay with the team.`}
+              ? `Everyone in ${to.name} will be able to use ${name}, read all of its chats and what it remembers, and use its connectors and paired computers. Machines it shares with other Janets stay behind, and it can work on the ones ${to.name} has open to every Janet.`
+              : `Only you will be able to use ${name}. Everyone else loses its chats. Machines it shares with other Janets stay with the team.`}
           </AlertDescription>
         </Alert>
       )}
@@ -503,14 +503,14 @@ function Computers({ agentId }: { agentId: string }) {
   return (
     <Section
       title="Computers"
-      hint="Where this Dood can keep files and run commands. Computers belong to the workspace, and a Dood has a folder of its own on each machine it has worked on."
+      hint="Where this Janet can keep files and run commands. Computers belong to the workspace, and a Janet has a folder of its own on each machine it has worked on."
     >
       {computers === undefined ? (
         <RowsPlaceholder rows={1} />
       ) : usable.length === 0 ? (
         <p className="text-sm text-muted-foreground">It has no computer to work on.</p>
       ) : (
-        <ul aria-label="Computers this Dood can use" className="flex flex-col gap-2">
+        <ul aria-label="Computers this Janet can use" className="flex flex-col gap-2">
           {usable.map((computer) => {
             const folder = computer.folders.find((entry) => entry.agentId === agentId)?.path
             return (
@@ -574,7 +574,7 @@ function StartFresh({ agentId, state }: { agentId: string; state: AgentState }) 
   return (
     <Section
       title="Start fresh"
-      hint={`The Dood stops carrying the earlier messages of ${where}. Its memory is kept, and you can still read them.`}
+      hint={`The Janet stops carrying the earlier messages of ${where}. Its memory is kept, and you can still read them.`}
     >
       <div className="flex flex-wrap items-center gap-3">
         <Button
@@ -585,7 +585,7 @@ function StartFresh({ agentId, state }: { agentId: string; state: AgentState }) 
           onClick={async () => {
             const agreed = await confirm({
               title: "Start fresh?",
-              description: `From here on the Dood answers in ${where} without what was said in it before. Its memory is kept, and the earlier messages can still be read.`,
+              description: `From here on the Janet answers in ${where} without what was said in it before. Its memory is kept, and the earlier messages can still be read.`,
               action: "Start fresh",
             })
             if (agreed) reset.mutate(chat.id)
@@ -681,7 +681,7 @@ export function ProfileSettings({
   }
 
   const typed = section === "profile" || section === "memory" || section === "model"
-  const name = state.agent.name ?? "this Dood"
+  const name = state.agent.name ?? "this Janet"
   return (
     <form hidden={section === undefined} className="flex flex-col gap-6" onSubmit={submit}>
       <div hidden={section !== "profile"} className="flex flex-col gap-6">
@@ -762,11 +762,11 @@ export function ProfileSettings({
         </Section>
 
         {/* How it sounds is beside how it looks. It is saved as it is chosen, apart from the form. */}
-        <Voice agentId={agentId} name={state.agent.name ?? "your Dood"} />
+        <Voice agentId={agentId} name={state.agent.name ?? "your Janet"} />
 
         <Section
           title="Personality"
-          hint="How the Dood talks and behaves, written to it in the second person."
+          hint="How the Janet talks and behaves, written to it in the second person."
         >
           <Textarea
             id="soul"
@@ -778,7 +778,7 @@ export function ProfileSettings({
           />
         </Section>
 
-        <Workspace agentId={agentId} name={state.agent.name ?? "This Dood"} />
+        <Workspace agentId={agentId} name={state.agent.name ?? "This Janet"} />
         {/* A team's agent is everyone's, so deleting it is for the people who run the team. */}
         {workspace?.role === "member" ? null : (
           <DeleteAgent agentId={agentId} name={state.agent.name} />
@@ -791,7 +791,7 @@ export function ProfileSettings({
         </div>
         <Section
           title="Memory"
-          hint="The Dood's own long-term notes, also read in every conversation."
+          hint="The Janet's own long-term notes, also read in every conversation."
         >
           <Counted
             id="memory"
@@ -805,8 +805,8 @@ export function ProfileSettings({
           title={state.team ? "About the team" : "About you"}
           hint={
             state.team
-              ? `What the Dood knows about ${state.team} and the people in it. It reads this in every conversation, one entry per line.`
-              : "What the Dood knows about you. It reads this in every conversation, one entry per line."
+              ? `What the Janet knows about ${state.team} and the people in it. It reads this in every conversation, one entry per line.`
+              : "What the Janet knows about you. It reads this in every conversation, one entry per line."
           }
         >
           <Counted
@@ -826,7 +826,7 @@ export function ProfileSettings({
         </div>
         <Section
           title="Model"
-          hint="Which model this Dood thinks with. Applies from its next reply."
+          hint="Which model this Janet thinks with. Applies from its next reply."
         >
           <ModelPicker
             label="Model"

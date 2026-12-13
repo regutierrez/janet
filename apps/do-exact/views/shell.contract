@@ -1,8 +1,8 @@
 use CallMenu, CallRow from "./call.contract"
 // The frame around everything behind sign-in, as the React app's AppShell
-// (apps/web/src/components/shell): the sidebar of Doods under their workspaces with the account
-// at its foot, the pill over a Dood's pages that leads to its other pages, and the scaffolds a
-// Dood's page and a workspace's page are drawn in. data/shell.ts answers it.
+// (apps/web/src/components/shell): the sidebar of Janets under their workspaces with the account
+// at its foot, the pill over a Janet's pages that leads to its other pages, and the scaffolds a
+// Janet's page and a workspace's page are drawn in. data/shell.ts answers it.
 use Session, Reply, Time, Viewport, Workspace, Workspaces, Dood, Doods, Page from "./shapes.contract"
 use Frame, Screen, PrimaryButton, ListHeading, SidebarRow, RowName, RowLine, RowTime, IconButton, Pill, PillButton, Menu, MenuItem, PageTitle, PageLead from "./styles.contract"
 use DoodFace from "./creature.contract"
@@ -12,22 +12,22 @@ use SidebarDoodMenu from "./teams-sidebar.contract"
 use AskCounts from "./chat-shapes.contract"
 use HerePlace, HereFaces, peopleIn, namesOf from "./teams-here.contract"
 
-// What a hatch answers: the new Dood, to open it.
+// What a hatch answers: the new Janet, to open it.
 shape Hatched
   ok: bool
   error: string
   agentId: string
 
-// The open Dood's own socket (`/api/agents/:id/socket`), counted: `changes` goes up when
-// something the sidebar shows changed, which asks for the Doods again.
+// The open Janet's own socket (`/api/agents/:id/socket`), counted: `changes` goes up when
+// something the sidebar shows changed, which asks for the Janets again.
 shape DoodPulse
   agentId: string
   changes: number
   lost: bool
-  // --- chat transcript --- what the chat shows of the Dood, counted (data/chat-asks.ts).
+  // --- chat transcript --- what the chat shows of the Janet, counted (data/chat-asks.ts).
   asks: AskCounts
 
-// The person's own feed (`/api/presence/personal:<user>`), counted the same way, for every Dood.
+// The person's own feed (`/api/presence/personal:<user>`), counted the same way, for every Janet.
 shape Feed
   owner: string
   changes: number
@@ -37,9 +37,9 @@ members App
   // --- shell ---
   resource viewport = exactViewport() as shape Viewport
   resource time = exactTime() as shape Time
-  // performanceNow() when the clock was last looked at, for "4m" beside a Dood.
+  // performanceNow() when the clock was last looked at, for "4m" beside a Janet.
   state tick = 0
-  // Whether the open Dood's panel is beside its chat, on a wide window. Kept, as the React app keeps it.
+  // Whether the open Janet's panel is beside its chat, on a wide window. Kept, as the React app keeps it.
   state panelOpen = false persist
   // The sidebar beside the page, as the React app's (lib/columns.ts, resize-handle.tsx): its edge
   // is dragged or moved by the arrow keys from 208 to 448, and past half way in to its narrowest
@@ -65,8 +65,8 @@ members App
   derive hatchError = pending(hatched) ? "" : match hatched { case some(r) => r.error, case none => "" }
   derive seenKey = `${openAgentId}:${openDood.latestAt}`
 
-  // Every Dood's row is asked for again when the person's feed says it changed, as the React
-  // app's are; the open Dood's name and creature when its own socket does. A socket that ended
+  // Every Janet's row is asked for again when the person's feed says it changed, as the React
+  // app's are; the open Janet's name and creature when its own socket does. A socket that ended
   // is followed again.
   task clock mount
     every(30000, look)
@@ -85,7 +85,7 @@ members App
       refresh pulse
     if feed.lost and session.signedIn
       refresh feed
-  // The Dood on screen is being looked at, so nothing of its is new.
+  // The Janet on screen is being looked at, so nothing of its is new.
   action see
     if openDood.unread and not pending(seen)
       send seen = markSeen(openAgentId)
@@ -142,7 +142,7 @@ fn doodOf(doods: Dood[], id: string): Dood = match first(doods.filter(d => d.id 
   case some(d) => d,
   case none => Dood(id=id, name="", workspaceId="", latest="", latestAt=0, working=false, asking=false, unread=false, seed=id, color="#5b6672", hatched=false, outfit="{}")
 }
-fn nameOf(d: Dood): string = d.name == "" ? "New Dood" : d.name
+fn nameOf(d: Dood): string = d.name == "" ? "New Janet" : d.name
 fn stateOf(d: Dood): string = d.asking ? "asking" : d.working ? "working" : "idle"
 
 // When something last happened, in as few characters as say it: now, 4m, 1h, Tue, Sep 28.
@@ -153,7 +153,7 @@ fn ago(at: number, now: number, offset: number): string =
 
 fn pageName(route: string): string = route == "dood" ? "Chat" : route == "library" ? "Library" : route == "automations" ? "Automations" : route == "skills" ? "Skills" : route == "connectors" ? "Connectors" : route == "computers" ? "Computers" : route == "permissions" ? "Permissions" : route == "profile" ? "Profile" : route == "settings" ? "Settings" : route == "memory" ? "Memory" : route == "model" ? "Model and computers" : route == "usage" ? "Usage" : route == "people" ? "People" : route == "workspaceSettings" ? "Workspace settings" : route == "workspace" ? "Workspace" : ""
 
-// The sidebar: every workspace's Doods, under its name where there is more than one, and the
+// The sidebar: every workspace's Janets, under its name where there is more than one, and the
 // account at the foot. It is the stack's first route, which a wide window shows beside the page.
 component Sidebar
   props
@@ -200,21 +200,21 @@ component Sidebar
         box role="separator" aria-orientation="vertical" aria-label="Resize the sidebar" aria-valuemin=60 aria-valuemax=448 aria-valuenow=(rail ? 60 : sidebarWidth) tabindex=0
           position="absolute" top=0 bottom=0 right=-3 width=7 z-index=5 cursor="col-resize" touch-action="none" user-select="none"
           pointerdown=sidebarGrab pointermove=sidebarDrag pointerup=sidebarDrop dblclick=sidebarReset key=sidebarKey testId="sidebar-resize"
-      // In no team, one list under "Doods"; in one, each workspace is under its own name instead.
+      // In no team, one list under "Janets"; in one, each workspace is under its own name instead.
       header appearance="none" display="flex" align-items="center" justify-content=(rail ? "center" : "flex-start") gap=2 min-height=(named ? 6 : 36) padding=(named ? "0" : rail ? "8px 0 0" : "8px 8px 0 16px")
         if not named
           if not rail
-            text "Doods" role="heading" aria-level=1 flex=1 class=ListHeading
+            text "Janets" role="heading" aria-level=1 flex=1 class=ListHeading
           for w in shown key=w.id
             if not rail
               WorkspaceMenuButton(workspace=w)
-            button press=hatch(w.id) disabled=hatching aria-label="New Dood" class=IconButton testId="new-dood"
+            button press=hatch(w.id) disabled=hatching aria-label="New Janet" class=IconButton testId="new-dood"
               image "symbol:icon.plus" color="ink.muted" font-size="0.75rem"
       scroll id="sidebar-list" flex=1 min-height=0 padding=(rail ? "2px 4px 12px" : "2px 8px 12px")
         if doodList.length == 0 and session.signedIn and not rail
           column padding="24px 8px" gap=12 align-items="flex-start"
-            text "No Doods yet." class=RowLine font-size="0.875rem"
-            text "A Dood is an agent of your own: it has a name, a memory and computers to work on." class=RowLine
+            text "No Janets yet." class=RowLine font-size="0.875rem"
+            text "A Janet is an agent of your own: it has a name, a memory and computers to work on." class=RowLine
             if hatchError != ""
               text hatchError color="danger" font-size="0.75rem" testId="hatch-error"
         for w in shown key=w.id
@@ -242,14 +242,14 @@ component Sidebar
                 if teamFolded.includes(w.id) and w.id == hereTeam and peopleIn(hereOthers, hereMembers).length > 0
                   text `${peopleIn(hereOthers, hereMembers).length} here` aria-label=`${peopleIn(hereOthers, hereMembers).length} here now: ${namesOf(peopleIn(hereOthers, hereMembers))}` color="ink.muted" font-size="0.75rem" testId=`workspace-here-${w.id}`
                 WorkspaceMenuButton(workspace=w)
-                button press=hatch(w.id) disabled=hatching aria-label=`New Dood in ${w.name}` class=IconButton testId=`new-dood-${w.id}`
+                button press=hatch(w.id) disabled=hatching aria-label=`New Janet in ${w.name}` class=IconButton testId=`new-dood-${w.id}`
                   image "symbol:icon.plus" color="ink.muted" font-size="0.75rem"
             if not named or not teamFolded.includes(w.id)
-              list id=`dood-order-${w.id}` virtualized=true height=`${doodList.filter(x => x.workspaceId == w.id).length * (rail ? 54 : 61)}px` flex-shrink=0 appearance="none" reorderdrop=teamReorder(w.id) aria-label=`${w.name} Doods` testId=`dood-list-${w.id}`
+              list id=`dood-order-${w.id}` virtualized=true height=`${doodList.filter(x => x.workspaceId == w.id).length * (rail ? 54 : 61)}px` flex-shrink=0 appearance="none" reorderdrop=teamReorder(w.id) aria-label=`${w.name} Janets` testId=`dood-list-${w.id}`
                 for d in doodList.filter(x => x.workspaceId == w.id) key=d.id
                   DoodRow(dood=d, current=(d.id == current), now=now, utcOffset=utcOffset, rail=rail)
               if doodList.filter(x => x.workspaceId == w.id).length == 0
-                text (w.kind == "team" ? "This team has no Doods yet." : "You have no Doods yet.") class=TeamHint padding="8px 10px"
+                text (w.kind == "team" ? "This team has no Janets yet." : "You have no Janets yet.") class=TeamHint padding="8px 10px"
         if teamOrderError != ""
           text teamOrderError color="danger" role="alert" font-size="0.75rem" padding=8 testId="sidebar-action-error"
         if not rail
@@ -302,7 +302,7 @@ component WorkspaceMenuButton
             image "symbol:icon.users" aria-hidden=true
             text "People"
 
-// One Dood in the sidebar: its face, its name, when it last said something, and that line.
+// One Janet in the sidebar: its face, its name, when it last said something, and that line.
 // Choosing it is talking to it: the row opens its main chat.
 component DoodRow
   props
@@ -419,7 +419,7 @@ component AccountButton
           image "symbol:icon.sign-out" aria-hidden=true
           text "Sign out"
 
-// What is over a Dood's pages, as the React app's AgentStrip: on a phone the way back to the
+// What is over a Janet's pages, as the React app's AgentStrip: on a phone the way back to the
 // list, then the pill with its face and name, whose menu goes to its other pages.
 component DoodHeader
   props
@@ -438,7 +438,7 @@ component DoodHeader
   view
     header appearance="none" display="flex" flex-wrap="wrap" align-items="center" gap=8 padding="4px 10px" min-height=52 flex-shrink=0
       if not wide
-        button id="back" press=back aria-label="Your Doods" class=IconButton min-width="2.25rem" min-height="2.25rem" border-radius=999
+        button id="back" press=back aria-label="Your Janets" class=IconButton min-width="2.25rem" min-height="2.25rem" border-radius=999
           box-shadow="0 0 0 1px var(--hairline)" testId=`back-${route}`
           image "symbol:icon.sidebar"
       row flex="1 1 12rem" min-width=0 justify-content="center"
@@ -473,7 +473,7 @@ component DoodHeader
         PageLink(href=path("profile", page.agentId), label="Profile", on=(route == "profile"), testId=`go-profile-${route}`)
         PageLink(href=path("settings", page.agentId), label=`${nameOf(dood)}'s settings`, on=(route == "settings"), testId=`go-settings-${route}`)
 
-// One of a Dood's pages in its pill's menu, ticked when it is the one open.
+// One of a Janet's pages in its pill's menu, ticked when it is the one open.
 component PageLink
   props
     href: string
@@ -486,7 +486,7 @@ component PageLink
       if on
         image "symbol:icon.check" aria-hidden=true
 
-// The frame of one of a Dood's pages other than its chat: the header, then the page's title,
+// The frame of one of a Janet's pages other than its chat: the header, then the page's title,
 // a line under it, and what the page holds (the use's children). An area's screen is one use.
 component DoodScreen
   props
@@ -526,7 +526,7 @@ component WorkspaceScreen
       class=Screen testId=`screen-${route}`
       header appearance="none" display="flex" align-items="center" gap=6 padding="6px 10px" min-height=52 flex-shrink=0
         if not wide
-          button id="back" press=back aria-label="Your Doods" class=IconButton min-width="2.25rem" min-height="2.25rem" border-radius=999
+          button id="back" press=back aria-label="Your Janets" class=IconButton min-width="2.25rem" min-height="2.25rem" border-radius=999
             box-shadow="0 0 0 1px var(--hairline)" testId=`back-${route}`
             image "symbol:icon.sidebar"
         text name role="heading" aria-level=1 font-size="0.9375rem" font-weight=600 padding="0 4px" testId=`title-${route}`
@@ -538,7 +538,7 @@ component WorkspaceScreen
               text lead class=PageLead
           children
 
-// What a wide window shows beside the sidebar while no Dood is open.
+// What a wide window shows beside the sidebar while no Janet is open.
 component NoDood
   inject
     doodList: Dood[]
@@ -548,9 +548,9 @@ component NoDood
   view
     column navigationSplit="placeholder" flex=1 min-height=0 align-items="center" justify-content="center" class=Screen
       if doodList.length == 0
-        EmptyState(symbol="symbol:sparkles", title="No Doods yet", message="A Dood is an agent of your own: it has a name, a memory and computers to work on.")
+        EmptyState(symbol="symbol:sparkles", title="No Janets yet", message="A Janet is an agent of your own: it has a name, a memory and computers to work on.")
           for w in workspaceList.filter(x => x.kind == "personal") key=w.id
             button press=hatch(w.id) disabled=hatching class=PrimaryButton testId="first-dood"
-              text "Hatch a Dood"
+              text "Hatch a Janet"
       else
-        EmptyState(symbol="symbol:messages", title="Pick a Dood", message="Choose one in the sidebar to talk to it.")
+        EmptyState(symbol="symbol:messages", title="Pick a Janet", message="Choose one in the sidebar to talk to it.")

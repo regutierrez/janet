@@ -80,7 +80,7 @@ export function SitesField({
 }: {
   id: string
   sites: readonly string[]
-  /** The one that cannot be taken out: the site a Dood asked for the login on. */
+  /** The one that cannot be taken out: the site a Janet asked for the login on. */
   fixed?: string
   /** What is typed of a site not yet added. */
   typed: string

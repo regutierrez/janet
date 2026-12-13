@@ -410,7 +410,7 @@ function entryMessage(entry: EntryRecord, bus = false): ChatMessage | undefined 
           {
             type: "notice",
             kind: "agent",
-            text: word?.name ?? "Another Dood",
+            text: word?.name ?? "Another Janet",
             ...(word?.agentId === undefined ? {} : { agentId: word.agentId }),
             ...(word?.chatId === undefined ? {} : { chatId: word.chatId }),
             outcome: word?.outcome ?? "reported",
@@ -898,7 +898,7 @@ export function entryText(
       const answer = entry.data as { name?: string; approved?: boolean; by?: string } | undefined
       return {
         role: "assistant",
-        text: `${answer?.by ?? "Someone"} ${answer?.approved === true ? "let the Dood use" : "did not let the Dood use"} the computer ${answer?.name ?? ""}`.trim(),
+        text: `${answer?.by ?? "Someone"} ${answer?.approved === true ? "let the Janet use" : "did not let the Janet use"} the computer ${answer?.name ?? ""}`.trim(),
         at: first?.role === "user" ? first.timestamp : undefined,
       }
     }

@@ -71,9 +71,9 @@ component TeamSettingsContent
               image "symbol:icon.plus" aria-hidden=true font-size="0.875rem"
               text "Invite people"
         if workspace.kind == "personal"
-          text "Your own Doods stay yours unless you move them to a team. Start one with New team at the foot of the sidebar." class=TeamHint
+          text "Your own Janets stay yours unless you move them to a team. Start one with New team at the foot of the sidebar." class=TeamHint
         else
-          text "Everyone here can use every Dood in this team, read its chats and make new Doods." class=TeamHint
+          text "Everyone here can use every Janet in this team, read its chats and make new Janets." class=TeamHint
         if teamError != ""
           text teamError role="alert" font-size="0.875rem" color="danger" testId=`team-error-${route}`
         text `Members · ${workspace.members.length}` role="heading" class=TeamSection
@@ -104,16 +104,16 @@ component TeamSettingsContent
             text ""
         if workspace.kind == "team"
           text "Roles" role="heading" class=TeamSection
-          text "**Members** use every Dood here, start chats, read each other’s, and make new Doods. **Admins** also invite and remove people, rename the team, and move or delete its Doods. The **owner** also decides who is an admin, and can hand the team on or delete it." markup="markdown" class=TeamHint
+          text "**Members** use every Janet here, start chats, read each other’s, and make new Janets. **Admins** also invite and remove people, rename the team, and move or delete its Janets. The **owner** also decides who is an admin, and can hand the team on or delete it." markup="markdown" class=TeamHint
           if workspace.role == "owner"
             text "Delete" role="heading" class=TeamSection
-            text "A team can be deleted once it has no Doods: move or delete those first." class=TeamHint
+            text "A team can be deleted once it has no Janets: move or delete those first." class=TeamHint
             button commandfor=`team-delete-${route}` command="show-modal" disabled=teamBusy class=OutlineButton color="danger" align-self="flex-start" max-width="100%" box-sizing="border-box" testId=`team-delete-${route}`
               text `Delete ${workspace.name}`
             dialog id=`team-delete-${route}` role="alertdialog" aria-label=`Delete ${workspace.name} for everyone in it?` class=TeamDialog
               column gap=16
                 text `Delete ${workspace.name}?` role="heading" font-size="1.125rem" font-weight=600
-                text "This cannot be undone. Move or delete its Doods first." class=TeamHint
+                text "This cannot be undone. Move or delete its Janets first." class=TeamHint
                 row gap=8 justify-content="flex-end" flex-wrap="wrap"
                   button commandfor=`team-delete-${route}` command="close" class=OutlineButton testId=`team-delete-cancel-${route}`
                     text "Cancel"
@@ -174,7 +174,7 @@ component TeamMemberRow
       dialog id=`team-remove-${route}-${member.id}` role="alertdialog" aria-label=(mine ? `Leave ${workspace.name}?` : `Remove ${member.name} from ${workspace.name}?`) class=TeamDialog
         column gap=16
           text (mine ? `Leave ${workspace.name}?` : `Remove ${member.name}?`) role="heading" font-size="1.125rem" font-weight=600
-          text (mine ? "You will lose its Doods and their chats." : "Their access ends at once. Their computers are disconnected from the team’s Doods.") class=TeamHint
+          text (mine ? "You will lose its Janets and their chats." : "Their access ends at once. Their computers are disconnected from the team’s Janets.") class=TeamHint
           row gap=8 justify-content="flex-end" flex-wrap="wrap"
             button commandfor=`team-remove-${route}-${member.id}` command="close" class=OutlineButton
               text "Cancel"

@@ -60,7 +60,7 @@ export default function General() {
   return (
     <Screen>
       {canSetAppearance ? (
-        <Section footer="How Do Computer looks on this phone. System follows what the phone is set to.">
+        <Section footer="How Janet looks on this phone. System follows what the phone is set to.">
           <Row
             title="Appearance"
             value={
@@ -80,8 +80,8 @@ export default function General() {
       ) : null}
 
       <Section
-        title="New Doods start with"
-        footer="Doods you already have keep theirs. Change one in its own settings."
+        title="New Janets start with"
+        footer="Janets you already have keep theirs. Change one in its own settings."
       >
         <Row
           title="Model"
@@ -113,8 +113,8 @@ export default function General() {
           notifications === "unsupported"
             ? "Notifications come to the app on a phone."
             : notifications === "refused"
-              ? "This phone was told not to allow notifications from Do Computer. Allow them in Settings, then come back."
-              : "Hear from a Dood when it answers in a chat you do not have open, needs your OK, or reports on something it does on a schedule."
+              ? "This phone was told not to allow notifications from Janet. Allow them in Settings, then come back."
+              : "Hear from a Janet when it answers in a chat you do not have open, needs your OK, or reports on something it does on a schedule."
         }
       >
         <Row

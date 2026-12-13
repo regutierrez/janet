@@ -8,9 +8,9 @@ import { Button, haptic, Text } from "@/ui"
 import { Card, ChipIcon, useChatScope } from "./shared"
 
 /**
- * Something the Dood pinned, where it pinned it: what it is, the way to open it, and the way to
+ * Something the Janet pinned, where it pinned it: what it is, the way to open it, and the way to
  * take the pin off. It says how the pin stands today, not how it stood when it was made: taken
- * off since, it offers to put it back under the title the Dood gave it.
+ * off since, it offers to put it back under the title the Janet gave it.
  */
 export const PinCard = memo(function PinCard({ part }: { part: ToolPart }) {
   const then = pinned(part)
@@ -48,7 +48,7 @@ export const PinCard = memo(function PinCard({ part }: { part: ToolPart }) {
           kind="line"
           size="small"
           busy={pending}
-          // Back as the Dood pinned it, under the title it gave.
+          // Back as the Janet pinned it, under the title it gave.
           onPress={() => pin({ fileId: then.file.id, title: then.pin.title })}
           style={{ alignSelf: "flex-start" }}
         />

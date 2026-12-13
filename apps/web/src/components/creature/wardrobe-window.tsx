@@ -24,7 +24,7 @@ import { SLOT_NAMES, Wearing } from "./wearing.tsx"
 const tab =
   "relative flex h-full shrink-0 items-center gap-1.5 px-3 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 aria-selected:text-foreground aria-selected:after:absolute aria-selected:after:inset-x-2 aria-selected:after:bottom-0 aria-selected:after:h-0.5 aria-selected:after:rounded-full aria-selected:after:bg-primary"
 
-/** A Dood as a small still picture: who found a thing, and who has it on. */
+/** A Janet as a small still picture: who found a thing, and who has it on. */
 function DoodPicture({
   agent,
   className,
@@ -41,7 +41,7 @@ function DoodPicture({
 
 /**
  * One thing in the wardrobe: the creature wearing it if it has been found, and a blank if not.
- * A thing found says which Dood found it, and in its corner which of them have it on.
+ * A thing found says which Janet found it, and in its corner which of them have it on.
  */
 function Tile({
   agent,
@@ -105,8 +105,8 @@ function Tile({
         {wornBy.length === 0 ? null : (
           <span
             role="img"
-            aria-label={`Worn by ${wornBy.map((dood) => dood.name ?? "a new Dood").join(", ")}`}
-            title={`Worn by ${wornBy.map((dood) => dood.name ?? "a new Dood").join(", ")}`}
+            aria-label={`Worn by ${wornBy.map((dood) => dood.name ?? "a new Janet").join(", ")}`}
+            title={`Worn by ${wornBy.map((dood) => dood.name ?? "a new Janet").join(", ")}`}
             className="absolute top-1 right-1 flex flex-row-reverse"
           >
             {wornBy.slice(0, 3).map((dood) => (
@@ -122,7 +122,7 @@ function Tile({
         <span className="grid min-h-7.5 place-items-center">{item?.name ?? "Nothing"}</span>
         {foundBy === undefined ? null : (
           <span className="-mt-1 max-w-full truncate px-1 text-[0.625rem] text-muted-foreground">
-            found by {foundBy.name ?? "a new Dood"}
+            found by {foundBy.name ?? "a new Janet"}
           </span>
         )}
         {rarity === undefined ? null : (
@@ -140,10 +140,10 @@ function Tile({
 /**
  * The wardrobe of the creature's workspace, and where it is looked after on a screen with no
  * panel: the creature with its treats and its box, and under or beside it everything there is to
- * wear, a place at a time. What any of the workspace's Doods has found is shown on the creature
+ * wear, a place at a time. What any of the workspace's Janets has found is shown on the creature
  * itself, with who found it and who has it on; what none has is a blank in the color of its
  * rarity. Picking a thing puts it on, and picking it again takes it off. Where the workspace has
- * other Doods, any of them can be picked to be dressed instead.
+ * other Janets, any of them can be picked to be dressed instead.
  */
 export function WardrobeWindow({
   agent,
@@ -160,7 +160,7 @@ export function WardrobeWindow({
   const [slot, setSlot] = useState<WearSlot>("hat")
   const title = useRef<HTMLHeadingElement>(null)
   const doods = useWardrobeDoods(agent.id)
-  // Whose outfit is being picked: the Dood it was opened from, unless another is picked.
+  // Whose outfit is being picked: the Janet it was opened from, unless another is picked.
   const [dressedId, setDressedId] = useState(agent.id)
   const dressed =
     dressedId === agent.id ? agent : (doods.find((dood) => dood.id === dressedId) ?? agent)
@@ -168,7 +168,7 @@ export function WardrobeWindow({
   const theirs = useCreature(dressed.id, !own)
   const outfit = (own ? creature.outfit : (theirs?.outfit ?? dressed.outfit)) ?? {}
   const mood = useAtomValue(mascotMoodAtom(dressed.id))
-  const name = dressed.name ?? "New Dood"
+  const name = dressed.name ?? "New Janet"
   const owned = useMemo(() => new Set(creature.owned), [creature.owned])
   const byId = useMemo(() => new Map(doods.map((dood) => [dood.id, dood])), [doods])
   // Who has each thing on, by its id. The one being dressed as it is now, the rest as listed.
@@ -232,7 +232,7 @@ export function WardrobeWindow({
           </DialogTitle>
           <DialogDescription className="mt-1">
             {creature.owned.length} of {WEAR_ITEMS.length} found
-            {others > 0 ? " by your Doods" : ""}
+            {others > 0 ? " by your Janets" : ""}
           </DialogDescription>
           <ul
             aria-label={`What ${name} has on`}
@@ -275,7 +275,7 @@ export function WardrobeWindow({
           </ul>
           <p className="mt-4 hidden text-xs text-muted-foreground sm:block">
             {others > 0
-              ? "Six hours after a box is opened another turns up, with something new inside. Any of your Doods can open it, and all of them can wear what it held."
+              ? "Six hours after a box is opened another turns up, with something new inside. Any of your Janets can open it, and all of them can wear what it held."
               : `Six hours after ${name}'s box is opened another turns up, with something new to wear inside. Treats are only because it likes them.`}
           </p>
         </div>
@@ -297,7 +297,7 @@ export function WardrobeWindow({
                   className="flex h-8 shrink-0 items-center gap-1.5 rounded-full border pr-3 pl-1 text-sm outline-none hover:border-input focus-visible:ring-3 focus-visible:ring-ring/40 aria-checked:border-primary aria-checked:ring-2 aria-checked:ring-primary/35"
                 >
                   <DoodPicture agent={dood} className="size-6" />
-                  {dood.name ?? "New Dood"}
+                  {dood.name ?? "New Janet"}
                 </button>
               ))}
             </div>

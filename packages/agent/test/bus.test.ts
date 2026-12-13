@@ -78,7 +78,7 @@ const view = (entries: EntryRecord[], docs: Record<string, unknown> = {}) =>
 /** The messages a transcript draws: what a client shows, and a send that failed. */
 const drawn = (state: ChatState) =>
   state.messages.filter((message) => message.notSent !== undefined || isVisibleMessage(message))
-/** What people are shown as said, in order: theirs and the Dood's, without its working. */
+/** What people are shown as said, in order: theirs and the Janet's, without its working. */
 const shown = (state: ChatState) =>
   drawn(state)
     .filter((message) => message.role !== "notice")
@@ -1446,7 +1446,7 @@ describe("sub-agents asking through the main chat: what they may ask for", () =>
     ])
   })
 
-  // Machines and Doods are refused by the same rule, where a deployment has them; paying by
+  // Machines and Janets are refused by the same rule, where a deployment has them; paying by
   // its own tool, which asks only in a conversation with a person.
   it("still may not change the app: connectors, settings", async () => {
     const world = open(temporary())

@@ -14,7 +14,7 @@ export const originHere = createIsomorphicFn()
   })
   .client(async (): Promise<string> => location.origin)
 
-/** The Dood a page is about. Null where there is none. */
+/** The Janet a page is about. Null where there is none. */
 export const doodFor = createIsomorphicFn()
   .server(async (id: string): Promise<Dood | null> => {
     const { doodNamed } = await import("@/server/doods")

@@ -8,7 +8,7 @@ import type { ExpoConfig } from "expo/config"
 const projectId = process.env.EAS_PROJECT_ID || "d401399e-0f96-4117-9852-77e5969e3360"
 
 const config: ExpoConfig = {
-  name: "Do Computer",
+  name: "Janet",
   slug: "do-computer",
   // Must match MOBILE_SCHEME in apps/web/src/server/auth.ts, which trusts sign-ins from it.
   scheme: "docomputer",
@@ -22,7 +22,7 @@ const config: ExpoConfig = {
     bundleIdentifier: "computer.do.app",
     infoPlist: {
       NSMicrophoneUsageDescription:
-        "Used to dictate messages to your Dood and to talk with it on a call.",
+        "Used to dictate messages to your Janet and to talk with it on a call.",
       ITSAppUsesNonExemptEncryption: false,
     },
   },
@@ -43,7 +43,7 @@ const config: ExpoConfig = {
       "expo-audio",
       {
         microphonePermission:
-          "Used to dictate messages to your Dood and to talk with it on a call.",
+          "Used to dictate messages to your Janet and to talk with it on a call.",
       },
     ],
     "expo-notifications",
@@ -54,7 +54,7 @@ const config: ExpoConfig = {
       "expo-image-picker",
       {
         photosPermission: "Used to attach pictures to a message or add them to the library.",
-        cameraPermission: "Used to take a picture to send to your Dood.",
+        cameraPermission: "Used to take a picture to send to your Janet.",
         microphonePermission: false,
       },
     ],

@@ -167,7 +167,7 @@ export type Me = {
   admin?: boolean
   /** They have an account and are on the waiting list: the app itself is not theirs to use yet. */
   waiting?: boolean
-  /** The Dood they hatched or claimed, until it is their agent. */
+  /** The Janet they hatched or claimed, until it is their agent. */
   dood?: Dood
 }
 
@@ -400,7 +400,7 @@ export function createClient(options: ClientOptions) {
   return {
     // Both take a signal, so that a page which waits for them can stop waiting.
     me: (init?: { signal?: AbortSignal }) => request<Me>("/api/me", init),
-    /** Doods: creatures hatched with no account, on pages anyone can open. */
+    /** Janets: creatures hatched with no account, on pages anyone can open. */
     doods: {
       make: (dood: NewDood) => post<MadeDood>("/api/doods", dood),
       get: async (id: string) =>
@@ -424,8 +424,8 @@ export function createClient(options: ClientOptions) {
     listAgents: async (init?: { signal?: AbortSignal }) =>
       (await request<{ agents: AgentSummary[] }>("/api/agents", init)).agents,
     /**
-     * The order the user put each workspace's Doods in by hand, by workspace: their ids from the
-     * top down. A workspace that is not in it has its Doods latest-first. It is the user's own,
+     * The order the user put each workspace's Janets in by hand, by workspace: their ids from the
+     * top down. A workspace that is not in it has its Janets latest-first. It is the user's own,
      * the same on every device, and their other devices hear of a change on the feed.
      */
     agentOrder: async (init?: { signal?: AbortSignal }) =>
@@ -481,7 +481,7 @@ export function createClient(options: ClientOptions) {
       return {
         update: (change: UpdateWorkspaceRequest) => patch<{ ok: true }>(base, change),
         /**
-         * Keep the order the user put the workspace's Doods in, the top one first, or give it
+         * Keep the order the user put the workspace's Janets in, the top one first, or give it
          * up with null. `carried` is an order kept before the server kept them, which stands
          * only where there is none yet. Answers with what is kept now.
          */
@@ -510,7 +510,7 @@ export function createClient(options: ClientOptions) {
           request<{ ok: true }>(`${base}/invitations/${encodeURIComponent(invitationId)}`, {
             method: "DELETE",
           }),
-        /** The logins the workspace keeps for its Doods to sign in to websites with. No passwords. */
+        /** The logins the workspace keeps for its Janets to sign in to websites with. No passwords. */
         savedLogins: async () => (await request<SavedLoginsState>(`${base}/passwords`)).logins,
         /** Save a login. Its password goes to where it is kept, and is never sent back. */
         saveLogin: async (input: SaveLoginRequest) =>
@@ -527,7 +527,7 @@ export function createClient(options: ClientOptions) {
           request<{ ok: true }>(`${base}/passwords/${encodeURIComponent(loginId)}`, {
             method: "DELETE",
           }),
-        /** The cards the workspace keeps for its Doods to pay with. No numbers, and no codes. */
+        /** The cards the workspace keeps for its Janets to pay with. No numbers, and no codes. */
         savedCards: async () => (await request<SavedCardsState>(`${base}/cards`)).cards,
         /** Save a card. Its number goes to where it is kept, and is never sent back. */
         saveCard: async (input: SaveCardRequest) =>
@@ -648,7 +648,7 @@ export function createClient(options: ClientOptions) {
     /**
      * Hear what the user's agents are up to as it happens: the latest from each, whether it is
      * at work or waiting on someone, that the user looked at one from somewhere else, and that
-     * they put a workspace's Doods in another order somewhere else.
+     * they put a workspace's Janets in another order somewhere else.
      * `connected` is called each time the socket is up, with `again` after a break: what was
      * said while it was down was said to nobody, so that is when to ask for the list of agents
      * again. Reconnects with backoff. Needs a platform with WebSockets that carry the session:

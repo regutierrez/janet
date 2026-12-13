@@ -135,7 +135,7 @@ function ago(amount: number, unit: Unit): string {
   return `${amount} ${unit}s ago`
 }
 
-/** When a login or a card was last used and by which Dood: "Used 2 hours ago by Juniper". */
+/** When a login or a card was last used and by which Janet: "Used 2 hours ago by Juniper". */
 export function usedWords(
   login: Pick<SavedLogin, "usedAt" | "usedBy">,
   now: number = Date.now(),

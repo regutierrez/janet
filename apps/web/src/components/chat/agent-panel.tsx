@@ -214,7 +214,7 @@ export function AgentPanel({
     if (box === null || plate === null) return
     setTucked(plate.getBoundingClientRect().bottom <= box.getBoundingClientRect().top + BAR)
   }
-  const agentName = agent.name ?? "New Dood"
+  const agentName = agent.name ?? "New Janet"
   const name = subagent?.title ?? agentName
   // A sub-agent at rest says how it ended; one at work says what it is doing.
   // An agent at rest with a command still running is waiting on it, not ready.
@@ -360,7 +360,7 @@ export function AgentPanel({
           // Mostly read and done with, so they are folded until they are wanted.
           <PanelSection
             id="doods"
-            title="From other Doods"
+            title="From other Janets"
             count={threads.length}
             said={threadsSaid(threads)}
             startsFolded

@@ -1,4 +1,4 @@
-// Do Computer, as an Exact app. This file is the root: the routes, which file holds each area's
+// Janet, as an Exact app. This file is the root: the routes, which file holds each area's
 // members (its resources, mutations, state and actions), what every screen can inject, the
 // navigation, and which screen draws each route. Everything else is in views/<area>.contract,
 // and the data the areas ask for in data/<area>.ts, which app.ts gathers. PORTING.md says how
@@ -36,7 +36,7 @@ use CreatureWindows from "./views/wardrobe.contract"
 font "Geist" = "assets/fonts/Geist-Variable.ttf"
 font "Geist Mono" = "assets/fonts/GeistMono-Variable.ttf"
 
-// The React app's addresses (apps/web/src/routes/_app.*). A Dood's pages are under it, so a
+// The React app's addresses (apps/web/src/routes/_app.*). A Janet's pages are under it, so a
 // phone's Back from one goes to its chat, and from the chat to the list.
 routes nav
   doods "/"
@@ -50,7 +50,7 @@ routes nav
       permissions "/a/:agentId/permissions"
       profile "/a/:agentId/profile"
       settings "/a/:agentId/settings"
-      // --- settings: a Dood's other sections ---
+      // --- settings: a Janet's other sections ---
       memory "/a/:agentId/memory"
       model "/a/:agentId/model"
       usage "/a/:agentId/usage"
@@ -77,7 +77,7 @@ fn segment(url: string, at: number): string = match url.split("?").at(0) {
   case some(p) => match p.split("/").at(at) { case some(s) => s, case none => "" },
   case none => ""
 }
-// The page a location's other pages hang from: a Dood's chat or a workspace's page, else the list.
+// The page a location's other pages hang from: a Janet's chat or a workspace's page, else the list.
 // Account settings and invitations are their own locations above the list.
 fn baseOf(url: string): string = url.startsWith("/a/") ? `/a/${segment(url, 2)}` : url.startsWith("/w/") ? `/w/${segment(url, 2)}` : url.startsWith("/settings") or url.startsWith("/invite/") ? url : "/"
 
@@ -384,7 +384,7 @@ component App
     threadsLoading = pending(threads)
     threadsFailed = failed(threads)
     threadsRefresh
-    // --- settings: a Dood's ---
+    // --- settings: a Janet's ---
     doodSetup
     setupOurs
     shownForm
@@ -687,17 +687,17 @@ component App
     welcomeFinish
     welcomeStart
 
-  // The Dood whose page is open (the deepest one in the stack), and the chat a `/c/` page names.
+  // The Janet whose page is open (the deepest one in the stack), and the chat a `/c/` page names.
   derive openAgentId = match stack(nav).filter(e => e.params.agentId != "").at(-1) { case some(e) => e.params.agentId, case none => "" }
   derive chatEntryId = match stack(nav).filter(e => e.name == "chat").at(-1) { case some(e) => e.params.chatId, case none => "" }
   // The route on top, for tests and for what reads which page is showing.
   derive onRoute = top(nav).name
 
   // Every link, and the browser's Forward and a typed address, come here. The stack is always
-  // the list, then the page a location hangs from (a Dood's chat, a workspace's page), then the
+  // the list, then the page a location hangs from (a Janet's chat, a workspace's page), then the
   // location: so a phone's Back goes up one, a wide window shows the location beside the list,
-  // and a Dood's chat that is already open is kept, with its scroll, under its other pages. One
-  // of a Dood's pages in place of another replaces it, so the browser's Forward finds it again.
+  // and a Janet's chat that is already open is kept, with its scroll, under its other pages. One
+  // of a Janet's pages in place of another replaces it, so the browser's Forward finds it again.
   action follow(url: string)
     let base = baseOf(url)
     let home = go(nav, "/")
@@ -756,7 +756,7 @@ component App
           // --- dood settings ---
           if e.name == "settings"
             DoodSettingsScreen(page=Page(key=`${e.id}`, agentId=e.params.agentId, workspaceId=""))
-          // --- settings: a Dood's other sections ---
+          // --- settings: a Janet's other sections ---
           if e.name == "memory"
             MemoryScreen(page=Page(key=`${e.id}`, agentId=e.params.agentId, workspaceId=""))
           if e.name == "model"

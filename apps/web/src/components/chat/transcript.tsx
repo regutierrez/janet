@@ -574,7 +574,7 @@ function MessageView({
             </span>
           )}
           {message.spoken ? (
-            // Said out loud, on a call, and handed on by the Dood's voice.
+            // Said out loud, on a call, and handed on by the Janet's voice.
             <span className="-mb-1 flex items-center gap-1 self-end pr-1 text-xs text-muted-foreground">
               <MicrophoneIcon className="size-3.5" />
               Said on a call

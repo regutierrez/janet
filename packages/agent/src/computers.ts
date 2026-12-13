@@ -76,7 +76,7 @@ const WINDOWS_NOTE =
  * was written: which of them the person is at, where their app could say.
  */
 const HERE =
-  'The note after a person\'s message says what they wrote it in. Where it names a `computer`, they wrote it in the Do Computer app on that one of these computers and are sitting at it: it is what they mean by "this computer", "my screen" or a file "here". Where it names none, it does not say which computer they are at, if any: `device` is only the kind of thing they wrote on.'
+  'The note after a person\'s message says what they wrote it in. Where it names a `computer`, they wrote it in the Janet app on that one of these computers and are sitting at it: it is what they mean by "this computer", "my screen" or a file "here". Where it names none, it does not say which computer they are at, if any: `device` is only the kind of thing they wrote on.'
 
 /** Whether a computer is somebody's own machine, reached through its daemon. */
 export const isPaired = (computer: Pick<AgentComputer, "kind">) =>

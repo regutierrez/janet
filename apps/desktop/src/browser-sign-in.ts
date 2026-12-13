@@ -39,7 +39,7 @@ const page = (heading: string, words: string) => `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Do Computer</title>
+<title>Janet</title>
 <style>
 :root { color-scheme: light dark; --canvas: oklch(0.985 0.003 212); --ink: oklch(0.27 0.008 212); --teal: oklch(0.5 0.08 195); }
 @media (prefers-color-scheme: dark) {
@@ -63,9 +63,9 @@ ${MARK}
 </html>
 `
 
-const SIGNED_IN = page("You are signed in.", "You can close this tab and go back to Do Computer.")
+const SIGNED_IN = page("You are signed in.", "You can close this tab and go back to Janet.")
 const CONNECTING = page(
-  "Back to Do Computer.",
+  "Back to Janet.",
   "The rest happens in the app. You can close this tab.",
 )
 

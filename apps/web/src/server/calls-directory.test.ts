@@ -139,7 +139,7 @@ describe("which sign-in pays", () => {
     expect(await directory().allow("agent-1", sawyer)).toMatchObject({
       pass: { dialect: "codex", accessToken: "token-mine", paidBy: "workspace" },
     })
-    // A team's Dood asks the team, not the person.
+    // A team's Janet asks the team, not the person.
     signedIn["team-1"] = { openai: { type: "api_key", key: "sk-team" } }
     expect(await directory().allow("agent-2", sawyer)).toMatchObject({
       pass: { apiKey: "sk-team", paidBy: "workspace" },

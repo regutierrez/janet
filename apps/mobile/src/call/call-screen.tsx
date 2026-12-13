@@ -79,9 +79,9 @@ export function LiveDot() {
 }
 
 /**
- * A call, as the phone shows it: the whole screen, in the Dood's own color, as a call on the
+ * A call, as the phone shows it: the whole screen, in the Janet's own color, as a call on the
  * phone itself is. Its creature talks and listens, what is said is under it, and what was
- * handed on to the Dood is said with what the Dood is doing about it. Swiped down, the call goes
+ * handed on to the Janet is said with what the Janet is doing about it. Swiped down, the call goes
  * on, and its chat leads back here.
  */
 export function CallScreen({ agentId }: { agentId: string }) {
@@ -93,7 +93,7 @@ export function CallScreen({ agentId }: { agentId: string }) {
   const failed = mine === undefined && problem?.agentId === agentId ? problem : undefined
   const color = agent === undefined ? undefined : avatarLook(agent.avatar, agent.id).color
   const ground = accentOf(color, true).soft
-  const name = mine?.agentName ?? agent?.name ?? "Your Dood"
+  const name = mine?.agentName ?? agent?.name ?? "Your Janet"
 
   const leave = () => {
     if (router.canGoBack()) router.back()

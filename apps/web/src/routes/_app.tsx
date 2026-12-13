@@ -41,7 +41,7 @@ export const Route = createFileRoute("/_app")({
       throw error
     }
     // Someone on the waiting list has an account and nothing of the app: the first run is
-    // where their Dood is, and where they are told so.
+    // where their Janet is, and where they are told so.
     if (me.waiting) throw redirect({ to: "/welcome", replace: true })
     return { me }
   },

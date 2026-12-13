@@ -1,4 +1,4 @@
-test "a Dood without a call sign-in offers no call in the composer, panel or menu"
+test "a Janet without a call sign-in offers no call in the composer, panel or menu"
   size 1280x800
   tap "sign-toggle"
   type "sign-name" "Ada"

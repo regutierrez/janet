@@ -24,10 +24,10 @@ test("the sidebar is a column of faces until it is opened out, and stays how it 
   const context = await browser.newContext({ baseURL, colorScheme: "dark" })
   const page = await context.newPage()
   await signIn(page)
-  // The Doods are beside the chat as faces, each of which still says whose it is.
-  await expect(page.getByRole("heading", { name: "Doods" })).toHaveCount(0)
+  // The Janets are beside the chat as faces, each of which still says whose it is.
+  await expect(page.getByRole("heading", { name: "Janets" })).toHaveCount(0)
   await expect(
-    page.getByRole("navigation", { name: "Doods" }).getByRole("link"),
+    page.getByRole("navigation", { name: "Janets" }).getByRole("link"),
   ).toHaveAccessibleName("Juniper")
   // The chat has the room: the agent's panel is away until it is asked for, from the menu on
   // its name, and stays the way it was left.
@@ -35,14 +35,14 @@ test("the sidebar is a column of faces until it is opened out, and stays how it 
   await expect(composer(page)).toBeVisible()
   await expect(panel).toHaveCount(0)
   await panelSwitch(page, "Show")
-  await expect(panel.getByRole("img", { name: "Dood avatar" })).toBeVisible()
+  await expect(panel.getByRole("img", { name: "Janet avatar" })).toBeVisible()
   await page.reload()
-  await expect(panel.getByRole("img", { name: "Dood avatar" })).toBeVisible()
+  await expect(panel.getByRole("img", { name: "Janet avatar" })).toBeVisible()
   await panelSwitch(page, "Hide")
   await expect(panel).toHaveCount(0)
 
   // The menu on the name has its pages and settings, and no way to start another chat: the
-  // main chat is the one conversation with a Dood.
+  // main chat is the one conversation with a Janet.
   await nameMenu(page).click()
   await expect(page.getByRole("menuitem", { name: "Library" })).toBeVisible()
   await expect(page.getByRole("menuitem", { name: /side chat/i })).toHaveCount(0)
@@ -51,11 +51,11 @@ test("the sidebar is a column of faces until it is opened out, and stays how it 
   // Opened out by its edge, the sidebar is the list by name, and still is after a reload.
   const edge = page.getByRole("separator", { name: "Resize the sidebar" })
   await edge.dblclick()
-  await expect(page.getByRole("heading", { name: "Doods" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Janets" })).toBeVisible()
   await page.reload()
-  await expect(page.getByRole("heading", { name: "Doods" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Janets" })).toBeVisible()
   await edge.press("Home")
-  await expect(page.getByRole("heading", { name: "Doods" })).toHaveCount(0)
+  await expect(page.getByRole("heading", { name: "Janets" })).toHaveCount(0)
   await context.close()
 })
 
@@ -65,7 +65,7 @@ test("the sidebar and the agent's panel are dragged by their edges, and stay as 
   await signIn(page)
   const sidebar = page
     .locator("aside")
-    .filter({ has: page.getByRole("navigation", { name: "Doods" }) })
+    .filter({ has: page.getByRole("navigation", { name: "Janets" }) })
   const edge = page.getByRole("separator", { name: "Resize the sidebar" })
   // Measured in one step, and looked at until it settles: the panel is put up anew when the tab
   // changes, so for a moment the one that is found is on its way out.
@@ -95,10 +95,10 @@ test("the sidebar and the agent's panel are dragged by their edges, and stay as 
   // Pulled in past that it shuts, to a column of faces, and it is pulled open from there.
   await drag(edge, -120)
   await expect.poll(() => width(sidebar)).toBe(60)
-  await expect(page.getByRole("heading", { name: "Doods" })).toHaveCount(0)
+  await expect(page.getByRole("heading", { name: "Janets" })).toHaveCount(0)
   await expect(edge).toHaveAttribute("aria-valuenow", "60")
   await drag(edge, 196)
-  await expect(page.getByRole("heading", { name: "Doods" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Janets" })).toBeVisible()
   await expect.poll(() => width(sidebar)).toBe(256)
   await drag(edge, -600)
   await expect.poll(() => width(sidebar)).toBe(60)
@@ -431,7 +431,7 @@ test("the layout works at phone width", async ({ page }) => {
   // And the row starts with the way back to the chat.
   await page.getByRole("button", { name: "Back to the chat" }).click()
   await expect(page.getByRole("main").getByText("You said: What can you do?")).toBeVisible()
-  // Over the main chat the name is the Dood's alone, and no longer which page.
+  // Over the main chat the name is the Janet's alone, and no longer which page.
   await expect(name).not.toContainText("·")
   await expect(page.getByRole("button", { name: "Back to the chat" })).toHaveCount(0)
   // The menu leads back as well.
@@ -445,7 +445,7 @@ test("the layout works at phone width", async ({ page }) => {
   await expect(page.getByRole("main").getByText("You said: What can you do?")).toBeVisible()
   // The sidebar is out of sight, and the page has the whole width. The way to it is at the
   // start of the row.
-  const agents = page.getByRole("navigation", { name: "Doods" })
+  const agents = page.getByRole("navigation", { name: "Janets" })
   const juniper = agents.getByRole("link", { name: /Juniper/ })
   const sidebar = () =>
     page.locator("[data-pulled-sidebar]").evaluate((el) => el.getBoundingClientRect().width)
@@ -455,7 +455,7 @@ test("the layout works at phone width", async ({ page }) => {
   expect(await pageWidth()).toBe(400)
   await page.screenshot({ path: "test-results/phone-chat.png" })
   // Asked for, it is the list, and the page slides aside as wide as it was.
-  await page.getByRole("button", { name: "Show your Doods" }).click()
+  await page.getByRole("button", { name: "Show your Janets" }).click()
   await expect.poll(sidebar).toBe(352)
   await expect(agents.locator("[data-latest]")).toBeVisible()
   expect(await pageWidth()).toBe(400)
@@ -552,7 +552,7 @@ test("at phone width a finger pulls the sidebar out across the page, and pushes 
     await finger.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [to] })
     await finger.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
   }
-  const names = page.getByRole("navigation", { name: "Doods" }).locator("[data-latest]")
+  const names = page.getByRole("navigation", { name: "Janets" }).locator("[data-latest]")
   const sidebar = () =>
     page.locator("[data-pulled-sidebar]").evaluate((el) => el.getBoundingClientRect().width)
 
@@ -571,7 +571,7 @@ test("at phone width a finger pulls the sidebar out across the page, and pushes 
   await expect
     .poll(() => code.evaluate((pre) => pre.scrollWidth - pre.clientWidth))
     .toBeGreaterThan(300)
-  // And once the Dood is done, so that nothing moves under the finger.
+  // And once the Janet is done, so that nothing moves under the finger.
   await expect(page.getByRole("button", { name: "Stop" })).toHaveCount(0)
   await page.waitForTimeout(300)
   const block = (await code.boundingBox())!
@@ -586,7 +586,7 @@ test("at phone width a finger pulls the sidebar out across the page, and pushes 
   await swipe({ x: 24, y: 400 }, { x: 54, y: 402 })
   await expect.poll(sidebar).toBe(0)
   await expect(names).toHaveCount(0)
-  // Across the page, and the Doods are there by name. It follows the finger there.
+  // Across the page, and the Janets are there by name. It follows the finger there.
   await finger.send("Input.dispatchTouchEvent", {
     type: "touchStart",
     touchPoints: [{ x: 24, y: 400 }],

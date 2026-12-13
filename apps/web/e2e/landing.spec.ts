@@ -13,12 +13,12 @@ test("a stranger is shown the landing page, sent whole, with the way in", async 
 }) => {
   // The page is there before any script is: it is what a search engine and a slow phone get.
   const sent = await (await request.get("/")).text()
-  expect(sent).toContain("Meet your Dood.")
+  expect(sent).toContain("Meet your Janet.")
   expect(sent).toContain("Get started")
 
   await page.goto("/")
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole("heading", { level: 1, name: "Meet your Dood." })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: "Meet your Janet." })).toBeVisible()
   // Eight to choose from, and choosing one makes it the large one.
   await expect(page.locator("button[aria-pressed]")).toHaveCount(8)
   await page.getByRole("button", { name: "Biscuit: The builder" }).click()
@@ -42,7 +42,7 @@ test("a stranger is shown the landing page, sent whole, with the way in", async 
   )
   // The app is shown, a page of it at a time.
   await page.getByRole("tab", { name: "Library" }).click()
-  await expect(page.getByRole("img", { name: "Do Computer: Library" })).toBeVisible()
+  await expect(page.getByRole("img", { name: "Janet: Library" })).toBeVisible()
   // What it does is shown as pictures of the app: below the eight and the large one there is
   // one creature more, the one that is dressed.
   await expect(page.getByRole("heading", { name: "A computer of its own" })).toBeVisible()
@@ -82,7 +82,7 @@ test("once nobody new can sign up, it says coming soon, with one small way in", 
     .getByRole("link", { name: "Sign in" })
     .click()
   await expect(page).toHaveURL(/\/login$/)
-  await expect(page.getByText("Do Computer is not open to everyone yet.")).toBeVisible()
+  await expect(page.getByText("Janet is not open to everyone yet.")).toBeVisible()
   await expect(page.getByRole("link", { name: "Create an account" })).toBeHidden()
   await page.getByLabel("Email").fill(owner.email)
   await page.getByLabel("Password").fill(owner.password)
@@ -95,7 +95,7 @@ test("someone sent to sign in by a page that wants them back may still be new", 
 }) => {
   await page.goto("/login?next=%2Finvite%2Fabc")
   await expect(page.getByRole("link", { name: "Create an account" })).toBeVisible()
-  await expect(page.getByText("Do Computer is not open to everyone yet.")).toHaveCount(0)
+  await expect(page.getByText("Janet is not open to everyone yet.")).toHaveCount(0)
 })
 
 test("signing out leads back to signing in, and the address to the landing page", async ({

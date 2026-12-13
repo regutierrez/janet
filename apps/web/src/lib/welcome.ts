@@ -9,8 +9,8 @@ export const welcomeOpenAtom = atom(false)
 
 /**
  * In the desktop app: whether this window's owner has been asked, since the page loaded, if
- * their Doods may work on this computer. The app says whether they were asked before that. The
- * scene asks someone new; someone who has Doods already is asked in the app itself.
+ * their Janets may work on this computer. The app says whether they were asked before that. The
+ * scene asks someone new; someone who has Janets already is asked in the app itself.
  */
 export const firstRunOverAtom = atom(false)
 

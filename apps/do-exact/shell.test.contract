@@ -1,9 +1,9 @@
-// The shell: the sidebar beside the page on a wide window, a stack on a phone, a Dood's pages
+// The shell: the sidebar beside the page on a wide window, a stack on a phone, a Janet's pages
 // reached from its pill, Back and Forward, and a page that is there after a reload.
 // Every test starts signed out, with empty storage, on a server the whole run shares: it makes
 // an account of its own first, with the same six lines and an address no other test uses.
 
-test "a wide window shows the sidebar beside a Dood's chat, and its panel beside that"
+test "a wide window shows the sidebar beside a Janet's chat, and its panel beside that"
   size 1280x800
   tap "sign-toggle"
   type "sign-name" "Ada"
@@ -19,7 +19,7 @@ test "a wide window shows the sidebar beside a Dood's chat, and its panel beside
   clock data
   expect state onRoute == "dood"
   expect tree has "sidebar"
-  expect text "title-dood" == "New Dood"
+  expect text "title-dood" == "New Janet"
   expect tree has "panel-toggle-dood"
   expect tree missing "back-dood"
   tap "panel-toggle-dood"
@@ -28,7 +28,7 @@ test "a wide window shows the sidebar beside a Dood's chat, and its panel beside
   tap "panel-toggle-dood"
   expect tree missing "dood-panel"
 
-test "a phone shows the list, a Dood's chat over it, and Back returns to the list"
+test "a phone shows the list, a Janet's chat over it, and Back returns to the list"
   size 390x844
   tap "sign-toggle"
   type "sign-name" "Ada"
@@ -47,7 +47,7 @@ test "a phone shows the list, a Dood's chat over it, and Back returns to the lis
   tap "back-dood"
   clock settle
   expect state onRoute == "doods"
-  tap "New Dood"
+  tap "New Janet"
   clock settle
   clock data
   expect state onRoute == "dood"
@@ -55,7 +55,7 @@ test "a phone shows the list, a Dood's chat over it, and Back returns to the lis
   clock settle
   expect state onRoute == "doods"
 
-test "a window narrowed to a phone's keeps the Dood open, with the way back to the list"
+test "a window narrowed to a phone's keeps the Janet open, with the way back to the list"
   size 1280x800
   tap "sign-toggle"
   type "sign-name" "Ada"
@@ -74,7 +74,7 @@ test "a window narrowed to a phone's keeps the Dood open, with the way back to t
   expect tree has "back-dood"
   expect tree missing "panel-toggle-dood"
 
-test "a Dood's pages open from its pill, Back returns to its chat, and a page survives a reload"
+test "a Janet's pages open from its pill, Back returns to its chat, and a page survives a reload"
   size 1280x800
   tap "sign-toggle"
   type "sign-name" "Ada"
@@ -91,7 +91,7 @@ test "a Dood's pages open from its pill, Back returns to its chat, and a page su
   clock settle
   expect state onRoute == "library"
   expect text "heading-library" == "Library"
-  expect text "title-library" == "New Dood"
+  expect text "title-library" == "New Janet"
   tap "pages-library"
   tap "go-skills-library"
   clock settle
@@ -109,7 +109,7 @@ test "a Dood's pages open from its pill, Back returns to its chat, and a page su
   clock settle
   expect state onRoute == "skills"
   expect text "heading-skills" == "Skills"
-  expect text "title-skills" == "New Dood"
+  expect text "title-skills" == "New Janet"
   tap "pages-skills"
   tap "go-chat-skills"
   clock settle

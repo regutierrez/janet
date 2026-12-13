@@ -445,7 +445,7 @@ export class Uses {
           action.do === "windows" || action.do === "open" || action.do === "in_window"
         if (inWindows && acted.window === undefined && acted.windows === undefined) {
           return fail(
-            `The Do Computer app on ${computer.name} is from before agents could work in a window, so nothing was done. Its owner can install the newest Do Computer there. Until then, leave out \`window\` and use the whole screen, which takes their mouse and keyboard while you work.`,
+            `The Janet app on ${computer.name} is from before agents could work in a window, so nothing was done. Its owner can install the newest Janet there. Until then, leave out \`window\` and use the whole screen, which takes their mouse and keyboard while you work.`,
           )
         }
         const { shot, pointer, window, windows, note } = acted

@@ -39,7 +39,7 @@ export function useCaller(): CallerState {
   return useSyncExternalStore(caller.subscribe, caller.getState, caller.getState)
 }
 
-/** Whether whoever is signed in can call a Dood, as the server says. Undefined until known. */
+/** Whether whoever is signed in can call a Janet, as the server says. Undefined until known. */
 export function useCalls(agentId: string): CallsState | undefined {
   const { client } = useSession()
   return useQuery({
@@ -49,7 +49,7 @@ export function useCalls(agentId: string): CallsState | undefined {
   }).data
 }
 
-/** What the Dood's creature does at each moment of a call. */
+/** What the Janet's creature does at each moment of a call. */
 export function callMood(phase: CallPhase): Mood {
   if (phase === "speaking") return { state: "speaking" }
   if (phase === "hearing") return { state: "listening" }

@@ -69,7 +69,7 @@ function AccountMenu({
   }
 
   return (
-    // The face is under the Doods' own, whether or not its name is beside it.
+    // The face is under the Janets' own, whether or not its name is beside it.
     <div className="px-2 py-1.5">
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -82,7 +82,7 @@ function AccountMenu({
             <PersonFace person={person} title="" className="size-7" />
             {rail && asking > 0 ? (
               <span
-                title="A Dood is asking to use a computer"
+                title="A Janet is asking to use a computer"
                 className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-notice ring-2 ring-frame"
               />
             ) : null}
@@ -96,7 +96,7 @@ function AccountMenu({
                 <Spinner className="size-3.5 shrink-0 text-muted-foreground" />
               ) : asking > 0 ? (
                 <span
-                  title="A Dood is asking to use a computer"
+                  title="A Janet is asking to use a computer"
                   className="size-2 shrink-0 rounded-full bg-notice"
                 />
               ) : null}
@@ -123,7 +123,7 @@ function AccountMenu({
             >
               <DesktopIcon />
               <span className="flex-1">
-                {asking === 1 ? "A Dood asks for a computer" : `${asking} Doods ask for computers`}
+                {asking === 1 ? "A Janet asks for a computer" : `${asking} Janets ask for computers`}
               </span>
               <span aria-hidden className="size-2 shrink-0 rounded-full bg-notice" />
             </DropdownMenuItem>

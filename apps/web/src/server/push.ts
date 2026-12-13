@@ -144,7 +144,7 @@ export async function notifyPeople(
       db,
       userId,
       {
-        title: agentName ?? "Your Dood",
+        title: agentName ?? "Your Janet",
         body: message.heading ? `${message.heading}: ${body}` : body,
         data: { agentId, chatId: message.chatId },
       },
@@ -211,7 +211,7 @@ export async function sendTestPush(
     userId,
   )
   const notice = {
-    title: "Do Computer",
+    title: "Janet",
     body: "Notifications are on. This is what one looks like.",
     url: "/",
   }

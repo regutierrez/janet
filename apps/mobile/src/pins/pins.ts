@@ -6,7 +6,7 @@ import { errorText, haptic, type MenuItem, type SwipeAction, tell } from "@/ui"
 import { pinChoice } from "./model"
 
 /**
- * What is pinned to a Dood, in the order it is shown. The Dood says when that changes, over the
+ * What is pinned to a Janet, in the order it is shown. The Janet says when that changes, over the
  * socket every screen of it follows, so nothing is asked for on a timer.
  */
 export function usePins(agentId: string): Pin[] | undefined {
@@ -17,14 +17,14 @@ export function usePins(agentId: string): Pin[] | undefined {
 }
 
 /**
- * Pinning a file to a Dood and taking a pin off. Each answers with all that is then pinned,
- * which is shown at once. One more than a Dood can have is refused here, in the words the
+ * Pinning a file to a Janet and taking a pin off. Each answers with all that is then pinned,
+ * which is shown at once. One more than a Janet can have is refused here, in the words the
  * server would use, without asking it.
  */
 export function usePinning(agentId: string) {
   const { client } = useSession()
   const queryClient = useQueryClient()
-  const name = useAgentSummary(agentId)?.name ?? "Your Dood"
+  const name = useAgentSummary(agentId)?.name ?? "Your Janet"
   const pins = usePins(agentId)
   const keep = (next: Pin[]) => {
     haptic.done()
@@ -67,7 +67,7 @@ export function usePinning(agentId: string) {
 }
 
 /**
- * One file's pin: whether it is pinned to the Dood, the pressing that pins it or takes the pin
+ * One file's pin: whether it is pinned to the Janet, the pressing that pins it or takes the pin
  * off, and the same as an item for a menu and an action for a swipe. A file from before files
  * had a place cannot be pinned, and gets neither.
  */

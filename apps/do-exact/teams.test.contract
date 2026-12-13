@@ -47,10 +47,10 @@ test "a team is created, renamed, folded, and deleted with confirmations"
   expect state onRoute == "doods"
   expect state teamList.0.kind == "personal"
 
-test "a Dood is brought into a team, renamed, moved back, and deleted from its profile"
+test "a Janet is brought into a team, renamed, moved back, and deleted from its profile"
   size 1280x800
   tap "sign-toggle"
-  type "sign-name" "Dood Owner"
+  type "sign-name" "Janet Owner"
   type "sign-email" "teams-2@example.com"
   type "sign-password" "correct horse"
   tap "sign-submit"
@@ -63,7 +63,7 @@ test "a Dood is brought into a team, renamed, moved back, and deleted from its p
   tap "new-team"
   clock settle
   type "team-name" "Garden"
-  type "Bring New Dood" "true"
+  type "Bring New Janet" "true"
   tap "team-create-submit"
   clock data
   tap "team-created-go"
@@ -78,11 +78,11 @@ test "a Dood is brought into a team, renamed, moved back, and deleted from its p
   clock settle
   tap "team-delete-confirm-people"
   clock data
-  expect text "team-error-people" == "Move or delete the team's Doods first."
+  expect text "team-error-people" == "Move or delete the team's Janets first."
   reload
   clock data
-  tap "New Dood's pages and actions"
-  tap "New Dood: Settings"
+  tap "New Janet's pages and actions"
+  tap "New Janet: Settings"
   clock data
   clock settle
   tap "settings-go-profile-settings"
@@ -216,7 +216,7 @@ test "email and GitHub invitations can be renewed and withdrawn"
   clock data
   expect state teamInvited == []
 
-test "dragging a Dood persists its order and Sort by latest gives that up"
+test "dragging a Janet persists its order and Sort by latest gives that up"
   size 1280x800
   tap "sign-toggle"
   type "sign-name" "Arranger"
@@ -515,7 +515,7 @@ test "New team in account settings joins the workspace section list"
   clock settle
   expect tree has "team-title-people"
 
-test "a team Dood hatches from its workspace plus, and a quick New team keeps the first run out of its dialog"
+test "a team Janet hatches from its workspace plus, and a quick New team keeps the first run out of its dialog"
   size 1280x800
   tap "sign-toggle"
   type "sign-name" "Hatch Owner"
@@ -534,7 +534,7 @@ test "a team Dood hatches from its workspace plus, and a quick New team keeps th
   tap "team-created-go"
   clock data
   clock settle
-  tap "New Dood in Hatch Studio"
+  tap "New Janet in Hatch Studio"
   clock data
   clock settle
   clock data
@@ -544,7 +544,7 @@ test "a team Dood hatches from its workspace plus, and a quick New team keeps th
   clock +1700
   expect state liveFaces.0 .hatching == true
   // Start another while this one's animation is still playing. The new one must hatch too.
-  tap "New Dood in Hatch Studio"
+  tap "New Janet in Hatch Studio"
   clock data
   clock settle
   clock +1700
@@ -582,7 +582,7 @@ test "in a team, its presence socket says who is here and where, and the panel s
   tap "team-created-go"
   clock data
   clock settle
-  tap "New Dood in Here Studio"
+  tap "New Janet in Here Studio"
   clock data
   clock settle
   clock data
@@ -590,7 +590,7 @@ test "in a team, its presence socket says who is here and where, and the panel s
   clock data
   expect state herePlaces.length == 1
   expect state herePlaces.0 .typing == false
-  // Only someone else is shown with a Dood; the person themselves is in the panel's Here now.
+  // Only someone else is shown with a Janet; the person themselves is in the panel's Here now.
   expect state hereOthers.length == 0
   tap "panel-toggle-dood"
   expect tree has "panel-here"

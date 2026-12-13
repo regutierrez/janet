@@ -11,7 +11,7 @@ const NOBODY_HERE: Result<'followHere'> = { owner: NOBODY, workspaceId: '', plac
 /** Where this page is, said again each time the socket opens; and how to say it while it is open. */
 let place: PresenceUpdate = { agentId: null, chatId: null, typing: false };
 let tell: { workspaceId: string; say: (value: unknown) => void } | undefined;
-/** What the team said changed (people, Doods, its name), counted for whoever is signed in. */
+/** What the team said changed (people, Janets, its name), counted for whoever is signed in. */
 let changed = { owner: NOBODY, workspaceId: '', changes: 0 };
 
 export const teamsHereSources: Pick<Sources, 'followHere' | 'sayHere'> = {

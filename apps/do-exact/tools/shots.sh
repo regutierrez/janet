@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pictures of this app to hold against the React app's (tools/react-shots.mjs): the same account,
-# a Dood with one exchange in its chat, at 1280x800 and 390x844, light and dark.
+# a Janet with one exchange in its chat, at 1280x800 and 390x844, light and dark.
 #   tools/shots.sh [out dir]     (default .exact/shots/exact)
 set -euo pipefail
 cd "$(dirname "$0")/.."

@@ -23,8 +23,8 @@ export function autostartEntry(options: {
     path: join(folder, "do-computer.desktop"),
     content: `[Desktop Entry]
 Type=Application
-Name=Do Computer
-Comment=Lets your Doods work on this computer
+Name=Janet
+Comment=Lets your Janets work on this computer
 Exec=${quoted(options.exec)} ${HIDDEN_FLAG}
 Terminal=false
 X-GNOME-Autostart-enabled=true

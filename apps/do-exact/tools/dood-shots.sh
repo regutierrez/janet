@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Pictures of this app's Dood screens to hold against the React app's (tools/react-dood-shots.mjs):
-# the first run, a Dood hatched from the +, its panel, a treat, its box and its wardrobe, at
+# Pictures of this app's Janet screens to hold against the React app's (tools/react-dood-shots.mjs):
+# the first run, a Janet hatched from the +, its panel, a treat, its box and its wardrobe, at
 # 1280x800 and 390x844, light and dark.
 #   tools/dood-shots.sh [out dir]     (default .exact/shots/dood)
 set -euo pipefail
@@ -31,7 +31,7 @@ for scheme in light dark; do
     else
       more=("screenshot $out/$tag-egg.png" "clock +12000" "clock data" "clock settle" "screenshot $out/$tag-hatched.png" "tap pill-wardrobe-dood" "clock settle" "clock data" "clock +1500" "screenshot $out/$tag-wardrobe.png")
     fi
-    # A second account, whose Dood comes from the + (the scene is not waited for).
+    # A second account, whose Janet comes from the + (the scene is not waited for).
     ./x agent web --size "$px" "${pre[@]}" "tap new-dood" "clock data" "clock settle" "clock data" "${more[@]}" \
       2>&1 | grep -E "^screenshot|error|fail|refused|no view" || true
   done

@@ -154,7 +154,7 @@ jobs:
         if: runner.os == 'macOS'
         working-directory: apps/desktop
         run: |
-          app="release/mac-universal/Do Computer.app"
+          app="release/mac-universal/Janet.app"
           codesign --verify --deep --strict --verbose=2 "$app"
           # Where there is a certificate, that it was the certificate that signed it, and
           # where Apple was asked, that its answer is in the app.
@@ -173,10 +173,10 @@ jobs:
         env:
           # A release looks for a newer one of itself. Not while it is being tested.
           DC_DESKTOP_UPDATES: ""
-          DC_DESKTOP_APP: ${{ github.workspace }}/apps/desktop/release/${{ runner.os == 'macOS' && 'mac-universal/Do Computer.app/Contents/MacOS/Do Computer' || runner.os == 'Windows' && 'win-unpacked/Do Computer.exe' || 'linux-unpacked/do-computer' }}
+          DC_DESKTOP_APP: ${{ github.workspace }}/apps/desktop/release/${{ runner.os == 'macOS' && 'mac-universal/Janet.app/Contents/MacOS/Janet' || runner.os == 'Windows' && 'win-unpacked/Janet.exe' || 'linux-unpacked/janet' }}
       - uses: actions/upload-artifact@v4
         with:
-          name: do-computer-${{ matrix.name }}
+          name: janet-${{ matrix.name }}
           path: |
             apps/desktop/release/*.dmg
             apps/desktop/release/*.zip
@@ -207,7 +207,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: packed
-          pattern: do-computer-*
+          pattern: janet-*
           merge-multiple: true
       - run: |
           if [ "$SIGNED" = true ]; then
@@ -216,10 +216,10 @@ jobs:
             warning="Nobody has signed these, so macOS and Windows warn before opening them: on macOS allow the app under System Settings, Privacy & Security; on Windows choose More info, then Run anyway."
           fi
           cat > notes.md <<'NOTES'
-          Do Computer in a window of its own, which is also the daemon that lets your Doods work on the computer it runs on.
+          Janet in a window of its own, which is also the daemon that lets your Janets work on the computer it runs on.
 
           - **macOS**: the `.dmg`, for Apple's chips and Intel's alike.
-          - **Windows**: the `.exe` installer. Install [Git for Windows](https://gitforwindows.org) too, so that Doods' commands run in bash.
+          - **Windows**: the `.exe` installer. Install [Git for Windows](https://gitforwindows.org) too, so that Janets' commands run in bash.
           - **Linux**: the `.AppImage`. Make it executable (`chmod +x`) and run it.
 
           Once installed it keeps itself up to date. The `.zip` and the `.yml` files are what it reads to do so.
@@ -227,7 +227,7 @@ jobs:
           NOTES
           echo "$warning" >> notes.md
           gh release create "$GITHUB_REF_NAME" packed/* --repo "$GITHUB_REPOSITORY" \
-            --title "Do Computer for desktop ${GITHUB_REF_NAME#desktop-v}" --notes-file notes.md
+            --title "Janet for desktop ${GITHUB_REF_NAME#desktop-v}" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
           SIGNED: ${{ secrets.CSC_LINK != '' && secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER != '' }}

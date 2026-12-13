@@ -42,7 +42,7 @@ export default function Settings() {
   }
 
   const signOut = async () => {
-    if (!(await confirm({ title: "Sign out of Do Computer?", action: "Sign out" }))) return
+    if (!(await confirm({ title: "Sign out of Janet?", action: "Sign out" }))) return
     setLeaving(true)
     // While the session still stands: the server is told to stop notifying this phone.
     await forgetPush(client)
@@ -111,8 +111,8 @@ export default function Settings() {
         {list.map((workspace) => {
           const has = count(
             (agents.data ?? []).filter((agent) => agent.workspaceId === workspace.id).length,
-            "Dood",
-            "Doods",
+            "Janet",
+            "Janets",
           )
           const team = workspace.kind === "team"
           return (
@@ -150,7 +150,7 @@ export default function Settings() {
         <Row title="New team" tone="tint" onPress={() => leaveFor("/new-team")} />
       </Section>
 
-      <Section title="Doods">
+      <Section title="Janets">
         {inOrder.map((agent) => (
           <Row
             key={agent.id}
@@ -159,9 +159,9 @@ export default function Settings() {
                 <Avatar avatar={agent.avatar} seed={agent.id} outfit={agent.outfit} size={34} hatched={agent.hatched} still />
               </View>
             }
-            title={agent.name ?? "New Dood"}
+            title={agent.name ?? "New Janet"}
             subtitle={list.find((workspace) => workspace.id === agent.workspaceId)?.name}
-            accessibilityLabel={`${agent.name ?? "New Dood"}'s settings`}
+            accessibilityLabel={`${agent.name ?? "New Janet"}'s settings`}
             go
             onPress={() => leaveFor(`/a/${agent.id}/info`)}
           />

@@ -14,7 +14,7 @@
 @custom-variant inset (&:is([data-title-bar="inset"] *));
 
 /*
- * A Dood's name floats over its pages, which run under it to the top of the window: what is
+ * A Janet's name floats over its pages, which run under it to the top of the window: what is
  * under the row it is in can still be scrolled and pressed. What a page floats beside the name
  * (`data-floats`) is as much over the page as the name is.
  */
@@ -754,7 +754,7 @@
 }
 
 /*
- * A voice call. The dot that says it is live, and around the Dood's face a glow that breathes
+ * A voice call. The dot that says it is live, and around the Janet's face a glow that breathes
  * with its voice and rings that say who is talking: going out while it speaks, drawn in while
  * it listens to someone, turning while it works on what it was handed.
  */

@@ -123,7 +123,7 @@ function useRemove() {
 }
 
 /**
- * A workspace's Passwords: the logins its Doods sign in to websites with and the cards they pay
+ * A workspace's Passwords: the logins its Janets sign in to websites with and the cards they pay
  * with, whichever of the two it keeps and this person may see, as the web app has them. Nobody
  * is shown a password or a number here. A login can be given a new password, changed or
  * removed; a card can only be removed, and added again.
@@ -190,7 +190,7 @@ export default function Passwords() {
         id: login.id,
         title: `Remove ${login.name}?`,
         message:
-          "Its password is deleted, and no Dood of this workspace can sign in with it any more.",
+          "Its password is deleted, and no Janet of this workspace can sign in with it any more.",
       },
       () => api.removeSavedLogin(login.id),
       loginsKey(workspaceId),
@@ -200,7 +200,7 @@ export default function Passwords() {
       {
         id: card.id,
         title: `Remove ${card.name}?`,
-        message: "Its number is deleted, and no Dood of this workspace can pay with it any more.",
+        message: "Its number is deleted, and no Janet of this workspace can pay with it any more.",
       },
       () => api.removeSavedCard(card.id),
       cardsKey(workspaceId),
@@ -218,7 +218,7 @@ export default function Passwords() {
       {workspace.savedLogins ? (
         <>
           <Text variant="subhead" tone="ink2" style={{ marginHorizontal: 32, marginBottom: 14 }}>
-            Logins the Doods of this workspace can sign in with. A Dood uses one without seeing it,
+            Logins the Janets of this workspace can sign in with. A Janet uses one without seeing it,
             and only on the sites it is for.
           </Text>
           {logins.data === undefined ? (
@@ -239,8 +239,8 @@ export default function Passwords() {
                 title="Logins"
                 footer={
                   logins.data.length === 0
-                    ? "Add one here, or wait for a Dood to ask: when a site wants it to sign in and it has no login for it, it asks you for one in the chat."
-                    : "Kept encrypted by Do Computer. A password can be replaced or removed here, and never shown again, to you or to a Dood. Whether a Dood asks before using one is set under its Permissions."
+                    ? "Add one here, or wait for a Janet to ask: when a site wants it to sign in and it has no login for it, it asks you for one in the chat."
+                    : "Kept encrypted by Janet. A password can be replaced or removed here, and never shown again, to you or to a Janet. Whether a Janet asks before using one is set under its Permissions."
                 }
               >
                 {logins.data.length === 0 ? <Row title="No logins yet" /> : null}
@@ -293,7 +293,7 @@ export default function Passwords() {
       {workspace.savedCards ? (
         <>
           <Text variant="subhead" tone="ink2" style={{ marginHorizontal: 32, marginBottom: 14 }}>
-            Cards the Doods of this workspace can pay with on websites. A Dood uses one without
+            Cards the Janets of this workspace can pay with on websites. A Janet uses one without
             seeing its number, and someone is asked every time.
           </Text>
           {cards.data === undefined ? (
@@ -314,7 +314,7 @@ export default function Passwords() {
                 title="Cards"
                 footer={
                   cards.data.length === 0
-                    ? "Add one for the Doods of this workspace to pay with when a website asks for a card."
+                    ? "Add one for the Janets of this workspace to pay with when a website asks for a card."
                     : "A card’s security code is never kept. Whoever says a card may be used types it then. To change a card, remove it and add it again."
                 }
               >

@@ -88,7 +88,7 @@ test("the page uses its server's tools: one that only reads at once, one that ma
   await expect(frame.locator("#log")).toHaveText("book done")
 
   // Its words go in the message box, for the person to send or not.
-  await frame.getByRole("button", { name: "Tell the Dood" }).click()
+  await frame.getByRole("button", { name: "Tell the Janet" }).click()
   await expect(composer(page)).toHaveValue("Book the trip to Porto")
   await expect(page.getByRole("log").getByText("You said: Book the trip")).toHaveCount(0)
 

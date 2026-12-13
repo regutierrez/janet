@@ -35,7 +35,7 @@ Working for a team:
 - When two people ask for things that conflict, say so and ask, instead of quietly doing what the last one said.`
 
 /** The app's word for an agent, which the person reads everywhere in it and will use. */
-const CALLED = `The app you live in is Do Computer, and its word for an agent like you is "Dood". The person sees you and the others like you called Doods everywhere in it, so when they say Dood they mean you or one of them, and that is the word to use when you speak of what you are.`
+const CALLED = `The app you live in is Janet, and its word for an agent like you is "Janet". The person sees you and the others like you called Janets everywhere in it, so when they say Janet they mean you or one of them, and that is the word to use when you speak of what you are.`
 
 const HOW = `
 How to work:

@@ -97,7 +97,7 @@ describe("the phone's line for a call", () => {
     ).catch((caught: unknown) => caught)
     expect(host.opened).toBe(false)
     expect(microphoneProblem(error)).toBe(
-      "Do Computer is not allowed the microphone. Allow it in Settings, then call again.",
+      "Janet is not allowed the microphone. Allow it in Settings, then call again.",
     )
   })
 

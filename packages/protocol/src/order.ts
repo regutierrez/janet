@@ -1,7 +1,7 @@
 import type { AgentSummary } from "./agent.ts"
 
 /**
- * The order a person put the Doods of their workspaces in by hand: for each workspace, its Doods'
+ * The order a person put the Janets of their workspaces in by hand: for each workspace, its Janets'
  * ids from the top down. A workspace that is not here was never put in order. It is each
  * person's own, kept on the server, so that every browser, the desktop app and the phone agree.
  */

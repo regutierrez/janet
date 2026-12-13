@@ -157,7 +157,7 @@ export type WaitingPerson = {
   email: string
   /** When they made their account, in milliseconds. */
   joinedAt: number
-  /** The Dood they hatched or claimed, if they have one. */
+  /** The Janet they hatched or claimed, if they have one. */
   dood: { id: string; name: string; color: string; seed: string } | null
 }
 
@@ -245,7 +245,7 @@ export async function admit(userId: string, by: SessionUser): Promise<boolean> {
     )
     await sendEmail(config, {
       to: person.email,
-      subject: dood === undefined ? "You're in: Do Computer" : `${dood.name} is ready for you`,
+      subject: dood === undefined ? "You're in: Janet" : `${dood.name} is ready for you`,
       text: `${dood === undefined ? "Your place on the waiting list has come up." : `Your place on the waiting list has come up, and ${dood.name} is waiting.`}\n\nSign in at ${config.baseUrl}\n`,
     })
   }

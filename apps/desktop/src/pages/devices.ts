@@ -32,7 +32,7 @@ function standing(state: AppState): { headline: string; words: string; fix?: str
       return {
         headline: "Your network gives no certificates yet",
         words:
-          "Do Computer is served with a certificate of its own, which your Tailscale network has to allow once: turn on HTTPS Certificates in Tailscale’s admin console, under DNS.",
+          "Janet is served with a certificate of its own, which your Tailscale network has to allow once: turn on HTTPS Certificates in Tailscale’s admin console, under DNS.",
         fix: "Open the admin console",
       }
     case "ready":

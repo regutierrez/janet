@@ -395,7 +395,7 @@ export type AgentActorOptions = {
    */
   readonly calls?: CallDirectory
   /**
-   * Lets a test make a side chat as there were before a Dood was talked to in its main chat
+   * Lets a test make a side chat as there were before a Janet was talked to in its main chat
    * alone (`POST /chats/old`), archived, with a message said in it where one is given, to see
    * that one is kept and read. Nothing else makes one.
    */
@@ -683,7 +683,7 @@ export class AgentActor implements Actor {
     })
     this.#ownLibrary = new LibraryStore({
       docs: harnessDocs(() => {
-        if (this.#opened === undefined) throw new Error("The Dood is not open yet")
+        if (this.#opened === undefined) throw new Error("The Janet is not open yet")
         return this.#opened
       }),
       blobs: host.blobs,
@@ -765,7 +765,7 @@ export class AgentActor implements Actor {
         const identity = await this.#identity(await this.#open())
         return {
           id: host.name,
-          name: identity.name ?? "Your Dood",
+          name: identity.name ?? "Your Janet",
           color: avatarLook(identity.avatar, host.name).color,
         }
       },
@@ -792,7 +792,7 @@ export class AgentActor implements Actor {
         ? {}
         : { directory: { agentId: host.name, lookup: options.computerDirectory } }),
       around: this.#library.around,
-      onProblem: report("A machine could not be made ready for the Dood"),
+      onProblem: report("A machine could not be made ready for the Janet"),
       appUrl: () => this.#appUrl(),
       onAsked: (asked) =>
         void this.#askedThroughMain(
@@ -806,7 +806,7 @@ export class AgentActor implements Actor {
       now: () => host.now(),
       computer: (name, c) => this.#computers.resolve(name, c),
       addConnector: async (input, c) => {
-        if (this.#connectors === undefined) throw new Error("The Dood is not open yet")
+        if (this.#connectors === undefined) throw new Error("The Janet is not open yet")
         // A token is sent with every request, so nobody signs in and nothing returns anywhere.
         return this.#connectors.add(input, this.#connectorRedirect() ?? "", c)
       },
@@ -843,7 +843,7 @@ export class AgentActor implements Actor {
         const identity = await this.#identity(await this.#open())
         return {
           id: host.name,
-          name: identity.name ?? "Your Dood",
+          name: identity.name ?? "Your Janet",
           color: avatarLook(identity.avatar, host.name).color,
         }
       },
@@ -861,7 +861,7 @@ export class AgentActor implements Actor {
         const identity = await this.#identity(await this.#open())
         return {
           id: host.name,
-          name: identity.name ?? "Your Dood",
+          name: identity.name ?? "Your Janet",
           color: avatarLook(identity.avatar, host.name).color,
         }
       },
@@ -909,7 +909,7 @@ export class AgentActor implements Actor {
     this.#history = new HistoryIndex(host.sql, () => host.now())
     const busOptions = {
       harness: () => {
-        if (this.#opened === undefined) throw new Error("The Dood is not open yet")
+        if (this.#opened === undefined) throw new Error("The Janet is not open yet")
         return this.#opened
       },
       checkFiles: (paths: readonly string[], computer: string | undefined, c: Context) =>
@@ -1351,7 +1351,7 @@ export class AgentActor implements Actor {
       registry.install(this.#idle.extension)
       registry.install(
         historyExtension(() => {
-          if (opened === undefined) throw new Error("The Dood is not open yet")
+          if (opened === undefined) throw new Error("The Janet is not open yet")
           return opened
         }, this.#history),
       )
@@ -1739,7 +1739,7 @@ export class AgentActor implements Actor {
       } catch (error) {
         throw new HttpError(
           502,
-          `The Dood's computer could not be deleted, so nothing was: ${
+          `The Janet's computer could not be deleted, so nothing was: ${
             error instanceof Error ? error.message : String(error)
           }`,
         )
@@ -2251,7 +2251,7 @@ export class AgentActor implements Actor {
           { chatId: input.chatId, sdp: input.sdp },
           caller,
           {
-            name: identity.name ?? "your Dood",
+            name: identity.name ?? "your Janet",
             soul: identity.soul,
             user: identity.user,
             memory: identity.memory,
@@ -2277,11 +2277,11 @@ export class AgentActor implements Actor {
       }
     }
     if (segments[0] === "chats") {
-      // A Dood is talked to in its main chat alone. Side chats from before are kept, to read.
+      // A Janet is talked to in its main chat alone. Side chats from before are kept, to read.
       if (segments.length === 1 && method === "POST") {
         throw new HttpError(
           410,
-          "A Dood is talked to in its main chat. Side chats are no longer made.",
+          "A Janet is talked to in its main chat. Side chats are no longer made.",
           "side_chat",
         )
       }
@@ -2325,19 +2325,19 @@ export class AgentActor implements Actor {
         const kind = own((await harness.snapshot(ChatsDoc, context))?.chats, chatId)?.kind
         const subagent = kind === "subagent"
         if (subagent && (rest === "messages" || rest === "reset") && method === "POST") {
-          throw new HttpError(409, "Only the Dood talks to its sub-agents.", "subagent")
+          throw new HttpError(409, "Only the Janet talks to its sub-agents.", "subagent")
         }
         // A conversation with another agent is the two agents' to write in, in the same way.
         const thread = kind === "agent"
         if (thread && (rest === "messages" || rest === "reset") && method === "POST") {
-          throw new HttpError(409, "Only the two Doods write in this conversation.", "agent")
+          throw new HttpError(409, "Only the two Janets write in this conversation.", "agent")
         }
         // A thread in Slack is written in from Slack, and read here.
         const slack = kind === "slack"
         if (slack && (rest === "messages" || rest === "reset") && method === "POST") {
           throw new HttpError(409, "This conversation is written in from Slack.", "slack")
         }
-        // A side chat from before a Dood was talked to in its main chat alone is kept, to read.
+        // A side chat from before a Janet was talked to in its main chat alone is kept, to read.
         const main = (await harness.snapshot(ChatsDoc, context))?.main
         const side = kind === "chat" && main !== undefined && main !== chatId
         if (side && (rest === "messages" || rest === "reset") && method === "POST") {
@@ -2373,7 +2373,7 @@ export class AgentActor implements Actor {
   async #identity(harness: Harness): Promise<Readonly<IdentityState>> {
     const identity = await harness.snapshot(IdentityDoc, context)
     if (identity === undefined || identity.ownerId === "") {
-      throw new HttpError(409, "Dood is not initialized", "not_initialized")
+      throw new HttpError(409, "Janet is not initialized", "not_initialized")
     }
     return identity
   }
@@ -2406,7 +2406,7 @@ export class AgentActor implements Actor {
       }
       return "new"
     }, context)
-    if (outcome === "taken") throw new HttpError(409, "Dood belongs to another account")
+    if (outcome === "taken") throw new HttpError(409, "Janet belongs to another account")
     if (outcome === "new" && machine !== undefined) {
       await this.#computers.setMachines([machine], context)
     }

@@ -137,7 +137,7 @@ export const SITE_INPUT: TextInputProps = {
 
 /**
  * The sites a login is used on, a row each, with a row to type another in. What is typed for
- * the next one is the form's to hold, so that saving can add it or refuse it. The one a Dood
+ * the next one is the form's to hold, so that saving can add it or refuse it. The one a Janet
  * asked about, where there is one, cannot be taken out.
  */
 export function SitesSection({

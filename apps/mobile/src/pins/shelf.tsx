@@ -49,8 +49,8 @@ const shownAt = (files: readonly LibraryFile[], file: LibraryFile) =>
   kindOf(file) === "page" ? pageShownAt(files, file) : file.updatedAt
 
 /**
- * What is pinned to a Dood, on its page under its face, as the web has it under the face in
- * the Dood's panel: the first drawn small as what it is and kept current, the rest by name.
+ * What is pinned to a Janet, on its page under its face, as the web has it under the face in
+ * the Janet's panel: the first drawn small as what it is and kept current, the rest by name.
  * Each opens in the library. A pin slides aside, or is held, to be taken off. With nothing
  * pinned there is no section.
  */

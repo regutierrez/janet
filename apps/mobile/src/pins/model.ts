@@ -1,4 +1,4 @@
-// What the phone works out from what is pinned to a Dood: what pressing a file's pin does, and
+// What the phone works out from what is pinned to a Janet: what pressing a file's pin does, and
 // how the pins are offered as a menu. Nothing here draws or asks the server.
 import { type LibraryFile, type Pin, type PinnedEntry, pinOf } from "@do-computer/protocol"
 import { KIND_ICON, kindOf } from "@/library/model"
@@ -18,7 +18,7 @@ export type PinChoice = {
 }
 
 /**
- * What pressing a file's pin would do: pin it to the Dood, or take its pin off. A file from
+ * What pressing a file's pin would do: pin it to the Janet, or take its pin off. A file from
  * before files had a place cannot be pinned, and has none.
  */
 export function pinChoice(

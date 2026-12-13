@@ -20,7 +20,7 @@ try {
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await page.getByRole('button', { name: 'New Dood', exact: true }).click();
+  await page.getByRole('button', { name: 'New Janet', exact: true }).click();
   await page.getByRole('textbox', { name: 'Message', exact: true }).waitFor();
   await json('/api/auth/sign-in/email', { email, password });
   const { workspaces } = await json('/api/workspaces', undefined, 'GET'); const wid = workspaces[0].id;

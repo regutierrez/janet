@@ -1,5 +1,5 @@
 // Builds the app into dist/: the main program and the script its windows are given, each as
-// one CommonJS file, the app's own pages, the daemon it brings with it, and Do Computer itself,
+// one CommonJS file, the app's own pages, the daemon it brings with it, and Janet itself,
 // for the app to run on its owner's computer. Electron is the only thing left outside; it is
 // the program that runs all of this.
 import { execFileSync } from "node:child_process"
@@ -131,7 +131,7 @@ for (const target of targets) {
   }
 }
 
-// Do Computer itself, for the app to run where its owner has no server: the web app's Node
+// Janet itself, for the app to run where its owner has no server: the web app's Node
 // build with everything it imports packed into it, and what starts it as one file beside it,
 // laid out as that file expects (see apps/web/server.node.mjs). It is run as a program, so
 // like the driver it is kept out of the app's one packed file (see `serverDir` in src/main.ts).

@@ -83,7 +83,7 @@ export async function feedCreature(agentId: string): Promise<void> {
 }
 
 /**
- * Every Dood of the workspace an agent is in that has hatched, the agent among them, as the list
+ * Every Janet of the workspace an agent is in that has hatched, the agent among them, as the list
  * of agents has them: who shares its wardrobe.
  */
 export function useWardrobeDoods(agentId: string): AgentSummary[] {
@@ -100,7 +100,7 @@ export function useWardrobeDoods(agentId: string): AgentSummary[] {
 
 /**
  * Open one of its workspace's boxes. Answers with the id of what was inside. The wardrobe is its
- * workspace's, so every other Dood's is asked for again: it has the thing in it too.
+ * workspace's, so every other Janet's is asked for again: it has the thing in it too.
  */
 export async function openBox(agentId: string): Promise<string> {
   const { item, creature } = await client.agent(agentId).openBox()

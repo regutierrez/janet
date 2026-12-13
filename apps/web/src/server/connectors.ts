@@ -54,7 +54,7 @@ export async function connectConnector(
   /** The connector to add, where it is not what the request itself asks for. */
   adding?: AddConnectorRequest,
 ): Promise<Response> {
-  if ((await agentFor(user, agentId)) === undefined) return fail(404, "Dood not found")
+  if ((await agentFor(user, agentId)) === undefined) return fail(404, "Janet not found")
   const clientReturn = connectorClientReturn(request)
   if (new URL(request.url).searchParams.has("client_return") && clientReturn === undefined) {
     return fail(400, "The client return address is not allowed")

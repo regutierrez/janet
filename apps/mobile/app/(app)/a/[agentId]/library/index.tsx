@@ -76,7 +76,7 @@ export default function Library() {
 
   const fileMenu = (file: LibraryFile): MenuItem[] => [
     { title: "Open", icon: "doc", onPress: () => open(file) },
-    // Pinned to the Dood this library was opened from, as the web pins from a file's own bar.
+    // Pinned to the Janet this library was opened from, as the web pins from a file's own bar.
     ...pinOf(file).menu,
     { title: "Share…", icon: "share", onPress: () => actions.shareFile(file) },
     { title: "Rename", icon: "pencil", onPress: () => void actions.rename(file) },
@@ -181,7 +181,7 @@ export default function Library() {
     },
   ]
 
-  const sharers = library.sharers.map((agent) => agent.name ?? "A Dood")
+  const sharers = library.sharers.map((agent) => agent.name ?? "A Janet")
   const whose =
     sharers.length > 1
       ? `${library.workspaceName} · ${listed(sharers)} share it`
@@ -262,7 +262,7 @@ export default function Library() {
           {here.folders.length + here.files.length === 0 ? (
             <Empty title="Nothing here yet.">
               {top
-                ? "Documents and files made by the Doods of this workspace, and ones you have given them."
+                ? "Documents and files made by the Janets of this workspace, and ones you have given them."
                 : undefined}
             </Empty>
           ) : (

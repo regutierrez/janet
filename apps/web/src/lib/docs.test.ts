@@ -63,7 +63,7 @@ describe("the guides of the repository", () => {
     const guide = guideOf("self-hosting")
     if (guide === undefined) throw new Error("no guide")
     expect(agentPrompt("https://agent.example.com", guide)).toBe(
-      "Follow https://agent.example.com/docs/self-hosting.md and set up Do Computer for me.",
+      "Follow https://agent.example.com/docs/self-hosting.md and set up Janet for me.",
     )
   })
 

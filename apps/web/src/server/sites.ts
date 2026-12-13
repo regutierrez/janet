@@ -17,7 +17,7 @@ import { roleIn } from "./teams.ts"
 /** The sites of the workspace an agent is in, for someone who may use the agent. */
 export async function listSites(user: SessionUser, agentId: string): Promise<Response> {
   const access = await agentFor(user, agentId)
-  if (access === undefined) return fail(404, "Dood not found")
+  if (access === undefined) return fail(404, "Janet not found")
   return json({ sites: await sitesOf(getPlatform().db, access.workspaceId) })
 }
 
@@ -28,7 +28,7 @@ export async function createSite(
   agentId: string,
 ): Promise<Response> {
   const access = await agentFor(user, agentId)
-  if (access === undefined) return fail(404, "Dood not found")
+  if (access === undefined) return fail(404, "Janet not found")
   const input = (await request.json().catch(() => ({}))) as { path?: unknown; title?: unknown }
   if (typeof input.path !== "string") return fail(400, "path is required")
   const { db, libraries } = getPlatform()
@@ -62,7 +62,7 @@ export async function updateSite(
   siteId: string,
 ): Promise<Response> {
   const access = await agentFor(user, agentId)
-  if (access === undefined) return fail(404, "Dood not found")
+  if (access === undefined) return fail(404, "Janet not found")
   const input = (await request.json().catch(() => ({}))) as { public?: unknown; title?: unknown }
   const site = await changeSite(getPlatform().db, access.workspaceId, siteId, {
     ...(typeof input.public === "boolean" ? { public: input.public } : {}),
@@ -78,7 +78,7 @@ export async function removeSite(
   siteId: string,
 ): Promise<Response> {
   const access = await agentFor(user, agentId)
-  if (access === undefined) return fail(404, "Dood not found")
+  if (access === undefined) return fail(404, "Janet not found")
   return (await stopSite(getPlatform().db, access.workspaceId, siteId))
     ? json({ ok: true })
     : fail(404, "Site not found")
@@ -178,7 +178,7 @@ function wordPage(
       ? ""
       : `<a href="${escapeHtml(words.action.href)}">${escapeHtml(words.action.label)}</a>`
   return new Response(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(words.title)}</title><style>:root{color-scheme:light dark;--canvas:#f8fbfb;--ink:#282c2d;--accent:#2d7377}@media (prefers-color-scheme:dark){:root{--canvas:#121415;--ink:#dfe3e4;--accent:#3a8084}}html,body{height:100%;margin:0}body{display:grid;place-items:center;background:var(--canvas);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}main{max-width:26rem;padding:2rem;text-align:center}small{display:block;margin-bottom:1.25rem;font-size:.8125rem;letter-spacing:.02em;opacity:.55}h1{margin:0 0 .5rem;font-size:1.125rem;font-weight:600}p{margin:0;opacity:.7}a{display:inline-block;margin-top:1.5rem;padding:.5rem 1rem;border-radius:.5rem;background:var(--accent);color:#fff;font-weight:500;text-decoration:none}</style></head><body><main><small>Do Computer</small><h1>${escapeHtml(words.title)}</h1><p>${escapeHtml(words.line)}</p>${action}</main></body></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(words.title)}</title><style>:root{color-scheme:light dark;--canvas:#f8fbfb;--ink:#282c2d;--accent:#2d7377}@media (prefers-color-scheme:dark){:root{--canvas:#121415;--ink:#dfe3e4;--accent:#3a8084}}html,body{height:100%;margin:0}body{display:grid;place-items:center;background:var(--canvas);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}main{max-width:26rem;padding:2rem;text-align:center}small{display:block;margin-bottom:1.25rem;font-size:.8125rem;letter-spacing:.02em;opacity:.55}h1{margin:0 0 .5rem;font-size:1.125rem;font-weight:600}p{margin:0;opacity:.7}a{display:inline-block;margin-top:1.5rem;padding:.5rem 1rem;border-radius:.5rem;background:var(--accent);color:#fff;font-weight:500;text-decoration:none}</style></head><body><main><small>Janet</small><h1>${escapeHtml(words.title)}</h1><p>${escapeHtml(words.line)}</p>${action}</main></body></html>`,
     {
       status,
       headers: {

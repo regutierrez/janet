@@ -144,7 +144,7 @@ export default function Agents() {
       haptic.done()
       router.push(`/a/${agent.id}`)
     } catch (error) {
-      tell("The Dood could not be made", errorText(error))
+      tell("The Janet could not be made", errorText(error))
     } finally {
       setMaking(undefined)
     }
@@ -159,7 +159,7 @@ export default function Agents() {
   const create: MenuItem[] = [
     teams
       ? {
-          title: "New Dood in",
+          title: "New Janet in",
           inline: true,
           children: all.map((workspace) => ({
             title: workspace.kind === "team" ? workspace.name : "Personal",
@@ -167,7 +167,7 @@ export default function Agents() {
             onPress: () => void newAgent(workspace),
           })),
         }
-      : { title: "New Dood", icon: "plus", onPress: () => void newAgent() },
+      : { title: "New Janet", icon: "plus", onPress: () => void newAgent() },
     {
       title: "More",
       inline: true,
@@ -202,7 +202,7 @@ export default function Agents() {
         editing={arranging}
         onMove={(ids) => put(workspaceId, ids)}
         onHolding={setHolding}
-        name={(id) => byId.get(id)?.name ?? "New Dood"}
+        name={(id) => byId.get(id)?.name ?? "New Janet"}
       >
         {(id, handle) => {
           const agent = byId.get(id)
@@ -234,7 +234,7 @@ export default function Agents() {
                 <Face person={me.data.user} size={34} />
                 {(requests.data?.length ?? 0) > 0 ? (
                   <View
-                    accessibilityLabel="A Dood asks for a computer"
+                    accessibilityLabel="A Janet asks for a computer"
                     style={[styles.dot, { backgroundColor: theme.amber, borderColor: theme.page }]}
                   />
                 ) : null}
@@ -271,7 +271,7 @@ export default function Agents() {
 
       {agents.data === undefined ? (
         agents.error ? (
-          <Empty title="The Doods could not be loaded">
+          <Empty title="The Janets could not be loaded">
             {errorText(agents.error, "Check your connection and pull down to try again.")}
           </Empty>
         ) : (
@@ -279,11 +279,11 @@ export default function Agents() {
         )
       ) : empty ? (
         <View style={{ gap: 4 }}>
-          <Empty title="You have no Doods yet">
-            A Dood is yours to talk to, with a computer to work on.
+          <Empty title="You have no Janets yet">
+            A Janet is yours to talk to, with a computer to work on.
           </Empty>
           <Button
-            title="New Dood"
+            title="New Janet"
             icon="plus"
             onPress={() => void newAgent()}
             busy={making !== undefined}
@@ -347,8 +347,8 @@ export default function Agents() {
                   style={{ paddingHorizontal: EDGE, paddingVertical: 6 }}
                 >
                   {workspace.kind === "team"
-                    ? "This team has no Doods yet."
-                    : "You have no Doods of your own yet."}
+                    ? "This team has no Janets yet."
+                    : "You have no Janets of your own yet."}
                 </Text>
               ) : (
                 rows(workspace.id, mine)
@@ -359,7 +359,7 @@ export default function Agents() {
       )}
 
       {wanted !== "" && listed.length === 0 && !empty ? (
-        <Empty title="No Dood matches">Nothing by that name, and nothing it last said.</Empty>
+        <Empty title="No Janet matches">Nothing by that name, and nothing it last said.</Empty>
       ) : null}
 
       {wanted === "" && agents.data !== undefined ? (
@@ -432,7 +432,7 @@ function WorkspaceHeader({
   making: boolean
   /** The list is in edit mode: what the heading offers is what can be done to its order. */
   editing: boolean
-  /** Give up the order the workspace's Doods were put in, where they were. */
+  /** Give up the order the workspace's Janets were put in, where they were. */
   onLatest: (() => void) | undefined
 }) {
   const theme = useTheme()
@@ -514,7 +514,7 @@ function WorkspaceHeader({
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={team ? `New Dood in ${name}` : "New Dood"}
+            accessibilityLabel={team ? `New Janet in ${name}` : "New Janet"}
             hitSlop={8}
             onPress={onNew}
             disabled={making}
@@ -533,7 +533,7 @@ function WorkspaceHeader({
 
 /**
  * In edit mode, what gives a workspace's order up for the one last heard from first. It is only
- * there for a workspace whose Doods were put in an order.
+ * there for a workspace whose Janets were put in an order.
  */
 function SortByLatest({ onPress, name }: { onPress: (() => void) | undefined; name: string }) {
   if (onPress === undefined) return null
@@ -575,7 +575,7 @@ function AgentRow({
   const theme = useTheme()
   const router = useRouter()
   const { client } = useSession()
-  const name = agent.name ?? "New Dood"
+  const name = agent.name ?? "New Janet"
   const latest = agent.latest
   const line =
     latest === undefined

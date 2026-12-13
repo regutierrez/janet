@@ -1,4 +1,4 @@
-// The pictures a design council judges Do Computer by (scripts/council): the same views every
+// The pictures a design council judges Janet by (scripts/council): the same views every
 // time, with a written-out chat (`council-script.ts`), in the light and the dark theme and at a
 // phone's width. It is not a test of anything and the suite does not run it. `pnpm build:node`
 // first, then from apps/web:
@@ -19,7 +19,7 @@ const ORIGIN = `http://127.0.0.1:${PORT}`
 const DESKTOP = { width: 1440, height: 900 }
 const PHONE = { width: 390, height: 844 }
 const ENTRY = fileURLToPath(new URL("../server.node.mjs", import.meta.url))
-/** Each Dood's creature, the same every time: grown from a seed of its own, in a color of its own. */
+/** Each Janet's creature, the same every time: grown from a seed of its own, in a color of its own. */
 const LOOKS: Record<string, { color: string; seed: string }> = {
   Juniper: { color: "moss", seed: "juniper-council" },
   Pico: { color: "honey", seed: "pico-council" },
@@ -110,7 +110,7 @@ test("the council's pictures", async ({ page, browser }) => {
       localStorage.setItem("dc-agent-panel", "closed")
   })
   expect((await page.request.post("/api/auth/sign-up/email", { data: ACCOUNT })).status()).toBe(200)
-  // The other Doods first, so that Juniper, made last, is the one that opens.
+  // The other Janets first, so that Juniper, made last, is the one that opens.
   for (const name of OTHER_DOODS) {
     const made = await page.request.post("/api/agents")
     const { agent } = (await made.json()) as { agent: { id: string } }
@@ -125,7 +125,7 @@ test("the council's pictures", async ({ page, browser }) => {
   await expect(composer(page)).toBeVisible({ timeout: 20_000 })
   await page.waitForTimeout(1_500)
 
-  // 01: a Dood with nothing said yet.
+  // 01: a Janet with nothing said yet.
   await shoot(page, "01-home")
 
   // 02: the chat, with work done in it.
@@ -145,7 +145,7 @@ test("the council's pictures", async ({ page, browser }) => {
   }
   await shoot(page, "03-chat-earlier")
 
-  // 04: a helper and a command at work, with the panel about the Dood open beside the chat.
+  // 04: a helper and a command at work, with the panel about the Janet open beside the chat.
   await say(page, ASK_DINNER, "three to choose from")
   await page.getByRole("button", { name: /^Show Juniper's panel/ }).click()
   await page.waitForTimeout(1_500)
@@ -167,7 +167,7 @@ test("the council's pictures", async ({ page, browser }) => {
   await page.waitForTimeout(1_500)
   await shoot(page, "05-library")
 
-  // 06: the Dood's settings, at its connectors.
+  // 06: the Janet's settings, at its connectors.
   await page.goto(`/a/${id}`)
   await expect(composer(page)).toBeVisible({ timeout: 20_000 })
   await page.getByRole("button", { name: /: pages and settings$/ }).click()
@@ -177,7 +177,7 @@ test("the council's pictures", async ({ page, browser }) => {
   await shoot(page, "06-settings")
   await page.keyboard.press("Escape")
 
-  // 07, 08: a phone, in the chat and in the list of Doods.
+  // 07, 08: a phone, in the chat and in the list of Janets.
   const phone = await browser.newContext({
     baseURL: ORIGIN,
     viewport: PHONE,
@@ -192,7 +192,7 @@ test("the council's pictures", async ({ page, browser }) => {
   await expect(composer(small)).toBeVisible({ timeout: 20_000 })
   await small.waitForTimeout(1_500)
   await shoot(small, "07-phone-chat")
-  await small.getByRole("button", { name: /^Show your Doods/ }).click()
+  await small.getByRole("button", { name: /^Show your Janets/ }).click()
   await small.waitForTimeout(1_000)
   await shoot(small, "08-phone-home")
   await phone.close()

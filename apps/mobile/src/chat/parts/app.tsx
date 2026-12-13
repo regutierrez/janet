@@ -46,7 +46,7 @@ export function appStyleVariables(theme: Theme): Record<string, string> {
 }
 
 /**
- * The page a connector's own server gives for one of its tools, in the chat where the Dood
+ * The page a connector's own server gives for one of its tools, in the chat where the Janet
  * used the tool: a live view of what the tool answered. It is somebody else's page, so it says
  * whose it is, it is kept apart from the app, and what it asks of its server goes through the
  * app, which asks the person before anything that may change something there. The talk with
@@ -127,7 +127,7 @@ function FrameOf({ details }: { details: McpAppDetails }) {
   const headers = useMemo(() => authHeaders(auth), [auth])
   return (
     <View style={{ width: "100%", gap: 6 }}>
-      {/* Whose page this is: not the Dood's, and not the app's. */}
+      {/* Whose page this is: not the Janet's, and not the app's. */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4 }}>
         <Icon name="plug" size={14} color={theme.ink2} />
         <Text variant="caption" tone="ink2" numberOfLines={1}>

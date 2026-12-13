@@ -149,7 +149,7 @@ describe("a call", () => {
     expect(call.sent.at(-1)).toBe(JSON.stringify({ type: "session.close" }))
   })
 
-  it("hands on what was asked, follows the main chat, and gives what the Dood sends to the voice", async () => {
+  it("hands on what was asked, follows the main chat, and gives what the Janet sends to the voice", async () => {
     const call = setUp("codex")
     await call.caller.start(agent, "main")
     call.voice({ type: "session.started" })
@@ -171,7 +171,7 @@ describe("a call", () => {
       works: [{ id: "d1", ask: "What is in my calendar?", done: false }],
     })
 
-    // The Dood is at work on it: the step it is on is shown.
+    // The Janet is at work on it: the step it is on is shown.
     const asked = say("user", "What is in my calendar?", {
       spoken: { request: call.work[0]!.requestId },
     } as Partial<ChatMessage>)
@@ -221,7 +221,7 @@ describe("a call", () => {
     expect(call.following).toBe(false)
   })
 
-  it("never gives the voice a send that failed as the Dood's answer", async () => {
+  it("never gives the voice a send that failed as the Janet's answer", async () => {
     const call = setUp("codex")
     await call.caller.start(agent, "main")
     call.voice({ type: "session.started" })

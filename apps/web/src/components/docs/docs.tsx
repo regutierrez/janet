@@ -161,8 +161,8 @@ function handOffOf(guide: Guide): { title: string; lead: string } {
   }
   if (guide.slug === "apps") {
     return {
-      title: "Or ask your Dood",
-      lead: "Say this to your Dood in Do Computer. It asks to add Apps, and a Sign in button appears beside the chat.",
+      title: "Or ask your Janet",
+      lead: "Say this to your Janet. It asks to add Apps, and a Sign in button appears beside the chat.",
     }
   }
   return {
@@ -243,7 +243,7 @@ export function Docs({ guide, door, origin }: { guide: Guide; door: FrontDoor; o
       <header className="dx-nav">
         <Link to="/" className="dx-brand">
           <img src="/favicon.svg" alt="" />
-          Do Computer
+          Janet
         </Link>
         <nav>
           <Link to="/docs" aria-current="page">
@@ -260,7 +260,7 @@ export function Docs({ guide, door, origin }: { guide: Guide; door: FrontDoor; o
         <Link to="/login">Sign in</Link>
         {door.open ? (
           <Link to="/welcome" className="dx-button dx-dark">
-            {door.signup === "waitlist" ? "Hatch your Dood" : "Get started"}
+            {door.signup === "waitlist" ? "Hatch your Janet" : "Get started"}
           </Link>
         ) : door.landing ? (
           <span className="dx-soon">
@@ -309,7 +309,7 @@ export function Docs({ guide, door, origin }: { guide: Guide; door: FrontDoor; o
       <footer className="dx-foot">
         <span className="dx-brand">
           <img src="/favicon.svg" alt="" />
-          Do Computer
+          Janet
         </span>
         <span>Open source, MIT</span>
         <span className="grow" />

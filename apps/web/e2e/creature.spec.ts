@@ -44,7 +44,7 @@ test("the creature is given a treat as often as anyone likes, and none of them i
 test("a treat carried onto the creature is eaten when it is let go", async ({ page }) => {
   await open(page)
   const from = (await treat(page).boundingBox())!
-  const creature = (await panel(page).getByRole("img", { name: "Dood avatar" }).boundingBox())!
+  const creature = (await panel(page).getByRole("img", { name: "Janet avatar" }).boundingBox())!
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
   await page.mouse.down()
   await page.mouse.move(from.x + from.width / 2 + 30, from.y - 30, { steps: 4 })
@@ -156,7 +156,7 @@ test("a box opens on something to wear, which is put on and kept in the wardrobe
   ).toContainText(found)
 })
 
-test("the wardrobe is the workspace's: every Dood in it wears from it, two at once", async ({
+test("the wardrobe is the workspace's: every Janet in it wears from it, two at once", async ({
   page,
 }) => {
   await open(page)
@@ -173,7 +173,7 @@ test("the wardrobe is the workspace's: every Dood in it wears from it, two at on
   await panel(page).getByRole("button", { name: "Juniper's wardrobe" }).click()
   const wardrobe = page.getByRole("dialog")
   // What Juniper found is the workspace's, and says who found it.
-  await expect(wardrobe.getByText("1 of 200 found by your Doods")).toBeVisible()
+  await expect(wardrobe.getByText("1 of 200 found by your Janets")).toBeVisible()
   const juniper = page.url().match(/\/a\/([^/]+)/)![1]!
   const { owned } = (await (await page.request.get(`/api/agents/${juniper}/creature`)).json()) as {
     owned: string[]

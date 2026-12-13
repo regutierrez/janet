@@ -3,7 +3,7 @@ import { DoodCard } from "@/components/dood/card"
 import { cardHead, originHere } from "@/components/dood/head"
 
 /**
- * Where a Dood is hatched by anyone, with no account: opened by itself, or played inside a post
+ * Where a Janet is hatched by anyone, with no account: opened by itself, or played inside a post
  * on X, which reads what the page is from its head. Only the head is drawn by the server. The
  * egg needs a browser.
  */
@@ -14,7 +14,7 @@ export const Route = createFileRoute("/hatch")({
     cardHead({
       origin: loaderData?.origin ?? "",
       path: "/hatch",
-      title: "Hatch a Dood",
+      title: "Hatch a Janet",
       description: "Hatch one right here. No account needed.",
       image: "/dood/hatch.jpg",
     }),

@@ -106,7 +106,7 @@ function AgentPill({
   }
   const { open: openSettings } = useSettings()
   const [shown, setShown] = useState(false)
-  const name = agent.name ?? "New Dood"
+  const name = agent.name ?? "New Janet"
   const openWardrobe = useSetAtom(creatureWardrobeAtom)
   const creature = useCreature(agent.id, agent.hatched)
   const waiting = (creature?.boxes ?? 0) > 0
@@ -116,7 +116,7 @@ function AgentPill({
   const [panel, setPanel] = useAtom(agentPanelOpenAtom)
   const togglePanel = () => setPanel(!panel)
 
-  // An old side chat, or a thread from Slack, is named beside the Dood's name:
+  // An old side chat, or a thread from Slack, is named beside the Janet's name:
   // nothing else over the chat says which it is.
   const onScreen = page === "chat" ? state?.chats.find((chat) => chat.id === chatId) : undefined
   const titled =
@@ -273,7 +273,7 @@ export function AgentStrip({
   }, [agentId, chatId])
   const back = lastChat.get(agentId)
   const open = useOpenTab(agentId, back)
-  // A call is held in the Dood's main chat, wherever the person is.
+  // A call is held in the Janet's main chat, wherever the person is.
   const callIn = mainChatOf(state?.chats)?.id
   // The name is over the middle of the page's own column, and not of what is beside it: a
   // document, or else the agent's panel, where that is wanted and there is room.

@@ -141,8 +141,8 @@ export function AuthForm({ mode, door }: { mode: "sign-in" | "sign-up"; door?: F
           </h1>
           <p className="text-sm text-muted-foreground">
             {signingUp
-              ? "Then meet your Dood: it gets its own name and memory, and a computer to work on."
-              : "Sign in to pick up where you and your Dood left off."}
+              ? "Then meet your Janet: it gets its own name and memory, and a computer to work on."
+              : "Sign in to pick up where you and your Janet left off."}
           </p>
         </div>
 
@@ -215,8 +215,8 @@ export function AuthForm({ mode, door }: { mode: "sign-in" | "sign-up"; door?: F
 
         {local && !signingUp ? (
           <p className="rounded-lg bg-muted px-3.5 py-3 text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">Is this your Do Computer?</span> It runs
-            in the Do Computer app on your computer. Open the app there and choose Other Devices to
+            <span className="font-medium text-foreground">Is this your Janet?</span> It runs
+            in the Janet app on your computer. Open the app there and choose Other Devices to
             sign this one in: there is no password to type.
           </p>
         ) : null}
@@ -235,7 +235,7 @@ export function AuthForm({ mode, door }: { mode: "sign-in" | "sign-up"; door?: F
         {shut ? (
           <p className="rounded-lg bg-muted px-3.5 py-3 text-sm text-muted-foreground">
             <span className="font-medium text-foreground">
-              Do Computer is not open to everyone yet.
+              Janet is not open to everyone yet.
             </span>{" "}
             If a team invited you, use the link in your invitation.
           </p>

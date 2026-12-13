@@ -64,7 +64,7 @@ export function useCare(agentId: string) {
       },
       /**
        * Open one of its workspace's boxes. Answers with the id of what was inside. The wardrobe
-       * is the workspace's, so every other Dood's is asked for again: it has the thing in it too.
+       * is the workspace's, so every other Janet's is asked for again: it has the thing in it too.
        */
       open: async (): Promise<string> => {
         const { item, creature } = await client.agent(agentId).openBox()

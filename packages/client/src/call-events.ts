@@ -30,7 +30,7 @@ const text = (value: unknown): string | undefined => (typeof value === "string" 
 /** A provider's refusal of a voice reads as a refusal of the caller. It is said as what it is. */
 const explain = (message: string) =>
   /voice session access denied/i.test(message)
-    ? "The call was refused. Its voice may be one this kind of call cannot speak in: choose another in the Dood's settings."
+    ? "The call was refused. Its voice may be one this kind of call cannot speak in: choose another in the Janet's settings."
     : message
 
 /** Read one event from the voice. Null for one that carries nothing the app shows or acts on. */

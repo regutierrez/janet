@@ -525,7 +525,7 @@ export function createModelAccessActor(host: ActorHost, options: ModelAccessOpti
     const device = await deviceId()
     void models
       .login(from.id, type, interaction(running), {
-        agentName: options.appName ?? "Do Computer",
+        agentName: options.appName ?? "Janet",
         getDeviceId: () => device,
       })
       .then(async () => {

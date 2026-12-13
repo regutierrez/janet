@@ -70,8 +70,8 @@ const MAX_PRINTED = 8_000_000
  */
 const BLOCKED =
   process.platform === "darwin"
-    ? "macOS does not let Do Computer look where their Chrome keeps its things, so their own Chrome cannot be used, even where it is open and allows it. This is the browser kept for agents instead, which is signed in to nothing of theirs. If they wanted their own, tell them to give Do Computer Full Disk Access: the Do Computer app on that computer has a button for it under This Computer (it is System Settings > Privacy & Security > Full Disk Access; for a daemon run from a terminal it is the terminal that needs it). You cannot do this for them."
-    : "This computer does not let Do Computer read where their Chrome keeps its things, so their own Chrome cannot be used, even where it is open and allows it. This is the browser kept for agents instead, which is signed in to nothing of theirs."
+    ? "macOS does not let Janet look where their Chrome keeps its things, so their own Chrome cannot be used, even where it is open and allows it. This is the browser kept for agents instead, which is signed in to nothing of theirs. If they wanted their own, tell them to give Janet Full Disk Access: the Janet app on that computer has a button for it under This Computer (it is System Settings > Privacy & Security > Full Disk Access; for a daemon run from a terminal it is the terminal that needs it). You cannot do this for them."
+    : "This computer does not let Janet read where their Chrome keeps its things, so their own Chrome cannot be used, even where it is open and allows it. This is the browser kept for agents instead, which is signed in to nothing of theirs."
 
 type Session = {
   /** What dev-browser is told to connect to. */
@@ -263,7 +263,7 @@ export function nodeBrowserIO(options: NodeBrowserOptions): BrowserIO {
         )
         if (endpoint === null) throw new Error("The browser did not say where it can be reached.")
         log(
-          `browser: started ${chrome} for Doods, ${shown ? "in a window" : "without a window"}${sandbox ? "" : " (without its sandbox)"}`,
+          `browser: started ${chrome} for Janets, ${shown ? "in a window" : "without a window"}${sandbox ? "" : " (without its sandbox)"}`,
         )
         return {
           connect: endpoint.ws,
@@ -339,7 +339,7 @@ export function nodeBrowserIO(options: NodeBrowserOptions): BrowserIO {
         note = BLOCKED
         log(
           process.platform === "darwin"
-            ? "browser: macOS does not let Do Computer look for the owner's own Chrome; it needs Full Disk Access for that"
+            ? "browser: macOS does not let Janet look for the owner's own Chrome; it needs Full Disk Access for that"
             : "browser: the owner's own Chrome cannot be looked for: its folder cannot be read",
         )
       }
@@ -368,8 +368,8 @@ export function nodeBrowserIO(options: NodeBrowserOptions): BrowserIO {
     if (session?.chrome && session.windowed !== windowed) {
       log(
         windowed
-          ? "browser: starting it again with a window, as the Dood's workspace now asks"
-          : "browser: starting it again without a window, as the Dood's workspace now asks",
+          ? "browser: starting it again with a window, as the Janet's workspace now asks"
+          : "browser: starting it again without a window, as the Janet's workspace now asks",
       )
       await dropSession()
     }
@@ -563,7 +563,7 @@ export function nodeBrowserIO(options: NodeBrowserOptions): BrowserIO {
       (await onFront((browser) => signInOnPage(browser, login, { timeoutMs }))) ?? {
         outcome: "failed",
         message:
-          "No browser is open for Doods on this computer. Open the page that asks to sign in with the browser tool first, and then sign in.",
+          "No browser is open for Janets on this computer. Open the page that asks to sign in with the browser tool first, and then sign in.",
         own: false,
       }
     )
@@ -578,7 +578,7 @@ export function nodeBrowserIO(options: NodeBrowserOptions): BrowserIO {
       (await onFront((browser) => payOnPage(browser, card, asked))) ?? {
         outcome: "failed",
         message:
-          "No browser is open for Doods on this computer. Open the checkout page with the browser tool first, and then pay.",
+          "No browser is open for Janets on this computer. Open the checkout page with the browser tool first, and then pay.",
         own: false,
       }
     )

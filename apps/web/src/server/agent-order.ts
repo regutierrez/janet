@@ -6,9 +6,9 @@ import { tellPerson } from "./feed.ts"
 import { roleIn, workspaceIdsOf } from "./teams.ts"
 
 /**
- * The order the user put each of their workspaces' Doods in by hand. A workspace they have left
+ * The order the user put each of their workspaces' Janets in by hand. A workspace they have left
  * since is not in it, and one they never put in order is not either. An id that is no longer a
- * Dood of its workspace is left for the app to pass over, which it must do anyway for a Dood
+ * Janet of its workspace is left for the app to pass over, which it must do anyway for a Janet
  * moved or deleted since.
  */
 export async function readAgentOrder(user: SessionUser): Promise<Response> {
@@ -36,8 +36,8 @@ function parse(text: string): unknown {
 }
 
 /**
- * Keep the order the user put a workspace's Doods in: `ids`, the top one first. Only the
- * workspace's own Doods are kept of it, so that what is kept says nothing of anyone else's.
+ * Keep the order the user put a workspace's Janets in: `ids`, the top one first. Only the
+ * workspace's own Janets are kept of it, so that what is kept says nothing of anyone else's.
  *
  * With `carried` it is an order this browser kept before the server did, carried up once: it
  * stands only where the user has no order for the workspace yet, so that a second browser
@@ -57,7 +57,7 @@ export async function writeAgentOrder(
     carried?: unknown
   } | null
   const asked = readOrderIds(input?.ids)
-  if (asked === undefined) return fail(400, "An order is a list of the Doods' ids")
+  if (asked === undefined) return fail(400, "An order is a list of the Janets' ids")
   const theirs = new Set(
     (
       await db.all<{ id: string }>("SELECT id FROM dc_agents WHERE workspace_id = ?", workspaceId)
@@ -96,7 +96,7 @@ export async function writeAgentOrder(
   return json({ ids: now })
 }
 
-/** Give up the order the user put a workspace's Doods in: they are latest-first again. */
+/** Give up the order the user put a workspace's Janets in: they are latest-first again. */
 export async function forgetAgentOrder(user: SessionUser, workspaceId: string): Promise<Response> {
   const { db, presence } = getPlatform()
   if ((await roleIn(db, user.id, workspaceId)) === undefined) {

@@ -12,7 +12,7 @@ try {
   app.start()
 } catch (error) {
   // A setting the owner has to fix. Say what, without a stack trace to read past.
-  console.error(`Do Computer cannot start: ${error instanceof Error ? error.message : error}`)
+  console.error(`Janet cannot start: ${error instanceof Error ? error.message : error}`)
   process.exit(1)
 }
 
@@ -65,7 +65,7 @@ server.node.server.on("upgrade", async (incoming, socket, head) => {
   }
 })
 
-console.log(`Do Computer listening on ${server.url}`)
+console.log(`Janet listening on ${server.url}`)
 
 let stopping = false
 async function stop() {

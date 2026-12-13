@@ -38,7 +38,7 @@ test("the egg is not seen until it is known where it starts", async ({ page }) =
   expect((await egg.boundingBox())!.y).toBeLessThan(0)
 })
 
-test("a Dood claimed from a post is on the island while it becomes an agent", async ({ page }) => {
+test("a Janet claimed from a post is on the island while it becomes an agent", async ({ page }) => {
   // Hatched with no account, as its own page does it, and then they signed in elsewhere and
   // were sent back with it.
   const made = (await (

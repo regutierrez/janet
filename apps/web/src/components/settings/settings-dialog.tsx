@@ -16,8 +16,8 @@ export type SettingsGroup<Id extends string> = {
   sections: readonly SettingsSection<Id>[]
 }
 
-/** A list's name inside a sentence. "Doods" is a name and keeps its capital. */
-const spoken = (label: string) => (label === "Doods" ? label : label.toLowerCase())
+/** A list's name inside a sentence. "Janets" is a name and keeps its capital. */
+const spoken = (label: string) => (label === "Janets" ? label : label.toLowerCase())
 
 /**
  * The settings window: whose settings are showing, a list of their sections, and the one that is

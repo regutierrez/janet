@@ -8,7 +8,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME, head
 try {
   const page = await browser.newPage({ viewport: { width: 480, height: 480 }, reducedMotion: 'reduce' });
   const response = await page.request.post('http://127.0.0.1:3911/api/doods', { data: { name: 'Pip', color: 'moss', seed: 'pip0' } });
-  if (!response.ok()) throw new Error(`Create reference Dood: ${response.status()}`);
+  if (!response.ok()) throw new Error(`Create reference Janet: ${response.status()}`);
   const { dood } = await response.json();
   await page.goto(`http://127.0.0.1:3911/dood/${dood.id}`);
   await page.locator('[data-egg]:not(.invisible)').waitFor();

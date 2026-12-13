@@ -1,7 +1,7 @@
-// What the chat shows of the open Dood that its event stream says changed: approvals, secrets,
+// What the chat shows of the open Janet that its event stream says changed: approvals, secrets,
 // sign-ins, its chats (sub-agents, conversations), jobs, pins and the library. Counted on the
 // shell's ticketed WebSocket (data/shell.ts `followDood`), shared by transcript and tools
-// so that the open Dood is followed once.
+// so that the open Janet is followed once.
 import type { Result } from '../app.contract.d.ts';
 import type { AgentEvent } from '../protocol/agent.ts';
 

@@ -1,10 +1,10 @@
 use CallInChat from "./call.contract"
-// A Dood's chat, as the React app's ChatView (apps/web/src/components/chat/chat-view.tsx): the
+// A Janet's chat, as the React app's ChatView (apps/web/src/components/chat/chat-view.tsx): the
 // transcript, opened at its newest message and following it, the reply arriving as it is
-// written over the Dood's socket; what came before it; what the Dood waits on someone for;
+// written over the Janet's socket; what came before it; what the Janet waits on someone for;
 // the bar and foot of a chat that is read here and written in elsewhere (a sub-agent's, a
-// conversation with another Dood, a thread in Slack, an old side chat); and the composer. Beside
-// it on a wide window, the Dood's panel. data/chat.ts answers it, data/chat-rows.ts makes its rows.
+// conversation with another Janet, a thread in Slack, an old side chat); and the composer. Beside
+// it on a wide window, the Janet's panel. data/chat.ts answers it, data/chat-rows.ts makes its rows.
 use Reply, Dood, Page, Workspace from "./shapes.contract"
 use Screen, Card, OutlineButton, QuietButton, FloatPill, JumpButton from "./styles.contract"
 use DoodHeader, doodOf, nameOf, stateOf from "./shell.contract"
@@ -25,14 +25,14 @@ use HereTyping from "./teams-here.contract"
 members App
   // --- chat ---
   resource opened = openChat(session.owner, openAgentId) as shape Opened else empty()
-  // The chat on screen: the one a `/c/:chatId` page names, else the open Dood's main chat.
+  // The chat on screen: the one a `/c/:chatId` page names, else the open Janet's main chat.
   derive openChatId = chatEntryId != "" ? chatEntryId : (opened.agentId == openAgentId and opened.owner == session.owner ? opened.chatId : "")
   resource chat = followChat(session.owner, openAgentId, openChatId) as shape Chat else empty()
   derive ours = chat.owner == session.owner and chat.agentId == openAgentId and chat.chatId == openChatId and openChatId != ""
   derive lastId = match chat.messages.at(-1) { case some(m) => m.id, case none => "" }
 
   // --- chat transcript ---
-  // What changed on the open Dood, counted on the shell's socket of it, asks each of these again.
+  // What changed on the open Janet, counted on the shell's socket of it, asks each of these again.
   derive asks = pulse.asks
   // Pages of what came before, asked for by "Show earlier messages", for the chat they were asked in.
   state earlierPages = 0
@@ -58,7 +58,7 @@ members App
   // The reader has a finger or the pointer on the transcript: what moves it now is them.
   state readerHolds = false
   state latestAsked = 0
-  // The chat on screen among the Dood's chats (views/threads.contract): its kind, how it is getting on.
+  // The chat on screen among the Janet's chats (views/threads.contract): its kind, how it is getting on.
   derive chatThread = threadOf(threadsListing.chats, openChatId)
   derive mainChatId = match first(threadsListing.chats.filter(c => c.main)) { case some(c) => c.id, case none => "" }
   derive earlierRows = earlier.owner == session.owner and earlier.chatId == openChatId and earlier.anchor == chat.firstId ? earlier.messages : []
@@ -68,8 +68,8 @@ members App
   derive pendingSignIns = signIns.owner == session.owner and signIns.agentId == openAgentId ? signIns.connectors : []
   // The library's listing as the chat's pages read it (library.contract's loader): a file card's
   // view address, a link in a message, whether a visual's file is still there.
-  // Asked again as each message comes: a file the Dood sends or draws is in the library by then,
-  // and the Dood's socket says nothing of the library (its workspace's library socket does).
+  // Asked again as each message comes: a file the Janet sends or draws is in the library by then,
+  // and the Janet's socket says nothing of the library (its workspace's library socket does).
   resource chatLibrary = loadLibrary(session.owner, onRoute == "dood" or onRoute == "chat" ? openAgentId : "") with asks.library * 1000 + chat.messages.length as shape Library else empty()
   derive chatLibraryHere = chatLibrary.owner == session.owner and chatLibrary.agentId == openAgentId
   derive chatLibraryFiles = chatLibraryHere ? chatLibrary.files : []
@@ -78,9 +78,9 @@ members App
   derive secretError = pending(secretGiven) ? "" : match secretGiven { case some(r) => r.error, case none => "" }
   derive signInError = pending(signInAsked) ? "" : match signInAsked { case some(r) => r.error, case none => "" }
   // The transcript's rows, in one list as a virtualized list takes them: the way to what came
-  // before, what came before, the chat, and the line that says what the Dood is doing.
+  // before, what came before, the chat, and the line that says what the Janet is doing.
   // A command's chip says how its job is getting on (composer-jobs.contract has every job of the
-  // Dood), joined here once rather than in each row.
+  // Janet), joined here once rather than in each row.
   derive liveRows = composerJobList.length == 0 ? chat.messages : chat.messages.map(m => m.blocks.filter(b => b.kind == "command").length == 0 ? m : Message(m, blocks=m.blocks.map(b => b.kind == "command" ? withJob(b, composerJobList) : b)))
   derive transcriptRows = (hasEarlier ? [markerRow("earlier")] : []).concat(earlierRows).concat(ours ? liveRows : []).concat(ours and chat.activity != "" ? [markerRow("working")] : []).concat((callView.active and callView.agentId == openAgentId and callView.chatId == openChatId or callView.wrapAgentId == openAgentId and callView.wrapChatId == openChatId and callView.wrapCallId != "" and not callRecordWritten) ? [markerRow("call")] : [])
   derive lastRowId = match transcriptRows.at(-1) { case some(m) => m.id, case none => "" }
@@ -103,7 +103,7 @@ members App
     every(1000, heal)
   task turn key=`${chat.agentId}:${chat.busy}`
     after(300, pull)
-  // Someone else's Dood may ask for a computer of the person's, and nothing tells this page.
+  // Someone else's Janet may ask for a computer of the person's, and nothing tells this page.
   task computerPoll mount
     every(15000, pullComputerAsks)
   task latest key=latestAsked
@@ -214,7 +214,7 @@ fn threadOf(chats: ThreadRow[], id: string): ThreadRow = match first(chats.filte
 fn libraryLinksOf(files: LibraryFile[]): string = `[${files.map(f => `{"path":${jsonString(f.path)},"id":${jsonString(f.id)},"href":${jsonString(f.url)}}`).join(",")}]`
 fn jsonString(s: string): string = `"${s.replaceAll("\\", "\\\\").replaceAll("\"", "\\\"")}"`
 // A row of the transcript that is not a message: "earlier" (the way to what came before) or
-// "working" (what the Dood is doing).
+// "working" (what the Janet is doing).
 fn markerRow(role: string): Message = Message(id=`marker-${role}`, role=role, status="", error="", blocks=[], from="", author="", authorId="", time="", spoken=false, answered=false, delivery="", files=[], notSent="", failures=0, errorTitle="", errorHint="", errorDetail="", errorFacts=[], errorKind="", retryable=false, stopped=false)
 // A command's block, with how its job stands: `status`, the computer as `name`, how it ended as `after`.
 fn withJob(b: Block, jobs: ComposerJob[]): Block = match first(jobs.filter(j => j.id == b.detail and j.command.split("\n").at(0) == some(b.text))) {
@@ -226,7 +226,7 @@ fn atWork(status: string): bool = status == "working" or status == "waiting"
 fn subagentWords(status: string): string = status == "working" ? "Working" : status == "waiting" ? "Waiting for your OK" : status == "stopped" ? "Stopped" : status == "failed" ? "Did not finish" : "Reported back"
 fn threadWords(status: string): string = status == "working" ? "Answering" : status == "waiting" ? "Waiting for your OK" : status == "stopped" ? "Stopped" : status == "failed" ? "Did not answer" : "Answered"
 
-// A Dood's chat page: `/a/:agentId` (its main chat) and `/a/:agentId/c/:chatId`.
+// A Janet's chat page: `/a/:agentId` (its main chat) and `/a/:agentId/c/:chatId`.
 component ChatScreen
   props
     page: Page
@@ -274,7 +274,7 @@ component ChatScreen
   derive aside = threadsReadOnly and not sub and not thread and not slack
   derive parentTitle = match first(threadsListing.chats.filter(c => c.id == chatThread.parentId)) { case some(c) => c.title, case none => name }
   derive peer = doodOf(doodList, chatThread.peerId)
-  derive peerName = peer.name != "" ? peer.name : (chatThread.peerName != "" ? chatThread.peerName : "the other Dood")
+  derive peerName = peer.name != "" ? peer.name : (chatThread.peerName != "" ? chatThread.peerName : "the other Janet")
   // A chat that was never opened: the stream gave up before saying anything.
   derive refused = ours and chat.lost and not chat.loaded
   derive lastKey = match chat.messages.at(-1) { case some(m) => m.id, case none => "" }
@@ -339,7 +339,7 @@ component ChatScreen
                   image "symbol:icon.arrow-down" font-size="1rem"
         if sayError != ""
           text sayError font-size="0.8125rem" color="danger" padding="0 16px" max-width="45rem" margin="0 auto" testId="say-error"
-        Asks(agentId=page.agentId, name=(threadsListing.name != "" ? threadsListing.name : "Your Dood"), chatId=chat.chatId)
+        Asks(agentId=page.agentId, name=(threadsListing.name != "" ? threadsListing.name : "Your Janet"), chatId=chat.chatId)
         if sub
           ChatFoot(face=true, words=`Only ${name} talks to its sub-agents. To change what this one is doing, tell ${name}.`, href=chatHref(page.agentId, chatThread.parentId), label=`Back to ${name}`, dood=dood, route=route)
         else if thread
@@ -348,13 +348,13 @@ component ChatScreen
           SlackFoot(info=chatThread, route=route)
         else if aside
           ChatFoot(face=true, words=`An old side chat, kept to read. Everything with ${name} now happens in its main chat.`, href=chatHref(page.agentId, mainChatId), label="Back to the main chat", dood=dood, route=route)
-        // In a chat read here, the composer's place keeps only its way to the Dood's other chats.
+        // In a chat read here, the composer's place keeps only its way to the Janet's other chats.
         HereTyping()
         ComposerBox(agentId=page.agentId, chatId=chat.chatId, name=nameOf(dood), draft=draft, ours=ours, sending=sending, busy=chat.busy, editDraft=editDraft, say=say)
       if wide and panelOpen
         DoodPanel(dood=dood, busy=(ours and chat.busy))
 
-// What a sub-agent's chat, or a conversation with another Dood, floats over its transcript: the
+// What a sub-agent's chat, or a conversation with another Janet, floats over its transcript: the
 // way back to where it was started, whose it is (the use's children: its face), its title, how
 // it is getting on, and Stop while it is at work.
 component ChatBar

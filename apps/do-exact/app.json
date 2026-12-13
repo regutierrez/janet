@@ -1,12 +1,12 @@
 {
-  "name": "Do Computer",
-  "short_name": "Do Computer",
+  "name": "Janet",
+  "short_name": "Janet",
   "id": "computer.do.exact",
   "start_url": "/",
   "display": "standalone",
   "app": {
     "id": "computer.do.exact",
-    "name": "Do Computer"
+    "name": "Janet"
   },
   "host": {
     "web": {},

@@ -129,14 +129,14 @@ export function ModelsPage({ workspaceId }: { workspaceId: string }) {
       <Stack.Screen options={{ title }} />
       <Text variant="footnote" tone="ink2" style={{ marginHorizontal: 32, marginBottom: 18 }}>
         {server
-          ? "What everyone's Doods can run on without signing in to anything. Sign the server in with a subscription or a key, and its models are offered to every workspace."
-          : `What ${whose(scope)} Doods can run on. Sign in with a subscription or a key, and every Dood of the workspace can be set to its models.`}
+          ? "What everyone's Janets can run on without signing in to anything. Sign the server in with a subscription or a key, and its models are offered to every workspace."
+          : `What ${whose(scope)} Janets can run on. Sign in with a subscription or a key, and every Janet of the workspace can be set to its models.`}
       </Text>
       {loaded ? (
         <Section>
           <Row
             icon={["cpu", theme.blue]}
-            title="Do Computer's models"
+            title="Janet's models"
             subtitle={
               <Text variant="subhead" tone="ink2">
                 {through.length === 0
@@ -153,11 +153,11 @@ export function ModelsPage({ workspaceId }: { workspaceId: string }) {
         title="Model providers"
         footer={`${
           server
-            ? "A sign-in here is for everyone: the Doods of every workspace on this server can then be set to its models, and what they use counts against whoever signed in. For your own Doods only, sign in under Models in your workspace instead. Where the server's settings name the models it offers, only those of them are."
+            ? "A sign-in here is for everyone: the Janets of every workspace on this server can then be set to its models, and what they use counts against whoever signed in. For your own Janets only, sign in under Models in your workspace instead. Where the server's settings name the models it offers, only those of them are."
             : scope.kind === "team"
-              ? `A sign-in belongs to the workspace: everyone in ${scope.name} can then set Doods to its models, and what the Doods use counts against whoever signed in.`
-              : "A sign-in belongs to this workspace: your Doods here can then be set to its models."
-        } Nobody is shown a key or a token again, and Doods never see one.`}
+              ? `A sign-in belongs to the workspace: everyone in ${scope.name} can then set Janets to its models, and what the Janets use counts against whoever signed in.`
+              : "A sign-in belongs to this workspace: your Janets here can then be set to its models."
+        } Nobody is shown a key or a token again, and Janets never see one.`}
       >
         {first.map(row)}
         {more ? rest.map(row) : null}
@@ -221,8 +221,8 @@ export function ProviderPage({ workspaceId, providerId }: { workspaceId: string;
     const agreed = await confirm({
       title: `Sign out of ${found.name}?`,
       message: server
-        ? "Doods set to one of its models stop answering until they are set to another."
-        : "A Dood set to one of its models stops answering until it is set to another.",
+        ? "Janets set to one of its models stop answering until they are set to another."
+        : "A Janet set to one of its models stops answering until it is set to another.",
       action: "Sign out",
     })
     if (agreed) signOut.mutate()

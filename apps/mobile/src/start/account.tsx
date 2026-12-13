@@ -39,7 +39,7 @@ export function useFrontDoor(server: string | undefined) {
     retry: false,
     queryFn: async (): Promise<FrontDoor> => {
       const answer = await fetch(`${server}/api/auth-methods`)
-      if (!answer.ok) throw new Error("This address did not answer as Do Computer does.")
+      if (!answer.ok) throw new Error("This address did not answer as Janet does.")
       return (await answer.json()) as FrontDoor
     },
   })

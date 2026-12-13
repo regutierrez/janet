@@ -13,10 +13,10 @@ import { callAgent, fail, json } from "./agents.ts"
 import type { AgentAccess } from "./teams.ts"
 
 /**
- * A workspace's wardrobe, which every one of its Doods wears from. A box turns up for them six
+ * A workspace's wardrobe, which every one of its Janets wears from. A box turns up for them six
  * hours after their last was opened, one of the workspace's own waiting at most, and any of them
- * can open it; besides it wait the boxes that treats on Doods' own pages filled. What a box holds
- * is something the wardrobe does not have yet, and once it is in, every Dood there can wear it,
+ * can open it; besides it wait the boxes that treats on Janets' own pages filled. What a box holds
+ * is something the wardrobe does not have yet, and once it is in, every Janet there can wear it,
  * two at once if they like. Kept here and not by an agent, since it is no one agent's.
  */
 export type Wardrobe = Pick<CreatureState, "boxes" | "shared" | "nextBoxAt" | "owned" | "foundBy">
@@ -51,7 +51,7 @@ const readItems = (db: AppDatabase, workspaceId: string) =>
 
 /**
  * Make the workspace's wardrobe if it has none, with a box waiting, as a welcome. Into it goes
- * whatever its Doods had found each for itself before there were wardrobes, with the first of
+ * whatever its Janets had found each for itself before there were wardrobes, with the first of
  * them to have found a thing as who found it, and the boxes other people's treats had made them.
  */
 async function ensure(db: AppDatabase, workspaceId: string, now: number): Promise<void> {
@@ -132,7 +132,7 @@ export async function wardrobeOf(workspaceId: string): Promise<Wardrobe> {
 }
 
 /**
- * Open one of the workspace's boxes, from beside one of its Doods, which is who found what is in
+ * Open one of the workspace's boxes, from beside one of its Janets, which is who found what is in
  * it: something the wardrobe does not have yet, picked by chance. Its own box is opened before
  * any that treats made, and the wait for the next starts then. Undefined if there is none to
  * open. Two opened at once are each a thing of their own: one that finds the wardrobe changed
@@ -190,7 +190,7 @@ export async function openWardrobeBox(
 }
 
 /**
- * Tell every Dood of the workspace that its wardrobe changed, which tells whoever is watching
+ * Tell every Janet of the workspace that its wardrobe changed, which tells whoever is watching
  * any of them to ask for its creature again: a box opened beside one is gone from beside the
  * rest, and what was in it is theirs too. A courtesy, so it never fails what caused it.
  */
@@ -230,7 +230,7 @@ export async function addToWardrobe(
   await tellWardrobeChanged(workspaceId)
 }
 
-/** Boxes that treats on a Dood's own page filled, for its workspace. */
+/** Boxes that treats on a Janet's own page filled, for its workspace. */
 export async function addSharedBoxes(workspaceId: string, count: number): Promise<void> {
   if (count <= 0) return
   const { db } = getPlatform()
@@ -264,7 +264,7 @@ async function creatureOf(access: AgentAccess): Promise<CreatureState | undefine
 
 const answer = async (access: AgentAccess) => {
   const creature = await creatureOf(access)
-  return creature === undefined ? fail(502, "The Dood could not be reached.") : json(creature)
+  return creature === undefined ? fail(502, "The Janet could not be reached.") : json(creature)
 }
 
 /**
@@ -290,7 +290,7 @@ export async function creatureRoute(
     if (item === undefined) return fail(409, "There is no box to open", "no_box")
     await tellWardrobeChanged(access.workspaceId)
     const creature = await creatureOf(access)
-    if (creature === undefined) return fail(502, "The Dood could not be reached.")
+    if (creature === undefined) return fail(502, "The Janet could not be reached.")
     return json({ item, creature })
   }
   if (what === "outfit" && method === "PUT") {

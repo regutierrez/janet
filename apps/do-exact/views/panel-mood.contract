@@ -1,8 +1,8 @@
 use callMood from "./call.contract"
-// What a Dood's creature is doing, everywhere it is drawn (lib/use-mascot-mood.ts): the open
-// Dood's as its chat says (thinking, working at what kind of work, answering), with what goes on
+// What a Janet's creature is doing, everywhere it is drawn (lib/use-mascot-mood.ts): the open
+// Janet's as its chat says (thinking, working at what kind of work, answering), with what goes on
 // around it (the person typing, a run that just finished or failed, an OK it waits for, a page
-// left quiet for a while); every other Dood's as the list of them says. `liveFaces` is what
+// left quiet for a while); every other Janet's as the list of them says. `liveFaces` is what
 // DoodFace and Hatchling (creature.contract) draw.
 use Dood from "./shapes.contract"
 use Chat from "./chat-shapes.contract"
@@ -61,5 +61,5 @@ members App
 // What the agent is doing, for its creature to act out: the protocol's own `chatMood`, which
 // data/chat.ts reads off the whole chat, its last `send` and its tool calls among it.
 fn chatMood(chat: Chat): Mood = Mood(state=chat.moodState, variant=chat.moodVariant)
-// A Dood's creature as it is now: the open one as its chat says, the rest as the list says.
+// A Janet's creature as it is now: the open one as its chat says, the rest as the list says.
 fn liveFace(d: Dood, openId: string, mood: Mood, hatchingFor: string, hatchedHere: string): Face = Face(id=d.id, seed=d.seed, state=(d.id == openId ? mood.state : d.asking ? "waiting" : d.working ? "working" : "idle"), variant=(d.id == openId ? mood.variant : ""), outfit=d.outfit, hatched=(d.hatched or hatchedHere.includes(`|${d.id}|`)), hatching=(hatchingFor == d.id and not hatchedHere.includes(`|${d.id}|`)))

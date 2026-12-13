@@ -49,8 +49,8 @@ export const librarySources: Pick<Sources, 'followLibrary' | 'locateLibrary' | '
   loadLibrary: async ([owner, agentId], store): Promise<Result<'loadLibrary'>> => {
     if (!current(owner, store) || agentId === '') return { owner: NOBODY, agentId: '', base: '', files: [], rows: [], deleted: [], total: '0 B' };
     const listing = await get<LibraryListing>(store, base(agentId));
-    const agents = await get<{ agent: AgentSummary }>(store, `/api/agents/${seg(agentId)}`).catch(() => ({ agent: { name: 'A Dood' } }));
-    const convert = (f: LibraryFile): File => ({ id: f.id, path: f.path, name: f.name, size: f.size, rev: f.rev, kind: kindOf(f), url: `${viewUrl(agentId, listing.view, f.path)}?v=${kindOf(f) === 'page' ? pageShownAt(listing.files, f) : f.rev}`, href: `/a/${seg(agentId)}/library?path=${seg(f.path)}`, bytes: bytes(f.size), when: when(f.updatedAt), by: f.updatedBy === 'agent' ? (agents.agent.name || 'A Dood') : 'You', preview: '', depth: f.path.split('/').length - 1 });
+    const agents = await get<{ agent: AgentSummary }>(store, `/api/agents/${seg(agentId)}`).catch(() => ({ agent: { name: 'A Janet' } }));
+    const convert = (f: LibraryFile): File => ({ id: f.id, path: f.path, name: f.name, size: f.size, rev: f.rev, kind: kindOf(f), url: `${viewUrl(agentId, listing.view, f.path)}?v=${kindOf(f) === 'page' ? pageShownAt(listing.files, f) : f.rev}`, href: `/a/${seg(agentId)}/library?path=${seg(f.path)}`, bytes: bytes(f.size), when: when(f.updatedAt), by: f.updatedBy === 'agent' ? (agents.agent.name || 'A Janet') : 'You', preview: '', depth: f.path.split('/').length - 1 });
     const sorted = [...listing.files].sort((a, b) => b.updatedAt - a.updatedAt);
     const files = await Promise.all(sorted.map(async (f, i) => {
       const shaped = convert(f);
@@ -63,7 +63,7 @@ export const librarySources: Pick<Sources, 'followLibrary' | 'locateLibrary' | '
     for (const path of folders) rows.push({ id: `dir:${path}`, path, name: path.split('/').pop()!, folder: true, depth: path.split('/').length - 1, fileId: '' });
     for (const f of files) rows.push({ id: f.id, path: f.path, name: f.name, folder: false, depth: f.depth, fileId: f.id });
     const children = (dir: string): typeof rows => rows.filter(r => dirOf(r.path) === dir).sort((a, b) => Number(b.folder) - Number(a.folder) || a.name.localeCompare(b.name)).flatMap(r => r.folder ? [r, ...children(r.path)] : [r]);
-    return { owner, agentId, base: `${API}/d/${seg(agentId)}/${seg(listing.view)}/`, files, rows: children(''), deleted: listing.deleted.map(f => ({ ...convert(f), when: when(f.deletedAt), by: f.deletedBy === 'agent' ? 'by a Dood' : 'by you' })), total: bytes(files.reduce((n, f) => n + f.size, 0)) };
+    return { owner, agentId, base: `${API}/d/${seg(agentId)}/${seg(listing.view)}/`, files, rows: children(''), deleted: listing.deleted.map(f => ({ ...convert(f), when: when(f.deletedAt), by: f.deletedBy === 'agent' ? 'by a Janet' : 'by you' })), total: bytes(files.reduce((n, f) => n + f.size, 0)) };
   },
   readLibrary: async ([owner, agentId, fileId, rev, kind, path, size], store): Promise<Result<'readLibrary'>> => {
     const empty = { owner: NOBODY, fileId: '', rev: 0, text: '', rendered: '', rows: [], cut: false };
@@ -89,7 +89,7 @@ export const librarySources: Pick<Sources, 'followLibrary' | 'locateLibrary' | '
   libraryVersions: async ([owner, agentId, fileId], store): Promise<Result<'libraryVersions'>> => {
     if (!current(owner, store) || fileId === '') return { owner: NOBODY, fileId: '', versions: [] };
     const { versions } = await get<{ versions: LibraryVersion[] }>(store, `${base(agentId)}/${seg(fileId)}/versions`);
-    return { owner, fileId, versions: versions.map(v => ({ rev: v.rev, detail: `${v.by === 'agent' ? 'A Dood' : 'You'} · ${when(v.at)} · ${bytes(v.size)}` })) };
+    return { owner, fileId, versions: versions.map(v => ({ rev: v.rev, detail: `${v.by === 'agent' ? 'A Janet' : 'You'} · ${when(v.at)} · ${bytes(v.size)}` })) };
   },
   revertLibrary: ([agentId, fileId, rev], store) => written(async () => (await post<LibraryFile>(store, `${base(agentId)}/${seg(fileId)}/revert`, { rev })).body, '', false),
   uploadLibrary: async ([agentId, dir, files], store, storage) => reply(async () => {

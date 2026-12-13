@@ -42,7 +42,7 @@ function show(state: AppState): void {
   // Whether agents may change anything is said when the computer is shared, not after.
   at("read-only-row").hidden = !off
   if (off) readOnly.checked = state.readOnly
-  toggle.textContent = off ? "Let Doods use this computer" : "Stop letting Doods use it"
+  toggle.textContent = off ? "Let Janets use this computer" : "Stop letting Janets use it"
   toggle.className = off ? "primary" : ""
   toggle.disabled = state.server === undefined
   // An agent that may only read files uses neither, whatever the switches say.
@@ -68,8 +68,8 @@ function show(state: AppState): void {
     const found = own === "allowed"
     at("disk-dot").dataset.tone = found ? "on" : "busy"
     at("disk-words").textContent = found
-      ? "macOS lets Do Computer find your Chrome"
-      : "macOS has not let Do Computer find your Chrome"
+      ? "macOS lets Janet find your Chrome"
+      : "macOS has not let Janet find your Chrome"
     at("disk").hidden = found
     at("disk-how").hidden = found
   }
@@ -101,8 +101,8 @@ function show(state: AppState): void {
 function permission(id: string, allowed: boolean, what: string): void {
   at(`${id}-dot`).dataset.tone = allowed ? "on" : "busy"
   at(`${id}-words`).textContent = allowed
-    ? `macOS lets Do Computer ${what}`
-    : `macOS has not let Do Computer ${what}`
+    ? `macOS lets Janet ${what}`
+    : `macOS has not let Janet ${what}`
   at(id).hidden = allowed
 }
 

@@ -79,7 +79,7 @@ beforeEach(async () => {
   world.told = []
 })
 
-describe("the order someone put their Doods in", () => {
+describe("the order someone put their Janets in", () => {
   it("is nothing until they put a workspace in order, and then that order", async () => {
     expect(await order(sawyer)).toEqual({})
     const response = await put(sawyer, TEAM, { ids: ["pip", "juniper", "scout"] })
@@ -113,7 +113,7 @@ describe("the order someone put their Doods in", () => {
     ])
   })
 
-  it("keeps only the workspace's own Doods, each once", async () => {
+  it("keeps only the workspace's own Janets, each once", async () => {
     const response = await put(sawyer, TEAM, { ids: ["pip", "mine", "gone", "pip", "juniper"] })
     expect(await response.json()).toEqual({ ids: ["pip", "juniper"] })
     expect(await order(sawyer)).toEqual({ [TEAM]: ["pip", "juniper"] })

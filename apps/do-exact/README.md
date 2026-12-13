@@ -1,6 +1,6 @@
-# Do Computer in Exact
+# Janet in Exact
 
-Do Computer's signed-in web app written with [Exact](https://github.com/expo/exact): the view is
+Janet's signed-in web app written with [Exact](https://github.com/expo/exact): the view is
 `app.contract` and the files in `views/`, the data module is `app.ts` and the files in `data/`.
 One source could run on the web, iOS, macOS and Linux; it is built and tested for the web. It
 talks to a deployment (`apps/web`) over the same HTTP API and sockets as the React, phone and
@@ -16,33 +16,33 @@ Every page of the React app behind sign-in, at the same addresses, in its colour
 
 - **Signing in** with a password or making an account, on the React app's card; the session in
   the platform's secret store, or the browser's cookie when the deployment serves the app.
-- **The shell.** The sidebar's Doods under each workspace, in the order you put them in, each
+- **The shell.** The sidebar's Janets under each workspace, in the order you put them in, each
   with its creature, the last thing said and when, whether it is working or waiting on you, a
   mark for something new and who else is with it, kept current by the person's feed socket.
   Drag to reorder in a wide window, Move up and Move down on a phone, Sort by latest. A wide
   window has the sidebar beside the page; a phone the list, then the page over it. Deep links,
   reload, Back and Forward work.
-- **A Dood from its first moment**: the first run's egg falling out of the night onto its island,
+- **A Janet from its first moment**: the first run's egg falling out of the night onto its island,
   naming it, its colour and what it thinks with, hatching at sunrise and flying into its chat,
   where it offers what to do first; hatching from the sidebar; its panel with its creature,
   petting, treats, the box and the wardrobe. Its pictures act out what its chat says.
-- **A chat**, as the React app's transcript draws it: the reply as it is written over the Dood's
+- **A chat**, as the React app's transcript draws it: the reply as it is written over the Janet's
   socket, Markdown with highlighted code, tables and diagrams, tool calls as one line while they
   run, files, visuals (in a sandboxed frame), shared sites, pins, sub-agents and running
   commands as cards, notices, failures with Details and Try again, Sending and Delivered,
-  earlier messages a page at a time. Over the composer, what the Dood waits on someone for:
+  earlier messages a page at a time. Over the composer, what the Janet waits on someone for:
   leave to do something, secrets or a login, a connector or a computer. Sub-agents', other
-  Doods', Slack's and old side chats each lead back. In a team, who has the chat open and who is
+  Janets', Slack's and old side chats each lead back. In a team, who has the chat open and who is
   typing.
 - **The composer**: drafts per chat, files picked, pasted or dropped, pictures made small, the
   model and how hard it thinks, the microphone, the call button, running commands with their
-  output and Stop, and the Dood's other chats.
-- **Settings**, as the React app's settings window: a Dood's profile (name, tagline, colour, look,
+  output and Stop, and the Janet's other chats.
+- **Settings**, as the React app's settings window: a Janet's profile (name, tagline, colour, look,
   voice, personality, moving and deleting it), memory, model and computers, skills, connectors
-  and Slack, permissions and usage; the person's General, Notifications (web push), Doods and
+  and Slack, permissions and usage; the person's General, Notifications (web push), Janets and
   Workspaces; a workspace's People, Computers, Models and Passwords; and for whoever looks after
   the deployment, Global models and the waiting list.
-- **Calls** with a Dood, wherever the deployment offers them: from the empty composer, the panel
+- **Calls** with a Janet, wherever the deployment offers them: from the empty composer, the panel
   or the name menu, with its creature listening, thinking and speaking, mute, the live words,
   a card that stays while you go elsewhere, and a folded record in the chat afterwards.
 - **Teams**: making one, inviting by email or GitHub, links to pass on, accepting or leaving an
@@ -50,14 +50,14 @@ Every page of the React app behind sign-in, at the same addresses, in its colour
   is here now.
 - **Skills, connectors, computers and automations**: installing a skill from a URL and reading its
   files; MCP connectors with a token or a sign-in, the apps gateway, Slack and its bot picture;
-  the workspace's machines and paired computers with their Doods, access, owners, requests and
+  the workspace's machines and paired computers with their Janets, access, owners, requests and
   daemon updates, and `/pair`; schedules with pause, resume, run now and their runs.
 - **The library**: recent files and the tree, filtering, new documents, uploads, viewers for
   pictures, pages, PDFs, media, tables and text, Markdown editing with split preview, autosave
   and conflicts, renaming, moving, downloading, deleting and restoring, history, pins (beside
-  the chat, in the Dood's panel) and sharing with the workspace or anyone with a link.
+  the chat, in the Janet's panel) and sharing with the workspace or anyone with a link.
 
-Not here: claiming a Dood hatched in a post, the
+Not here: claiming a Janet hatched in a post, the
 waiting list's own first run, and the public pages (`/dood/:id`, `/hatch`, `/s/…`, docs), which
 the deployment serves to everyone. GAPS.md has the rest.
 

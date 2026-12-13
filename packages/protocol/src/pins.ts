@@ -50,7 +50,7 @@ export function pinOf<P extends Pick<Pin, "fileId" | "path">>(
 export const pinTitle = (pin: Pick<Pin, "title" | "path">, file?: { name: string }): string =>
   pin.title ?? file?.name ?? pin.path.slice(pin.path.lastIndexOf("/") + 1)
 
-/** Whether a Dood has as many things pinned as it can have, so that another must wait. */
+/** Whether a Janet has as many things pinned as it can have, so that another must wait. */
 export const pinsFull = (pins: readonly unknown[] | undefined): boolean =>
   (pins?.length ?? 0) >= MAX_PINS
 
@@ -72,8 +72,8 @@ export function pinnedEntries<File extends { id: string; path: string; name: str
 }
 
 /**
- * How something a Dood pinned in a chat stands now: its pin, or undefined once it was taken
- * off. Until what is pinned is known it is taken to stand as the Dood left it, so that a chat
+ * How something a Janet pinned in a chat stands now: its pin, or undefined once it was taken
+ * off. Until what is pinned is known it is taken to stand as the Janet left it, so that a chat
  * does not say "no longer pinned" for a moment as it opens.
  */
 export function pinStanding(

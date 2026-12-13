@@ -1,4 +1,4 @@
-// The app served by Do Computer's own server (`DC_EXACT_APP`, apps/web/src/server/exact-app.ts),
+// The app served by Janet's own server (`DC_EXACT_APP`, apps/web/src/server/exact-app.ts),
 // at its origin: the browser's session cookie is the session and the sockets need no ticket. A
 // test in tests/ runs only when named; this one also needs the server to serve the build the
 // test drives, and the page opened there:

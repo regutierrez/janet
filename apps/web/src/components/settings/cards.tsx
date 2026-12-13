@@ -96,7 +96,7 @@ function CardDialog({ workspaceId, onClose }: { workspaceId: string; onClose: ()
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">Add a card</DialogTitle>
           <DialogDescription>
-            A Dood of this workspace can pay with it on websites, once someone says it may. It is
+            A Janet of this workspace can pay with it on websites, once someone says it may. It is
             never shown the number, and neither is anyone else once it is saved.
           </DialogDescription>
         </DialogHeader>
@@ -229,7 +229,7 @@ function CardList({ workspace, onAdd }: { workspace: WorkspaceSummary; onAdd: ()
         <div>
           <h3 className="text-sm font-medium">No cards yet</h3>
           <p className="text-sm text-muted-foreground">
-            Add one for the Doods of this workspace to pay with when a website asks for a card.
+            Add one for the Janets of this workspace to pay with when a website asks for a card.
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={onAdd}>
@@ -251,7 +251,7 @@ function CardList({ workspace, onAdd }: { workspace: WorkspaceSummary; onAdd: ()
               const agreed = await confirm({
                 title: `Remove ${card.name}?`,
                 description:
-                  "Its number is deleted, and no Dood of this workspace can pay with it any more.",
+                  "Its number is deleted, and no Janet of this workspace can pay with it any more.",
                 action: "Remove",
                 destructive: true,
               })
@@ -282,7 +282,7 @@ export function CardsSettings({ workspace }: { workspace: WorkspaceSummary }) {
         <div className="min-w-0 flex-1 basis-64">
           <h2 className="text-lg font-semibold tracking-tight">Cards</h2>
           <p className="text-sm text-muted-foreground">
-            Cards the Doods of this workspace can pay with on websites. A Dood uses one without
+            Cards the Janets of this workspace can pay with on websites. A Janet uses one without
             seeing its number, and someone is asked every time.
           </p>
         </div>

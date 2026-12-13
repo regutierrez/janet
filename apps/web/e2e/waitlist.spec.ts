@@ -5,7 +5,7 @@ import { card, inOrder, introduce, openOwnSettings, owner, signUp } from "./help
 
 inOrder()
 
-// The deployment has a waiting list: anyone may make an account and hatch a Dood, and the app
+// The deployment has a waiting list: anyone may make an account and hatch a Janet, and the app
 // itself is for whoever looks after it, the people they invite, and those they let in.
 test.use({
   settings: { DC_SIGNUP: "waitlist", DC_LANDING: "1", DC_ADMIN_EMAILS: owner.email },
@@ -24,14 +24,14 @@ test("the first account is its owner's, and uses the app", async ({ page }) => {
   await expect(page.getByText("Nobody is waiting.")).toBeVisible()
 })
 
-test("a stranger is shown the way in, hatches a Dood, and waits", async ({ page, request }) => {
+test("a stranger is shown the way in, hatches a Janet, and waits", async ({ page, request }) => {
   const sent = await (await request.get("/")).text()
-  expect(sent).toContain("Hatch your Dood")
+  expect(sent).toContain("Hatch your Janet")
   expect(sent).toContain("The app has a waiting list.")
   expect(sent).not.toContain("Coming soon")
 
   await page.goto("/")
-  await page.getByRole("link", { name: "Hatch your Dood" }).first().click()
+  await page.getByRole("link", { name: "Hatch your Janet" }).first().click()
   await expect(page).toHaveURL(/\/welcome$/)
   await introduce(page, ada)
   const name = await card(page, /What will you call me\?$/)
@@ -50,14 +50,14 @@ test("a stranger is shown the way in, hatches a Dood, and waits", async ({ page,
   }
   expect((await page.request.post("/api/agents")).status()).toBe(403)
   expect((await page.request.get("/api/waitlist")).status()).toBe(403)
-  // Any page of the app leads back to where their Dood is.
+  // Any page of the app leads back to where their Janet is.
   await page.goto("/")
   await card(page, /^You’re on the list, Ada\..*your turn\.$/)
   await page.goto("/a/anything")
   await card(page, /^You’re on the list, Ada\..*your turn\.$/)
 })
 
-test("a Dood hatched in a post is claimed by signing up, and waits too", async ({
+test("a Janet hatched in a post is claimed by signing up, and waits too", async ({
   browser,
   request,
 }) => {
@@ -98,7 +98,7 @@ test("a Dood hatched in a post is claimed by signing up, and waits too", async (
   await context.close()
 })
 
-test("whoever looks after the deployment lets someone in, and their Dood is their agent", async ({
+test("whoever looks after the deployment lets someone in, and their Janet is their agent", async ({
   page,
   browser,
 }) => {

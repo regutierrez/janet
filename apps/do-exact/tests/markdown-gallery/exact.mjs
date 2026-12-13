@@ -1,4 +1,4 @@
-// This isolated app exercises native views without adding a route to Do Computer.
+// This isolated app exercises native views without adding a route to Janet.
 import { resolve } from 'node:path';
 const exact2 = process.env.EXACT2 || resolve(process.env.HOME, '.do-code/exact/exact');
 const { run } = await import(resolve(exact2, 'scripts/app-cli.mjs'));

@@ -71,7 +71,7 @@ export function microphoneProblem(error: unknown): string {
   if (name === "NotAllowedError" || name === "SecurityError") {
     return Platform.OS === "web"
       ? "The microphone is not allowed here. Check the permission for this site, then call again."
-      : "Do Computer is not allowed the microphone. Allow it in Settings, then call again."
+      : "Janet is not allowed the microphone. Allow it in Settings, then call again."
   }
   if (name === "NotFoundError" || name === "OverconstrainedError") {
     return "No microphone was found."

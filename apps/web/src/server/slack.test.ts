@@ -322,7 +322,7 @@ describe("putting an agent in Slack", () => {
     // It is a bot and nothing more: it asks for nothing to be done as a person.
     expect(manifest.oauth_config).toEqual({ scopes: { bot: expect.any(Array) } })
     expect(slackManifest(null, "https://app.example", AGENT).features.bot_user.display_name).toBe(
-      "do-computer",
+      "janet",
     )
     const db = await fresh()
     const state = await slackState(db, AGENT, "Pip", "https://app.example")

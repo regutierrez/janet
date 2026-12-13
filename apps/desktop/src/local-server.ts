@@ -1,5 +1,5 @@
 /**
- * Do Computer itself, run by the app on this computer: the server the app would otherwise be
+ * Janet itself, run by the app on this computer: the server the app would otherwise be
  * pointed at. It is the ordinary Node server with everything it imports packed into it (see
  * `build:packed` in apps/web), run as a process of its own with the app as Node, and it listens
  * on this computer alone.

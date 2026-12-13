@@ -1,4 +1,4 @@
-// A Dood from its first moment: the first run's agent, named, coloured and told who it met
+// A Janet from its first moment: the first run's agent, named, coloured and told who it met
 // (components/welcome/scene.tsx `named`), what it thinks with (`thinks`, thinking.tsx), and
 // that its owner has watched it hatch (`update({ hatched: true })`).
 import type { Result, Sources } from '../app.contract.d.ts';

@@ -135,7 +135,7 @@ real app run the root `./x test web` and `./x verify` too. These tests need no s
 they are a separate, data-free app. Do not add its route to the real app.
 
 The gallery prepare step runs `bun modules/web/build.mjs --check` to catch stale generated
-code. `reference.mjs` captures the actual React Dood page for seed `pip0`, colour `moss`,
+code. `reference.mjs` captures the actual React Janet page for seed `pip0`, colour `moss`,
 while a root `./x agent` drive holds the test server open; it never starts another server.
 For example, clear `.exact/reference.done` in the gallery, start root
 `./x agent web "clock +30000 real until tests/creature-gallery/.exact/reference.done"`, then
@@ -286,7 +286,7 @@ text as `message`; Contract still owns editing, autosave, revision checks and er
 
 `do-library-frame` speaks to the Contract iframe `library-page`: initial/load/theme-change
 MCP host-context messages, and `dc-library-open` messages only from that frame's window. Its
-`colour` is the Dood's accent. Contract validates a requested path against the current listing.
+`colour` is the Janet's accent. Contract validates a requested path against the current listing.
 The sandbox stays authored in Contract; this hatch never gives it same-origin permission.
 
 ## do-call

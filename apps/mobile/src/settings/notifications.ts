@@ -50,7 +50,7 @@ export async function forgetPush(client: Client): Promise<void> {
 /** A notification from the phone to itself, shown at once. The server's test is for browsers. */
 export async function sendTest(): Promise<void> {
   await Notifications.scheduleNotificationAsync({
-    content: { title: "Do Computer", body: "This is a test. Notifications are on for this phone." },
+    content: { title: "Janet", body: "This is a test. Notifications are on for this phone." },
     trigger: null,
   })
 }

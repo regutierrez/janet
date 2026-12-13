@@ -275,7 +275,7 @@ process.exit(1)
 
     await openWorkspaceSettings(page, "Computers")
     const shows = page.getByRole("dialog").getByRole("switch", {
-      name: "Show the browser Doods use",
+      name: "Show the browser Janets use",
     })
     await expect(shows).toBeChecked()
     await shows.click()

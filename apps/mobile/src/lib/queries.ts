@@ -85,7 +85,7 @@ const CHANGED: Record<string, (agentId: string) => readonly unknown[]> = {
   secrets: keys.secrets,
   creature: keys.creature,
   jobs: keys.jobs,
-  // A Dood that pins something says so, and everyone looking at it sees it at once.
+  // A Janet that pins something says so, and everyone looking at it sees it at once.
   pins: keys.pins,
 }
 

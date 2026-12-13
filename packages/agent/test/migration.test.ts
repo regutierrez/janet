@@ -13,7 +13,7 @@ import { createAgentActor } from "../src/index.ts"
 import { quietOnReminder } from "./quiet.ts"
 import { chatRecord, entriesOf, inStore, seedChat, wakeSoon } from "./seed.ts"
 
-// A Dood from before phase 4 of PLAN-main-bus.md: a main chat that is not a bus, a side chat, a
+// A Janet from before phase 4 of PLAN-main-bus.md: a main chat that is not a bus, a side chat, a
 // sub-agent that side chat started, a run of an automation in flight that was told it could say
 // [SILENT], and a thread in Slack. It is set up in its store as it was left, and then opened.
 
@@ -111,7 +111,7 @@ const notices = (state: ChatState, kind: string) =>
     ),
   )
 
-describe("a Dood from before every main chat was a bus", () => {
+describe("a Janet from before every main chat was a bus", () => {
   it("is set up once as it opens: its main chat marked, its side chats archived, their work moved", async () => {
     const directory = mkdtempSync(join(tmpdir(), "dc-migration-"))
     let agent = open(directory)

@@ -31,7 +31,7 @@ const wearing = (item: WearItem) => ({ [item.slot]: item.id })
 /** How often the strokes made since the last time are told to the server. */
 const PATS_EVERY_MS = 4000
 
-/** The Dood this browser hatched last, and the key that claims it. */
+/** The Janet this browser hatched last, and the key that claims it. */
 const KEPT = "dc-dood"
 type Kept = { id: string; key: string }
 
@@ -69,8 +69,8 @@ type Step = "none" | "name" | "out" | "gift" | "choose" | "ready" | "meet"
 type Said = { line: string; small?: string }
 
 /**
- * A Dood on its island, filling the window: the whole of a page that X plays inside a post, in
- * a small square. With no Dood given, an egg comes down and whoever is here hatches it, names
+ * A Janet on its island, filling the window: the whole of a page that X plays inside a post, in
+ * a small square. With no Janet given, an egg comes down and whoever is here hatches it, names
  * it, and keeps one thing out of its present. With one, it is out, to be stroked and fed.
  */
 export function DoodCard({ origin, dood }: { origin: string; dood?: Dood }) {
@@ -410,7 +410,7 @@ export function DoodCard({ origin, dood }: { origin: string; dood?: Dood }) {
   }
 
   const on = step !== "none"
-  // An egg cannot be hatched where nothing can be drawn. A Dood can still be met and fed there.
+  // An egg cannot be hatched where nothing can be drawn. A Janet can still be met and fed there.
   const bare = drawn === false && dood === undefined
   const joy = full ? TREATS_PER_BOX : (met?.joy ?? 0)
   const claimable = met !== undefined && !met.claimed && mine?.id === met.id ? mine : undefined
@@ -442,7 +442,7 @@ export function DoodCard({ origin, dood }: { origin: string; dood?: Dood }) {
           !(drawn && placed) && "invisible",
         )}
       >
-        {/* The view leaves an egg just enough room. In the square of a post a Dood that is out
+        {/* The view leaves an egg just enough room. In the square of a post a Janet that is out
             stands a little smaller than that, so that what it has on its head is in the picture. */}
         <canvas
           ref={creature}
@@ -455,7 +455,7 @@ export function DoodCard({ origin, dood }: { origin: string; dood?: Dood }) {
         />
       </div>
       <span className="absolute top-3 left-3.5 text-xs font-semibold text-white/60">
-        do.computer
+        Janet
       </span>
       {said !== null && step === "none" && phase.current === "fall" && (
         <button
@@ -482,7 +482,7 @@ export function DoodCard({ origin, dood }: { origin: string; dood?: Dood }) {
         ref={panel}
         data-on={on}
         inert={!on}
-        // In the square of a post the panel is kept low, so that the Dood and its hat have room.
+        // In the square of a post the panel is kept low, so that the Janet and its hat have room.
         className={cn(
           "absolute bottom-3 left-1/2 w-[min(27.5rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-[14px] bg-white p-3.5 text-neutral-900 shadow-[0_10px_30px_rgb(0_0_0/0.35)] transition-[opacity,translate] duration-300 select-text [@media(max-height:560px)]:p-2.5",
           !on && "pointer-events-none translate-y-[calc(100%+1.5rem)] opacity-0",
@@ -534,7 +534,7 @@ export function DoodCard({ origin, dood }: { origin: string; dood?: Dood }) {
           <>
             <Line>{name} is out.</Line>
             <Sub>
-              Not the one? Another egg has a different Dood in it, with the same name and colour.
+              Not the one? Another egg has a different Janet in it, with the same name and colour.
             </Sub>
             <div className="mt-3 flex gap-2">
               <Pill onClick={again}>Hatch another</Pill>
@@ -685,7 +685,7 @@ const NameInput = ({ onEnter, ...props }: ComponentProps<"input"> & { onEnter: (
     // Not while a name is still being put together out of other keys, as in Japanese.
     onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && onEnter()}
     aria-label="Its name"
-    placeholder="Name your Dood"
+    placeholder="Name your Janet"
     maxLength={DOOD_NAME_MAX}
     autoComplete="off"
     spellCheck={false}
@@ -721,7 +721,7 @@ function Pill({
   )
 }
 
-/** One thing out of the present, on a small one of the same Dood. */
+/** One thing out of the present, on a small one of the same Janet. */
 function Tile({
   item,
   seed,

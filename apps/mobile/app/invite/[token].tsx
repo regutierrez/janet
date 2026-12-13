@@ -99,7 +99,7 @@ export default function Invitation() {
               ? "It may have been used, withdrawn, or have run out. Ask whoever sent it for a new one."
               : errorText(error)}
           </Text>
-          <Button kind="plain" title="Go to Do Computer" onPress={away} />
+          <Button kind="plain" title="Go to Janet" onPress={away} />
         </View>
         {close}
       </View>
@@ -177,7 +177,7 @@ export default function Invitation() {
         {invitation.agents.length === 0 ? null : (
           <View
             accessibilityRole="list"
-            accessibilityLabel={`${team}'s Doods`}
+            accessibilityLabel={`${team}'s Janets`}
             style={{
               marginTop: 28,
               flexDirection: "row",
@@ -196,7 +196,7 @@ export default function Invitation() {
                   still
                 />
                 <Text variant="subhead" weight="500" numberOfLines={1}>
-                  {agent.name ?? "New Dood"}
+                  {agent.name ?? "New Janet"}
                 </Text>
               </View>
             ))}
@@ -215,7 +215,7 @@ export default function Invitation() {
           <Text variant="subhead" tone="ink2" style={{ flexShrink: 1, textAlign: "center" }}>
             {invitation.agents.length === 0
               ? `${names(invitation.members)} ${invitation.members.length === 1 ? "is" : "are"} in it`
-              : `You would share ${invitation.agents.length === 1 ? "this Dood and its" : "these Doods and their"} chats with ${names(invitation.members)}`}
+              : `You would share ${invitation.agents.length === 1 ? "this Janet and its" : "these Janets and their"} chats with ${names(invitation.members)}`}
           </Text>
         </View>
         <View style={{ flexGrow: 1, minHeight: 32 }} />

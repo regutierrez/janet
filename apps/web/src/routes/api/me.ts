@@ -20,7 +20,7 @@ export const Route = createFileRoute("/api/me")({
           // Whether they may sign the deployment itself in to model providers.
           admin: !waiting && isDeploymentAdmin(user),
           ...(waiting ? { waiting: true } : {}),
-          // The Dood they made theirs, until it is their agent.
+          // The Janet they made theirs, until it is their agent.
           ...(dood === undefined ? {} : { dood }),
         })
       },

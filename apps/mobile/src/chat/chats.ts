@@ -17,7 +17,7 @@ export const mainChatOf = (chats: readonly ChatSummary[] | undefined): ChatSumma
 
 /**
  * Whether a chat is an old side chat: one someone talked in that is not the main one. Side chats
- * are from before a Dood was talked to in its main chat alone; they are kept, archived, to read.
+ * are from before a Janet was talked to in its main chat alone; they are kept, archived, to read.
  */
 export const isSideChat = (chat: ChatSummary | undefined): chat is ChatSummary =>
   chat !== undefined && chat.kind === "chat" && chat.main !== true

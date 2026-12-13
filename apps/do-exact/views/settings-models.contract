@@ -1,4 +1,4 @@
-// The models a workspace's Doods can run on (`/w/:workspaceId/models`), and those the deployment
+// The models a workspace's Janets can run on (`/w/:workspaceId/models`), and those the deployment
 // offers everyone (`/settings/server`, for whoever looks after it), as the React app's
 // ModelsSettings and ServerModelsSettings (apps/web/src/components/settings/models.tsx): the
 // deployment's own, the providers there are, signing in to one with a subscription or a key,
@@ -74,7 +74,7 @@ shape LoginView
   notes: string[]
   error: string
 
-// Whose Doods these are, in a sentence: a team's by its name, one's own as "your".
+// Whose Janets these are, in a sentence: a team's by its name, one's own as "your".
 fn whose(scopeId: string, w: Workspace): string = scopeId == "deployment" ? "everyone's" : w.kind == "team" ? `${w.name}'s` : "your"
 
 members App
@@ -191,7 +191,7 @@ component WorkspaceModelsScreen
     workspaceList: Workspace[]
   derive w = workspaceOf(workspaceList, page.workspaceId)
   view
-    WorkspaceSettingsFrame(page=page, route="workspaceModels", title="Models", lead=`What ${whose(page.workspaceId, w)} Doods can run on. Sign in with a subscription or a key, and every Dood of the workspace can be set to its models.`, listing=false)
+    WorkspaceSettingsFrame(page=page, route="workspaceModels", title="Models", lead=`What ${whose(page.workspaceId, w)} Janets can run on. Sign in with a subscription or a key, and every Janet of the workspace can be set to its models.`, listing=false)
       ModelsBody(scopeId=page.workspaceId, w=w)
 
 component ServerModelsScreen
@@ -207,7 +207,7 @@ component ServerModelsScreen
   view
     AccountSettings(page=page, route="serverModels", title="Global models", lead="", listing=false, admin=admin, waitlist=hasWaitlist, close=settingsReturn)
       // One sentence with a link in it, which a text's runs cannot hold: Markdown's.
-      text `What everyone's Doods can run on without signing in to anything. A subscription or a key signed in here is shared with every workspace on this server. For your own Doods only, sign in under [Models](/w/${own}/models) in your workspace's settings.`
+      text `What everyone's Janets can run on without signing in to anything. A subscription or a key signed in here is shared with every workspace on this server. For your own Janets only, sign in under [Models](/w/${own}/models) in your workspace's settings.`
         markup="markdown" class=Hint margin-top=-20 testId="server-models-lead"
       ModelsBody(scopeId="deployment", w=workspaceOf(workspaceList, ""))
 
@@ -244,7 +244,7 @@ component ModelsBody
           column width="2rem" height="2rem" border-radius=8 background-color="secondary" align-items="center" justify-content="center" flex-shrink=0
             image "symbol:icon.cpu" aria-hidden=true color="ink.muted"
           column flex="1 1 10rem" min-width=0
-            text "Do Computer's models" font-weight=500
+            text "Janet's models" font-weight=500
             text modelProviders.own class=Hint testId="models-own-words"
         section aria-label="Model providers" display="flex" flex-direction="column" gap=8
           text "Model providers" role="heading" aria-level=3 font-size="0.8125rem" font-weight=500 color="ink.muted"
@@ -280,8 +280,8 @@ component ModelsBody
                 image (moreProviders ? "symbol:icon.caret-down" : "symbol:icon.caret-right") aria-hidden=true
                 text (moreProviders ? "Fewer" : `${rest.length} more`)
           ErrorLine(text=providerSignOutError, testId="provider-sign-out-error")
-          text `${server ? "A sign-in here is for everyone: the Doods of every workspace on this server can then be set to its models, and what they use counts against whoever signed in. Where the server's settings name the models it offers, only those of them are." : w.kind == "team" ? `A sign-in belongs to the workspace: everyone in ${w.name} can then set Doods to its models, and what the Doods use counts against whoever signed in.` : "A sign-in belongs to this workspace: your Doods here can then be set to its models."} Nobody is shown a key or a token again, and Doods never see one.` class=SmallHint
-      Confirm(id="provider-sign-out", title=`Sign out of ${aimed}?`, message=(server ? "Doods set to one of its models stop answering until they are set to another." : "A Dood set to one of its models stops answering until it is set to another."), action="Sign out", destructive=true, confirm=signOutProviderNow, testId="provider-sign-out-confirm")
+          text `${server ? "A sign-in here is for everyone: the Janets of every workspace on this server can then be set to its models, and what they use counts against whoever signed in. Where the server's settings name the models it offers, only those of them are." : w.kind == "team" ? `A sign-in belongs to the workspace: everyone in ${w.name} can then set Janets to its models, and what the Janets use counts against whoever signed in.` : "A sign-in belongs to this workspace: your Janets here can then be set to its models."} Nobody is shown a key or a token again, and Janets never see one.` class=SmallHint
+      Confirm(id="provider-sign-out", title=`Sign out of ${aimed}?`, message=(server ? "Janets set to one of its models stop answering until they are set to another." : "A Janet set to one of its models stops answering until it is set to another."), action="Sign out", destructive=true, confirm=signOutProviderNow, testId="provider-sign-out-confirm")
       ModelSignIn(scopeId=scopeId, w=w)
 
 // Signing a workspace in to a provider, in a window over its models (models.tsx `ModelSignIn`):
@@ -314,8 +314,8 @@ component ModelSignIn
     copyLoginCode: action
   derive key = signingType == "api_key"
   derive problem = loginStartError != "" ? loginStartError : (loginOurs and modelLogin.status == "failed" ? (modelLogin.error == "" ? "It failed." : modelLogin.error) : "")
-  derive description = key ? `Paid for by the token, on your account with ${signingProviderName}.` : signingSubscription ? `Use a ${signingShort} subscription for ${whose(scopeId, w)} Doods.` : `Use your own ${signingProviderName} account for ${whose(scopeId, w)} Doods.`
-  derive shared = scopeId == "deployment" ? "Everyone on this server can then set Doods to these models, and what the Doods use counts against your account there." : w.kind == "team" ? `Everyone in ${w.name} can then set Doods to these models, and what the Doods use counts against your account there.` : "Your Doods can then be set to these models, and what they use counts against your account there."
+  derive description = key ? `Paid for by the token, on your account with ${signingProviderName}.` : signingSubscription ? `Use a ${signingShort} subscription for ${whose(scopeId, w)} Janets.` : `Use your own ${signingProviderName} account for ${whose(scopeId, w)} Janets.`
+  derive shared = scopeId == "deployment" ? "Everyone on this server can then set Janets to these models, and what the Janets use counts against your account there." : w.kind == "team" ? `Everyone in ${w.name} can then set Janets to these models, and what the Janets use counts against your account there.` : "Your Janets can then be set to these models, and what they use counts against your account there."
   derive asks = loginOurs and modelLogin.promptId != "" and modelLogin.promptType != "select"
   view
     dialog id="model-sign-in" aria-label=signingTitle closedby="none" width="min(28rem, calc(100vw - 32px))" padding=24 border-radius=16
@@ -373,7 +373,7 @@ component ModelSignIn
                   input value=loginTyped input=typeLogin submit=answerLogin autocomplete="off" placeholder=modelLogin.placeholder
                     aria-label=(modelLogin.pasted == "" ? modelLogin.promptLabel : modelLogin.pasted) class=SettingsField font-family="Geist Mono" testId="model-sign-in-typed"
                 if modelLogin.promptType == "secret"
-                  text "Kept on the server and never shown again. Doods never see it." class=SmallHint
+                  text "Kept on the server and never shown again. Janets never see it." class=SmallHint
                 else if modelLogin.promptType == "manual_code" and modelLogin.address
                   text "The page will not load: that is expected. Copy its whole address from the address bar." class=SmallHint
             if modelLogin.deviceCode != ""

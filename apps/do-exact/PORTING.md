@@ -1,4 +1,4 @@
-# Porting Do Computer's web app to Exact
+# Porting Janet's web app to Exact
 
 The goal: `apps/do-exact` does everything `apps/web`'s signed-in app does, on Exact's **web**
 host, talking to the same server. Read this before working on any part of it. `README.md` says
@@ -104,22 +104,22 @@ build compiles Rust for a minute or two; later ones take seconds.
 ```
 app.contract              the root: use lines, fonts, routes, a members line per area, provide,
                           the navigation (follow, back), and which screen draws each route
-app.tamber                Do Computer's colours, the platform roles mapped to them, its icons
+app.tamber                Janet's colours, the platform roles mapped to them, its icons
 app.ts                    grants, and the sources of every data/<area>.ts in one table
-views/shapes.contract     shapes more than one area reads (Session, Reply, Dood, Workspace, Page…)
+views/shapes.contract     shapes more than one area reads (Session, Reply, Janet, Workspace, Page…)
 views/styles.contract     shared styles (`style Name`, used as `class=Name`)
-views/shell.contract      members: viewport, time, workspaces, Doods, the open Dood's events,
+views/shell.contract      members: viewport, time, workspaces, Janets, the open Janet's events,
                           hatching, marking seen. Sidebar, DoodRow, AccountButton, DoodHeader
                           (the pill and its pages menu), DoodScreen, WorkspaceScreen, NoDood
 views/sign-in.contract    members: the session, signing in and out. SignIn
-views/chat.contract       members: the open chat, what came before, what the Dood waits on
+views/chat.contract       members: the open chat, what came before, what the Janet waits on
                           someone for. ChatScreen, its bars and feet, the ComposerBox, DoodPanel
 views/chat-rows.contract  the transcript's rows: MessageRow and each part (message text is
                           markdown.contract's MessageText; files are library-card.contract's
                           LibraryFileCard); chat-frames.contract the visual's frame;
                           chat-asks.contract approvals, secrets, sign-ins, computers; chat-shapes.contract
 data/chat-rows.ts         a chat's state (`reduceChat`'s) made into those rows
-views/creature.contract   DoodFace: a Dood's creature, the `do-creature` native view (seed, colour,
+views/creature.contract   DoodFace: a Janet's creature, the `do-creature` native view (seed, colour,
                           state, name, size), live from `liveFaces`; Hatchling, the large one
 views/panel*.contract     members: the creature's live state (panel-mood), its hatch, the panel's
                           folds. DoodPanel beside the chat, PanelSection for the panel's sections
@@ -139,7 +139,7 @@ views/library*.contract   the library (library.contract), its viewer, its shapes
                           picture viewer the chat uses (library-card), its Markdown
                           (library-markdown, the same `do-markdown` set as a document);
                           pins.contract the pins shelf and the document panel; sites.contract sharing
-views/teams*.contract     teams, invitations (teams-invite), the sidebar's Dood menu (teams-sidebar),
+views/teams*.contract     teams, invitations (teams-invite), the sidebar's Janet menu (teams-sidebar),
                           who is here (teams-here); people.contract a team's People;
                           workspace*.contract a workspace's page and its settings' first section
 views/skills, connectors, computers, automations.contract  those pages, and /pair
@@ -162,15 +162,15 @@ parallel merges.
 
 ### Conventions
 
-- **Routes** mirror the React app's addresses: `/a/:agentId` (the Dood's main chat),
+- **Routes** mirror the React app's addresses: `/a/:agentId` (the Janet's main chat),
   `/a/:agentId/c/:chatId`, `/a/:agentId/library`, `…/automations`, `…/skills`,
   `…/connectors`, `…/computers`, `…/permissions`, `…/profile`, `…/settings`,
   `/w/:workspaceId`, `/w/:workspaceId/people`, `/w/:workspaceId/settings`. A link is
   `link href=path("library", agentId)`; `follow` in `app.contract` makes the stack the list,
-  then the Dood's chat (or the workspace's page), then the page, so a phone's Back goes up one
-  and a wide window shows the page beside the list. One of a Dood's pages in place of another
+  then the Janet's chat (or the workspace's page), then the page, so a phone's Back goes up one
+  and a wide window shows the page beside the list. One of a Janet's pages in place of another
   replaces it.
-- **Which page is open:** `onRoute` (the top route's name), `openAgentId` (the deepest Dood in
+- **Which page is open:** `onRoute` (the top route's name), `openAgentId` (the deepest Janet in
   the stack), `chatEntryId`. A resource only a page needs is asked for while that page is
   open: give it `onRoute == "library" ? openAgentId : ""` and answer nothing for `""`.
 - **Test ids** of a screen end in its route's name, since covered routes stay mounted:
@@ -199,7 +199,7 @@ parallel merges.
   `tools/phosphor-icons.mjs`, run it, list it in `icons`). Shared looks are styles in
   `views/styles.contract`. A page that is not the chat is drawn in `DoodScreen` or
   `WorkspaceScreen`, which give it the header, its title and a lead line. A page that is a
-  section of the React app's settings window is drawn in `DoodSettings` (a Dood's),
+  section of the React app's settings window is drawn in `DoodSettings` (a Janet's),
   `AccountSettings` (the person's own) or `WorkspaceSettingsFrame` (a workspace's), from
   `views/settings-kit.contract`, whose list of sections names its route (`doodEntries` and the
   others there).
@@ -231,7 +231,7 @@ parallel merges.
        page: Page
        files: LibraryFile[]
      view
-       DoodScreen(page=page, route="library", lead="Documents and files made by the Doods of this workspace…")
+       DoodScreen(page=page, route="library", lead="Documents and files made by the Janets of this workspace…")
          for f in files key=f.id
            text f.name testId=`file-${f.id}`
    ```
@@ -261,11 +261,11 @@ parallel merges.
 
 ### Notes by area
 
-- **Chat.** The Dood's socket (`followDood` in data/shell.ts) counts what changed for the chat,
+- **Chat.** The Janet's socket (`followDood` in data/shell.ts) counts what changed for the chat,
   the tools pages and the library (`pulse.asks`); a resource that shows such a thing is asked
   again `with` its count instead of opening a socket of its own.
 - **Library.** An autosave is a mutation of its own (`librarySaved`), apart from making, moving
-  and reverting files, and its draft keeps its file, Dood and owner until it is saved, so Back
+  and reverting files, and its draft keeps its file, Janet and owner until it is saved, so Back
   or a new document never saves into another file. A read is current only when its owner, file
   id and revision all match. A table is edited whole up to 1 MiB; a larger one is a bounded,
   read-only preview, never a part that could be written back over the whole. The chat uses the
@@ -311,7 +311,7 @@ To add another (Shiki and Mermaid follow this recipe):
    action creatureSaid(word: string)
      lastCreatureWord = word
    // In the view:
-   do-creature seed=dood.seed colour=dood.colour state=dood.state side="48" width=48 height=48 message=creatureSaid aria-label="Dood" testId="avatar"
+   do-creature seed=dood.seed colour=dood.colour state=dood.state side="48" width=48 height=48 message=creatureSaid aria-label="Janet" testId="avatar"
    ```
 
    A DOM click already runs the authored `press=`. Do not also emit 0 for the same click.
@@ -421,12 +421,12 @@ controls and text need a browser probe while an official `./x agent` drive owns 
   your report. Nothing may change what the React, mobile or desktop apps see.
 - **Foreign JavaScript** (three.js, Shiki, Mermaid) goes in `modules/web/` as a native view: a
   hyphenated tag (`native-views` recipe; `apps/native-fixture/modules/web/index.js` in Exact).
-  A Dood's face is `DoodFace` in `views/creature.contract`, which draws `do-creature`: add
+  A Janet's face is `DoodFace` in `views/creature.contract`, which draws `do-creature`: add
   what the creature does (petting, outfits, hatching) there.
 - **Tests.** Every feature gets tests in `<area>.test.contract` that drive it against the real
-  server. Someone signed in with no Dood, at `/`, gets the first run's scene over everything,
+  server. Someone signed in with no Janet, at `/`, gets the first run's scene over everything,
   400 ms after the list says so: a test that taps `new-dood` (or `first-dood`) at once, as the six lines do
-  followed by that tap, has its Dood before the scene comes, and never sees it. Each starts
+  followed by that tap, has its Janet before the scene comes, and never sees it. Each starts
   signed out with empty storage, on a server the whole run shares, so it signs up first with
   the same six lines and an address no other test uses.
 - **Looks.** The React app's look wins where it and Exact's platform look differ on the web:

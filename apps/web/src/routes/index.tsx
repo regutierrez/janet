@@ -48,8 +48,8 @@ async function signedIn(): Promise<boolean> {
  * meet one.
  */
 async function goHome(): Promise<never> {
-  // Someone on the waiting list has only the first run to go to, where their Dood is. So has
-  // someone let in since they last came, whose Dood becomes their agent there.
+  // Someone on the waiting list has only the first run to go to, where their Janet is. So has
+  // someone let in since they last came, whose Janet becomes their agent there.
   const me = queryClient.getQueryData<Me>(meKey)
   if (me?.waiting || me?.dood !== undefined) throw redirect({ to: "/welcome", replace: true })
   const last = lastAgent()
@@ -88,7 +88,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Meet your Dood: an open source personal assistant with a name, a memory and a computer of its own, which keeps working after you close the tab.",
+          "Meet your Janet: an open source personal assistant with a name, a memory and a computer of its own, which keeps working after you close the tab.",
       },
     ],
   }),

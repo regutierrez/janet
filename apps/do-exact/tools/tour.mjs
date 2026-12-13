@@ -1,5 +1,5 @@
 // Every screen of the app beside the React app's, for looking at them together: one server
-// (server.ts, with DC_EXACT_APP) serves both at one origin, so the same account, Doods and data
+// (server.ts, with DC_EXACT_APP) serves both at one origin, so the same account, Janets and data
 // are drawn by each at the same address. Each screen is taken at 1280x800 and 390x844, light and
 // dark, into .exact/shots/tour/<react|exact>/<screen>-<size>-<scheme>.png, and put together
 // (tools/side.sh) as .exact/shots/tour/<screen>-<size>.png: React light, Exact light, React

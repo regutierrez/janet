@@ -6,7 +6,7 @@ type Config = Result<'loadComposer'>;
 const nothing: Config = { owner: NOBODY, agentId: '', model: '', thinking: '', levels: [], models: [], more: 0, sees: false };
 const money = (n: number) => n === 0 ? 'free' : `$${n < 1 ? n.toFixed(2) : n.toFixed(n < 10 ? 1 : 0)}`;
 const facts = (m: ModelOption) => [m.signIn?.subscription ? 'on the subscription' : m.inputCost === 0 && m.outputCost === 0 ? 'free' : `${money(m.inputCost)} in, ${money(m.outputCost)} out per million tokens`, m.contextWindow === undefined ? '' : m.contextWindow >= 1_000_000 ? `${Math.round(m.contextWindow / 100_000) / 10}M context` : `${Math.round(m.contextWindow / 1000)}K context`].filter(Boolean).join(' · ');
-const sourceOf = (m: ModelOption) => m.signIn === undefined ? `Do Computer${m.provider ? ` · ${m.provider}` : ''}` : `${m.provider ?? ''} ${m.signIn.subscription ? 'subscription' : 'key'}${m.signIn.by === null ? '' : ` · signed in by ${m.signIn.by}`}`;
+const sourceOf = (m: ModelOption) => m.signIn === undefined ? `Janet${m.provider ? ` · ${m.provider}` : ''}` : `${m.provider ?? ''} ${m.signIn.subscription ? 'subscription' : 'key'}${m.signIn.by === null ? '' : ` · signed in by ${m.signIn.by}`}`;
 
 // Binary requests cannot use api.post, which deliberately sends JSON.
 async function binary<T>(store: Store, path: string, bytes: ArrayBuffer | Uint8Array, mime: string): Promise<T> {

@@ -147,7 +147,7 @@ export function computerDirectory(
             db,
             userId,
             {
-              title: input.agentName ?? "Your Dood",
+              title: input.agentName ?? "Your Janet",
               body: `Asks to use the computer ${row.name}${reason === "" ? "" : `: ${reason}`}`,
               data: { agentId, chatId: input.chatId },
             },

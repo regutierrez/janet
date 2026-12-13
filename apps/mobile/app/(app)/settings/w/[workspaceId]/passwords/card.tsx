@@ -82,7 +82,7 @@ export default function AddCard() {
         ]}
       />
       <Text variant="subhead" tone="ink2" style={{ marginHorizontal: 32, marginBottom: 14 }}>
-        A Dood of this workspace can pay with it on websites, once someone says it may. It is never
+        A Janet of this workspace can pay with it on websites, once someone says it may. It is never
         shown the number, and neither is anyone else once it is saved.
       </Text>
 

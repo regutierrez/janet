@@ -49,7 +49,7 @@ function open(
       createAgentActor(Object.assign(host, { sql: database(host.sql) }), {
         models,
         defaultModel: "test/model",
-        // A Dood has one chat with people: more to follow are old side chats, made for the test.
+        // A Janet has one chat with people: more to follow are old side chats, made for the test.
         testOldSideChats: true,
         modelOptions: [
           { id: "test/model", name: "Test", reasoning: false, inputCost: 0, outputCost: 0 },

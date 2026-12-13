@@ -54,7 +54,7 @@ test "tools sections share the final settings frame and the model links to works
   expect state onRoute == "workspaceComputers"
   expect tree has "computer-install"
 
-test "on a phone a tools section goes back to the Dood's settings list"
+test "on a phone a tools section goes back to the Janet's settings list"
   size 390x844
   tap "sign-toggle"
   type "sign-name" "Ada"
@@ -85,7 +85,7 @@ test "on a phone a tools section goes back to the Dood's settings list"
   clock data
   expect state onRoute == "dood"
 
-test "the Dood panel lists its connected computers and opens their workspace settings"
+test "the Janet panel lists its connected computers and opens their workspace settings"
   size 1280x800
   tap "sign-toggle"
   type "sign-name" "Ada"

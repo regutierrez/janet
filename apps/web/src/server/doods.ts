@@ -19,9 +19,9 @@ import { sha256 } from "./teams.ts"
 import { addSharedBoxes, addToWardrobe, wardrobeIsFull } from "./wardrobe.ts"
 
 /**
- * Doods: creatures hatched by people with no account, on a page anyone can open, and what
+ * Janets: creatures hatched by people with no account, on a page anyone can open, and what
  * becomes of one when somebody claims it. Everything here but claiming is asked by strangers,
- * so nothing here reaches an agent except a treat for one whose owner made the Dood theirs.
+ * so nothing here reaches an agent except a treat for one whose owner made the Janet theirs.
  */
 
 type Row = {
@@ -40,7 +40,7 @@ type Row = {
   created_at: number
 }
 
-/** How many Doods someone signed in may have that are not agents yet. */
+/** How many Janets someone signed in may have that are not agents yet. */
 const MAX_UNWOKEN = 5
 const DAY_MS = 24 * 60 * 60_000
 
@@ -70,7 +70,7 @@ function randomId(bytes: number): string {
   return [...raw].map((byte) => (byte % 36).toString(36)).join("")
 }
 
-/** A body of JSON no larger than a Dood's could be, or nothing. */
+/** A body of JSON no larger than a Janet's could be, or nothing. */
 async function small(request: Request): Promise<Record<string, unknown>> {
   const text = await request.text().catch(() => "")
   if (text.length > 2_000) return {}
@@ -92,7 +92,7 @@ export async function makeDood(request: Request, user: SessionUser | undefined):
   const name = parseDoodName(input.name)
   if (name === undefined) return fail(400, "Give it a name of letters and numbers.", "bad_name")
   if (!isDoodColor(input.color) || !isDoodSeed(input.seed)) {
-    return fail(400, "That is not how a Dood looks.")
+    return fail(400, "That is not how a Janet looks.")
   }
   const kept = input.item === undefined ? undefined : keptFrom(input.seed, input.item)
   if (input.item !== undefined && kept === undefined) {
@@ -104,7 +104,7 @@ export async function makeDood(request: Request, user: SessionUser | undefined):
       user.id,
     )
     if ((mine?.n ?? 0) >= MAX_UNWOKEN) {
-      return fail(409, "You have a few Doods waiting already. Claim one of those.")
+      return fail(409, "You have a few Janets waiting already. Claim one of those.")
     }
   }
   const id = randomId(10)
@@ -128,10 +128,10 @@ export async function makeDood(request: Request, user: SessionUser | undefined):
 
 export async function getDood(id: string): Promise<Response> {
   const row = await rowOf(id)
-  return row === undefined ? fail(404, "There is no such Dood.") : json({ dood: shown(row) })
+  return row === undefined ? fail(404, "There is no such Janet.") : json({ dood: shown(row) })
 }
 
-/** The Dood a page is about, for the page's own title. Undefined where there is none. */
+/** The Janet a page is about, for the page's own title. Undefined where there is none. */
 export async function doodNamed(id: string): Promise<Dood | undefined> {
   const row = await rowOf(id)
   return row === undefined ? undefined : shown(row)
@@ -158,14 +158,14 @@ async function giverOf(request: Request): Promise<string> {
 }
 
 /**
- * Someone gave it a treat. One a day from each place that asks. A Dood nobody has claimed only
+ * Someone gave it a treat. One a day from each place that asks. A Janet nobody has claimed only
  * counts it. One that is someone's eats it toward their next present: at once where it is
  * their agent, and kept for the day it becomes one where it is not yet.
  */
 export async function treatDood(id: string, request: Request): Promise<Response> {
   const { db } = getPlatform()
   const row = await rowOf(id)
-  if (row === undefined) return fail(404, "There is no such Dood.")
+  if (row === undefined) return fail(404, "There is no such Janet.")
   const day = Math.floor(Date.now() / DAY_MS)
   const giver = await giverOf(request)
   const given = await db.get<{ day: number }>(
@@ -235,9 +235,9 @@ export async function claimDood(
 ): Promise<Response> {
   const { db } = getPlatform()
   const row = await rowOf(id)
-  if (row === undefined) return fail(404, "There is no such Dood.")
+  if (row === undefined) return fail(404, "There is no such Janet.")
   if (row.owner_id !== null && row.owner_id !== user.id) {
-    return fail(409, "Someone has claimed this Dood already.", "claimed")
+    return fail(409, "Someone has claimed this Janet already.", "claimed")
   }
   if (row.owner_id === null) {
     const { key } = await small(request)
@@ -248,12 +248,12 @@ export async function claimDood(
     await db.run("UPDATE dc_doods SET owner_id = ? WHERE id = ? AND owner_id IS NULL", user.id, id)
     const now = await rowOf(id)
     if (now?.owner_id !== user.id)
-      return fail(409, "Someone has claimed this Dood already.", "claimed")
+      return fail(409, "Someone has claimed this Janet already.", "claimed")
   }
   return getDood(id)
 }
 
-/** The Dood someone has that is not an agent yet: the first they made theirs. */
+/** The Janet someone has that is not an agent yet: the first they made theirs. */
 export async function waitingDood(userId: string): Promise<Dood | undefined> {
   const row = await getPlatform().db.get<Row>(
     "SELECT * FROM dc_doods WHERE owner_id = ? AND agent_id IS NULL ORDER BY created_at LIMIT 1",
@@ -263,13 +263,13 @@ export async function waitingDood(userId: string): Promise<Dood | undefined> {
 }
 
 /**
- * Their Dood becomes their agent: named and looking as it does, wearing what it wore, and fed
+ * Their Janet becomes their agent: named and looking as it does, wearing what it wore, and fed
  * what it was given while it waited. Asked again, it answers with the agent it became.
  */
 export async function wakeDood(id: string, user: SessionUser): Promise<Response> {
   const { db } = getPlatform()
   const row = await rowOf(id)
-  if (row === undefined || row.owner_id !== user.id) return fail(404, "There is no such Dood.")
+  if (row === undefined || row.owner_id !== user.id) return fail(404, "There is no such Janet.")
   if (row.agent_id !== null) return json({ agentId: row.agent_id })
   const made = await makeAgent(user.id, personalWorkspaceId(user.id))
   if ("error" in made) return fail(made.status, made.error)
@@ -286,7 +286,7 @@ export async function wakeDood(id: string, user: SessionUser): Promise<Response>
       hatched: true,
     }),
   })
-  if (!named.ok) return fail(502, "Your Dood could not be woken. Try again.")
+  if (!named.ok) return fail(502, "Your Janet could not be woken. Try again.")
   const worn = Object.values(outfitOf(row))[0]
   const creature = await gift(agentId, {
     treats: row.banked,
@@ -297,7 +297,7 @@ export async function wakeDood(id: string, user: SessionUser): Promise<Response>
 }
 
 /**
- * An agent that was a Dood changed how it is known: its page says the same from then on.
+ * An agent that was a Janet changed how it is known: its page says the same from then on.
  * Nothing happens for an agent that never was one.
  */
 export async function followAgent(

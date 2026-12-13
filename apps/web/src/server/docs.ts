@@ -34,7 +34,7 @@ export function guidePicture(name: string): Response {
 export function llmsTxt(request: Request): Response {
   const origin = docsOrigin(request)
   const text = [
-    "# Do Computer",
+    "# Janet",
     "",
     "> An open source personal assistant with a name, a memory and a computer of its own, which keeps working after you close the tab. Every guide below is plain Markdown.",
     "",

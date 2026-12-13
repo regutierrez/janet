@@ -1,4 +1,4 @@
-// The wardrobe of a Dood's workspace, over the page: everything there is to wear a place at a
+// The wardrobe of a Janet's workspace, over the page: everything there is to wear a place at a
 // time, what the workspace has on the creature itself and what it has not as a blank in its
 // rarity's colour; put on, taken off. Against the real server; each test makes an account of
 // its own (`wardrobe-<n>@example.com`).
@@ -22,7 +22,7 @@ test "the wardrobe lists every place's things a place at a time, and counts what
   tap "panel-wardrobe"
   clock settle
   expect tree has "wardrobe"
-  expect text "wardrobe-name" == "New Dood"
+  expect text "wardrobe-name" == "New Janet"
   expect text "wardrobe-found" == "0 of 200 found"
   expect state wardrobeSlot == "hat"
   expect text "wardrobe-tab-hat" == "Hats0/81"
@@ -49,7 +49,7 @@ test "the wardrobe lists every place's things a place at a time, and counts what
   expect text "wardrobe-found" == "1 of 200 found"
   expect state wardrobeSlot == "hat"
 
-test "on a phone the face in the pill opens the wardrobe, once the Dood is out of its egg"
+test "on a phone the face in the pill opens the wardrobe, once the Janet is out of its egg"
   size 390x844
   tap "sign-toggle"
   type "sign-name" "Ada"
@@ -68,7 +68,7 @@ test "on a phone the face in the pill opens the wardrobe, once the Dood is out o
   tap "pill-wardrobe-dood"
   clock settle
   clock data
-  expect text "wardrobe-name" == "New Dood"
+  expect text "wardrobe-name" == "New Janet"
   expect tree has "give-treat"
   tap "give-treat"
   clock data

@@ -20,7 +20,7 @@ try {
   const setup = await browser.newContext({ baseURL: origin });
   const api = setup.request;
   await api.post('/api/auth/sign-up/email', { data: { name: 'Ada', email: 'teams-shots@example.com', password: 'correct horse' } });
-  // React's first-run requires a personal Dood before showing the signed-in shell.
+  // React's first-run requires a personal Janet before showing the signed-in shell.
   const { agent } = await (await api.post('/api/agents')).json();
   await api.patch(`/api/agents/${agent.id}`, { data: { name: 'Pico', hatched: true } });
   const { workspace } = await (await api.post('/api/workspaces', { data: { name: 'Studio', color: 'plum' } })).json();
@@ -36,7 +36,7 @@ try {
     await page.getByRole('button', { name: 'Invite people', exact: true }).last().click(); await shot('invite');
     await page.keyboard.press('Escape');
     await page.goto(`/w/${workspace.id}`);
-    if (label === 'phone') await page.getByRole('button', { name: /^Show your Doods/ }).click().catch(() => {});
+    if (label === 'phone') await page.getByRole('button', { name: /^Show your Janets/ }).click().catch(() => {});
     await page.getByRole('button', { name: 'New team', exact: true }).click();
     await page.getByRole('textbox', { name: 'Team name' }).fill('Studio');
     await page.getByRole('button', { name: 'Plum', exact: true }).click(); await shot('create');

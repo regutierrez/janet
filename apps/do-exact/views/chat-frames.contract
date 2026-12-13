@@ -1,4 +1,4 @@
-// Pages shown in the chat, in frames kept apart from the app: a visual the Dood drew
+// Pages shown in the chat, in frames kept apart from the app: a visual the Janet drew
 // (apps/web/src/components/chat/visual.tsx) and a connector's page for one of its tools
 // (mcp-app.tsx). Exact's `iframe` takes the React app's sandbox; what it cannot do is in GAPS.md
 // ("Chat transcript").
@@ -40,7 +40,7 @@ component VisualFrame
             image "symbol:icon.warning-circle" aria-hidden=true
             text "Something in this page did not work."
             button press=tell font-weight=500 color="ink" text-decoration="underline" background-color="transparent" border="none" padding=0
-              text `Tell ${doodName != "" ? doodName : "your Dood"}`
+              text `Tell ${doodName != "" ? doodName : "your Janet"}`
   // What the page says comes as its JSON's text. It says how tall it is, and what failed in it.
   action heard(said: string)
     if said.includes("ui/notifications/size-changed")
@@ -77,4 +77,4 @@ component McpAppFrame
           text "From "
           text block.name font-weight=500 color="ink"
       column padding="14px 16px" border-radius=12 border="1px solid var(--hairline)" font-size="0.875rem" color="ink.muted"
-        text `${block.text}: this page can be opened in Do Computer’s web app.`
+        text `${block.text}: this page can be opened in Janet’s web app.`

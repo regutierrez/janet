@@ -3,9 +3,9 @@
 # as `pnpm package` does. Nobody signs the Windows one. See docs/reference/desktop.md for what that means for
 # whoever opens it.
 appId: computer.do.desktop
-productName: Do Computer
+productName: Janet
 # A name without a space in it, for whoever downloads it from a terminal.
-artifactName: Do-Computer-${version}-${os}-${arch}.${ext}
+artifactName: Janet-${version}-${os}-${arch}.${ext}
 directories:
   output: release
   buildResources: assets
@@ -22,7 +22,7 @@ extraResources:
   - from: dist/driver/node_modules
     to: driver/node_modules
     filter: ["**/*"]
-  # Do Computer itself, which the app runs as a program where its owner has no server: one file
+  # Janet itself, which the app runs as a program where its owner has no server: one file
   # and the pages it serves, as files beside the app's one packed file.
   - from: dist/server
     to: server
@@ -57,8 +57,8 @@ mac:
   # app, which joining the halves takes for a mistake unless it is told to expect it.
   x64ArchFiles: "**/driver/node_modules/**"
   extendInfo:
-    NSMicrophoneUsageDescription: Calling a Dood, or dictating a message to one, uses the microphone.
-    NSAppleEventsUsageDescription: A command a Dood runs on this Mac asked another app to do something.
+    NSMicrophoneUsageDescription: Calling a Janet, or dictating a message to one, uses the microphone.
+    NSAppleEventsUsageDescription: A command a Janet runs on this Mac asked another app to do something.
 win:
   icon: assets/icon.png
   target: [nsis]
@@ -70,5 +70,5 @@ toolsets:
 linux:
   icon: assets/icon.png
   category: Utility
-  executableName: do-computer
+  executableName: janet
   target: [AppImage]

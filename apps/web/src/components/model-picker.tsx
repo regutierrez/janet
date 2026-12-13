@@ -68,7 +68,7 @@ function bySource(models: readonly ModelOption[]): Source[] | undefined {
     const [first] = items
     if (key === "own") {
       const through = [...new Set(items.map((model) => model.provider).filter(Boolean))]
-      return ["Do Computer", ...through].join(" · ")
+      return ["Janet", ...through].join(" · ")
     }
     const { subscription, by } = first!.signIn!
     return `${first!.provider ?? ""} ${subscription ? "subscription" : "key"}${

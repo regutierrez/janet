@@ -131,7 +131,7 @@ export function AgentList({
 
   return (
     <nav
-      aria-label="Doods"
+      aria-label="Janets"
       className={cn(
         "flex h-full min-h-0 flex-col gap-0.5 overflow-y-auto pb-3",
         // A face is as far from the edge of a narrow screen as it is from the page beside it.
@@ -153,7 +153,7 @@ export function AgentList({
                   narrow === "open" && "pl-1.5",
                 )}
               >
-                Doods
+                Janets
               </h2>
             )}
           </div>
@@ -196,7 +196,7 @@ export function AgentList({
 
 /** How to move a row without a pointer, said to someone who reaches one with a screen reader. */
 const HOW_TO_MOVE =
-  "To move this Dood in the list, press Space, then the arrow keys, and Space again to put it down. Escape leaves it where it was."
+  "To move this Janet in the list, press Space, then the arrow keys, and Space again to put it down. Escape leaves it where it was."
 
 /**
  * Where dnd-kit's own words for a screen reader are put, which is nowhere. It says them in a
@@ -229,7 +229,7 @@ function swallowClick() {
 /**
  * One workspace's agents: the one last heard from first, until they are put in an order by
  * hand, which they then keep. Under its name where there is more than one workspace to tell
- * apart, which also folds them away; under "Doods" where there is not.
+ * apart, which also folds them away; under "Janets" where there is not.
  */
 function Section({
   workspace,
@@ -295,7 +295,7 @@ function Section({
       keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] },
     }),
   )
-  const said = (id: UniqueIdentifier) => list.find((agent) => agent.id === id)?.name ?? "New Dood"
+  const said = (id: UniqueIdentifier) => list.find((agent) => agent.id === id)?.name ?? "New Janet"
   const placeOf = (id: UniqueIdentifier) =>
     `${list.findIndex((agent) => agent.id === id) + 1} of ${list.length}`
   // As it is taken up it is over its own place, which is not somewhere it was moved to, and
@@ -319,13 +319,13 @@ function Section({
 
   return (
     <section
-      aria-label={named ? workspace.name : "Doods"}
+      aria-label={named ? workspace.name : "Janets"}
       data-current={current ? "" : undefined}
       className="flex shrink-0 flex-col gap-0.5 not-first:mt-2"
     >
       {rail ? (
         // Only what fits over a face: the workspace's mark, which folds it, where there are
-        // several to tell apart, and otherwise the way to a new Dood. The mark is in the middle
+        // several to tell apart, and otherwise the way to a new Janet. The mark is in the middle
         // of a line across the column, which is all that parts one workspace's faces from the
         // next's.
         <div
@@ -362,8 +362,8 @@ function Section({
               disabled={newAgent.making}
               aria-busy={newAgent.making}
               onClick={() => void newAgent.create()}
-              aria-label={named ? `New Dood in ${workspace.name}` : "New Dood"}
-              title={named ? `New Dood in ${workspace.name}` : "New Dood"}
+              aria-label={named ? `New Janet in ${workspace.name}` : "New Janet"}
+              title={named ? `New Janet in ${workspace.name}` : "New Janet"}
               className="text-muted-foreground [&_svg]:size-4"
             >
               {newAgent.making ? <Spinner /> : <PlusIcon />}
@@ -397,7 +397,7 @@ function Section({
             <h2
               className={cn("truncate text-[0.8125rem] font-medium text-muted-foreground", LEVEL)}
             >
-              Doods
+              Janets
             </h2>
           )}
           <span className="min-w-1 flex-1" />
@@ -441,8 +441,8 @@ function Section({
                 disabled={newAgent.making}
                 aria-busy={newAgent.making}
                 onClick={() => void newAgent.create()}
-                aria-label={named ? `New Dood in ${workspace.name}` : "New Dood"}
-                title={named ? `New Dood in ${workspace.name}` : "New Dood"}
+                aria-label={named ? `New Janet in ${workspace.name}` : "New Janet"}
+                title={named ? `New Janet in ${workspace.name}` : "New Janet"}
                 className="-mr-1 size-7 text-muted-foreground [&_svg]:size-4"
               >
                 {newAgent.making ? <Spinner /> : <PlusIcon />}
@@ -509,7 +509,7 @@ function Section({
       )}
       {!folded && !making && !rail && list.length === 0 ? (
         <p className="px-2.5 py-1.5 text-sm text-muted-foreground">
-          {team ? "This team has no Doods yet." : "You have no Doods yet."}
+          {team ? "This team has no Janets yet." : "You have no Janets yet."}
         </p>
       ) : null}
     </section>
@@ -532,13 +532,13 @@ function MakingAgentRow({ narrow }: { narrow: "rail" | "open" | undefined }) {
     <div
       data-loading
       aria-busy="true"
-      aria-label="Making a new Dood"
+      aria-label="Making a new Janet"
       className={cn("flex shrink-0 items-center gap-3 rounded-xl", ROW[narrow ?? "wide"])}
     >
       <Skeleton className="size-10 shrink-0 rounded-full" />
       {narrow === "rail" ? null : (
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[0.90625rem] font-medium">New Dood</span>
+          <span className="block truncate text-[0.90625rem] font-medium">New Janet</span>
           <span className="mt-px block truncate text-xs text-muted-foreground">On its way…</span>
         </span>
       )}
@@ -580,7 +580,7 @@ function AgentRow({
   onNavigate?: (() => void) | undefined
 }) {
   const rail = narrow === "rail"
-  const name = agent.name ?? "New Dood"
+  const name = agent.name ?? "New Janet"
   const { latest } = agent
   const sortable = useSortable({ id: agent.id, disabled: howToMove === undefined })
   const working = agent.working === true
@@ -753,7 +753,7 @@ function AgentMenu({
   onNavigate?: (() => void) | undefined
 }) {
   const navigate = useNavigate()
-  const name = agent.name ?? "New Dood"
+  const name = agent.name ?? "New Janet"
   const go = (to: "/a/$agentId/library" | "/a/$agentId/automations") => () => {
     onNavigate?.()
     void navigate({ to, params: { agentId: agent.id } })
@@ -800,7 +800,7 @@ function AgentMenu({
 
 /**
  * The way to the sidebar where it is out of sight, on a narrow screen, for whoever does not
- * pull it across with a finger. It says when a Dood that is not on screen has something new.
+ * pull it across with a finger. It says when a Janet that is not on screen has something new.
  */
 export function DoodsButton({
   meId,
@@ -823,8 +823,8 @@ export function DoodsButton({
     <Button
       variant="ghost"
       size="icon"
-      aria-label={wanted ? "Show your Doods: something new" : "Show your Doods"}
-      title="Your Doods"
+      aria-label={wanted ? "Show your Janets: something new" : "Show your Janets"}
+      title="Your Janets"
       // A pill like the name beside it, floating over the page as the name does.
       className="relative size-9 shrink-0 rounded-full bg-popover text-muted-foreground shadow-raised hover:bg-accent [&_svg]:size-[1.125rem]"
       onClick={onClick}

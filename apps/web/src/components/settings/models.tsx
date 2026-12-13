@@ -180,7 +180,7 @@ function Typed({
       <p className="text-xs text-muted-foreground">
         {prompt.type !== "manual_code"
           ? secret
-            ? "Kept on the server and never shown again. Doods never see it."
+            ? "Kept on the server and never shown again. Janets never see it."
             : null
           : address
             ? `After you sign in, the tab goes to an address that starts with localhost and does not load. That is expected. Copy the whole address from the address bar.`
@@ -271,14 +271,14 @@ export function ModelSignIn({
   const description = key
     ? `Paid for by the token, on your account with ${provider.name}.`
     : method.subscription
-      ? `Use a ${way} subscription for ${whose(workspace)} Doods.`
-      : `Use your own ${provider.name} account for ${whose(workspace)} Doods.`
+      ? `Use a ${way} subscription for ${whose(workspace)} Janets.`
+      : `Use your own ${provider.name} account for ${whose(workspace)} Janets.`
   const shared =
     workspace.kind === "deployment"
-      ? "Everyone on this server can then set Doods to these models, and what the Doods use counts against your account there."
+      ? "Everyone on this server can then set Janets to these models, and what the Janets use counts against your account there."
       : workspace.kind === "team"
-        ? `Everyone in ${workspace.name} can then set Doods to these models, and what the Doods use counts against your account there.`
-        : "Your Doods can then be set to these models, and what they use counts against your account there."
+        ? `Everyone in ${workspace.name} can then set Janets to these models, and what the Janets use counts against your account there.`
+        : "Your Janets can then be set to these models, and what they use counts against your account there."
   const prompt = login?.prompt ?? null
   const problem =
     failure ?? (login?.status === "failed" ? (login.error ?? "It failed.") : undefined)
@@ -637,8 +637,8 @@ export function ModelProviderList({
         const agreed = await confirm({
           title: `Sign out of ${provider.name}?`,
           description: server
-            ? "Doods set to one of its models stop answering until they are set to another."
-            : "A Dood set to one of its models stops answering until it is set to another.",
+            ? "Janets set to one of its models stop answering until they are set to another."
+            : "A Janet set to one of its models stops answering until it is set to another.",
           action: "Sign out",
           destructive: true,
         })
@@ -702,7 +702,7 @@ function Section({ workspace, meId }: { workspace: Scope; meId: string }) {
             <CpuIcon />
           </Mark>
           <div className="min-w-0 flex-1">
-            <p className="font-medium">Do Computer's models</p>
+            <p className="font-medium">Janet's models</p>
             <p className="text-sm text-muted-foreground">
               {through.length === 0
                 ? "A built-in echo model that repeats what it is told: this deployment has no model key and is signed in to nothing."
@@ -718,11 +718,11 @@ function Section({ workspace, meId }: { workspace: Scope; meId: string }) {
         <ModelProviderList workspace={workspace} meId={meId} through={through} />
         <p className="pt-2 text-xs text-muted-foreground">
           {server
-            ? "A sign-in here is for everyone: the Doods of every workspace on this server can then be set to its models, and what they use counts against whoever signed in. Where the server's settings name the models it offers, only those of them are."
+            ? "A sign-in here is for everyone: the Janets of every workspace on this server can then be set to its models, and what they use counts against whoever signed in. Where the server's settings name the models it offers, only those of them are."
             : workspace.kind === "team"
-              ? `A sign-in belongs to the workspace: everyone in ${workspace.name} can then set Doods to its models, and what the Doods use counts against whoever signed in.`
-              : "A sign-in belongs to this workspace: your Doods here can then be set to its models."}{" "}
-          Nobody is shown a key or a token again, and Doods never see one.
+              ? `A sign-in belongs to the workspace: everyone in ${workspace.name} can then set Janets to its models, and what the Janets use counts against whoever signed in.`
+              : "A sign-in belongs to this workspace: your Janets here can then be set to its models."}{" "}
+          Nobody is shown a key or a token again, and Janets never see one.
         </p>
       </section>
     </>
@@ -739,8 +739,8 @@ export function ModelsSettings({ workspace, meId }: { workspace: WorkspaceSummar
       <div>
         <h2 className="text-lg font-semibold tracking-tight">Models</h2>
         <p className="text-sm text-muted-foreground">
-          What {whose(workspace)} Doods can run on. Sign in with a subscription or a key, and every
-          Dood of the workspace can be set to its models.
+          What {whose(workspace)} Janets can run on. Sign in with a subscription or a key, and every
+          Janet of the workspace can be set to its models.
         </p>
       </div>
       <Loads key={workspace.id} fallback={<CardsPlaceholder cards={3} />}>
@@ -762,8 +762,8 @@ export function ServerModelsSettings({ meId }: { meId: string }) {
       <div>
         <h2 className="text-lg font-semibold tracking-tight">Global models</h2>
         <p className="text-sm text-muted-foreground">
-          What everyone's Doods can run on without signing in to anything. A subscription or a key
-          signed in here is shared with every workspace on this server. For your own Doods only,
+          What everyone's Janets can run on without signing in to anything. A subscription or a key
+          signed in here is shared with every workspace on this server. For your own Janets only,
           sign in under{" "}
           <Button
             type="button"

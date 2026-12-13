@@ -1,5 +1,5 @@
-// Pictures of the React app's Dood screens to hold the Exact app's against (tools/dood-shots.sh):
-// the first run (the egg's hello, naming, what it thinks with, out, the chat it flies to), a Dood
+// Pictures of the React app's Janet screens to hold the Exact app's against (tools/dood-shots.sh):
+// the first run (the egg's hello, naming, what it thinks with, out, the chat it flies to), a Janet
 // hatched from the sidebar's +, its panel with treats and box, a box opened, and the wardrobe;
 // at 1280x800 and 390x844, light and dark. It starts its own server on an empty data folder, on
 // a port of its own (DC_REACT_PORT, default 3998), and stops it when done.
@@ -70,7 +70,7 @@ try {
         await first.waitForTimeout(9000)
         await shot(first, `${tag}-welcome-hello`)
         await out.close()
-        // Signed in with no Dood: named, coloured, thinks, hatches, and is met in its chat.
+        // Signed in with no Janet: named, coloured, thinks, hatches, and is met in its chat.
         const { state } = await account()
         const context = await open(state, false)
         const page = await context.newPage()
@@ -95,7 +95,7 @@ try {
         await context.close()
       }
       if (ONLY === "" || ONLY === "panel") {
-        // A Dood hatched from the +, met as an egg; then its panel, a treat, its box, the wardrobe.
+        // A Janet hatched from the +, met as an egg; then its panel, a treat, its box, the wardrobe.
         const { setup, state } = await account()
         const made = await (await setup.request.post("/api/agents", { data: {} })).json()
         const id = made.agent.id

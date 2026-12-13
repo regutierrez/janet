@@ -3,7 +3,7 @@ import { AVATAR_COLORS, type AvatarColorId } from "./avatars.ts"
 import { type Outfit, WEAR_ITEMS, type WearItem } from "./wardrobe.ts"
 
 /**
- * A Dood: a creature someone hatched without an account, in a post or on its own page. It has a
+ * A Janet: a creature someone hatched without an account, in a post or on its own page. It has a
  * name, a look and at most one thing on, and anyone who opens its page can stroke it and give it
  * a treat. Claimed by someone who signs in, it becomes their first agent, as it looks.
  */
@@ -24,7 +24,7 @@ export type Dood = {
 /** What whoever hatched one says about it. `item` is the thing they kept out of its present. */
 export type NewDood = { name: string; color: AvatarColorId; seed: string; item?: string }
 
-/** What making one answers: the Dood, and the key that lets whoever hatched it claim it. */
+/** What making one answers: the Janet, and the key that lets whoever hatched it claim it. */
 export type MadeDood = { dood: Dood; key: string }
 
 export const DOOD_NAME_MAX = 20
@@ -66,7 +66,7 @@ function hashOf(text: string): number {
 }
 
 /**
- * What is in a new Dood's present: three things to choose one from, a common one, an uncommon
+ * What is in a new Janet's present: three things to choose one from, a common one, an uncommon
  * one and a rarer one. They follow from its seed, so that whoever is told which was kept can say
  * whether it was in the box.
  */
@@ -79,6 +79,6 @@ export function dealPresent(seed: string): [WearItem, WearItem, WearItem] {
   return [of("common", "first"), of("uncommon", "second"), of(rarest, "third")]
 }
 
-/** The thing kept out of a Dood's present, if it was one of the three in it. */
+/** The thing kept out of a Janet's present, if it was one of the three in it. */
 export const keptFrom = (seed: string, item: unknown): WearItem | undefined =>
   dealPresent(seed).find((dealt) => dealt.id === item)

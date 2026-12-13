@@ -437,7 +437,7 @@ describe("signing in with a saved login", () => {
   })
 
   it("does not ask again where a yes was spent on an attempt that typed no password", async () => {
-    // With a Dood of its own: a yes is for the chat it was asked in, and a Dood has one.
+    // With a Janet of its own: a yes is for the chat it was asked in, and a Janet has one.
     having.add("agent-5")
     const { chat: here } = await setUp("agent-5")
     browser.handed.length = 0
@@ -485,7 +485,7 @@ describe("signing in with a saved login", () => {
   })
 
   it("types nothing where the page changed between the asking and the doing", async () => {
-    // With a Dood of its own: a yes is for the chat it was asked in, and a Dood has one.
+    // With a Janet of its own: a yes is for the chat it was asked in, and a Janet has one.
     having.add("agent-6")
     const { chat: here } = await setUp("agent-6")
     browser.handed.length = 0
@@ -493,7 +493,7 @@ describe("signing in with a saved login", () => {
     await say("agent-6", here.id, "sign in")
     const { pending } = await call<ApprovalsState>("agent-6", "/approvals")
     expect(pending[0]!.title).toBe("Sign in to github.com as sawyer@example.com")
-    // They say yes to GitHub. As the Dood tries again the page is GitHub's when it is looked at
+    // They say yes to GitHub. As the Janet tries again the page is GitHub's when it is looked at
     // to see whether that was said yes to, and Stripe's a moment later when it comes to typing.
     const stripe = { url: "https://dashboard.stripe.com/login", title: "Stripe", own: false }
     faux.setResponses([
@@ -709,7 +709,7 @@ describe("paying with a saved card", () => {
     expect(await cardVault.list(workspaces.get("team"))).toHaveLength(1)
   })
 
-  it("asks every time, saying the site, the button and what the Dood says it is for", async () => {
+  it("asks every time, saying the site, the button and what the Janet says it is for", async () => {
     browser.front = { url: "https://shop.example/checkout", title: "Checkout", own: false }
     faux.setResponses(pays())
     const [first] = tools(await say("agent-4", chat.id, "buy the domain"))

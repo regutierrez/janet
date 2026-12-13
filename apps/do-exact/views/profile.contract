@@ -1,4 +1,4 @@
-// A Dood's own settings, as the React app's ProfileSettings (apps/web/src/components/settings/
+// A Janet's own settings, as the React app's ProfileSettings (apps/web/src/components/settings/
 // profile.tsx): its profile (name, tagline, look, voice, personality, workspace, deleting it),
 // its memory, its model and computers, and its usage. Profile, memory and model are one form,
 // kept while another of them is showing, saved together. data/settings-dood.ts answers it.
@@ -9,7 +9,7 @@ use DoodFace from "./creature.contract"
 use DoodSettings, SettingsSection, SettingsCard, SettingsList, SettingsItem, Confirm, ErrorLine, workspaceOf from "./settings-kit.contract"
 use SettingsField, SettingsTextArea, FieldName, Hint, SmallHint, OutlineButton, GhostButton, DangerButton, Choices, ChoiceButton, StatusWords from "./settings-kit.contract"
 
-// What is typed into a Dood's settings: everything that is saved with "Save changes".
+// What is typed into a Janet's settings: everything that is saved with "Save changes".
 shape DoodForm
   name: string
   tagline: string
@@ -22,7 +22,7 @@ shape DoodForm
   model: string
   thinking: string
 
-// A Dood as its settings read it.
+// A Janet as its settings read it.
 shape DoodSetup
   owner: string
   agentId: string
@@ -62,7 +62,7 @@ shape DoodComputers
   owner: string
   agentId: string
   usable: DoodComputer[]
-  // The names of machines only this Dood can use, deleted with it unless it is said otherwise.
+  // The names of machines only this Janet can use, deleted with it unless it is said otherwise.
   alone: string[]
 
 shape DoodVoice
@@ -120,7 +120,7 @@ fn modelOf(models: ModelChoice[], id: string): ModelChoice = match first(models.
 }
 fn listWords(words: string[]): string = words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${match words.at(-1) { case some(w) => w, case none => "" }}`
 
-// The pages that are a Dood's settings, whose data is asked for while one is open.
+// The pages that are a Janet's settings, whose data is asked for while one is open.
 fn isDoodSettings(route: string): bool = route == "settings" or route == "profile" or route == "memory" or route == "model" or route == "usage" or route == "permissions"
 
 members App
@@ -136,8 +136,8 @@ members App
   resource doodVoice = loadDoodVoice(session.owner, (onRoute == "settings" or onRoute == "profile") ? openAgentId : "") as shape DoodVoice else empty()
   resource doodUsage = loadDoodUsage(session.owner, onRoute == "usage" ? openAgentId : "") as shape DoodUsage else empty()
 
-  // The form follows the Dood's own edits until something is typed into it, and is then kept,
-  // for that Dood, until it is saved.
+  // The form follows the Janet's own edits until something is typed into it, and is then kept,
+  // for that Janet, until it is saved.
   state doodForm = DoodForm(name="", tagline="", color="", seed="", soul="", user="", memory="", model="", thinking="")
   state doodFormFor = ""
   derive doodFormDirty = doodFormFor != "" and doodFormFor == openAgentId
@@ -227,7 +227,7 @@ members App
     if doodSetup.mainChatId != ""
       send freshStarted = startFresh(openAgentId, doodSetup.mainChatId)
 
-// What a Dood's profile, memory and model pages read, by name, from the root (app.contract's `provide`).
+// What a Janet's profile, memory and model pages read, by name, from the root (app.contract's `provide`).
 component ProfileScreen
   props
     page: Page
@@ -254,7 +254,7 @@ component ProfileBody
     rollLook: action
     pickVoice: action
   derive dood = doodOf(doodList, agentId)
-  derive name = doodSetup.named == "" ? "this Dood" : doodSetup.named
+  derive name = doodSetup.named == "" ? "this Janet" : doodSetup.named
   derive chosenVoice = voiceBusy ? voicePicked : doodVoice.voice
   view
     column gap=24 testId="profile-body"
@@ -282,7 +282,7 @@ component ProfileBody
           button press=rollLook class=OutlineButton align-self="flex-start" testId="profile-roll"
             text "Roll a new look"
         if doodVoice.available and doodVoice.agentId == agentId
-          SettingsSection(title="Voice", hint=`How ${doodSetup.named == "" ? "your Dood" : doodSetup.named} sounds when you call it. It was given one of its own, so that two Doods seldom sound alike. Call it to hear a change.`, testId="profile-voice")
+          SettingsSection(title="Voice", hint=`How ${doodSetup.named == "" ? "your Janet" : doodSetup.named} sounds when you call it. It was given one of its own, so that two Janets seldom sound alike. Call it to hear a change.`, testId="profile-voice")
             row role="radiogroup" aria-label="Voice" appearance="none" flex-wrap="wrap" gap=6
               for v in doodVoice.voices key=v
                 button role="radio" aria-checked=(v == chosenVoice) press=pickVoice(v) disabled=voiceBusy
@@ -291,15 +291,15 @@ component ProfileBody
                   color=(v == chosenVoice ? "primary" : "ink.muted") font-weight=(v == chosenVoice ? 500 : 400) testId=`profile-voice-${v}`
                   text v
             ErrorLine(text=voiceError, testId="profile-voice-error")
-        SettingsSection(title="Personality", hint="How the Dood talks and behaves, written to it in the second person.", testId="profile-personality")
+        SettingsSection(title="Personality", hint="How the Janet talks and behaves, written to it in the second person.", testId="profile-personality")
           textarea value=shownForm.soul input=editDood("soul") rows=6 maxlength=4000 placeholder="You are…" aria-label="Personality" class=SettingsTextArea testId="profile-soul"
         MoveDood(agentId=agentId)
-        // A team's Dood is everyone's, so deleting it is for the people who run the team.
+        // A team's Janet is everyone's, so deleting it is for the people who run the team.
         if workspaceOf(workspaceList, dood.workspaceId).role != "member"
           DeleteDood(agentId=agentId)
         SaveBar()
 
-// Where the Dood lives, and moving it: to a team, to share it, or back to oneself.
+// Where the Janet lives, and moving it: to a team, to share it, or back to oneself.
 component MoveDood
   props
     agentId: string
@@ -315,7 +315,7 @@ component MoveDood
   derive dood = doodOf(doodList, agentId)
   derive here = workspaceOf(workspaceList, dood.workspaceId)
   derive elsewhere = workspaceList.filter(w => w.id != here.id)
-  derive name = doodSetup.named == "" ? "This Dood" : doodSetup.named
+  derive name = doodSetup.named == "" ? "This Janet" : doodSetup.named
   derive to = workspaceOf(workspaceList, moveTarget)
   view
     SettingsSection(title="Workspace", hint=(here.kind == "team" ? `${name} is in ${here.name}: everyone there can use it and read its chats.` : `${name} is yours alone. Move it to a team to share it.`), testId="profile-workspace")
@@ -338,11 +338,11 @@ component MoveDood
           button press=move disabled=(moveTarget == "" or moving) class=OutlineButton testId="profile-move"
             text (moving ? "Moving…" : "Move")
       if moveTarget != ""
-        text (to.kind == "team" ? `Everyone in ${to.name} will be able to use ${name}, read all of its chats and what it remembers, and use its connectors and paired computers. Machines it shares with other Doods stay behind, and it can work on the ones ${to.name} has open to every Dood.` : `Only you will be able to use ${name}. Everyone else loses its chats. Machines it shares with other Doods stay with the team.`)
+        text (to.kind == "team" ? `Everyone in ${to.name} will be able to use ${name}, read all of its chats and what it remembers, and use its connectors and paired computers. Machines it shares with other Janets stay behind, and it can work on the ones ${to.name} has open to every Janet.` : `Only you will be able to use ${name}. Everyone else loses its chats. Machines it shares with other Janets stay with the team.`)
           role="note" padding="8px 12px" border-radius=10 background-color="muted" font-size="0.875rem" testId="profile-move-note"
       ErrorLine(text=moveError, testId="profile-move-error")
 
-// Deleting a Dood cannot be undone, so it asks for the Dood's name first.
+// Deleting a Janet cannot be undone, so it asks for the Janet's name first.
 component DeleteDood
   props
     agentId: string
@@ -363,7 +363,7 @@ component DeleteDood
   derive expected = doodSetup.named == "" ? "delete" : doodSetup.named
   derive alone = doodComputersOurs ? doodComputers.alone : []
   view
-    SettingsSection(title="Delete this Dood", hint="Removes its memory, chats, schedules, skills and connectors, and disconnects it from every computer. Files in the library stay with the workspace. This cannot be undone.", testId="profile-delete")
+    SettingsSection(title="Delete this Janet", hint="Removes its memory, chats, schedules, skills and connectors, and disconnects it from every computer. Files in the library stay with the workspace. This cannot be undone.", testId="profile-delete")
       if deleteOpen
         column gap=12 padding=16 border-radius=16 border="1px solid var(--danger)"
           row flex-wrap="wrap" gap=4
@@ -376,7 +376,7 @@ component DeleteDood
               row gap=8 align-items="flex-start"
                 input type="checkbox" checked=deleteComputers change=toggleDeleteComputers disabled=deleting aria-label=`Also delete ${listWords(alone)}` testId="profile-delete-computers"
                 text `Also delete ${listWords(alone)}` font-size="0.875rem"
-              text (alone.length == 1 ? "No other Dood can use this computer. Deleting it deletes everything on it." : "No other Dood can use these computers. Deleting them deletes everything on them.") class=Hint padding-left=24
+              text (alone.length == 1 ? "No other Janet can use this computer. Deleting it deletes everything on it." : "No other Janet can use these computers. Deleting them deletes everything on them.") class=Hint padding-left=24
           ErrorLine(text=deleteError, testId="profile-delete-error")
           row gap=8
             button press=deleteDoodNow disabled=(deleteTyped.trim() != expected or deleting) class=DangerButton testId="profile-delete-confirm"
@@ -385,7 +385,7 @@ component DeleteDood
               text "Cancel"
       else
         button press=openDelete class=OutlineButton color="danger" align-self="flex-start" testId="profile-delete-open"
-          text "Delete Dood…"
+          text "Delete Janet…"
 
 // "Save changes", at the foot of whichever of the form's pages is showing, with how the last save went.
 component SaveBar
@@ -425,7 +425,7 @@ component Counted
         font-family="Geist Mono" font-size="0.8125rem" border-color=(over ? "danger" : "input") testId=testId
       text `${value.length} / ${limit}` align-self="flex-end" font-size="0.75rem" color=(over ? "danger" : "ink.muted") testId=`${testId}-count`
 
-// What the Dood has learned and keeps between chats, and what it has been told about who it works for.
+// What the Janet has learned and keeps between chats, and what it has been told about who it works for.
 component MemoryScreen
   props
     page: Page
@@ -438,28 +438,28 @@ component MemoryScreen
     freshBusy: bool
     askFresh: action
     startFreshNow: action
-  derive name = doodSetup.named == "" ? "this Dood" : doodSetup.named
+  derive name = doodSetup.named == "" ? "this Janet" : doodSetup.named
   view
     DoodSettings(page=page, route="memory", title="Memory", lead=`What ${name} has learned and keeps between chats, and what it has been told about who it works for.`, listing=false)
       if not setupOurs
         progress aria-label="Loading"
       else
-        SettingsSection(title="Memory", hint="The Dood's own long-term notes, also read in every conversation.", testId="memory-memory")
+        SettingsSection(title="Memory", hint="The Janet's own long-term notes, also read in every conversation.", testId="memory-memory")
           Counted(value=shownForm.memory, limit=doodSetup.memoryLimit, rows=8, label="Memory", field="memory", testId="memory-text")
-        SettingsSection(title=(doodSetup.team != "" ? "About the team" : "About you"), hint=(doodSetup.team != "" ? `What the Dood knows about ${doodSetup.team} and the people in it. It reads this in every conversation, one entry per line.` : "What the Dood knows about you. It reads this in every conversation, one entry per line."), testId="memory-user")
+        SettingsSection(title=(doodSetup.team != "" ? "About the team" : "About you"), hint=(doodSetup.team != "" ? `What the Janet knows about ${doodSetup.team} and the people in it. It reads this in every conversation, one entry per line.` : "What the Janet knows about you. It reads this in every conversation, one entry per line."), testId="memory-user")
           Counted(value=shownForm.user, limit=doodSetup.userLimit, rows=6, label=(doodSetup.team != "" ? "About the team" : "About you"), field="user", testId="memory-about")
         if doodSetup.mainChatId != ""
-          SettingsSection(title="Start fresh", hint="The Dood stops carrying the earlier messages of the main chat. Its memory is kept, and you can still read them.", testId="memory-fresh")
+          SettingsSection(title="Start fresh", hint="The Janet stops carrying the earlier messages of the main chat. Its memory is kept, and you can still read them.", testId="memory-fresh")
             row flex-wrap="wrap" align-items="center" gap=12
               button press=askFresh disabled=freshBusy class=OutlineButton testId="memory-fresh-start"
                 text "Start fresh"
               if freshOk
                 text "Started fresh" role="status" class=StatusWords testId="memory-fresh-done"
             ErrorLine(text=freshError, testId="memory-fresh-error")
-            Confirm(id="start-fresh", title="Start fresh?", message="From here on the Dood answers in the main chat without what was said in it before. Its memory is kept, and the earlier messages can still be read.", action="Start fresh", destructive=false, confirm=startFreshNow, testId="memory-fresh-confirm")
+            Confirm(id="start-fresh", title="Start fresh?", message="From here on the Janet answers in the main chat without what was said in it before. Its memory is kept, and the earlier messages can still be read.", action="Start fresh", destructive=false, confirm=startFreshNow, testId="memory-fresh-confirm")
         SaveBar()
 
-// What the Dood thinks with, and the computers it can work on.
+// What the Janet thinks with, and the computers it can work on.
 component ModelScreen
   props
     page: Page
@@ -473,7 +473,7 @@ component ModelScreen
     doodComputers: DoodComputers
     doodComputersOurs: bool
     editDood: action
-  derive name = doodSetup.named == "" ? "this Dood" : doodSetup.named
+  derive name = doodSetup.named == "" ? "this Janet" : doodSetup.named
   derive dood = doodOf(doodList, page.agentId)
   derive w = workspaceOf(workspaceList, dood.workspaceId)
   derive chosen = modelOf(doodModelList, shownForm.model)
@@ -482,7 +482,7 @@ component ModelScreen
       if not setupOurs
         progress aria-label="Loading"
       else
-        SettingsSection(title="Model", hint="Which model this Dood thinks with. Applies from its next reply.", testId="model-model")
+        SettingsSection(title="Model", hint="Which model this Janet thinks with. Applies from its next reply.", testId="model-model")
           ModelPicker(id="dood-model", label="Model", models=doodModelList, value=shownForm.model, pick=editDood("model"), testId="model-picker")
           if chosen.name != ""
             ThinkingPicker(label="Thinking", levels=chosen.thinking, value=shownForm.thinking, pick=editDood("thinking"))
@@ -492,13 +492,13 @@ component ModelScreen
               link href=`/w/${w.id}/models` font-size="0.875rem" color="ink" text-decoration="underline" testId="model-workspace-models"
                 text "Models"
               text "in the workspace's settings." class=Hint
-        SettingsSection(title="Computers", hint="Where this Dood can keep files and run commands. Computers belong to the workspace, and a Dood has a folder of its own on each machine it has worked on.", testId="model-computers")
+        SettingsSection(title="Computers", hint="Where this Janet can keep files and run commands. Computers belong to the workspace, and a Janet has a folder of its own on each machine it has worked on.", testId="model-computers")
           if not doodComputersOurs
             progress aria-label="Loading"
           else if doodComputers.usable.length == 0
             text "It has no computer to work on." class=Hint testId="model-no-computers"
           else
-            column role="list" aria-label="Computers this Dood can use" gap=8
+            column role="list" aria-label="Computers this Janet can use" gap=8
               for c in doodComputers.usable key=c.id
                 row role="listitem" flex-wrap="wrap" align-items="baseline" gap=12 padding=12 border-radius=12 border="1px solid var(--border)" font-size="0.875rem" testId=`model-computer-${c.id}`
                   text c.name font-family="Geist Mono" font-weight=500
@@ -563,7 +563,7 @@ component ModelPicker
             if matches.length > shown.length
               text `${matches.length - shown.length} more. Type to narrow them down.` font-size="0.75rem" color="ink.muted" padding="8px" border-top="1px solid var(--border)"
 
-// How hard a Dood thinks before it answers: the levels its model offers (components/thinking-picker.tsx).
+// How hard a Janet thinks before it answers: the levels its model offers (components/thinking-picker.tsx).
 component ThinkingPicker
   props
     label: string
@@ -582,7 +582,7 @@ component ThinkingPicker
               text thinkingLabel(l) overflow="hidden" text-overflow="ellipsis" white-space="nowrap"
       text (levels.length == 0 ? "This model does not think before it answers." : levels.length == 1 ? "This model always thinks this much." : "How long it thinks before it answers. More is slower and costs more. Applies from its next reply.") class=SmallHint padding="0 4px"
 
-// What the Dood has spent on models. Read-only: it is a record, not a setting.
+// What the Janet has spent on models. Read-only: it is a record, not a setting.
 component UsageScreen
   props
     page: Page
@@ -592,7 +592,7 @@ component UsageScreen
     usageLoading: bool
   derive ours = doodUsage.owner == session.owner and doodUsage.agentId == page.agentId
   view
-    DoodSettings(page=page, route="usage", title="Usage", lead="What this Dood's thinking has cost so far, across its chats and scheduled runs.", listing=false)
+    DoodSettings(page=page, route="usage", title="Usage", lead="What this Janet's thinking has cost so far, across its chats and scheduled runs.", listing=false)
       if not ours
         progress aria-label="Loading"
       else if not doodUsage.used

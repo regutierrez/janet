@@ -6,7 +6,7 @@ import { useTheme } from "@/lib/theme"
 import { haptic, Row, Screen, Section, Text } from "@/ui"
 
 /**
- * An agent's old side chats, as a sheet from its page, to read. A Dood is talked to in its main
+ * An agent's old side chats, as a sheet from its page, to read. A Janet is talked to in its main
  * chat alone; the side chats from before that are kept, archived, and nothing new is started here.
  */
 export default function OldSideChats() {
@@ -15,7 +15,7 @@ export default function OldSideChats() {
   const router = useRouter()
   const agent = useAgentSummary(agentId)
   const state = useAgentState(agentId)
-  const name = agent?.name ?? "New Dood"
+  const name = agent?.name ?? "New Janet"
   const chats = sideChatsOf(state.data?.chats)
   const now = Date.now()
 

@@ -14,8 +14,8 @@ const outcomes = {
   delivered: "reported back",
   silent: "had nothing to report",
   failed: "did not finish",
-  skipped: "the check found nothing, so the Dood was not started",
-  "check-failed": "the check is still failing, so the Dood was not started",
+  skipped: "the check found nothing, so the Janet was not started",
+  "check-failed": "the check is still failing, so the Janet was not started",
 }
 const times = (n: number) => (n === 1 ? "once" : `${n} times`)
 const answer = async (owner: string, agentId: string, work: () => Promise<void>) => ({
@@ -49,14 +49,14 @@ export const automationsSources: Pick<Sources, "loadAutomations" | "changeAutoma
               : "Paused",
         next: s.enabled && s.nextRunAt !== null ? `next ${when(s.nextRunAt)}` : "",
         check: s.check
-          ? `Checks first on ${s.check.computer}, and only starts the Dood ${s.check.wake === "change" ? "when what this prints changes" : "if this prints something"}:`
+          ? `Checks first on ${s.check.computer}, and only starts the Janet ${s.check.wake === "change" ? "when what this prints changes" : "if this prints something"}:`
           : "",
         command: s.check?.command ?? "",
         last: s.lastRun ? `Last run ${when(s.lastRun.at)}: ${outcomes[s.lastRun.outcome]}.` : "",
         chatId: s.lastRun?.chatId ?? "",
         tally:
           s.check && s.runCount > 0
-            ? `Checked ${times(s.runCount)} and ${s.runCount === s.skipCount ? "never started the Dood" : `started the Dood ${times(s.runCount - s.skipCount)}`}.`
+            ? `Checked ${times(s.runCount)} and ${s.runCount === s.skipCount ? "never started the Janet" : `started the Janet ${times(s.runCount - s.skipCount)}`}.`
             : "",
       })),
     }

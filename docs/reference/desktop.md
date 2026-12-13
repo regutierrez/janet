@@ -5,22 +5,22 @@ and can be a third:
 
 - **The app, in a window of its own.** The window shows your deployment the way a browser
   does, so everything the web app can do is there and stays in step with it. On first launch it
-  asks where Do Computer runs, unless it was built for a deployment. The window never shows
+  asks where Janet runs, unless it was built for a deployment. The window never shows
   anywhere else. Links that lead away open in your browser, and so does a connector's sign-in:
   you agree at the service in the browser you are already signed in to it with, and the app
-  shows the connector connected. The browser need not be signed in to Do Computer for that.
-- **Do Computer itself, if you have no server.** Choose **On this computer** and the app runs
-  the server too, for you alone: see [Do Computer on this computer](#do-computer-on-this-computer).
-- **The daemon for the computer it runs on.** While the app runs, the Doods you connected to
+  shows the connector connected. The browser need not be signed in to Janet for that.
+- **Janet itself, if you have no server.** Choose **On this computer** and the app runs
+  the server too, for you alone: see [Janet on this computer](#janet-on-this-computer).
+- **The daemon for the computer it runs on.** While the app runs, the Janets you connected to
   that computer can work on it. Closing the window leaves the app in the tray with the daemon
   going; **Quit** in the tray menu ends both. It can open when you sign in to the computer.
-  A message you write in the app tells a Dood that has the computer that it was written
+  A message you write in the app tells a Janet that has the computer that it was written
   there, so it knows which of your computers you are at.
 
-Pairing happens inside the app. Say that your Doods may use the computer, on the first screen
+Pairing happens inside the app. Say that your Janets may use the computer, on the first screen
 or later under **This Computer…** in the tray menu, and once you are signed in the window shows
-the page where you confirm it and choose the Doods. Nothing is shared before that. The same
-window shows whether the computer is connected and what Doods did on it, and switches sharing
+the page where you confirm it and choose the Janets. Nothing is shared before that. The same
+window shows whether the computer is connected and what Janets did on it, and switches sharing
 off and on again without pairing anew. To take the computer away for good, remove it under
 Computers, as with any other.
 
@@ -44,7 +44,7 @@ themselves (a `.zip` of the Mac's app, and a `latest*.yml` for each system):
 git tag desktop-v0.2.0 && git push origin desktop-v0.2.0
 ```
 
-## Do Computer on this computer
+## Janet on this computer
 
 The app brings the whole server with it, and runs it when you choose **On this computer** on
 the first screen or later under **File → Change Server…**. There is nothing to host and no
@@ -54,19 +54,19 @@ account to make:
   without the email and the password. The app signs its own window in as you, and does so again
   whenever it needs to.
 - **Everything is kept in the app's own folder**, under `server` there: the accounts table with
-  you in it, your Doods and their files. It listens on this computer alone
+  you in it, your Janets and their files. It listens on this computer alone
   (`http://127.0.0.1:4310`, or the next free port the first time), and nothing else can reach
   it unless you ask for that below.
-- **Your Doods work while the app is open.** Closing the window leaves the app in the tray
+- **Your Janets work while the app is open.** Closing the window leaves the app in the tray
   with the server and the daemon going. Quit, or a computer that is asleep, stops them all:
   schedules do not fire until it is back, and work that was cut off picks up again then.
-- **A new Dood is given this computer**, once you have said that your Doods may work here, as
-  well as the built-in shell every Dood has. Elsewhere a computer goes to the Doods you choose.
+- **A new Janet is given this computer**, once you have said that your Janets may work here, as
+  well as the built-in shell every Janet has. Elsewhere a computer goes to the Janets you choose.
 - **Models are yours to sign in to.** There is no included model: sign in with ChatGPT or
-  Claude, or add a key, in the first run or later under Models. Until then a Dood repeats what
+  Claude, or add a key, in the first run or later under Models. Until then a Janet repeats what
   you say. An `OPENROUTER_API_KEY` in the environment the app is started from is used.
 - **It is the server the app was built with.** It gets newer when the app does, which a
-  release does by itself. The app does not restart itself to update while a Dood is in the
+  release does by itself. The app does not restart itself to update while a Janet is in the
   middle of something.
 - **Choosing a server later keeps what is here.** The app stops its own server and shows the
   other one; choose **On this computer** again and everything is as you left it. Nothing moves
@@ -78,7 +78,7 @@ in with Google or GitHub, and email invitations.
 ### From your other devices, with Tailscale
 
 If [Tailscale](https://tailscale.com) is installed on the computer and connected, the app can
-serve Do Computer to the other devices on your Tailscale network: your phone's browser, your
+serve Janet to the other devices on your Tailscale network: your phone's browser, your
 other computers, and nobody else. Tick **Reach it from my other devices with Tailscale** on the
 first screen, or switch it on under **File → Other Devices…** (also in the tray menu).
 
@@ -144,7 +144,7 @@ through Tailscale, and `DC_ALSO_AT` the one on the machine itself. See
   second name. Run one or the other.
 - **On Windows** commands run in the bash that comes with [Git for
   Windows](https://gitforwindows.org) where that is installed, and in PowerShell where it is
-  not. Doods write their commands for bash, so install it. Paths are shown to Doods the way
+  not. Janets write their commands for bash, so install it. Paths are shown to Janets the way
   Git Bash writes them: `/c/Users/ada` for `C:\Users\ada`. Under PowerShell, a command left
   running in the background ends when the daemon restarts, as it does to update itself.
 - **On Linux** a desktop without a tray (GNOME without the AppIndicator extension) has no icon

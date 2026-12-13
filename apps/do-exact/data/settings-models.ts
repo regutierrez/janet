@@ -1,4 +1,4 @@
-// The models a workspace's Doods can run on, and those the deployment offers everyone: the
+// The models a workspace's Janets can run on, and those the deployment offers everyone: the
 // deployment's own, the providers there are and which one is signed in to, and signing in to one
 // with a subscription or a key (apps/web/src/components/settings/models.tsx). A key or a token
 // typed here goes to the server in the answer to the sign-in's question and nowhere else: it is

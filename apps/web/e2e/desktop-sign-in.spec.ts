@@ -61,7 +61,7 @@ test("the browser's sign-in is handed to the desktop app, which gets a session o
   try {
     await page.goto(`/desktop/sign-in?port=${desktop.port}&state=${STATE}`)
     await expect(
-      page.getByText(`Sign in to the Do Computer app as ${owner.name} (${owner.email})?`),
+      page.getByText(`Sign in to the Janet app as ${owner.name} (${owner.email})?`),
     ).toBeVisible()
     await page.getByRole("button", { name: "Continue" }).click()
 
@@ -82,7 +82,7 @@ test("the browser's sign-in is handed to the desktop app, which gets a session o
     // A token is good once.
     const again = await exchange(window, token)
     expect(again.status).toBe(400)
-    expect(again.said.message).toContain("Start again from the Do Computer app")
+    expect(again.said.message).toContain("Start again from the Janet app")
 
     // Each is signed in by itself: signing out of the app leaves the browser as it was.
     // Asked from the page, as the app's window does: a request that says where it is from.
@@ -106,7 +106,7 @@ test("the browser's sign-in is handed to the desktop app, which gets a session o
 test("someone who is not signed in signs in first, and is then asked", async ({ page }) => {
   const address = `/desktop/sign-in?port=45678&state=${STATE}`
   await page.goto(address)
-  await expect(page.getByText("Sign in to continue to the Do Computer app.")).toBeVisible()
+  await expect(page.getByText("Sign in to continue to the Janet app.")).toBeVisible()
   await page.getByRole("link", { name: "Sign in" }).click()
   await expect(page).toHaveURL(`/login?next=${encodeURIComponent(address)}`)
   await page.getByLabel("Email").fill(owner.email)
@@ -140,7 +140,7 @@ test("a link the app did not make goes nowhere", async ({ page }) => {
   ]) {
     await page.goto(`/desktop/sign-in${search}`)
     await expect(
-      page.getByText("This link is not complete. Start again from the Do Computer app."),
+      page.getByText("This link is not complete. Start again from the Janet app."),
     ).toBeVisible()
     await expect(page.getByRole("button")).toHaveCount(0)
     await expect(page.getByRole("link")).toHaveCount(0)

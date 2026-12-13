@@ -10,7 +10,7 @@ import { isAdminAccount } from "./passwords-directory.ts"
 import type { Config } from "./platform.ts"
 
 /**
- * Who may call a Dood out loud, and which sign-in places the call. Apart from the gateway, since
+ * Who may call a Janet out loud, and which sign-in places the call. Apart from the gateway, since
  * it runs where an agent does, which is not always where requests are served: it is handed the
  * database, the actors that keep sign-ins, and the settings.
  */

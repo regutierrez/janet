@@ -263,7 +263,7 @@ export const slackEventsUrl = (origin: string, agentId: string) =>
  * person, who only chooses a workspace.
  */
 export function slackManifest(agentName: string | null, origin: string, agentId: string) {
-  const name = (agentName ?? "").trim() || "Do Computer"
+  const name = (agentName ?? "").trim() || "Janet"
   const handle =
     name
       .toLowerCase()
@@ -273,7 +273,7 @@ export function slackManifest(agentName: string | null, origin: string, agentId:
   return {
     display_information: {
       name: name.slice(0, 35),
-      description: `${name.slice(0, 35)}, a Dood on Do Computer`,
+      description: `${name.slice(0, 35)}, a Janet assistant`,
     },
     features: {
       bot_user: { display_name: handle, always_online: true },

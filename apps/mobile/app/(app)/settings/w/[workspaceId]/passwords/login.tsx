@@ -136,7 +136,7 @@ function LoginForm({
     const sure = await confirm({
       title: `Remove ${login.name}?`,
       message:
-        "Its password is deleted, and no Dood of this workspace can sign in with it any more.",
+        "Its password is deleted, and no Janet of this workspace can sign in with it any more.",
       action: "Remove",
     })
     if (!sure) return
@@ -158,7 +158,7 @@ function LoginForm({
     what === "add" ? "Add a login" : what === "password" ? "Replace the password" : login!.name
   const about =
     what === "add"
-      ? "A Dood of this workspace can sign in with it on the sites you name. It is never shown the password, and neither is anyone else once it is saved."
+      ? "A Janet of this workspace can sign in with it on the sites you name. It is never shown the password, and neither is anyone else once it is saved."
       : what === "password"
         ? `The password kept for ${login!.username} is replaced by what you type. It is not shown again.`
         : undefined
@@ -188,7 +188,7 @@ function LoginForm({
           footer={
             what === "change"
               ? "Its password stays as it is."
-              : "The name is what you and the Doods call it. A Dood asks for a login by its name."
+              : "The name is what you and the Janets call it. A Janet asks for a login by its name."
           }
         >
           <Field

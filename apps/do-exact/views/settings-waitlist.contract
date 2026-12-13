@@ -11,7 +11,7 @@ shape WaitingPerson
   name: string
   email: string
   joinedAt: number
-  // The Dood they made, "" for none, and its look.
+  // The Janet they made, "" for none, and its look.
   dood: string
   seed: string
   color: string
@@ -48,7 +48,7 @@ component WaitlistScreen
     letInNow: action
   derive ours = waitlist.owner == session.owner
   view
-    AccountSettings(page=page, route="waitlist", title="Waiting list", lead="Anyone can make an account and hatch a Dood. The app itself is for you, the people you invite to a team, and whoever you let in here.", listing=false, admin=admin, waitlist=hasWaitlist, close=settingsReturn)
+    AccountSettings(page=page, route="waitlist", title="Waiting list", lead="Anyone can make an account and hatch a Janet. The app itself is for you, the people you invite to a team, and whoever you let in here.", listing=false, admin=admin, waitlist=hasWaitlist, close=settingsReturn)
       column gap=12 padding-top=24 border-top="1px solid var(--hairline)"
         text (not ours ? (waitlistFailed ? "The list could not be read." : "Reading the list…") : waitlist.total == 0 ? "Nobody is waiting." : waitlist.total == 1 ? "1 person is waiting." : `${waitlist.total} people are waiting.`)
           font-size="0.875rem" font-weight=500 testId="waitlist-total"

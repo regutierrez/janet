@@ -53,5 +53,5 @@ export function screenHolds(answer: ScreenAnswer): string | undefined {
   if (!answer.allowed) return answer.why ?? ""
   const missing = answer.missing ?? []
   if (missing.length === 0) return undefined
-  return `macOS has to allow this first. Allow Do Computer under ${missing.join(" and ")} in the window that just opened, then ask me again.`
+  return `macOS has to allow this first. Allow Janet under ${missing.join(" and ")} in the window that just opened, then ask me again.`
 }

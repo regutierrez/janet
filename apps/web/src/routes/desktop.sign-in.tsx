@@ -5,13 +5,13 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
 
 /**
- * Where the Do Computer desktop app sends its owner's browser to sign the app in. Whoever is
+ * Where the Janet desktop app sends its owner's browser to sign the app in. Whoever is
  * signed in here, or signs in now, agrees, and the browser goes back to the app on this
  * computer with a token the app's window turns into a session of its own.
  */
 export const Route = createFileRoute("/desktop/sign-in")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Sign in to the app · Do Computer" }] }),
+  head: () => ({ meta: [{ title: "Sign in to the app · Janet" }] }),
   component: DesktopSignInPage,
 })
 
@@ -79,7 +79,7 @@ function DesktopSignInPage() {
     return (
       <Column>
         <Heading title="Sign in to the app">
-          This link is not complete. Start again from the Do Computer app.
+          This link is not complete. Start again from the Janet app.
         </Heading>
       </Column>
     )
@@ -208,7 +208,7 @@ function HandOff({ link }: { link: Link }) {
   if (me === null) {
     return (
       <Column>
-        <Heading title="Sign in to the app">Sign in to continue to the Do Computer app.</Heading>
+        <Heading title="Sign in to the app">Sign in to continue to the Janet app.</Heading>
         {alert}
         <a href={login} className={buttonVariants()}>
           Sign in
@@ -220,7 +220,7 @@ function HandOff({ link }: { link: Link }) {
   return (
     <Column>
       <Heading title="Sign in to the app">
-        Sign in to the Do Computer app as {me.name} ({me.email})?
+        Sign in to the Janet app as {me.name} ({me.email})?
       </Heading>
       {alert}
       <div className="flex flex-col gap-2">

@@ -47,7 +47,7 @@ type Character = {
 }
 
 /**
- * Who can be chosen. The page calls an agent a Dood. Each of these stands for something the one
+ * Who can be chosen. The page calls an agent a Janet. Each of these stands for something the one
  * agent does, and the last is the egg a new person's own comes in. Eight: two full rows of four, on a phone as on a desk.
  */
 const ROSTER: readonly Character[] = [
@@ -220,7 +220,7 @@ function HaveAccess() {
 
 /**
  * The way in, or while nobody new can sign up, that it is coming and the one small way left.
- * Where there is a waiting list the way in is open: what is behind it is a Dood, and a wait.
+ * Where there is a waiting list the way in is open: what is behind it is a Janet, and a wait.
  */
 function WayIn({
   open,
@@ -234,12 +234,12 @@ function WayIn({
   return open ? (
     <div className="lp-cta">
       <Link to="/welcome" className="lp-button lp-dark">
-        {waitlist ? "Hatch your Dood" : "Get started"}
+        {waitlist ? "Hatch your Janet" : "Get started"}
       </Link>
       {children}
       {waitlist ? (
         <p className="lp-have lp-wait">
-          The app has a waiting list. Your Dood keeps your place in it.
+          The app has a waiting list. Your Janet keeps your place in it.
         </p>
       ) : null}
     </div>
@@ -303,7 +303,7 @@ function TheApp() {
         </div>
         <img
           src={`/landing/${view}.jpg`}
-          alt={`Do Computer: ${label}`}
+          alt={`Janet: ${label}`}
           width={2040}
           height={1350}
         />
@@ -311,7 +311,7 @@ function TheApp() {
       <div className="lp-phone">
         <img
           src={`/landing/phone-${view}.jpg`}
-          alt={`Do Computer on a phone: ${label}`}
+          alt={`Janet on a phone: ${label}`}
           width={780}
           height={1560}
           loading="lazy"
@@ -360,7 +360,7 @@ function Hero({ open, waitlist }: { open: boolean; waitlist: boolean }) {
               <ArrowUpRightIcon weight="bold" />
             </span>
           </a>
-          <h1>Meet your Dood.</h1>
+          <h1>Meet your Janet.</h1>
           <p className="lp-sub">
             An open source assistant with a computer of its own. Ask in plain words, and it comes
             back with the work done.
@@ -405,12 +405,12 @@ function Hero({ open, waitlist }: { open: boolean; waitlist: boolean }) {
           <div className="lp-about">
             {ROSTER.map((each, index) => (
               <p key={each.name} data-shown={index === at} aria-hidden={index !== at}>
-                <b>{each.egg ? "Your Dood." : `${each.name}, ${each.job.toLowerCase()}.`}</b>{" "}
+                <b>{each.egg ? "Your Janet." : `${each.name}, ${each.job.toLowerCase()}.`}</b>{" "}
                 {each.about}
               </p>
             ))}
           </div>
-          <div className="lp-roster" role="group" aria-label="Doods to choose from">
+          <div className="lp-roster" role="group" aria-label="Janets to choose from">
             {ROSTER.map((each, index) => (
               <button
                 key={each.name}
@@ -682,14 +682,14 @@ function WhatItDoes() {
           not just the talking.
         </h2>
         <p>
-          Ask in plain words. Your Dood works the job out on a real computer, and tells you when it
+          Ask in plain words. Your Janet works the job out on a real computer, and tells you when it
           is done.
         </p>
       </div>
       <Feature
         tone="teal"
         title="A computer of its own"
-        text="Every Dood has a machine in the cloud to do the job on. It runs commands, writes files and clicks through a real browser, and can work on your Mac or PC when you let it in."
+        text="Every Janet has a machine in the cloud to do the job on. It runs commands, writes files and clicks through a real browser, and can work on your Mac or PC when you let it in."
       >
         <ComputerPicture />
       </Feature>
@@ -719,7 +719,7 @@ function WhatItDoes() {
         <article className="lp-tile-card">
           <h3>One for the whole team</h3>
           <p>
-            Share a Dood with your team or keep one to yourself. Doods hand work to each other while
+            Share a Janet with your team or keep one to yourself. Janets hand work to each other while
             you get on with yours.
           </p>
           <div className="lp-tile-picture" aria-hidden>
@@ -761,7 +761,7 @@ function Places() {
     <section className="lp-band" id="places">
       <div className="lp-head">
         <h2>Right where you need it</h2>
-        <p>The same Dood, wherever you happen to be.</p>
+        <p>The same Janet, wherever you happen to be.</p>
       </div>
       <div className="lp-places">
         <article>
@@ -791,7 +791,7 @@ function Places() {
           </span>
           <h3>Slack</h3>
           <p>
-            Give your Dood a seat in your workspace. It answers when someone asks for it by name.
+            Give your Janet a seat in your workspace. It answers when someone asks for it by name.
           </p>
         </article>
       </div>
@@ -806,7 +806,7 @@ function OpenSource() {
       <div>
         <h2>Yours, all the way down</h2>
         <p className="lp-lead">
-          Do Computer is open source under the MIT license. Read every line, change what you like,
+          Janet is open source under the MIT license. Read every line, change what you like,
           and run it yourself, with your own model keys.
         </p>
         <div className="lp-cta">
@@ -821,7 +821,7 @@ function OpenSource() {
           <i />
           <i />
           <i />
-          <span>~/do-computer</span>
+          <span>~/janet</span>
         </p>
         <pre>
           <span>$</span> git clone {REPOSITORY}
@@ -836,7 +836,7 @@ function OpenSource() {
       <div className="lp-plain">
         <article>
           <h3>Your data stays yours</h3>
-          <p>One SQLite file for each Dood, wherever you put it.</p>
+          <p>One SQLite file for each Janet, wherever you put it.</p>
         </article>
         <article>
           <h3>Any model</h3>
@@ -914,7 +914,7 @@ function Hats() {
           )}
         </div>
         <div>
-          <h3>Also, Doods wear hats</h3>
+          <h3>Also, Janets wear hats</h3>
           <p>
             Open the box beside yours and another turns up six hours on, with one of 200 things to
             wear inside. Treats it gets whenever you like.
@@ -938,12 +938,12 @@ function Hats() {
 /** What people ask, and the answers. */
 const QUESTIONS = [
   [
-    "What is a Dood?",
+    "What is a Janet?",
     "An assistant of your own, with a name, a memory and a computer. You ask it for things in plain words, and it does them.",
   ],
   [
-    "How is a Dood different from a chatbot?",
-    "A chatbot answers. A Dood has a computer of its own: it runs commands, writes files and uses a browser, so what comes back is the finished thing. It keeps working after you close the tab, and tells you when it is done.",
+    "How is a Janet different from a chatbot?",
+    "A chatbot answers. A Janet has a computer of its own: it runs commands, writes files and uses a browser, so what comes back is the finished thing. It keeps working after you close the tab, and tells you when it is done.",
   ],
   [
     "Where does it do the work?",
@@ -955,15 +955,15 @@ const QUESTIONS = [
   ],
   [
     "Where is my data?",
-    "Each Dood keeps its data in one SQLite file. If you host it yourself, that file is wherever you put it.",
+    "Each Janet keeps its data in one SQLite file. If you host it yourself, that file is wherever you put it.",
   ],
   [
     "Can I run it myself?",
-    "Yes. Do Computer is open source under the MIT license. Clone it, add a model key and start it, on a machine of your own or on your own Cloudflare account.",
+    "Yes. Janet is open source under the MIT license. Clone it, add a model key and start it, on a machine of your own or on your own Cloudflare account.",
   ],
   [
     "Can a team share one?",
-    "Yes. Share a Dood with your team or keep one to yourself. Doods in the same workspace can hand work to each other.",
+    "Yes. Share a Janet with your team or keep one to yourself. Janets in the same workspace can hand work to each other.",
   ],
 ] as const
 
@@ -989,13 +989,13 @@ function Ending({ open, waitlist }: { open: boolean; waitlist: boolean }) {
     <section className="lp-band">
       <div className="lp-end">
         <img src="/favicon.svg" alt="" />
-        <h2>{open ? "Get your Dood" : "Nearly here"}</h2>
+        <h2>{open ? "Get your Janet" : "Nearly here"}</h2>
         <p>
           {waitlist
             ? "It comes out of an egg and asks your name. Then it waits with you for your turn."
             : open
               ? "It comes out of an egg, asks your name, and gets to work."
-              : "Do Computer is not open to everyone yet. It will be soon."}
+              : "Janet is not open to everyone yet. It will be soon."}
         </p>
         <WayIn open={open} waitlist={waitlist} />
       </div>
@@ -1007,7 +1007,7 @@ function Ending({ open, waitlist }: { open: boolean; waitlist: boolean }) {
  * What someone who is not signed in is shown at the deployment's own address, where it has a
  * landing page: who the agent is, what it does, that it is open source, and the way in. While
  * nobody new can sign up (`open` is false) the way in is "Coming soon", and one small link for
- * whoever has an account already. With a waiting list anyone can come in as far as their Dood.
+ * whoever has an account already. With a waiting list anyone can come in as far as their Janet.
  */
 export function Landing({ open, waitlist = false }: { open: boolean; waitlist?: boolean }) {
   return (
@@ -1020,7 +1020,7 @@ export function Landing({ open, waitlist = false }: { open: boolean; waitlist?: 
       <header className="lp-nav">
         <span className="lp-brand">
           <img src="/favicon.svg" alt="" />
-          Do Computer
+          Janet
         </span>
         <nav>
           <a href="#does">What it does</a>
@@ -1033,7 +1033,7 @@ export function Landing({ open, waitlist = false }: { open: boolean; waitlist?: 
         <Link to="/login">Sign in</Link>
         {open ? (
           <Link to="/welcome" className="lp-button lp-dark lp-small">
-            {waitlist ? "Hatch your Dood" : "Get started"}
+            {waitlist ? "Hatch your Janet" : "Get started"}
           </Link>
         ) : (
           <span className="lp-soon lp-small">
@@ -1052,7 +1052,7 @@ export function Landing({ open, waitlist = false }: { open: boolean; waitlist?: 
       <footer className="lp-foot">
         <span className="lp-brand">
           <img src="/favicon.svg" alt="" />
-          Do Computer
+          Janet
         </span>
         <span>Open source, MIT</span>
         <span className="grow" />

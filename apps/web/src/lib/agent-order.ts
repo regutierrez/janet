@@ -6,7 +6,7 @@ import { client } from "./client.ts"
 const store = getDefaultStore()
 
 /**
- * Where this browser kept the order before the server did: for each workspace, its Doods' ids
+ * Where this browser kept the order before the server did: for each workspace, its Janets' ids
  * from the top down. It is read once, carried up to the server, and then let go.
  */
 export const AGENT_ORDER_KEY = "dc-agent-order"

@@ -36,7 +36,7 @@ describe("signing in through the browser", () => {
     expect(response.headers.get("content-type")).toContain("text/html")
     const page = await response.text()
     expect(page).toContain("You are signed in.")
-    expect(page).toContain("You can close this tab and go back to Do Computer.")
+    expect(page).toContain("You can close this tab and go back to Janet.")
     // The page is whole in itself: it asks nobody else for anything.
     expect(page).not.toMatch(/(src|href)=|url\(|@import/)
 
@@ -148,7 +148,7 @@ describe("a connector's sign-in in the browser", () => {
     const response = await back(at, query)
     expect(response.status).toBe(200)
     const page = await response.text()
-    expect(page).toContain("Back to Do Computer.")
+    expect(page).toContain("Back to Janet.")
     expect(page).not.toMatch(/(src|href)=|url\(|@import/)
     expect(await answer).toEqual({ query })
     expect(await listens(at)).toBe(false)

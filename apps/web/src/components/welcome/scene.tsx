@@ -68,7 +68,7 @@ type View = {
   name: string
   color: AvatarColorId
   hatched: boolean
-  /** It is a Dood that was hatched in a post, out already, and here to be claimed. */
+  /** It is a Janet that was hatched in a post, out already, and here to be claimed. */
   fromPost: boolean
   /** They are on the waiting list: what they hatch is theirs, and waits with them. */
   listed: boolean
@@ -95,7 +95,7 @@ const CARD_MS = 230
 /** How long the creature takes from the island to its place in the chat. */
 const FLIGHT_MS = 950
 /**
- * How long a Dood may take to become an agent before it says that it is. Sooner than this and
+ * How long a Janet may take to become an agent before it says that it is. Sooner than this and
  * its card would only come and go again.
  */
 const WAKE_PATIENCE_MS = 400
@@ -172,7 +172,7 @@ function useTyped(text: string, key: string, on: boolean, each: (count: number) 
 /** The pictures of the creature under the scene that are large enough to be where it is going. */
 function places(scene: HTMLElement): HTMLElement[] {
   return [
-    ...document.querySelectorAll<HTMLElement>('[role="img"][aria-label="Dood avatar"]'),
+    ...document.querySelectorAll<HTMLElement>('[role="img"][aria-label="Janet avatar"]'),
   ].filter((face) => !scene.contains(face) && face.offsetWidth >= 120)
 }
 
@@ -230,7 +230,7 @@ function unseen(scene: HTMLElement): () => void {
  * person to its chat. It is shown over the page, by `WelcomeHost`, so that it is still there as
  * the chat comes up under it.
  *
- * It is for someone new. Whoever signs in and has a Dood already is sent straight on to where
+ * It is for someone new. Whoever signs in and has a Janet already is sent straight on to where
  * they left off, with nothing hatched for them and nothing asked.
  */
 export default function WelcomeScene() {
@@ -250,9 +250,9 @@ export default function WelcomeScene() {
   const card = useRef<HTMLDivElement>(null)
   const stage = useRef<Stage | null>(null)
   const agent = useRef<AgentSummary | undefined>(undefined)
-  /** The Dood this is about: one hatched in a post, or the one someone waiting has. */
+  /** The Janet this is about: one hatched in a post, or the one someone waiting has. */
   const met = useRef<Dood | undefined>(undefined)
-  /** A Dood the address asks to be made theirs, with the key its hatcher was given. Read once. */
+  /** A Janet the address asks to be made theirs, with the key its hatcher was given. Read once. */
   const claim = useRef(
     (() => {
       const asked = new URLSearchParams(typeof location === "undefined" ? "" : location.search)
@@ -354,7 +354,7 @@ export default function WelcomeScene() {
     [patch, later],
   )
 
-  /** A Dood is on the island, out of its egg, as it was when it was last seen. */
+  /** A Janet is on the island, out of its egg, as it was when it was last seen. */
   const show = useCallback(
     (dood: Dood) => {
       met.current = dood
@@ -385,9 +385,9 @@ export default function WelcomeScene() {
   const arrived = useCallback(
     async (known?: Me) => {
       if (known === undefined) queryClient.removeQueries({ queryKey: meKey })
-      // A Dood they hatched in a post is made theirs before anything is asked. Nothing else
+      // A Janet they hatched in a post is made theirs before anything is asked. Nothing else
       // waits for that, or is waited for by it: each is a trip to the server, and the island
-      // has nobody on it until the Dood can be shown.
+      // has nobody on it until the Janet can be shown.
       const asked = claim.current
       claim.current = undefined
       const claiming =
@@ -404,7 +404,7 @@ export default function WelcomeScene() {
         if (error instanceof ApiError && error.code === "waitlisted") return []
         throw error
       })
-      // Whoever has a Dood is never asked what agents they have.
+      // Whoever has a Janet is never asked what agents they have.
       listing.catch(() => {})
       const me = known ?? (await client.me())
       const first = firstName(me.user.name)
@@ -503,7 +503,7 @@ export default function WelcomeScene() {
       stage.current = drawing
       if (drawing !== null) drawing.card = card.current
       setDrawn(drawing !== null)
-      // A Dood that was hatched in a post is asked for along with who is here, and not after.
+      // A Janet that was hatched in a post is asked for along with who is here, and not after.
       const posting =
         claim.current === undefined
           ? undefined
@@ -514,7 +514,7 @@ export default function WelcomeScene() {
       })
       if (gone.current) return
       if (me !== undefined) {
-        // Whoever has a Dood already is sent on, and sees no egg on the way.
+        // Whoever has a Janet already is sent on, and sees no egg on the way.
         try {
           return await arrived(me)
         } finally {
@@ -523,7 +523,7 @@ export default function WelcomeScene() {
       }
       // A sign-in elsewhere that came back with nobody signed in says why in the address.
       const failed = new URLSearchParams(location.search).get("error")
-      // A Dood that was hatched in a post is out already, and is the one asking.
+      // A Janet that was hatched in a post is out already, and is the one asking.
       const posted = await posting
       if (gone.current) return
       if (posted !== undefined) {
@@ -682,7 +682,7 @@ export default function WelcomeScene() {
     patch({ busy: true, error: undefined })
     if (seen.current.listed) {
       // The app is not theirs to use yet, so there is no agent to make: what hatches is a
-      // Dood of their own, which becomes their agent when they are let in.
+      // Janet of their own, which becomes their agent when they are let in.
       let made: Dood
       try {
         made = (await client.doods.make({ name, color: view.color, seed: seed.current })).dood
@@ -842,7 +842,7 @@ export default function WelcomeScene() {
     window.location.assign("/")
   }
 
-  /** Their Dood's own page, as a post of theirs: X's composer, with the words filled in. */
+  /** Their Janet's own page, as a post of theirs: X's composer, with the words filled in. */
   const post = (dood: Dood) => {
     const address = new URL(`/dood/${encodeURIComponent(dood.id)}`, location.origin)
     const words = new URLSearchParams({
@@ -909,7 +909,7 @@ export default function WelcomeScene() {
         )}
       >
         <p className="text-4xl font-semibold tracking-tight [text-shadow:0_3px_0_rgb(0_0_0/0.3)]">
-          Do Computer
+          Janet
         </p>
       </div>
       {stranger && view.step === "hello" ? (
@@ -1162,7 +1162,7 @@ export default function WelcomeScene() {
                   <div className="mt-3 flex flex-col gap-3">
                     <p className="text-sm text-muted-foreground">
                       {view.name} would run commands and read and change files here, as you. It can
-                      reach this computer while Do Computer is running; closing the window leaves it
+                      reach this computer while Janet is running; closing the window leaves it
                       in the tray.
                     </p>
                     {bridge?.canOpenAtLogin ? (
@@ -1171,7 +1171,7 @@ export default function WelcomeScene() {
                           checked={openAtLogin}
                           onCheckedChange={(on) => setOpenAtLogin(on === true)}
                         />
-                        Open Do Computer when I sign in to this computer
+                        Open Janet when I sign in to this computer
                       </Label>
                     ) : null}
                     <Problem said={view.error} />
@@ -1213,7 +1213,7 @@ export default function WelcomeScene() {
               ) : view.step === "wait" ? (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1 basis-40 text-xs text-muted-foreground">
-                    Come back any time. {view.name} waits here, and is your Dood from the day you
+                    Come back any time. {view.name} waits here, and is your Janet from the day you
                     are let in.
                   </span>
                   <Button variant="ghost" className="text-muted-foreground" onClick={leave}>

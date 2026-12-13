@@ -253,7 +253,7 @@ function openrouterRoute(send: Send, apiKey: string, model: string): Route {
         headers: {
           authorization: `Bearer ${apiKey}`,
           "content-type": "application/json",
-          "x-title": "Do Computer",
+          "x-title": "Janet",
         },
         body: JSON.stringify({
           model,

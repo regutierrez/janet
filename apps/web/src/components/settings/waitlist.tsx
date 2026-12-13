@@ -26,7 +26,7 @@ export function WaitlistSettings() {
       <div>
         <h2 className="text-lg font-semibold tracking-tight">Waiting list</h2>
         <p className="text-sm text-muted-foreground">
-          Anyone can make an account and hatch a Dood. The app itself is for you, the people you
+          Anyone can make an account and hatch a Janet. The app itself is for you, the people you
           invite to a team, and whoever you let in here.
         </p>
       </div>

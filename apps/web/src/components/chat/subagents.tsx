@@ -38,8 +38,8 @@ import { AgentIdContext } from "./sent-file.tsx"
 export const subagentSeed = (agentId: string, chatId: string) => `${agentId}/sub/${chatId}`
 
 /**
- * A sub-agent's look: its own shape, in the color of the Dood it works for, so that it reads as
- * that Dood's helper and never as another Dood.
+ * A sub-agent's look: its own shape, in the color of the Janet it works for, so that it reads as
+ * that Janet's helper and never as another Janet.
  */
 function useSubagentAvatar(agentId: string, chatId: string): Avatar {
   const { data: agents } = useLiveQuery((q) => q.from({ agent: agentsCollection }))

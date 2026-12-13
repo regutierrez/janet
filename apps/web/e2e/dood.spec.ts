@@ -1,7 +1,7 @@
 import type { FrameLocator, Page } from "@playwright/test"
 import { expect, test } from "./fixtures.ts"
 
-// A Dood, hatched with no account on the page X plays inside a post, and met on its own page.
+// A Janet, hatched with no account on the page X plays inside a post, and met on its own page.
 // Both are drawn, in the square X gives them.
 test.use({ creature: true, viewport: { width: 480, height: 480 } })
 // A hatch is an egg, two hatchings and a box that opens, each played out in full, and drawn in
@@ -61,7 +61,7 @@ async function hatchIn(page: Page | FrameLocator, name: string): Promise<string>
   return shared.split("/dood/")[1]!
 }
 
-test("a Dood is hatched, named, given one thing out of its present, and has a page", async ({
+test("a Janet is hatched, named, given one thing out of its present, and has a page", async ({
   page,
 }) => {
   const id = await hatch(page, "Pebble")
@@ -74,7 +74,7 @@ test("a Dood is hatched, named, given one thing out of its present, and has a pa
 
 // X plays the page in a frame that may run scripts and may not send forms. A browser drops a
 // form sent there without a word, so nothing in the card may wait for one.
-test("a Dood is hatched in a frame that may not send forms, as in a post on X", async ({
+test("a Janet is hatched in a frame that may not send forms, as in a post on X", async ({
   page,
   baseURL,
 }) => {
@@ -122,8 +122,8 @@ test("the pages say in their heads that X may play them in a post", async ({ req
 
   const egg = await (await request.get("/hatch")).text()
   expect(meta(egg, "twitter:card")).toContain('"player"')
-  expect(meta(egg, "twitter:title")).toContain("Hatch a Dood")
-  expect(egg).toContain("<title>Hatch a Dood</title>")
+  expect(meta(egg, "twitter:title")).toContain("Hatch a Janet")
+  expect(egg).toContain("<title>Hatch a Janet</title>")
 
   const missing = await request.get("/dood/nobody")
   expect(missing.status()).toBe(404)

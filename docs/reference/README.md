@@ -1,19 +1,19 @@
 # Reference
 
-How Do Computer works, for whoever runs a deployment or wants the detail behind a feature. To
+How Janet works, for whoever runs a deployment or wants the detail behind a feature. To
 set one up, start with [the self-hosting guide](../self-hosting.md).
 
 - [Configuration](configuration.md): every environment variable
-- [Computers](computers.md): the kinds of machine a Dood can work on, and what each keeps
+- [Computers](computers.md): the kinds of machine a Janet can work on, and what each keeps
 - [Models](models.md): the deployment's models, a workspace's own, and what is paid by whom
-- [Security and trust](security.md): what a Dood can reach, and what limits it
-- [Saved passwords and cards](passwords.md): how a Dood signs in and pays without seeing a password or a card's number, and who has them
-- [What a Dood can do](agents.md)
-- [Calling a Dood](calls.md): talking to one out loud, what pays for it, and what leaves the server
+- [Security and trust](security.md): what a Janet can reach, and what limits it
+- [Saved passwords and cards](passwords.md): how a Janet signs in and pays without seeing a password or a card's number, and who has them
+- [What a Janet can do](agents.md)
+- [Calling a Janet](calls.md): talking to one out loud, what pays for it, and what leaves the server
 - [Teams](teams.md)
 - [Slack](slack.md)
 - [Apps](apps.md): how the Composio connector works
-- [Doods and the waiting list](doods.md)
+- [Janets and the waiting list](doods.md)
 - [Notifications](notifications.md), and the app on a phone's home screen
 - [Desktop app](desktop.md)
 - [Mobile app](mobile.md)

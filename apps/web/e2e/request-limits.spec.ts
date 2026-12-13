@@ -24,7 +24,7 @@ test("a run whose request keeps being cut off is ended, and the chat says why", 
   // It is the server's own words: there is nothing from a provider to look at.
   await expect(failure.getByRole("button", { name: "Details" })).toHaveCount(0)
   await expect(failure.getByRole("button", { name: "Try again" })).toBeVisible()
-  // The model was never asked, and the Dood is not left working.
+  // The model was never asked, and the Janet is not left working.
   await expect(page.getByRole("main").getByText("You said:")).toHaveCount(0)
   await expect(composer(page)).toBeEditable()
   // For a picture of it, once what is under the message has settled.

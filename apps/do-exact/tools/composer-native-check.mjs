@@ -15,7 +15,7 @@ try {
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill(`composer-native-${Date.now()}@example.com`);
   await page.getByLabel('Password', { exact: true }).fill('correct horse');
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await page.getByRole('button', { name: 'New Dood', exact: true }).click();
+  await page.getByRole('button', { name: 'New Janet', exact: true }).click();
   const composer = page.getByRole('textbox', { name: 'Message', exact: true }); await composer.waitFor();
   await composer.fill('A draft kept while dictating');
   await page.getByRole('button', { name: 'Dictate', exact: true }).click();

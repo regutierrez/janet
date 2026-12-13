@@ -52,7 +52,7 @@ type Showing = {
   name: string
   color: AvatarColorId
   hatched: boolean
-  /** It is a Dood that was hatched in a post, out already, and here to be claimed. */
+  /** It is a Janet that was hatched in a post, out already, and here to be claimed. */
   fromPost: boolean
   /** They are on the waiting list: what they hatch is theirs, and waits with them. */
   listed: boolean
@@ -101,13 +101,13 @@ export default function Welcome() {
   const server = useAtomValue(serverAtom) ?? DEFAULT_SERVER
   const { client, auth } = sessionFor(server)
   const { data: methods } = useFrontDoor(server)
-  /** A Dood the address asks to be made theirs, with the key its hatcher was given. Read once. */
+  /** A Janet the address asks to be made theirs, with the key its hatcher was given. Read once. */
   const asked = useLocalSearchParams<{ dood?: string; key?: string }>()
   const claim = useRef(asked.dood ? { id: asked.dood, key: asked.key ?? "" } : undefined)
   /** The page that sent them here to come back to it, as an invitation does. */
   const next = useAtomValue(nextAtom)
   const agent = useRef<AgentSummary | undefined>(undefined)
-  /** The Dood this is about: one hatched in a post, or the one someone waiting has. */
+  /** The Janet this is about: one hatched in a post, or the one someone waiting has. */
   const [dood, setDood] = useState<Dood>()
   /** What the egg of a new agent grows from. Its agent is given the same, so it hatches as itself. */
   const seed = useRef(Math.random().toString(36).slice(2, 10).padEnd(8, "0"))
@@ -189,7 +189,7 @@ export default function Welcome() {
     },
     [patch, later, dawn, measure],
   )
-  /** A Dood is on the island, out of its egg, as it was when it was last seen. */
+  /** A Janet is on the island, out of its egg, as it was when it was last seen. */
   const show = useCallback(
     (shown: Dood) => {
       setDood(shown)
@@ -222,7 +222,7 @@ export default function Welcome() {
       }),
     ])
     const first = firstName(me.user.name)
-    // A Dood they hatched in a post is made theirs before anything is asked.
+    // A Janet they hatched in a post is made theirs before anything is asked.
     let theirs = me.dood
     let problem: string | undefined
     const wanted = claim.current
@@ -292,7 +292,7 @@ export default function Welcome() {
       )
       if (gone.current) return
       if (signedIn) return arrived()
-      // A Dood that was hatched in a post is out already, and is the one asking.
+      // A Janet that was hatched in a post is out already, and is the one asking.
       const posted =
         claim.current === undefined
           ? undefined
@@ -328,7 +328,7 @@ export default function Welcome() {
     patch({ busy: true, error: undefined })
     if (seen.current.listed) {
       // The app is not theirs to use yet, so there is no agent to make: what hatches is a
-      // Dood of their own, which becomes their agent when they are let in.
+      // Janet of their own, which becomes their agent when they are let in.
       let made: Dood
       try {
         made = (await client.doods.make({ name, color: view.color, seed: seed.current })).dood
@@ -439,7 +439,7 @@ export default function Welcome() {
     router.replace("/connect")
   }
 
-  /** Their Dood's own page, handed to whatever they share things with. */
+  /** Their Janet's own page, handed to whatever they share things with. */
   const share = async (shared: Dood) => {
     const address = `${server}/dood/${encodeURIComponent(shared.id)}`
     const text = `I hatched ${shared.name} 🥚 Hatch yours:`
@@ -522,7 +522,7 @@ export default function Welcome() {
     ) : view.step === "wait" ? (
       <View style={{ paddingHorizontal: 16, gap: 12 }}>
         <Text variant="subhead" tone="ink2">
-          Come back any time. {view.name} waits here, and is your Dood from the day you are let in.
+          Come back any time. {view.name} waits here, and is your Janet from the day you are let in.
         </Text>
         {dood === undefined ? null : (
           <Button

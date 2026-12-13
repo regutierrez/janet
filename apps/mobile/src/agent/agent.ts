@@ -25,7 +25,7 @@ export function useAgentPage(agentId: string) {
   const summary = useAgentSummary(agentId)
   const agent: AgentSummary | undefined = query.data?.agent ?? summary
   const workspace = useWorkspaceOf(agentId, agent)
-  return { state: query.data, query, agent, workspace, name: agent?.name ?? "New Dood" }
+  return { state: query.data, query, agent, workspace, name: agent?.name ?? "New Janet" }
 }
 
 /** The workspace an agent lives in, if the list of workspaces has come. */
@@ -84,8 +84,8 @@ export function useMoveAgent(agentId: string, name: string) {
       title: `Move ${name} to ${to.name}?`,
       message:
         to.kind === "team"
-          ? `Everyone in ${to.name} will be able to use ${name}, read all of its chats and what it remembers, and use its connectors and paired computers. Machines it shares with other Doods stay behind, and it can work on the ones ${to.name} has open to every Dood.`
-          : `Only you will be able to use ${name}. Everyone else loses its chats. Machines it shares with other Doods stay with the team.`,
+          ? `Everyone in ${to.name} will be able to use ${name}, read all of its chats and what it remembers, and use its connectors and paired computers. Machines it shares with other Janets stay behind, and it can work on the ones ${to.name} has open to every Janet.`
+          : `Only you will be able to use ${name}. Everyone else loses its chats. Machines it shares with other Janets stay with the team.`,
       action: "Move",
       destructive: false,
     })
@@ -214,7 +214,7 @@ export function modelsBySource(models: readonly ModelOption[]): ModelSource[] {
     const first = items[0]
     if (key === "own" || first?.signIn === undefined) {
       const through = [...new Set(items.map((model) => model.provider).filter(Boolean))]
-      return ["Do Computer", ...through].join(" · ")
+      return ["Janet", ...through].join(" · ")
     }
     const { subscription, by } = first.signIn
     return `${first.provider ?? ""} ${subscription ? "subscription" : "key"}${

@@ -102,7 +102,7 @@ afterEach(() => {
 })
 
 describe("a workspace's wardrobe", () => {
-  it("starts with a box waiting, which any of its Doods can open, for all of them", async () => {
+  it("starts with a box waiting, which any of its Janets can open, for all of them", async () => {
     const pip = await dood("pip", MINE)
     const moss = await dood("moss", MINE)
     expect(await look(pip)).toEqual({
@@ -122,7 +122,7 @@ describe("a workspace's wardrobe", () => {
       owned: [item],
       foundBy: { [item]: "moss" },
     })
-    // Every Dood there was told, so that whoever watches one asks for its creature again.
+    // Every Janet there was told, so that whoever watches one asks for its creature again.
     expect(world.told.sort()).toEqual(["moss", "pip"])
     // The box was the workspace's: there is no other beside Pip, and what was in it is Pip's to wear.
     expect((await open(pip)).status).toBe(409)
@@ -134,7 +134,7 @@ describe("a workspace's wardrobe", () => {
     expect(both.status).toBe(200)
   })
 
-  it("is the workspace's own: a Dood elsewhere cannot wear what is in it", async () => {
+  it("is the workspace's own: a Janet elsewhere cannot wear what is in it", async () => {
     const pip = await dood("pip", MINE)
     const juniper = await dood("juniper", TEAM)
     const { item } = (await open(pip)).body
@@ -194,7 +194,7 @@ describe("a workspace's wardrobe", () => {
     expect(after.boxes).toBe(1)
   })
 
-  it("takes in what its Doods had found each for itself before there were wardrobes", async () => {
+  it("takes in what its Janets had found each for itself before there were wardrobes", async () => {
     const pip = await dood("pip", MINE, {
       fed: 3,
       joy: 0,

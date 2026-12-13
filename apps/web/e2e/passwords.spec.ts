@@ -17,7 +17,7 @@ asOwner()
 const PASSWORD = "nobody-is-shown-this-again"
 
 /**
- * The logins a workspace keeps for its Doods to sign in to websites with. A Dood signing in
+ * The logins a workspace keeps for its Janets to sign in to websites with. A Janet signing in
  * with one, in a real browser, is `sign-in.spec.ts`: this is what a person sees of them.
  */
 test.describe("a workspace's saved passwords", () => {
@@ -149,7 +149,7 @@ test.describe("a workspace's saved passwords", () => {
     await expect(saved).toHaveCount(0)
   })
 
-  test("are something a Dood asks before using, until it is told it need not", async ({ page }) => {
+  test("are something a Janet asks before using, until it is told it need not", async ({ page }) => {
     await signIn(page)
     await openSettings(page, "Permissions")
     const signing = page.getByRole("group", { name: "Sign in with saved passwords" })
@@ -183,7 +183,7 @@ test.describe("a workspace's saved passwords", () => {
     await expect(window.getByRole("button", { name: "Passwords", exact: true })).toHaveCount(0)
     await closeSettings(page)
 
-    // Nothing to set for the Dood.
+    // Nothing to set for the Janet.
     await openSettings(page, "Permissions")
     await expect(page.getByRole("group", { name: "Run commands" })).toBeVisible()
     await expect(page.getByRole("group", { name: "Sign in with saved passwords" })).toHaveCount(0)

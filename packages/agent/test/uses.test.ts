@@ -291,8 +291,8 @@ describe("the screen of somebody's own computer", () => {
     ])
     const [screen, browse, vague] = tools(await say(chat.id, "and on the tower?")).slice(-3)
     expect(screen!.status).toBe("error")
-    expect(screen!.output).toMatch(/does not let Doods use its screen/)
-    expect(browse!.output).toMatch(/does not let Doods use a browser/)
+    expect(screen!.output).toMatch(/does not let Janets use its screen/)
+    expect(browse!.output).toMatch(/does not let Janets use a browser/)
     expect(vague!.output).toMatch(/click needs x and y/)
   })
 
@@ -449,10 +449,10 @@ describe("a window on somebody's own computer", () => {
       const { part, shown } = await screen("Old Mac", args)
       expect(part.status).toBe("error")
       expect(part.output).toMatch(
-        /^The Do Computer app on Old Mac is from before agents could work in a window, so nothing was done\./,
+        /^The Janet app on Old Mac is from before agents could work in a window, so nothing was done\./,
       )
       expect(part.output).toMatch(/leave out `window` and use the whole screen/)
-      expect(shown).toContain("The Do Computer app on Old Mac")
+      expect(shown).toContain("The Janet app on Old Mac")
       expect(shown).not.toContain('"type":"image"')
       expect(useOf(part).shot).toBeUndefined()
     }

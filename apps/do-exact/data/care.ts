@@ -1,4 +1,4 @@
-// A Dood's creature as it is looked after: what it has been given and has on, its workspace's
+// A Janet's creature as it is looked after: what it has been given and has on, its workspace's
 // wardrobe and boxes (`/api/agents/:id/creature`), giving it a treat, opening a box and dressing
 // it. The catalogue, rarities and which treat comes next are the protocol's (wardrobe.ts).
 import type { Result, Sources } from '../app.contract.d.ts';
@@ -78,14 +78,14 @@ function changed(outfitJson: string, slot: string, id: string): Outfit {
 }
 
 export const careSources: Pick<Sources, 'loadCreature' | 'feedCreature' | 'openBox' | 'wearThing'> = {
-  // Asked while a hatched Dood is open; "" for none.
+  // Asked while a hatched Janet is open; "" for none.
   loadCreature: async ([owner, agentId], store): Promise<Result<'loadCreature'>> => {
     if (agentId === '' || !current(owner, store)) return NONE;
     return creatureOf(owner, agentId, await get<CreatureState>(store, `/api/agents/${seg(agentId)}/creature`));
   },
   // There is always another treat to give, and all it comes to is the count of them.
   feedCreature: ([agentId], store) => reply(() => post(store, `/api/agents/${seg(agentId)}/creature/feed`)),
-  // One of the workspace's boxes, opened by this Dood: what was inside, by its id.
+  // One of the workspace's boxes, opened by this Janet: what was inside, by its id.
   openBox: async ([agentId], store): Promise<Result<'openBox'>> => {
     let item = '';
     const done = await reply(async () => {
@@ -97,7 +97,7 @@ export const careSources: Pick<Sources, 'loadCreature' | 'feedCreature' | 'openB
     const rarity = rarityOf(found?.rarity ?? 'common');
     return { ...done, item, name: found?.name ?? 'Something new', slot: found?.slot ?? 'hat', rarity: rarity.label, color: rarity.color };
   },
-  // Put a thing on in its place, or take off what is there, for any Dood of the workspace.
+  // Put a thing on in its place, or take off what is there, for any Janet of the workspace.
   wearThing: ([agentId, outfit, slot, id], store) => reply(() =>
     put(store, `/api/agents/${seg(agentId)}/creature/outfit`, { outfit: changed(outfit, slot, id) })),
 };

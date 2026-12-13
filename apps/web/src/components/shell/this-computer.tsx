@@ -28,16 +28,16 @@ import { firstRunOverAtom, welcomeOpenAtom } from "@/lib/welcome"
 import { useWorkspaces } from "@/lib/workspaces"
 import { WorkspaceMark } from "./workspace-menu.tsx"
 
-/** How many of a workspace's Doods are drawn beside its name before the rest are counted. */
+/** How many of a workspace's Janets are drawn beside its name before the rest are counted. */
 const FACES = 4
 /** How long "is paired" is left to be read before the question goes. */
 const PAIRED_MS = 900
 
 /**
- * In the desktop app, someone who signs in and has Doods already is taken straight to them: no
+ * In the desktop app, someone who signs in and has Janets already is taken straight to them: no
  * egg comes down for them. What the first run would have asked about this computer is asked
- * here instead, once, over the app: whether Doods may work on it, and which workspace's. The
- * computer is given to the workspace, with every Dood in it, and not to whichever Dood was open.
+ * here instead, once, over the app: whether Janets may work on it, and which workspace's. The
+ * computer is given to the workspace, with every Janet in it, and not to whichever Janet was open.
  */
 export function ThisComputer({ me }: { me: Me["user"] }) {
   const bridge = desktop()
@@ -62,7 +62,7 @@ function Asking({
   const [openAtLogin, setOpenAtLogin] = useState(true)
   const [pairing, setPairing] = useState<"pairing" | { name: string; readOnly: boolean }>()
   const [problem, setProblem] = useState<string>()
-  // Doods can use this computer already: there is nothing to ask, and it is not asked again.
+  // Janets can use this computer already: there is nothing to ask, and it is not asked again.
   const shared = bridge.sharing === "on"
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, as it is found to be so
   useEffect(() => {
@@ -74,7 +74,7 @@ function Asking({
 
   const doodsOf = (workspace: WorkspaceSummary) =>
     agents.filter((agent) => agent.workspaceId === workspace.id)
-  // A workspace with no Dood in it has nobody to give the computer to.
+  // A workspace with no Janet in it has nobody to give the computer to.
   const offered = workspaces.filter((workspace) => doodsOf(workspace).length > 0)
   const left = agents.find((agent) => agent.id === lastAgent())?.workspaceId
   const workspace =
@@ -124,16 +124,16 @@ function Asking({
     <Dialog open disablePointerDismissal>
       <DialogContent showCloseButton={false} className="gap-5">
         <DialogHeader>
-          <DialogTitle>Let your Doods work on this computer?</DialogTitle>
+          <DialogTitle>Let your Janets work on this computer?</DialogTitle>
           <DialogDescription>
             They would run commands and read and change files on{" "}
             <span className="font-mono text-foreground">{bridge.computer}</span>, as you. They can
-            reach it while Do Computer is running; closing the window leaves it in the tray.
+            reach it while Janet is running; closing the window leaves it in the tray.
           </DialogDescription>
         </DialogHeader>
         {offered.length > 1 ? (
           <fieldset className="flex flex-col gap-2" disabled={pairing !== undefined}>
-            <legend className="mb-2 text-sm font-medium">Which workspace’s Doods?</legend>
+            <legend className="mb-2 text-sm font-medium">Which workspace’s Janets?</legend>
             <RadioGroup
               value={workspace.id}
               onValueChange={(next) => setChosen(next as string)}
@@ -163,14 +163,14 @@ function Asking({
               disabled={pairing !== undefined}
               onCheckedChange={(on) => setOpenAtLogin(on === true)}
             />
-            Open Do Computer when I sign in to this computer
+            Open Janet when I sign in to this computer
           </Label>
         ) : null}
         <p className="text-xs text-muted-foreground">
           {workspace.kind === "personal"
-            ? "It stays yours: only you decide which Doods use it."
-            : `It becomes ${workspace.name}’s: anyone in the team can connect its Doods to it.`}{" "}
-          A Dood hatched later can ask for it.
+            ? "It stays yours: only you decide which Janets use it."
+            : `It becomes ${workspace.name}’s: anyone in the team can connect its Janets to it.`}{" "}
+          A Janet hatched later can ask for it.
         </p>
         {problem === undefined ? null : (
           <p role="alert" className="text-sm text-destructive">
@@ -214,13 +214,13 @@ function Asking({
   )
 }
 
-/** The Doods of a workspace as a row of faces, the first few of them drawn. */
+/** The Janets of a workspace as a row of faces, the first few of them drawn. */
 function Doods({ agents }: { agents: readonly AgentSummary[] }) {
   const more = agents.length - FACES
   return (
     <span
       className="flex shrink-0 items-center"
-      title={agents.map((agent) => agent.name ?? "New Dood").join(", ")}
+      title={agents.map((agent) => agent.name ?? "New Janet").join(", ")}
     >
       {agents.slice(0, FACES).map((agent) => (
         <AgentFace key={agent.id} agent={agent} className="-ml-1.5 size-7 first:ml-0" still quiet />

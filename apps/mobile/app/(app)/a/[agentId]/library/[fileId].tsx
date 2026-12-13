@@ -109,7 +109,7 @@ function Opened({
   const { auth } = useSession()
   const library = useLibrary(agentId)
   const actions = useLibraryActions(agentId)
-  // A page is shown in the app's look: light or dark as the app is, with its Dood's own color.
+  // A page is shown in the app's look: light or dark as the app is, with its Janet's own color.
   const accent = useAgentAccent(useAgentSummary(agentId))
   const colors = useMemo(
     (): VisualTheme => ({ appearance: theme.dark ? "dark" : "light", color: accent.a }),
@@ -466,7 +466,7 @@ function Opened({
           }}
         >
           {pin.menu.length === 0 ? null : (
-            // Pinned to the Dood this file was opened from, as the web's document bar pins it.
+            // Pinned to the Janet this file was opened from, as the web's document bar pins it.
             // Filled in its color while it is pinned, so the bar says how it stands.
             <Pressable
               accessibilityRole="button"

@@ -145,7 +145,7 @@ export const connectorsSources: Pick<
       seed: look.seed,
       color: look.color,
       outfit: JSON.stringify(agent.outfit ?? {}),
-      name: agent.name ?? "your Dood",
+      name: agent.name ?? "your Janet",
       createUrl: s.createUrl,
       eventsUrl: s.eventsUrl,
       connected: s.app !== null,

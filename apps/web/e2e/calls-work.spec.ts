@@ -5,7 +5,7 @@ import { asOwner, composer, signIn } from "./helpers.ts"
 asOwner()
 
 // A call whose voice hands on work: the server plays a script in which what is handed on asks
-// the Dood, as a `/tool` line the echo model calls, to hand it to a sub-agent, as a model would
+// the Janet, as a `/tool` line the echo model calls, to hand it to a sub-agent, as a model would
 // with anything that takes more than a quick look. Then the person says thanks, and goodbye.
 test.use({ settings: { DC_CALLS: "on", DC_CALLS_SCRIPT: "work" } })
 
@@ -32,7 +32,7 @@ test("a call held in the main chat hands its work to a sub-agent, and leaves its
 
   await panelOf(page).getByRole("button", { name: "Call" }).click()
   const live = page.getByRole("region", { name: "The call" })
-  // What the voice handed on is in the main chat, said out loud, and the Dood starts a sub-agent
+  // What the voice handed on is in the main chat, said out loud, and the Janet starts a sub-agent
   // on it and sends word that it has: that is what its voice says, and the call goes on.
   await expect(page.getByText("Said on a call")).toBeVisible()
   await expect(live).toContainText(/Started sub-agent \d+, "Launch checklist"/)

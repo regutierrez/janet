@@ -9,9 +9,9 @@ export type AppState = {
   server?: string
   /** The deployment the app was built for, or the one in use: what the address field starts with. */
   suggestedServer: string
-  /** Whether the deployment is the app's own: Do Computer run by the app, on this computer. */
+  /** Whether the deployment is the app's own: Janet run by the app, on this computer. */
   local: boolean
-  /** Whether this copy of the app brings Do Computer with it, to run here. */
+  /** Whether this copy of the app brings Janet with it, to run here. */
   canRunLocally: boolean
   /** How the app's own server stands. `off` where the app shows one somewhere else. */
   serving: Serving
@@ -75,7 +75,7 @@ export type DesktopApi = {
    * run only the address is heeded: the deployment's welcome asks the rest.
    */
   connect(choice: {
-    /** Run Do Computer on this computer. `server` is then not read. */
+    /** Run Janet on this computer. `server` is then not read. */
     local: boolean
     server: string
     /** With `local`: serve it to the owner's other devices over Tailscale. */

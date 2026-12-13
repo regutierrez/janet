@@ -1,9 +1,9 @@
-// A Dood's transcript against Do Computer's own server, with the echo model: a message of the
+// A Janet's transcript against Janet's own server, with the echo model: a message of the
 // form `/tool <name> <json>` makes it call that tool, and `/fail <error>` makes its reply fail
 // as a provider's would (packages/agent/src/models.ts `echoAnswer`). Each test signs up with an
 // address of its own first, as in chat.test.contract.
 
-test "what the Dood does on its own is one line while it does it, and its answer is what it said"
+test "what the Janet does on its own is one line while it does it, and its answer is what it said"
   tap "sign-toggle"
   type "sign-name" "Ada"
   type "sign-email" "transcript-1@example.com"
@@ -23,13 +23,13 @@ test "what the Dood does on its own is one line while it does it, and its answer
   clock +4000 real
   expect tree missing "activity"
   expect state chat.busy == false
-  // The command is not in the transcript: the user's message, and what the Dood said of it.
+  // The command is not in the transcript: the user's message, and what the Janet said of it.
   expect state chat.messages.length == 2
   expect state chat.messages.1 .role == "assistant"
   expect state chat.messages.1 .blocks.0 .kind == "text"
   expect state chat.messages.1 .blocks.0 .text == "The tool returned:\n\nrested\n"
 
-test "a file the Dood sends is the library's card, which opens it beside the chat"
+test "a file the Janet sends is the library's card, which opens it beside the chat"
   tap "sign-toggle"
   type "sign-name" "Ada"
   type "sign-email" "transcript-2@example.com"
@@ -58,7 +58,7 @@ test "a file the Dood sends is the library's card, which opens it beside the cha
   clock settle
   expect tree missing "library-document-panel"
 
-test "a visual the Dood draws is the page itself, in a frame of its own"
+test "a visual the Janet draws is the page itself, in a frame of its own"
   tap "sign-toggle"
   type "sign-name" "Ada"
   type "sign-email" "transcript-3@example.com"
@@ -120,7 +120,7 @@ test "a failure that trying again would not mend offers no Try again"
   expect state chat.messages.1 .errorTitle == "The model key was refused."
   expect tree missing "try-again"
 
-test "the Dood asks leave before it changes its settings, and is told the answer"
+test "the Janet asks leave before it changes its settings, and is told the answer"
   tap "sign-toggle"
   type "sign-name" "Ada"
   type "sign-email" "transcript-6@example.com"
@@ -136,7 +136,7 @@ test "the Dood asks leave before it changes its settings, and is told the answer
   clock data
   clock +3000 real
   clock data
-  expect text "approval-title-0" == "Your Dood wants to: Change its settings"
+  expect text "approval-title-0" == "Your Janet wants to: Change its settings"
   expect text "approval-detail-0" == "timezone: Europe/Lisbon"
   expect tree has "allow-always-0"
   tap "allow-once-0"
@@ -146,7 +146,7 @@ test "the Dood asks leave before it changes its settings, and is told the answer
   expect tree missing "approvals"
   expect tree has "notice-approval"
 
-test "a secret the Dood asks for is typed in a form, checked, and never shown in the chat"
+test "a secret the Janet asks for is typed in a form, checked, and never shown in the chat"
   tap "sign-toggle"
   type "sign-name" "Ada"
   type "sign-email" "transcript-7@example.com"
@@ -162,7 +162,7 @@ test "a secret the Dood asks for is typed in a form, checked, and never shown in
   clock data
   clock +4000 real
   clock data
-  expect text "secret-title-0" == "Your Dood asks for a secret"
+  expect text "secret-title-0" == "Your Janet asks for a secret"
   expect text "secret-purpose-0" == "“To check the forecast”"
   expect text "secret-field-note-WEATHER_KEY" == "From the weather service"
   tap "secret-save-0"
@@ -176,7 +176,7 @@ test "a secret the Dood asks for is typed in a form, checked, and never shown in
   expect tree missing "secret-asks"
   expect tree has "notice-secret"
 
-test "a secret can be declined, and the Dood is told"
+test "a secret can be declined, and the Janet is told"
   tap "sign-toggle"
   type "sign-name" "Ada"
   type "sign-email" "transcript-8@example.com"
@@ -192,7 +192,7 @@ test "a secret can be declined, and the Dood is told"
   clock data
   clock +4000 real
   clock data
-  expect text "secret-title-0" == "Your Dood asks for 2 secrets"
+  expect text "secret-title-0" == "Your Janet asks for 2 secrets"
   tap "secret-decline-0"
   clock data
   clock +2000 real
@@ -238,7 +238,7 @@ test "a sub-agent is a way into its chat, which says whose it is, can be stopped
   expect tree has "composer"
   expect tree has "notice-subagent"
 
-test "a message to another Dood leads to their conversation, which the two of them write in"
+test "a message to another Janet leads to their conversation, which the two of them write in"
   tap "sign-toggle"
   type "sign-name" "Ada"
   type "sign-email" "transcript-10@example.com"
@@ -280,7 +280,7 @@ test "a message to another Dood leads to their conversation, which the two of th
   clock data
   expect tree has "composer"
 
-test "a message sent while the Dood works waits as Sending, then says it was delivered"
+test "a message sent while the Janet works waits as Sending, then says it was delivered"
   tap "sign-toggle"
   type "sign-name" "Ada"
   type "sign-email" "transcript-11@example.com"
@@ -349,7 +349,7 @@ test "away from the newest message, a button brings the reader back to it"
   expect state following == true
   expect tree missing "to-latest"
 
-test "something the Dood pins is a card that can take the pin off, and put it back as it was"
+test "something the Janet pins is a card that can take the pin off, and put it back as it was"
   tap "sign-toggle"
   type "sign-name" "Ada"
   type "sign-email" "transcript-14@example.com"
@@ -373,7 +373,7 @@ test "something the Dood pins is a card that can take the pin off, and put it ba
   clock data
   clock +3000 real
   clock data
-  expect text "pin-words-Launch board" == "Your Dood pinned Launch board"
+  expect text "pin-words-Launch board" == "Your Janet pinned Launch board"
   tap "unpin-Launch board"
   clock data
   clock +1000 real

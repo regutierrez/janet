@@ -22,7 +22,7 @@ export function SharedMark({ site }: { site: Pick<SiteSummary, "public"> | undef
   )
 }
 
-/** The mark on a file that is pinned to the Dood whose library this is. */
+/** The mark on a file that is pinned to the Janet whose library this is. */
 export function PinnedMark({ name }: { name: string }) {
   const theme = useTheme()
   return (
@@ -125,7 +125,7 @@ export function FileRow({
   /** Who last changed it. */
   by?: string
   site?: SiteSummary | undefined
-  /** The name of the Dood it is pinned to, when it is. */
+  /** The name of the Janet it is pinned to, when it is. */
   pinnedTo?: string | undefined
   menu?: MenuItem[]
   swipe?: SwipeAction[]

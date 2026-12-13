@@ -39,7 +39,7 @@ shape CallView
 shape CallResponse
   json: string
 
-fn callNameOf(d: Dood): string = d.name == "" ? "Your Dood" : d.name
+fn callNameOf(d: Dood): string = d.name == "" ? "Your Janet" : d.name
 fn noCall(): CallView = CallView(owner="", active=false, agentId="", chatId="", name="", phase="", status="", clock="", muted=false, lines=[], you="", dood="", works=[], problem="", wrapAgentId="", wrapChatId="", wrapCallId="")
 
 fn callMood(f: Face, c: CallView): Face = Face(id=f.id, seed=f.seed, state=(c.active and c.agentId == f.id ? c.phase == "speaking" ? "speaking" : c.phase == "working" ? "working" : c.phase == "starting" or c.phase == "connecting" ? "thinking" : "listening" : f.state), variant=f.variant, outfit=f.outfit, hatched=f.hatched, hatching=f.hatching)
@@ -282,8 +282,8 @@ component CallHistory
               image "symbol:icon.check" color="ink.muted" aria-hidden=true margin-top=3 font-size="0.875rem"
               text l min-width=0 overflow-wrap="break-word"
       if open
-        // The server writes the Dood's lines as "Dood:"; the record names it, as the live card does.
-        text (block.more.startsWith("Dood: ") ? `${name}: ${block.more.slice(6)}` : block.more).replaceAll("\nDood: ", `\n${name}: `) padding="10px 16px 4px" border-top="1px solid var(--border)" font-size="0.875rem" white-space="pre-wrap" overflow-wrap="break-word" testId="call-record-words"
+        // The server writes the Janet's lines as "Janet:"; the record names it, as the live card does.
+        text (block.more.startsWith("Janet: ") ? `${name}: ${block.more.slice(6)}` : block.more).replaceAll("\nDood: ", `\n${name}: `) padding="10px 16px 4px" border-top="1px solid var(--border)" font-size="0.875rem" white-space="pre-wrap" overflow-wrap="break-word" testId="call-record-words"
       row padding="8px 12px 12px" gap=8 flex-wrap="wrap"
         if block.more == ""
           text "Nothing was said." font-size="0.8125rem" color="ink.muted" padding="0 4px"

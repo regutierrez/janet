@@ -6,14 +6,14 @@ instead. PORTING.md says how the app is built; README.md what it covers.
 
 ## Decisions
 
-**Filled buttons are the app's teal, whichever Dood is open.** The React app deepens the open
-Dood's colour into `--primary` (`styles.css`, `--agent-color`), so a Dood's Send, Save and Wear it
+**Filled buttons are the app's teal, whichever Janet is open.** The React app deepens the open
+Janet's colour into `--primary` (`styles.css`, `--agent-color`), so a Janet's Send, Save and Wear it
 are in its colour. Here every filled button, switch and focus ring is `app.tamber`'s `primary`,
-the default agent teal, on every page: a decision of the owner's, not a limit. A Dood's colour is
+the default agent teal, on every page: a decision of the owner's, not a limit. A Janet's colour is
 on its creature, its face everywhere it is drawn, and its profile's colour choice.
 
-**A Dood is renamed, moved and deleted from its profile.** The React app's sidebar menu has the
-Dood's pages (Library, Automations, Settings) and so does this one's; renaming, moving to
+**A Janet is renamed, moved and deleted from its profile.** The React app's sidebar menu has the
+Janet's pages (Library, Automations, Settings) and so does this one's; renaming, moving to
 another workspace and deleting (with or without the computers only it used) are in the
 profile, as there. The menu here also has Move up and Move down (see "The shell").
 
@@ -26,10 +26,10 @@ the two this app is a phone's stack.
 
 **On a phone the list is a screen, not a drawer.** The React app's phone keeps the chat on
 screen and pulls the sidebar over it from the left edge (`usePulledSidebar`). Here the list is
-the stack's first screen and a Dood's chat is pushed over it, with the way back at the top
+the stack's first screen and a Janet's chat is pushed over it, with the way back at the top
 left where the React app's sidebar button is.
 
-**A pages menu opens from the pill's start, not its middle.** The React app centres the Dood's
+**A pages menu opens from the pill's start, not its middle.** The React app centres the Janet's
 menu under its name (`align="center"`); an Exact popover is placed by the platform under the
 button that opens it.
 
@@ -49,7 +49,7 @@ up and Move down instead, on the same API; the grip is only shown in a wide wind
 screen was not tried.
 
 **Who is where is known for the team on screen.** As in the React app (`useHere`), one team's
-presence socket is followed: the open Dood's, or the workspace page's. The sidebar's other
+presence socket is followed: the open Janet's, or the workspace page's. The sidebar's other
 teams show nobody.
 
 ## Transport
@@ -72,10 +72,10 @@ served by the deployment itself is found out by asking `/api/me` with no token (
 library card says "Nov 10, 4:59 AM" where the React app says "4:59 AM" for today.
 
 **An ended socket is followed again on a timer, with no backoff.** Exact does not ask a stream's
-resource again when it ends. The chat (`task mend`, every second), the Dood, the feed, the
+resource again when it ends. The chat (`task mend`, every second), the Janet, the feed, the
 library and the team's presence (every 5 s) ask again while theirs is `lost`; the React client
-backs off (`reconnectDelay`) and shares one socket per Dood between its chat and its events,
-where here the chat and the Dood's changes are a socket each. What changes on the Dood is
+backs off (`reconnectDelay`) and shares one socket per Janet between its chat and its events,
+where here the chat and the Janet's changes are a socket each. What changes on the Janet is
 counted on the shell's socket (`followDood`, `data/chat-asks.ts`) and the chat's, the tools'
 and the library's resources are asked again `with` their count, where the React app refetches
 what an event names (`refreshAgent`).
@@ -117,7 +117,7 @@ Exact's frame can send neither a bearer header nor an object, so the chat says w
 and that the web app shows it. A web native view that builds its own frame would do it.
 
 **Pictures that need the session are not shown.** An `image` cannot send the bearer token. A file
-the Dood sends is shown and downloaded from the session-free view address, but the pictures kept
+the Janet sends is shown and downloaded from the session-free view address, but the pictures kept
 of each step on a screen or in a browser (`shots/<id>`) and the live view of a screen in use
 (`uses.tsx`) are behind the session. A use is a line ("Juniper used MacBook's screen · 4 steps")
 that unfolds to its steps in words. Pausing and stopping a use from its window are not here.
@@ -136,11 +136,11 @@ transcript does not open them large at all.
 the words fade and return on the same two-second beat, and stand still for reduced motion.
 
 **The panel has fewer sections.** The React panel lists what runs in the background, sub-agents
-at work, chats from other Doods and from Slack, and files shared in the chat
+at work, chats from other Janets and from Slack, and files shared in the chat
 (`components/chat/agent-panel.tsx`). Here running commands are over the composer and the other
 chats are in its "Other chats" menu (views/composer-jobs.contract, views/threads.contract); the
 files of a chat are its cards in the transcript, with no list of their own. The panel has the
-creature, what is pinned, the Dood's computers and, in a team, who is here now.
+creature, what is pinned, the Janet's computers and, in a team, who is here now.
 
 ## Rich message content
 
@@ -176,12 +176,12 @@ audio to `/api/transcribe`. No native host has it. The test server has no transc
 so a successful transcription is untested.
 
 **Other chats open from a menu over the composer.** React puts old side chats in the pill's menu
-and other Doods', Slack's and sub-agents' chats in the panel; here "Other chats" over the
+and other Janets', Slack's and sub-agents' chats in the panel; here "Other chats" over the
 composer has them all, on the same `/a/:agentId/c/:chatId` addresses. Words put in the box
 from elsewhere get the cursor, but Contract's `focus` cannot put it at their end, as React's
 `setSelectionRange` does.
 
-## A Dood as a creature
+## A Janet as a creature
 
 **The flight from the island is the sky's own.** The first run's creature is inside `do-sky`'s
 shadow DOM, not a Contract node, so Exact's `sharedElement` flight cannot carry it: `do-sky`'s
@@ -191,16 +191,16 @@ there on Exact's clock (modules/web/README.md). The page's picture shows when th
 
 **A sleeping creature is woken only by what the app sees.** use-mascot-mood.ts wakes it on any
 pointer move, key, wheel or press on the window. Exact hands a view no window-wide pointer, so
-here what wakes it is the draft, the chat's messages and work, the end of a run, another Dood
+here what wakes it is the draft, the chat's messages and work, the end of a run, another Janet
 opened.
 
 **A pat reaches the creature petted, not every drawing of it.** The React app's `petMascot`
-leans every moving picture of the Dood (panel, pill, sidebar) into a hand on any one of them.
+leans every moving picture of the Janet (panel, pill, sidebar) into a hand on any one of them.
 Each `do-creature` here is its own view; the others are told nothing.
 
-**The placeholder face draws no initial on the Dood's colour.** A token in a string made at run
+**The placeholder face draws no initial on the Janet's colour.** A token in a string made at run
 time is not resolved (`color-mix(in oklch, ${color}, var(--shade) 32%)` draws nothing), so a
-colour cannot be mixed from a Dood's own colour and a token in the view. Where WebGL is missing,
+colour cannot be mixed from a Janet's own colour and a token in the view. Where WebGL is missing,
 `do-creature` draws the protocol's flat SVG, as React's stand-in does.
 
 ## Settings
@@ -214,7 +214,7 @@ hides the page under it. So each section is a route of its own (`/a/:id/profile`
 page it was opened from; on a phone the list, then a section, as the React dialog does there.
 
 **Settings have addresses, not a `?settings=` query.** The React app says which section is open
-in the query of the page under it (`lib/settings.ts`). Here a Dood's sections are under it, the
+in the query of the page under it (`lib/settings.ts`). Here a Janet's sections are under it, the
 person's own under `/settings`, a workspace's under `/w/:id`. Back and reload work on each.
 
 **Choices are menus, not selects.** A browser's `select` takes none of the app's colours (the
@@ -252,7 +252,7 @@ a drive's tree shows it while it is typed.
 
 **What is checked by drive, not by test.** The account menu has Settings and Sign out, without
 the name and email over them (text in that menu makes the build warn of the sidebar's list on
-iOS, `lower-list-beside-fixed`). A Dood's Voice shows only where calls can be made, which the
+iOS, `lower-list-beside-fixed`). A Janet's Voice shows only where calls can be made, which the
 test server cannot. Global models and the waiting list are for whoever looks after the
 deployment, which an account made on an open server never is: they were checked with
 `DC_SIGNUP=waitlist DC_ADMIN_EMAILS=… ./x agent web …`.
@@ -260,9 +260,9 @@ deployment, which an account made on an open server never is: they were checked 
 ## Teams
 
 **The waiting list's own first run is not here.** A waiting account gets an explanation, Check
-again and Sign out; React also lets it hatch and pet its first Dood
+again and Sign out; React also lets it hatch and pet its first Janet
 (`components/settings/waitlist.tsx`). The shell's sources still ask for a waiting session's
-workspaces and Doods, which the server refuses with 403. The test server forces
+workspaces and Janets, which the server refuses with 403. The test server forces
 `DC_SIGNUP=open`, so invitation-only sign-up and admission are checked by drive only, as are
 an email inbox invitation (it needs a verified email) and GitHub sign-in.
 
@@ -270,7 +270,7 @@ an email inbox invitation (it needs a verified email) and GitHub sign-in.
 the deployment returns, for the React app; View invitation in this app is its own `/invite/:id`.
 
 **The test driver can keep two sidebar targets of one name.** After crossing routes or accounts,
-a workspace's or a Dood's menu can be in the tree twice. The tests that cross accounts reload
+a workspace's or a Janet's menu can be in the tree twice. The tests that cross accounts reload
 before using the sidebar.
 
 ## Skills, connectors, computers and automations
@@ -330,7 +330,7 @@ at its deadline instead of at once; likewise after signing out once the session 
 
 **The call card is the web card on every size, a little plainer.** As React's web `CallCard`, a
 compact card that stays while navigating, not the phone app's full-screen call. It is in the
-app's teal, not the Dood's hue, has no animated rings, and does not move aside for a document
+app's teal, not the Janet's hue, has no animated rings, and does not move aside for a document
 beside the chat; over a short transcript it covers its top, as React's does (opening the wide
 panel puts the call there instead). Its activity shows the last five handoffs; a call's record
 is its words with who said them, not React's two columns.

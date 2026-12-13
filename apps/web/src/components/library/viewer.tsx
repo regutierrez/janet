@@ -386,7 +386,7 @@ function TextBody({
   stamp: number
   /** Links to other files open here, where this is shown, and not in the library. */
   inPlace: boolean
-  /** The Dood's name and the file's buttons float over the top of this, and it keeps clear. */
+  /** The Janet's name and the file's buttons float over the top of this, and it keeps clear. */
   floating: boolean
   onOpen: (path: string) => void
   onState: (state: SaveState) => void
@@ -522,11 +522,11 @@ export function Viewer({
   /** Shown in a narrow place, such as beside a chat: only the file's name, not where it is. */
   compact?: boolean
   /**
-   * The file has the page to its top, under the Dood's name, and what is done to it floats over
+   * The file has the page to its top, under the Janet's name, and what is done to it floats over
    * its corner. Otherwise it has a bar of its own, with its name in it.
    */
   floating?: boolean
-  /** Where what floats is put: the end of the row the Dood's name is in, which it keeps clear of. */
+  /** Where what floats is put: the end of the row the Janet's name is in, which it keeps clear of. */
   slot?: HTMLElement | null
   /** Buttons for wherever this is shown, after its own. */
   actions?: ReactNode
@@ -540,7 +540,7 @@ export function Viewer({
   const site = siteOfFile(useSites(agentId), file.path)
   // A page shows what is beside it, so it is as new as the newest file in its top folder.
   const stamp = useMemo(() => shownAt(files, file), [files, file])
-  // Pinned to the Dood, it stays beside its chat, under its face.
+  // Pinned to the Janet, it stays beside its chat, under its face.
   const pin = usePin(agentId, file)
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: libraryKey(agentId) })
@@ -741,7 +741,7 @@ export function Viewer({
     // The bar is laid out by how wide this is, not the window: beside a chat it can be a third of it.
     <div className="@container/viewer relative flex h-full min-h-0 flex-col">
       {floating ? (
-        // Over the corner of the page, in the row the Dood's name floats in: the name has the
+        // Over the corner of the page, in the row the Janet's name floats in: the name has the
         // middle, and this has what is left after it.
         slot == null ? null : (
           createPortal(

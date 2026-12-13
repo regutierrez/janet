@@ -1,8 +1,8 @@
 # Self-hosting
 
-Run Do Computer on a machine of your own or on your own Cloudflare account. It is the same code either way, MIT licensed, and takes about ten minutes.
+Run Janet on a machine of your own or on your own Cloudflare account. It is the same code either way, MIT licensed, and takes about ten minutes.
 
-If it is only for you, on your own computer, there is nothing to set up: the [desktop app](https://github.com/SawyerHood/do-computer/releases/latest) runs Do Computer itself when you choose **On this computer**, and can serve it to your other devices over Tailscale. The rest of this guide is for a server of your own.
+If it is only for you, on your own computer, there is nothing to set up: the [desktop app](https://github.com/regutierrez/janet/releases) runs Janet itself when you choose **On this computer**, and can serve it to your other devices over Tailscale. The rest of this guide is for a server of your own.
 
 > **If you are an agent** setting this up for someone: ask which of the two ways they want before you start. A step marked **Needs you:** needs the person, so ask and wait. Never ask for a key in the chat, never print one, and never write one into a file that git tracks. Run the check under each step, and stop at the first one that fails.
 
@@ -22,8 +22,8 @@ You need git and Node 22.19 or newer. `corepack enable` gives you pnpm in the ve
 
 ```sh
 corepack enable
-git clone https://github.com/SawyerHood/do-computer
-cd do-computer
+git clone https://github.com/regutierrez/janet
+cd janet
 pnpm install
 ```
 
@@ -39,7 +39,7 @@ An [OpenRouter](https://openrouter.ai) key pays for the models. Without one the 
    pnpm build
    ```
 
-2. **Start it.** It stays in the foreground and says `Do Computer listening on http://127.0.0.1:3000/`, so run the check from a second terminal.
+2. **Start it.** It stays in the foreground and says `Janet listening on http://127.0.0.1:3000/`, so run the check from a second terminal.
 
    ```sh
    pnpm start
@@ -52,24 +52,24 @@ An [OpenRouter](https://openrouter.ai) key pays for the models. Without one the 
 4. **Give it a model key.** **Needs you:** run this yourself, with your key in place of `sk-or-...`. The file is where every setting of this deployment goes, one to a line.
 
    ```sh
-   echo 'OPENROUTER_API_KEY=sk-or-...' > ~/.config/do-computer.env
-   chmod 600 ~/.config/do-computer.env
+   echo 'OPENROUTER_API_KEY=sk-or-...' > ~/.config/janet.env
+   chmod 600 ~/.config/janet.env
    ```
 
    Stop the server with Ctrl-C and start it with that file. This is what `pnpm start` runs, plus the settings:
 
    ```sh
    cd apps/web
-   node --env-file="$HOME/.config/do-computer.env" server.node.mjs
+   node --env-file="$HOME/.config/janet.env" server.node.mjs
    ```
 
-   Check: your Dood answers in its own words and no longer repeats yours.
+   Check: your Janet answers in its own words and no longer repeats yours.
 
 5. **Reach it from other devices.** Optional. Add the address to listen on and the address you will open to the settings file, then start it again. Sign-in is only accepted from that one address.
 
    ```sh
-   echo 'HOST=0.0.0.0' >> ~/.config/do-computer.env
-   echo 'DC_BASE_URL=http://my-box.local:3000' >> ~/.config/do-computer.env
+   echo 'HOST=0.0.0.0' >> ~/.config/janet.env
+   echo 'DC_BASE_URL=http://my-box.local:3000' >> ~/.config/janet.env
    ```
 
    Plain http is fine for everything except dictation: a browser only offers the microphone on https or localhost. On a tailnet this gives you https with a real certificate:
@@ -78,39 +78,39 @@ An [OpenRouter](https://openrouter.ai) key pays for the models. Without one the 
    tailscale serve --bg --https=3000 http://127.0.0.1:3000
    ```
 
-6. **Keep it running.** On Linux, a user service starts it at boot and starts it again if it stops. Stop the one in your terminal first, then run this from the `do-computer` folder:
+6. **Keep it running.** On Linux, a user service starts it at boot and starts it again if it stops. Stop the one in your terminal first, then run this from the `janet` folder:
 
    ```sh
    mkdir -p ~/.config/systemd/user
-   cat > ~/.config/systemd/user/do-computer.service <<EOF
+   cat > ~/.config/systemd/user/janet.service <<EOF
    [Unit]
-   Description=Do Computer
+   Description=Janet
 
    [Service]
    WorkingDirectory=$PWD/apps/web
-   ExecStart=$(command -v node) --env-file=$HOME/.config/do-computer.env server.node.mjs
+   ExecStart=$(command -v node) --env-file=$HOME/.config/janet.env server.node.mjs
    Restart=always
 
    [Install]
    WantedBy=default.target
    EOF
    systemctl --user daemon-reload
-   systemctl --user enable --now do-computer
+   systemctl --user enable --now janet
    loginctl enable-linger "$USER"
    ```
 
-   Check: `systemctl --user is-active do-computer` prints `active`, and the check of step 2 still answers.
+   Check: `systemctl --user is-active janet` prints `active`, and the check of step 2 still answers.
 
-Everything it knows is in `apps/web/.data`: one SQLite file for accounts and one for each Dood. Copy that folder to back it up, or set `DC_DATA_DIR` to keep it somewhere else. To update, pull, build and start it again:
+Everything it knows is in `apps/web/.data`: one SQLite file for accounts and one for each Janet. Copy that folder to back it up, or set `DC_DATA_DIR` to keep it somewhere else. To update, pull, build and start it again:
 
 ```sh
 git pull && pnpm install && pnpm build
-systemctl --user restart do-computer
+systemctl --user restart janet
 ```
 
 ## On Cloudflare
 
-Each Dood is a Durable Object with its own SQLite storage, accounts and teams are in D1, and files are in R2. The built-in shell runs Doods' commands in Dynamic Workers, which is what needs the Workers Paid plan. A Dood looks over a page it has written in Cloudflare's headless browser before showing it, and looks at the files of its Library there (the `browser` binding in `wrangler.jsonc`), which that plan includes ten hours of a month; take the binding out and Doods draw without looking.
+Each Janet is a Durable Object with its own SQLite storage, accounts and teams are in D1, and files are in R2. The built-in shell runs Janets' commands in Dynamic Workers, which is what needs the Workers Paid plan. A Janet looks over a page it has written in Cloudflare's headless browser before showing it, and looks at the files of its Library there (the `browser` binding in `wrangler.jsonc`), which that plan includes ten hours of a month; take the binding out and Janets draw without looking.
 
 1. **Sign in to Cloudflare.** **Needs you:** a browser window opens.
 
@@ -167,7 +167,7 @@ To deploy from GitHub on every push to `main` instead, give your fork the secret
 
 ## Settings
 
-These are the ones most deployments set. On a machine of yours they are lines in the settings file. On Cloudflare the keys are secrets, and the rest go in front of the deploy command, beside `DC_D1_DATABASE_ID`. The [configuration reference](https://github.com/SawyerHood/do-computer/blob/main/docs/reference/configuration.md) has the full list.
+These are the ones most deployments set. On a machine of yours they are lines in the settings file. On Cloudflare the keys are secrets, and the rest go in front of the deploy command, beside `DC_D1_DATABASE_ID`. The [configuration reference](https://github.com/regutierrez/janet/blob/main/docs/reference/configuration.md) has the full list.
 
 | Setting              | What it does                                                                                        |
 | -------------------- | --------------------------------------------------------------------------------------------------- |
@@ -175,14 +175,14 @@ These are the ones most deployments set. On a machine of yours they are lines in
 | `DC_BASE_URL`        | The address people open. Needed behind a proxy and for sign-in with Google or GitHub.               |
 | `DC_SIGNUP`          | `invite` (the default) or `open`.                                                                   |
 | `DC_ALLOWED_EMAILS`  | Emails that may sign up without an invitation, separated by commas.                                 |
-| `DC_DEFAULT_MODEL`   | The model a new Dood starts on.                                                                     |
+| `DC_DEFAULT_MODEL`   | The model a new Janet starts on.                                                                     |
 | `DC_SANDBOX`         | The kind of computer a workspace is given: `just-bash`, `daytona`, `modal`, `cloudflare` or `none`. |
 
 ## When something goes wrong
 
 - **Sign-in is refused from another device.** `DC_BASE_URL` is not the address you opened.
 - **The microphone is not offered.** A browser only offers it on https or localhost.
-- **The Dood only repeats what you say.** There is no `OPENROUTER_API_KEY`, so it is on the echo model.
+- **The Janet only repeats what you say.** There is no `OPENROUTER_API_KEY`, so it is on the echo model.
 - **`pnpm` is missing, or complains about its version.** Run `corepack enable`, or put `corepack` in front: `corepack pnpm install`.
 - **The bucket cannot be made.** R2 has to be switched on once for the account, in the Cloudflare dashboard.
 - **Commands fail on Cloudflare.** The built-in shell needs the Workers Paid plan.

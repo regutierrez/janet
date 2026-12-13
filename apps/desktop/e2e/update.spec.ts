@@ -16,15 +16,15 @@ const data = join(scratch, "app")
 /** Where the newer app writes what it was started as and with: here that is a script. */
 const started = join(scratch, "started")
 /** The AppImage the app is told it was started from, on Linux, which a newer one replaces. */
-const appImage = join(scratch, "Do-Computer-0.0.1-linux-x86_64.AppImage")
+const appImage = join(scratch, "Janet-0.0.1-linux-x86_64.AppImage")
 
 // A release as the app finds one: a file that names the newest version and what to fetch for
 // it, one for each system, and the thing to fetch. What is fetched here is no app. On Linux
 // it is a script, since there the newer app is a file that is put in place and started.
 const system = {
-  linux: { list: "latest-linux.yml", file: "Do-Computer-99.0.0-linux-x86_64.AppImage" },
-  win32: { list: "latest.yml", file: "Do-Computer-99.0.0-win-x64.exe" },
-  darwin: { list: "latest-mac.yml", file: "Do-Computer-99.0.0-mac-universal.zip" },
+  linux: { list: "latest-linux.yml", file: "Janet-99.0.0-linux-x86_64.AppImage" },
+  win32: { list: "latest.yml", file: "Janet-99.0.0-win-x64.exe" },
+  darwin: { list: "latest-mac.yml", file: "Janet-99.0.0-mac-universal.zip" },
 }[process.platform as "linux" | "win32" | "darwin"]
 const newer = Buffer.from(`#!/bin/sh\necho "$0 $*" >> "${started}"\n`)
 const sum = createHash("sha512").update(newer).digest("base64")

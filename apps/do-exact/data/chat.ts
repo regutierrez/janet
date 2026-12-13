@@ -1,5 +1,5 @@
-// The chat area: which chat is a Dood's main one, the chat as it stands and as it changes over
-// the Dood's socket, what came before it, and what the Dood waits on someone for (leave to do
+// The chat area: which chat is a Janet's main one, the chat as it stands and as it changes over
+// the Janet's socket, what came before it, and what the Janet waits on someone for (leave to do
 // something, a secret, a sign-in, a computer). data/chat-rows.ts makes the rows the view draws.
 import type { Result, Sources } from '../app.contract.d.ts';
 // What a chat is and how an event changes it, from the protocol the server and every other
@@ -50,7 +50,7 @@ function moodOf(state: ChatState): { moodState: string; moodVariant: string } {
   return { moodState: mood.state, moodVariant: mood.variant ?? '' };
 }
 
-/** The thinking of the Dood's newest message, not drawn but read by the transport's checks. */
+/** The thinking of the Janet's newest message, not drawn but read by the transport's checks. */
 function thoughtOf(state: ChatState): string {
   const last = state.messages.findLast((message) => message.role === 'assistant');
   return (last?.parts ?? []).flatMap((part) => (part.type === 'thinking' && part.written !== true ? [part.text] : [])).join('');
@@ -59,7 +59,7 @@ function thoughtOf(state: ChatState): string {
 const textOf = (message: ChatMessage) => message.parts.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('');
 
 /**
- * The user's message that has just taken the place of an input that waited for the Dood: the
+ * The user's message that has just taken the place of an input that waited for the Janet: the
  * steer that is gone from the queue, now a message of the chat's with its words. It is said to
  * be delivered, for a moment (views/chat-rows.contract `Delivery`).
  */
@@ -79,13 +79,13 @@ export const chatSources: Pick<Sources,
   'openChat' | 'followChat' | 'loadEarlier' | 'answerApproval' | 'loadSecretAsks' | 'answerSecret' | 'answerLogin' | 'declineSecret' |
   'loadSignIns' | 'signInConnector' | 'dismissConnector' | 'loadComputerAsks' | 'answerComputerAsk'
 > = {
-  // The Dood's main chat, which it is given the first time it is opened.
+  // The Janet's main chat, which it is given the first time it is opened.
   openChat: async ([owner, agentId], store): Promise<Result<'openChat'>> => {
     if (agentId === '' || !current(owner, store)) return { owner: NOBODY, agentId: '', chatId: '' };
     const { body } = await post<ChatSummary>(store, `/api/agents/${seg(agentId)}/chats/main`);
     return { owner, agentId, chatId: body.id };
   },
-  // The chat as it stands, then again after each change, over the Dood's socket, which carries
+  // The chat as it stands, then again after each change, over the Janet's socket, which carries
   // every change of each chat it is asked to follow, in order. When the socket ends the chat is
   // marked `lost`, and the view follows it again; meanwhile, and until the new socket's
   // snapshot, it shows what it had.
@@ -116,7 +116,7 @@ export const chatSources: Pick<Sources,
             lost = false;
           }
         } else if (message.type === 'resumed' && message.chats[chatId] !== digest(state)) {
-          // The Dood was put away and is back with something other than what is here.
+          // The Janet was put away and is back with something other than what is here.
           say(follow_);
         } else if (message.type === 'gone' && message.chat === chatId) {
           lost = true;
@@ -157,7 +157,7 @@ export const chatSources: Pick<Sources,
       ...(typed === '' || decision === 'deny' ? {} : { typed }),
     })),
 
-  // The secrets the Dood asked someone to type. A login only where the workspace keeps them.
+  // The secrets the Janet asked someone to type. A login only where the workspace keeps them.
   loadSecretAsks: async ([owner, agentId], store): Promise<Result<'loadSecretAsks'>> => {
     if (agentId === '' || !current(owner, store)) return { owner: NOBODY, agentId: '', asks: [] };
     const { requests } = await get<{ requests: SecretRequest[] }>(store, `/api/agents/${seg(agentId)}/secrets`);
@@ -195,7 +195,7 @@ export const chatSources: Pick<Sources,
   },
   declineSecret: ([agentId, requestId], store) => reply(() => post(store, `/api/agents/${seg(agentId)}/secrets/${seg(requestId)}/decline`)),
 
-  // Connectors the Dood added that wait for someone to sign in.
+  // Connectors the Janet added that wait for someone to sign in.
   loadSignIns: async ([owner, agentId], store): Promise<Result<'loadSignIns'>> => {
     if (agentId === '' || !current(owner, store)) return { owner: NOBODY, agentId: '', connectors: [] };
     const { connectors } = await get<{ connectors: ConnectorSummary[] }>(store, `/api/agents/${seg(agentId)}/connectors`);
@@ -215,7 +215,7 @@ export const chatSources: Pick<Sources,
   },
   dismissConnector: ([agentId, connectorId], store) => reply(() => post(store, `/api/agents/${seg(agentId)}/connectors/${seg(connectorId)}/dismiss`)),
 
-  // The computers the Dood asked to use, which the person's own list of asks holds.
+  // The computers the Janet asked to use, which the person's own list of asks holds.
   loadComputerAsks: async ([owner, agentId], store): Promise<Result<'loadComputerAsks'>> => {
     if (agentId === '' || !current(owner, store)) return { owner: NOBODY, agentId: '', asks: [] };
     const { requests } = await get<{ requests: ComputerRequest[] }>(store, '/api/computers/requests');

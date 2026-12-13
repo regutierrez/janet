@@ -1,11 +1,11 @@
-// The settings: a Dood's (profile, memory, model and computers, usage, permissions), the
-// person's own (general, the lists of Doods and workspaces), a workspace's models and passwords,
-// and the frame they are drawn in, wide and on a phone. Against Do Computer's own server
+// The settings: a Janet's (profile, memory, model and computers, usage, permissions), the
+// person's own (general, the lists of Janets and workspaces), a workspace's models and passwords,
+// and the frame they are drawn in, wide and on a phone. Against Janet's own server
 // (server.ts), empty for each run, with the echo model and saved logins and cards turned on.
 // Every test starts signed out, with empty storage, on a server the whole run shares: it makes
 // an account of its own first, with the same six lines and an address no other test uses.
 
-test "a Dood's profile is saved: its name, tagline, colour and personality, and they are there after a reload"
+test "a Janet's profile is saved: its name, tagline, colour and personality, and they are there after a reload"
   size 1280x800
   tap "sign-toggle"
   type "sign-name" "Ada"
@@ -24,7 +24,7 @@ test "a Dood's profile is saved: its name, tagline, colour and personality, and 
   clock data
   expect state onRoute == "profile"
   expect text "heading-profile" == "Profile"
-  expect text "settings-name-profile" == "New Dood"
+  expect text "settings-name-profile" == "New Janet"
   expect disabled "dood-save"
   type "profile-name" "Pico"
   type "profile-tagline" "Plans weekends"
@@ -77,7 +77,7 @@ test "a new look is rolled, kept only once saved"
   expect state doodFormDirty == false
   expect state doodSaved.ok == true
 
-test "memory and what the Dood knows of the person are saved, counted against their limits"
+test "memory and what the Janet knows of the person are saved, counted against their limits"
   size 1280x800
   tap "sign-toggle"
   type "sign-name" "Ada"
@@ -110,7 +110,7 @@ test "memory and what the Dood knows of the person are saved, counted against th
   expect state doodSetup.form.memory == "Likes trains."
   expect state doodSetup.form.user == "Ada lives in Lisbon."
 
-test "what is typed on one of a Dood's sections is kept while another is open, and saved from there"
+test "what is typed on one of a Janet's sections is kept while another is open, and saved from there"
   size 1280x800
   tap "sign-toggle"
   type "sign-name" "Ada"
@@ -176,7 +176,7 @@ test "starting the main chat fresh asks first"
   clock settle
   expect text "memory-fresh-done" == "Started fresh"
 
-test "the model page shows the Dood's model, its thinking and the computers it can work on"
+test "the model page shows the Janet's model, its thinking and the computers it can work on"
   size 1280x800
   tap "sign-toggle"
   type "sign-name" "Ada"
@@ -208,7 +208,7 @@ test "the model page shows the Dood's model, its thinking and the computers it c
   expect state doodComputers.usable.length == 1
   expect tree missing "model-no-computers"
 
-test "a rule for what a Dood may do is set and kept, and its usage says there is none yet"
+test "a rule for what a Janet may do is set and kept, and its usage says there is none yet"
   size 1280x800
   tap "sign-toggle"
   type "sign-name" "Ada"
@@ -242,7 +242,7 @@ test "a rule for what a Dood may do is set and kept, and its usage says there is
   clock data
   expect text "usage-nothing" == "Nothing yet."
 
-test "a Dood is deleted only once its name is typed, and the app goes back to the list"
+test "a Janet is deleted only once its name is typed, and the app goes back to the list"
   size 1280x800
   tap "sign-toggle"
   type "sign-name" "Ada"
@@ -274,7 +274,7 @@ test "a Dood is deleted only once its name is typed, and the app goes back to th
   expect state onRoute == "doods"
   expect state doods.doods.length == 0
 
-test "a phone shows a Dood's sections as a list, a section over it, and the cross goes back to its chat"
+test "a phone shows a Janet's sections as a list, a section over it, and the cross goes back to its chat"
   size 390x844
   tap "sign-toggle"
   type "sign-name" "Ada"
@@ -308,7 +308,7 @@ test "a phone shows a Dood's sections as a list, a section over it, and the cros
   clock settle
   expect state onRoute == "dood"
 
-test "a wide window shows a Dood's sections beside its profile, and the person's own from the account menu"
+test "a wide window shows a Janet's sections beside its profile, and the person's own from the account menu"
   size 1280x800
   tap "sign-toggle"
   type "sign-name" "Ada"

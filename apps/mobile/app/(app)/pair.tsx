@@ -121,10 +121,10 @@ export default function Pair() {
           </Text>
           <Text variant="subhead" tone="ink2" style={{ textAlign: "center" }}>
             {agentIds.length === 0
-              ? "No Dood can use it yet: connect one under Computers, or let a Dood ask. It is called "
+              ? "No Janet can use it yet: connect one under Computers, or let a Janet ask. It is called "
               : agentIds.length === 1
-                ? "Your Dood knows this computer as "
-                : "Your Doods know this computer as "}
+                ? "Your Janet knows this computer as "
+                : "Your Janets know this computer as "}
             <Text variant="subhead" style={{ fontFamily: mono, letterSpacing: 0 }}>
               {confirm.data.name}
             </Text>
@@ -211,8 +211,8 @@ export default function Pair() {
           <Icon name="warning" size={20} color={theme.amber} />
           <Text variant="subhead" style={{ flex: 1 }}>
             {pairing.data.readOnly
-              ? "A Dood connected to it will be able to read any file your account can read on this computer. It will not be able to run commands or change anything."
-              : "A Dood connected to it will be able to run any command and read and change any file your account can on this computer, without asking first. Only connect a machine you are comfortable handing over."}
+              ? "A Janet connected to it will be able to read any file your account can read on this computer. It will not be able to run commands or change anything."
+              : "A Janet connected to it will be able to run any command and read and change any file your account can on this computer, without asking first. Only connect a machine you are comfortable handing over."}
           </Text>
         </View>
         {teams.length === 0 ? null : (
@@ -227,8 +227,8 @@ export default function Pair() {
                   title={workspace.kind === "personal" ? "Mine" : workspace.name}
                   subtitle={
                     workspace.kind === "personal"
-                      ? "Only you decide which Doods use it, in any of your workspaces."
-                      : `Anyone in ${workspace.name} can connect its Doods to it.`
+                      ? "Only you decide which Janets use it, in any of your workspaces."
+                      : `Anyone in ${workspace.name} can connect its Janets to it.`
                   }
                   checked={teamId === id}
                   disabled={confirm.isPending}
@@ -239,13 +239,13 @@ export default function Pair() {
           </Section>
         )}
         <Section
-          title="Which Doods can use it?"
-          footer="You can change this later under Computers, and a Dood that is not connected can ask you for it."
+          title="Which Janets can use it?"
+          footer="You can change this later under Computers, and a Janet that is not connected can ask you for it."
         >
           {offered.length === 0 ? (
             <Row
               title={
-                <Text tone="ink2">{agents.data === undefined ? "Loading…" : "No Doods here yet"}</Text>
+                <Text tone="ink2">{agents.data === undefined ? "Loading…" : "No Janets here yet"}</Text>
               }
             />
           ) : null}
@@ -262,7 +262,7 @@ export default function Pair() {
                   still
                 />
               }
-              title={agent.name ?? "New Dood"}
+              title={agent.name ?? "New Janet"}
               subtitle={
                 teamId === undefined && teams.length > 0
                   ? workspaces.find((workspace) => workspace.id === agent.workspaceId)?.name

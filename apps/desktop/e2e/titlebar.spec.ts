@@ -110,7 +110,7 @@ test.beforeAll(async () => {
       { timeout: 30_000 },
     )
     .toBe(true)
-  // A Do Computer from before its pages knew of a window with no title bar.
+  // A Janet from before its pages knew of a window with no title bar.
   old = createService((request, response) => {
     if (request.url?.startsWith("/api/")) {
       response.setHeader("content-type", "application/json")
@@ -118,7 +118,7 @@ test.beforeAll(async () => {
     }
     response.setHeader("content-type", "text/html")
     response.end(
-      `<!doctype html><html><head><meta name="application-name" content="Do Computer"><title>Do Computer</title></head><body><button>Old</button></body></html>`,
+      `<!doctype html><html><head><meta name="application-name" content="Janet"><title>Janet</title></head><body><button>Old</button></body></html>`,
     )
   })
   await new Promise<void>((resolve) => old.listen(0, "127.0.0.1", resolve))
@@ -176,7 +176,7 @@ test("with no title bar the page makes room for the window's buttons and is what
   // The page under its name is where it was: nothing is pushed down by a bar of the page's own.
   expect((await main.locator("main > header").boundingBox())!.y).toBe(0)
 
-  // The window is dragged by the top of the page and by the bar the Dood's name is in, and
+  // The window is dragged by the top of the page and by the bar the Janet's name is in, and
   // what can be pressed there is still pressed.
   const region = (selector: string) =>
     main
@@ -195,7 +195,7 @@ test("with no title bar the page makes room for the window's buttons and is what
   expect(await region('main [role="region"][aria-label="Messages"]')).not.toBe("no-drag")
   await shot(main, "faces")
 
-  // The chat runs under the Dood's name, to the top of the window.
+  // The chat runs under the Janet's name, to the top of the window.
   expect((await main.locator("main .overflow-y-auto").first().boundingBox())!.y).toBe(0)
   if (process.env.DC_SHOTS) {
     const box = main.getByRole("textbox", { name: "Message" })

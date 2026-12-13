@@ -289,7 +289,7 @@ function LoginForm({ agentId, agentName, request, site, here }: FormProps & { si
               <p className="text-sm text-muted-foreground">“{request.purpose}”</p>
             )}
             <p className="mt-1 text-xs text-muted-foreground">
-              Kept encrypted by Do Computer. {agentName} can sign in with it on the sites below and
+              Kept encrypted by Janet. {agentName} can sign in with it on the sites below and
               cannot read it.
             </p>
             {here ? null : <AskedElsewhere agentId={agentId} request={request} />}

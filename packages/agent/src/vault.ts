@@ -434,7 +434,7 @@ export function createVault(host: ActorHost, options: VaultOptions = {}) {
         // Only ever asked by an agent of the workspace, through its host. The gateway has no
         // route here.
         const agent = (await body()).agent
-        return json({ login: await use(id, typeof agent === "string" ? agent : "A Dood") })
+        return json({ login: await use(id, typeof agent === "string" ? agent : "A Janet") })
       }
     } catch (error) {
       if (error instanceof VaultRefusal) {

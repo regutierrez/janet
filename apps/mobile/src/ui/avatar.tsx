@@ -372,7 +372,7 @@ export function Avatar({
   return (
     <View
       accessibilityRole="image"
-      accessibilityLabel="Dood avatar"
+      accessibilityLabel="Janet avatar"
       testID={`avatar-${!hatched ? "egg" : still ? "idle" : mood.state}`}
       style={{ width: size, height: size }}
     >

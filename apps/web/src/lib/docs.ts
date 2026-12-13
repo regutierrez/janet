@@ -97,9 +97,9 @@ export function pictureOf(src: string): string | undefined {
 /** What someone gives an agent to have it do what a guide says. */
 export function agentPrompt(origin: string, guide: Guide): string {
   if (guide.slug === "self-hosting") {
-    return `Follow ${origin}/docs/${guide.slug}.md and set up Do Computer for me.`
+    return `Follow ${origin}/docs/${guide.slug}.md and set up Janet for me.`
   }
-  // Their own agent in Do Computer adds Apps when asked to, and has no page to read first.
+  // Their own agent in Janet adds Apps when asked to, and has no page to read first.
   if (guide.slug === "apps") return "Connect my apps."
   return `Follow ${origin}/docs/${guide.slug}.md for me.`
 }

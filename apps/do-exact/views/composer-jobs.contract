@@ -7,7 +7,7 @@ shape ComposerJob
   computer: string
   started: number
   output: string
-  // --- chat transcript --- every job of the Dood, for the chips where they were started: how
+  // --- chat transcript --- every job of the Janet, for the chips where they were started: how
   // each stands ("running", "done", "failed", …), its chat, and how it ended in words.
   status: string
   chatId: string

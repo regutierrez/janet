@@ -17,11 +17,11 @@ test("a guide is a page, sent whole, with the way to hand it to an agent", async
   // `/docs` opens the first guide.
   await page.goto("/docs")
   await expect(page).toHaveURL(/\/docs\/self-hosting$/)
-  await expect(page).toHaveTitle("Self-hosting · Do Computer")
+  await expect(page).toHaveTitle("Self-hosting · Janet")
   await expect(page.getByRole("heading", { level: 1, name: "Self-hosting" })).toBeVisible()
 
   // What is copied names the file at this deployment's own address.
-  const prompt = `Follow ${baseURL}/docs/self-hosting.md and set up Do Computer for me.`
+  const prompt = `Follow ${baseURL}/docs/self-hosting.md and set up Janet for me.`
   await expect(page.locator("pre[data-prompt]")).toHaveText(prompt)
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await page.getByRole("button", { name: "Copy prompt" }).click()

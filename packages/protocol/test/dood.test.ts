@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { dealPresent, isDoodSeed, keptFrom, parseDoodName } from "../src/index.ts"
 
-describe("a Dood's name", () => {
+describe("a Janet's name", () => {
   it("is kept as letters and numbers in any script, with single spaces", () => {
     expect(parseDoodName("  Mossy  the   2nd ")).toBe("Mossy the 2nd")
     expect(parseDoodName("Tomás")).toBe("Tomás")
@@ -31,7 +31,7 @@ describe("a Dood's name", () => {
   })
 })
 
-describe("a Dood's present", () => {
+describe("a Janet's present", () => {
   it("is three different things, a common one, an uncommon one and a rarer one", () => {
     for (const seed of ["abcd1234", "post-5678", "zzzz", "0000-0000"]) {
       const dealt = dealPresent(seed)

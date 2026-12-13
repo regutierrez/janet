@@ -40,7 +40,7 @@ describe("pinnedEntries", () => {
 })
 
 describe("pinsFull", () => {
-  it("is true only once as many are pinned as a Dood may have", () => {
+  it("is true only once as many are pinned as a Janet may have", () => {
     expect(pinsFull(undefined)).toBe(false)
     expect(pinsFull(Array.from({ length: MAX_PINS - 1 }))).toBe(false)
     expect(pinsFull(Array.from({ length: MAX_PINS }))).toBe(true)

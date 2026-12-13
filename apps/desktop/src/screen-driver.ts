@@ -86,7 +86,7 @@ export function driverMissing(
   ]
   return needed.every((file) => existsSync(file))
     ? undefined
-    : "This copy of Do Computer came without what it needs to use the screen."
+    : "This copy of Janet came without what it needs to use the screen."
 }
 
 type Called = {

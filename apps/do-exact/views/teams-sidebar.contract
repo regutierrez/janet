@@ -12,7 +12,7 @@ component SidebarDoodMenu
   action choose(url: string)
     hidePopover(`dood-menu-${dood.id}`)
     follow(url)
-  derive title = dood.name == "" ? "New Dood" : dood.name
+  derive title = dood.name == "" ? "New Janet" : dood.name
   view
     row align-items="center"
       if wide

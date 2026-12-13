@@ -53,7 +53,7 @@ component AutomationsScreen
     changeAutomation: action
     retryAutomations: action
   view
-    DoodScreen(page=page, route="automations", lead="Things your Dood does on its own, once or on a schedule. To add one, ask in chat: “Every weekday at 9, tell me what is on my calendar.”")
+    DoodScreen(page=page, route="automations", lead="Things your Janet does on its own, once or on a schedule. To add one, ask in chat: “Every weekday at 9, tell me what is on my calendar.”")
       column gap=12
         if automationsLoading
           progress aria-label="Loading automations" testId="automations-loading"

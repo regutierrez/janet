@@ -41,7 +41,7 @@ export default function Slack() {
     queryFn: () => client.agent(agentId).slack(),
   })
   const [refreshing, setRefreshing] = useState(false)
-  const name = agent?.name ?? "your Dood"
+  const name = agent?.name ?? "your Janet"
 
   const refresh = async () => {
     setRefreshing(true)
@@ -93,7 +93,7 @@ function BotPicture({
   return (
     <Section
       title={title}
-      footer={`To give it ${name}'s face, set this picture as the app's icon: on the app's page in Slack, Basic Information, then Display Information. The picture is saved from this page of Do Computer in a browser.`}
+      footer={`To give it ${name}'s face, set this picture as the app's icon: on the app's page in Slack, Basic Information, then Display Information. The picture is saved from this page of Janet in a browser.`}
     >
       <Row
         lead={

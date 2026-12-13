@@ -1,4 +1,4 @@
-// What the Dood waits on someone for, over the composer in every chat of it, as the React app's
+// What the Janet waits on someone for, over the composer in every chat of it, as the React app's
 // PendingApprovals (approvals.tsx), PendingSecrets and PendingSignIns (secrets.tsx): leave to do
 // something, secrets or a login to type, a connector to sign in to. What is typed is held in the
 // card until it is sent, and goes nowhere else.
@@ -8,7 +8,7 @@ use ApprovalAsk, SecretAsk, SecretField, SignInAsk, ComputerAsk, chatHref from "
 component Asks
   props
     agentId: string
-    // The Dood's name, as each card says who asks.
+    // The Janet's name, as each card says who asks.
     name: string
     // The chat on screen: an ask from another one says where it came from.
     chatId: string
@@ -59,7 +59,7 @@ component AskedIn
       link href=chatHref(agentId, chatId) color="ink.muted" text-decoration="underline"
         text title
 
-// One thing the Dood asks leave for: what, the specifics, and the three answers.
+// One thing the Janet asks leave for: what, the specifics, and the three answers.
 component ApprovalCard
   props
     request: ApprovalAsk
@@ -86,7 +86,7 @@ component ApprovalCard
             text " wants to: "
             text request.title font-weight=500
           if not here
-            AskedIn(agentId=agentId, chatId=request.chatId, lead=(request.chatKind == "schedule" ? "In the scheduled run " : request.chatKind == "subagent" ? "From the sub-agent " : request.chatKind == "agent" ? "In a conversation with another Dood " : request.chatKind == "slack" ? "In the Slack thread " : "In the chat "), title=request.chatTitle)
+            AskedIn(agentId=agentId, chatId=request.chatId, lead=(request.chatKind == "schedule" ? "In the scheduled run " : request.chatKind == "subagent" ? "From the sub-agent " : request.chatKind == "agent" ? "In a conversation with another Janet " : request.chatKind == "slack" ? "In the Slack thread " : "In the chat "), title=request.chatTitle)
           if request.chatKind == "subagent" and request.task != ""
             // A sub-agent reads what it finds, and what it finds can ask for things in its name.
             text `Asked while working on: “${request.task}”. Allow it only if you expected it.` font-size="0.75rem" color="ink.muted"
@@ -124,7 +124,7 @@ component ApprovalCard
     answerApproval(request.id, "deny", "")
     typed = ""
 
-// Secrets the Dood asked for, saved to a file on a computer or as a connector's access token.
+// Secrets the Janet asked for, saved to a file on a computer or as a connector's access token.
 component SecretCard
   props
     ask: SecretAsk
@@ -216,7 +216,7 @@ fn firstProblem(fields: SecretField[], values: string[]): string = match range(f
 }
 fn problemWith(name: string, value: string): string = value == "" ? `Type a value for ${name}.` : (value.length > 16384 ? `${name} is too long to save.` : "")
 
-// A login the Dood asked for, to sign in on a site with: kept by the workspace, typed only there.
+// A login the Janet asked for, to sign in on a site with: kept by the workspace, typed only there.
 component LoginCard
   props
     ask: SecretAsk
@@ -246,7 +246,7 @@ component LoginCard
             text ask.name font-weight=500
           if ask.purpose != ""
             text `“${ask.purpose}”` font-size="0.875rem" color="ink.muted"
-          text `Kept encrypted by Do Computer. ${name} can sign in with it on ${ask.name} and cannot read it.` font-size="0.75rem" color="ink.muted" margin-top=4
+          text `Kept encrypted by Janet. ${name} can sign in with it on ${ask.name} and cannot read it.` font-size="0.75rem" color="ink.muted" margin-top=4
           if not here
             AskedIn(agentId=agentId, chatId=ask.chatId, lead=(ask.subagent == "" ? "Asked in " : "From the sub-agent "), title=(ask.subagent == "" ? "another chat" : ask.subagent))
       column gap=4
@@ -274,7 +274,7 @@ component LoginCard
   action notNow
     declineSecrets(ask.id)
 
-// A connector the Dood added that someone has to sign in to before it can be used.
+// A connector the Janet added that someone has to sign in to before it can be used.
 component SignInCard
   props
     connector: SignInAsk
@@ -307,7 +307,7 @@ component SignInCard
         button press=notNowSignIn(connector.id) disabled=signInBusy class=QuietButton min-height="2.125rem"
           text "Not now"
 
-// A computer the Dood asks to use, with the answer for whoever it belongs to.
+// A computer the Janet asks to use, with the answer for whoever it belongs to.
 component ComputerCard
   props
     ask: ComputerAsk
@@ -317,7 +317,7 @@ component ComputerCard
     answerComputer: action
     computerBusy: bool
     computerError: string
-    // The open Dood's workspace and its team's name: a computer of that team is anyone's in it to answer for.
+    // The open Janet's workspace and its team's name: a computer of that team is anyone's in it to answer for.
     chatWorkspaceId: string
     chatTeam: string
   derive team = ask.workspaceId == chatWorkspaceId ? chatTeam : ""

@@ -1,7 +1,7 @@
 // What the council's pictures show (`council-shots.ts`): what is said in the main chat, and what
 // the echo model answers, written out (`DC_ECHO_REPLIES`). A personal agent planning a weekend
 // away: commands on its computer, a document in the library, a chart in the chat, a schedule,
-// and a helper still at work, as a day with a Dood looks.
+// and a helper still at work, as a day with a Janet looks.
 
 type Reply = {
   readonly tools?: readonly { readonly name: string; readonly args: Record<string, unknown> }[]
@@ -121,5 +121,5 @@ export const REPLIES: Record<string, Reply> = {
   },
 }
 
-/** The other Doods in the sidebar, by name. */
+/** The other Janets in the sidebar, by name. */
 export const OTHER_DOODS = ["Pico", "Maple", "Otto"]

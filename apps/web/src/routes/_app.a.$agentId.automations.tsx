@@ -44,16 +44,16 @@ const times = (count: number) => (count === 1 ? "once" : `${count} times`)
 /** How often a check ran, and how often it led to the agent being started. */
 const tally = (checked: number, started: number) =>
   started === 0
-    ? `Checked ${times(checked)} and never started the Dood.`
-    : `Checked ${times(checked)} and started the Dood ${times(started)}.`
+    ? `Checked ${times(checked)} and never started the Janet.`
+    : `Checked ${times(checked)} and started the Janet ${times(started)}.`
 
 const OUTCOMES = {
   reported: "reported to the main chat",
   delivered: "reported back",
   silent: "had nothing to report",
   failed: "did not finish",
-  skipped: "the check found nothing, so the Dood was not started",
-  "check-failed": "the check is still failing, so the Dood was not started",
+  skipped: "the check found nothing, so the Janet was not started",
+  "check-failed": "the check is still failing, so the Janet was not started",
 } as const
 
 function status(schedule: ScheduleSummary): { label: string; tone: string } {
@@ -105,7 +105,7 @@ function ScheduleCard({ agentId, schedule }: { agentId: string; schedule: Schedu
           {schedule.check ? (
             <div className="flex flex-col gap-1.5">
               <p className="text-muted-foreground">
-                Checks first on {schedule.check.computer}, and only starts the Dood{" "}
+                Checks first on {schedule.check.computer}, and only starts the Janet{" "}
                 {schedule.check.wake === "change"
                   ? "when what this prints changes"
                   : "if this prints something"}
@@ -211,13 +211,13 @@ function AutomationsPage() {
 
   return (
     <div className="flex h-full min-h-0">
-      {/* The page runs under the Dood's name, and starts clear of it. */}
+      {/* The page runs under the Janet's name, and starts clear of it. */}
       <div className="min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-2xl flex-col gap-6 px-6 pt-19 pb-24">
           <div>
             <h1 className="text-xl font-semibold tracking-tight">Automations</h1>
             <p className="text-sm text-muted-foreground">
-              Things your Dood does on its own, once or on a schedule. To add one, ask in chat:
+              Things your Janet does on its own, once or on a schedule. To add one, ask in chat:
               “Every weekday at 9, tell me what is on my calendar.”
             </p>
           </div>

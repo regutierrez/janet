@@ -14,7 +14,7 @@ export const callSources: Pick<Sources, 'loadCallOffer' | 'callRequest' | 'readC
     try {
       const request = JSON.parse(json) as { id: string; agentId: string; verb: string; callId: string; body: unknown };
       id = request.id;
-      if (!current(owner, store)) throw new Error('Sign in again to call your Dood.');
+      if (!current(owner, store)) throw new Error('Sign in again to call your Janet.');
       const base = `/api/agents/${seg(request.agentId)}/calls`;
       let body: unknown;
       if (request.verb === 'calls') body = await get(store, base);

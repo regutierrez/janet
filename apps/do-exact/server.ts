@@ -1,4 +1,4 @@
-// The deployment the app talks to, for the tests and the dev loop: Do Computer's own server
+// The deployment the app talks to, for the tests and the dev loop: Janet's own server
 // (../web, built with `pnpm --filter @do-computer/web build:node`) on an empty data folder that
 // goes when it stops. With no model key it answers with its built-in echo model.
 import { spawn } from 'node:child_process';

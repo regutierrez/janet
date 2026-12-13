@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils"
 import { ago } from "./agent-list.tsx"
 
 /**
- * The way to an agent's old side chats, from the menu on its name, where it has any. A Dood is
+ * The way to an agent's old side chats, from the menu on its name, where it has any. A Janet is
  * talked to in its main chat alone; the side chats from before that are kept, archived, and are
  * read from here. Nothing new is started here.
  */
@@ -29,7 +29,7 @@ export function OldSideChats({
   const { chatId } = useParams({ strict: false })
   const navigate = useNavigate()
   const chats = sideChatsOf(state?.chats)
-  const name = agent.name ?? "New Dood"
+  const name = agent.name ?? "New Janet"
   const now = Date.now()
   if (chats.length === 0) return null
   return (

@@ -194,7 +194,7 @@ component ConnectorsScreen
     changeConnector: action
   derive doodName = nameOf(doodOf(doodList, page.agentId))
   view
-    DoodSettings(page=page, route="connectors", title=(slackOpen ? "Slack" : "Connectors"), listing=false, lead=(slackOpen ? "Put your Dood in Slack as a bot. Mention it in a channel or message it, and it answers there." : "Apps and services your Dood can use."))
+    DoodSettings(page=page, route="connectors", title=(slackOpen ? "Slack" : "Connectors"), listing=false, lead=(slackOpen ? "Put your Janet in Slack as a bot. Mention it in a channel or message it, and it answers there." : "Apps and services your Janet can use."))
       if slackOpen
         button press=showSlack class=ConnectorGhost align-self="start" testId="slack-back"
           text "Connectors"
@@ -224,7 +224,7 @@ component ConnectorsScreen
                   text "Your apps" role="heading" aria-level=3 font-weight=500 font-size="0.9375rem"
                 // A sentence with a link in it is a row of runs (GAPS.md, "Settings").
                 row flex-wrap="wrap" column-gap=4 align-items="baseline"
-                  text "Gmail, Calendar, Drive, Notion, GitHub and hundreds more. Your Dood asks before it acts in one." class=Hint
+                  text "Gmail, Calendar, Drive, Notion, GitHub and hundreds more. Your Janet asks before it acts in one." class=Hint
                   link href="https://do.computer/docs/apps" target="_blank" color="ink.muted" font-size="0.875rem" text-decoration="underline"
                     text "How it works"
               button press=addConnector(true) disabled=connectorsBusy class=PrimaryButton max-width="100%" testId="apps-connect"
@@ -251,7 +251,7 @@ component ConnectorsScreen
             input value=connectorUrl input=editConnectorUrl type="url" aria-label="Server address" placeholder="https://mcp.example.com/mcp" class=SettingsField testId="connector-url"
             text "Access token (optional)" class=FieldName
             input value=connectorToken input=editConnectorToken type="password" autocomplete="off" aria-label="Access token" class=SettingsField testId="connector-token"
-            text "Leave empty for a service you sign in to. A token is kept on the server and never shown to the Dood." class=SmallHint
+            text "Leave empty for a service you sign in to. A token is kept on the server and never shown to the Janet." class=SmallHint
             button press=showConnectorAdvanced class=ConnectorGhost align-self="start" testId="connector-advanced"
               text "The service gave me a client ID"
             if connectorAdvanced
@@ -285,7 +285,7 @@ component ConnectorCard
           text (connector.apps ? "Your accounts on other services, through Composio" : connector.host) class=SmallHint
         text (connector.status == "connected" ? "Connected" : connector.status == "needs_auth" ? "Needs sign-in" : "Not connected") class=SmallHint padding="3px 8px" border-radius=6 background-color=(connector.status == "connected" ? "tools.good" : connector.status == "needs_auth" ? "tools.warn" : "wash") color=(connector.status == "connected" ? "tools.good.ink" : "ink.muted")
       if connector.apps
-        text (connector.status == "connected" ? "Ask your Dood for something in Gmail, your calendar, Slack, Notion, GitHub or another service. The first time, it gives you a link to sign in. It asks before it does anything in an account of yours." : "Sign in with a Composio account, which is free to make. Your Dood then reaches the services you connect there.") class=Hint
+        text (connector.status == "connected" ? "Ask your Janet for something in Gmail, your calendar, Slack, Notion, GitHub or another service. The first time, it gives you a link to sign in. It asks before it does anything in an account of yours." : "Sign in with a Composio account, which is free to make. Your Janet then reaches the services you connect there.") class=Hint
         link href=connector.url target="_blank"
           text "Manage your accounts at Composio"
       else if connector.status == "connected"
@@ -299,7 +299,7 @@ component ConnectorCard
                 text t.name font-family="Geist Mono" font-size="0.8125rem" hyphens="auto"
                 text t.description class=SmallHint
       else if connector.status == "needs_auth"
-        text "Sign in to the service to let your Dood use it." class=Hint
+        text "Sign in to the service to let your Janet use it." class=Hint
       if connector.error != ""
         text connector.error color="danger" role="alert"
       row gap=8 flex-wrap="wrap" align-items="center"
@@ -343,20 +343,20 @@ component SlackSection
               text "Open workspace"
           button press=saveSlack(true) disabled=slackBusy class=ConnectorGhost testId="slack-remove"
             text (slackBusy ? "Removing…" : "Remove from Slack")
-        text "Each thread it is spoken to in shows up in your Dood’s panel, under From Slack." class=SmallHint
+        text "Each thread it is spoken to in shows up in your Janet’s panel, under From Slack." class=SmallHint
         SlackPicture(slack=slack)
         SettingsCard(testId="slack-behavior")
           text "Works for everyone in the Slack workspace" font-weight=500
-          text "Anyone there can mention your Dood or write to it, and it works for them as it does for you here, with everything it knows and can do." class=Hint
+          text "Anyone there can mention your Janet or write to it, and it works for them as it does for you here, with everything it knows and can do." class=Hint
           text "Writes and reads on its own" font-weight=500
-          text `From any chat or automation, your Dood can read the channels it has been added to and write in them, or to one person. Add it by typing /invite @${slack.bot} in a channel.` class=Hint
+          text `From any chat or automation, your Janet can read the channels it has been added to and write in them, or to one person. Add it by typing /invite @${slack.bot} in a channel.` class=Hint
       else
         column gap=20 testId="slack-setup"
           column gap=8
             text "1 · Create the Slack app" font-weight=500
-            text "Slack’s page opens already filled in for your Dood. Choose your workspace there and press Create." class=Hint
+            text "Slack’s page opens already filled in for your Janet. Choose your workspace there and press Create." class=Hint
             link href=slack.createUrl target="_blank" class=OutlineButton align-self="start" testId="slack-create"
-              text "Create your Dood’s Slack app"
+              text "Create your Janet’s Slack app"
             SlackPicture(slack=slack)
           column gap=8
             text "2 · Install it" font-weight=500

@@ -173,7 +173,7 @@ members App
       case none
         pairingDone = false
 
-// The workspace's Computers section (`/w/:id/computers`, and a Dood's `/a/:id/computers`, which is its workspace's).
+// The workspace's Computers section (`/w/:id/computers`, and a Janet's `/a/:id/computers`, which is its workspace's).
 component ComputersScreen
   props
     page: Page
@@ -183,7 +183,7 @@ component ComputersScreen
     WorkspaceSettingsFrame(page=Page(page, workspaceId=computerWorkspaceId), route="workspaceComputers", title="Computers", listing=false, lead=computersLead())
       ComputersContent(page=page)
 
-fn computersLead(): string = "Where Doods run commands, and read and write files: machines made here for a workspace, and computers of your own or of a team that you connect. Everything a Dood does on a connected computer is logged on that machine."
+fn computersLead(): string = "Where Janets run commands, and read and write files: machines made here for a workspace, and computers of your own or of a team that you connect. Everything a Janet does on a connected computer is logged on that machine."
 
 // What the section holds, also drawn beside the list where a workspace's settings open at it.
 component ComputersContent
@@ -243,7 +243,7 @@ component ComputersContent
         else
           SettingsCard(testId="computer-add-form")
             text "Add a computer" font-weight=500
-            text "A machine made here for the workspace. Every Dood in it can work there, each in a folder of its own, until you choose which ones may." class=Hint
+            text "A machine made here for the workspace. Every Janet in it can work there, each in a folder of its own, until you choose which ones may." class=Hint
             ComputerKindPicker(kinds=computerKinds, value=computerChosenKind, busy=computersBusy, choose=editComputerKind)
             text "Name" class=FieldName
             input value=computerName input=editComputerName aria-label="Name" placeholder="Left empty, it is given one" class=SettingsField disabled=computersBusy testId="computer-name"
@@ -257,13 +257,13 @@ component ComputersContent
       SettingsCard(testId="computer-install")
         text "Connect a computer of your own" font-weight=500
         ComputerCommand(label="Run this on the computer (macOS or Linux, with Node.js 20 or newer):", command=computerInstall, testId="computer-command")
-        ComputerCommand(label="Or let Doods read files there without being able to run commands or change anything:", command=`${computerInstall} -s -- --read-only`, testId="computer-read-command")
-        text "It prints a link. Open it here to say whose the computer is and which Doods get access. Stopping the daemon, or removing the computer on this page, ends that access at once. The daemon keeps itself up to date from this server; add --no-auto-update to stop it doing so." class=Hint
+        ComputerCommand(label="Or let Janets read files there without being able to run commands or change anything:", command=`${computerInstall} -s -- --read-only`, testId="computer-read-command")
+        text "It prints a link. Open it here to say whose the computer is and which Janets get access. Stopping the daemon, or removing the computer on this page, ends that access at once. The daemon keeps itself up to date from this server; add --no-auto-update to stop it doing so." class=Hint
         link href="/pair" testId="computer-pair-page"
           text "Pair with a code"
       SettingsCard(testId="computer-browser")
-        SettingsRow(label="The browser Doods use", hint="On a computer with a screen, the browser a Dood uses opens in a window you can watch. Off, it works out of sight.", testId="computer-browser-row")
-          input type="checkbox" role="switch" checked=computerShowBrowser change=setComputerBrowser disabled=(computersBusy or not computerCanChange) aria-label="Show the browser Doods use" testId="computer-show-browser"
+        SettingsRow(label="The browser Janets use", hint="On a computer with a screen, the browser a Janet uses opens in a window you can watch. Off, it works out of sight.", testId="computer-browser-row")
+          input type="checkbox" role="switch" checked=computerShowBrowser change=setComputerBrowser disabled=(computersBusy or not computerCanChange) aria-label="Show the browser Janets use" testId="computer-show-browser"
         if computerBrowserError != ""
           text computerBrowserError color="danger" role="alert"
       if computersError != ""
@@ -317,7 +317,7 @@ component ComputerCard
   state updateSent = false
   derive personal = match first(workspaceList.filter(w => w.id == computer.workspaceId)) { case some(w) => w.kind == "personal", case none => false }
   derive teamName = match first(workspaceList.filter(w => w.id == computer.workspaceId)) { case some(w) => w.name, case none => "the team" }
-  derive everyone = `Every Dood in ${personal ? "your workspace" : teamName}`
+  derive everyone = `Every Janet in ${personal ? "your workspace" : teamName}`
   derive chosen = not computer.machine or (computer.shareable and computer.access == "chosen")
   derive connectable = chosen ? sortBy(doodList.filter(d => not computer.agentIds.includes(d.id) and ((personal and not computer.machine) or d.workspaceId == computer.workspaceId)), d => d.id == currentAgent ? 0 : 1) : []
   action remove
@@ -363,20 +363,20 @@ component ComputerCard
             text (personal ? "You" : `${teamName} · ${computer.machine ? "added" : "paired"} by ${computer.pairedBy == session.userId ? "you" : computer.pairedName}`) font-size="0.875rem"
         if computer.machine and computer.shareable
           ComputerFact(label="Open to", testId=`computer-access-row-${computer.id}`)
-            Select(id=`computer-access-menu-${computer.id}`, label=`Who can use ${computer.name}`, value=computer.access, choices=[Choice(value="open", label=everyone), Choice(value="chosen", label="Chosen Doods")], placeholder="", choose=access, disabled=busy, testId=`computer-access-${computer.id}`)
-        ComputerFact(label="Doods", testId=`computer-doods-${computer.id}`)
+            Select(id=`computer-access-menu-${computer.id}`, label=`Who can use ${computer.name}`, value=computer.access, choices=[Choice(value="open", label=everyone), Choice(value="chosen", label="Chosen Janets")], placeholder="", choose=access, disabled=busy, testId=`computer-access-${computer.id}`)
+        ComputerFact(label="Janets", testId=`computer-doods-${computer.id}`)
           ComputerConnections(computer=computer, chosen=chosen, busy=busy, change=change)
           if connectable.length > 0
-            Select(id=`computer-connect-menu-${computer.id}`, label=`Connect a Dood to ${computer.name}`, value="", choices=connectable.map(d => Choice(value=d.id, label=nameOf(d))), placeholder=(computer.agentIds.length == 0 ? "Connect a Dood…" : "Connect another…"), choose=connect, disabled=busy, testId=`computer-connect-${computer.id}`)
+            Select(id=`computer-connect-menu-${computer.id}`, label=`Connect a Janet to ${computer.name}`, value="", choices=connectable.map(d => Choice(value=d.id, label=nameOf(d))), placeholder=(computer.agentIds.length == 0 ? "Connect a Janet…" : "Connect another…"), choose=connect, disabled=busy, testId=`computer-connect-${computer.id}`)
       if computer.machine and not computer.shareable
-        text "It keeps its files with its Dood, so no other Dood can work on it." class=Hint
+        text "It keeps its files with its Janet, so no other Janet can work on it." class=Hint
       else if computer.machine and computer.access == "open"
         text `${everyone} can work on it, each in a folder of its own.` class=Hint
       else if computer.online
         if computer.stale
           text (((updateSent or computer.daemon == "updating") and not busy and computersError == "") ? "Its daemon is being replaced. It will be back in a moment." : "Its daemon is out of date and does not update itself. Update it from here, or run the install command there again.") class=Hint
         else
-          text (computer.agentIds.length == 0 ? "No Dood can work on it until one is connected. A Dood can also ask." : "Its Doods can work on it now.") class=Hint
+          text (computer.agentIds.length == 0 ? "No Janet can work on it until one is connected. A Janet can also ask." : "Its Janets can work on it now.") class=Hint
       else
         text (computer.lastSeenAt > 0 ? `Last connected ${computerAgo(now, computer.lastSeenAt)}. Start the daemon there to bring it back.` : "Its daemon has not connected yet.") class=Hint
       row gap=8 flex-wrap="wrap"
@@ -387,7 +387,7 @@ component ComputerCard
           button press=remove disabled=busy class=OutlineButton testId=`computer-remove-${computer.id}`
             text "Remove"
       Confirm(id=`computer-remove-${computer.id}`, title=`Delete ${computer.name}?`, message="The machine and everything on it is deleted. This cannot be undone.", action="Delete", destructive=true, confirm=confirmedRemove, testId=`computer-delete-confirm-${computer.id}`)
-      Confirm(id=`computer-move-${computer.id}`, title=`Give ${computer.name} to another workspace?`, message="Doods outside that workspace will be disconnected from it.", action="Give to workspace", destructive=false, confirm=confirmedMove, testId=`computer-move-confirm-${computer.id}`)
+      Confirm(id=`computer-move-${computer.id}`, title=`Give ${computer.name} to another workspace?`, message="Janets outside that workspace will be disconnected from it.", action="Give to workspace", destructive=false, confirm=confirmedMove, testId=`computer-move-confirm-${computer.id}`)
 
 // A fact about a computer: its word, then what it is.
 component ComputerFact
@@ -401,7 +401,7 @@ component ComputerFact
       row flex="1 1 10rem" min-width=0 gap=6 align-items="center" flex-wrap="wrap"
         children
 
-// The Doods connected to it, each a chip with its face, its folder there, and a way to disconnect it.
+// The Janets connected to it, each a chip with its face, its folder there, and a way to disconnect it.
 component ComputerConnections
   props
     computer: Computer
@@ -454,10 +454,10 @@ component PairComputerScreen
           row align-items="center" justify-content="space-between"
             image "symbol:icon.desktop" aria-hidden=true font-size="2rem" color="ink.muted"
             link href="/" color="ink.muted" font-size="0.875rem" testId="pair-back"
-              text "Your Doods"
+              text "Your Janets"
           if pairingDone
             text "Connected" role="heading" aria-level=1 font-size="1.5rem" font-weight=600 overflow-wrap="break-word" testId="pair-connected"
-            text `${pairing.name} is connected. The daemon in your terminal will connect in a moment; you can close this page. ${pairingSelected.length == 0 ? "No Dood can use it yet: connect one under Computers, or let a Dood ask." : "Your chosen Doods can work on it."}` class=Hint
+            text `${pairing.name} is connected. The daemon in your terminal will connect in a moment; you can close this page. ${pairingSelected.length == 0 ? "No Janet can use it yet: connect one under Computers, or let a Janet ask." : "Your chosen Janets can work on it."}` class=Hint
           else
             text "Connect this computer?" role="heading" aria-level=1 font-size="1.5rem" font-weight=600 overflow-wrap="break-word"
             text "Check that this is the machine you just ran the command on." class=Hint
@@ -477,15 +477,15 @@ component PairComputerScreen
                 text `Name: ${pairing.name}` font-family="Geist Mono" font-size="0.875rem"
                 text `Host: ${pairing.hostname}` class=Hint hyphens="auto"
                 text `Home: ${pairing.home}` class=SmallHint hyphens="auto"
-              text (pairing.readOnly ? "A Dood connected to it will be able to read any file your account can read on this computer. It will not be able to run commands or change anything." : "A Dood connected to it will be able to run any command and read and change any file your account can on this computer, without asking first. Only connect a machine you are comfortable handing over.") role="note" padding=16 border="1px solid var(--border)" border-radius=16 class=Hint
+              text (pairing.readOnly ? "A Janet connected to it will be able to read any file your account can read on this computer. It will not be able to run commands or change anything." : "A Janet connected to it will be able to run any command and read and change any file your account can on this computer, without asking first. Only connect a machine you are comfortable handing over.") role="note" padding=16 border="1px solid var(--border)" border-radius=16 class=Hint
               text "Whose computer is it?" class=FieldName
-              Select(id="pair-workspace-menu", label="Whose computer is it?", value=pairingWorkspace, choices=[Choice(value="", label="Mine — only you decide which Doods use it, in any workspace")].concat(workspaceList.filter(w => w.kind == "team").map(w => Choice(value=w.id, label=`${w.name} — anyone in the team can connect its Doods`))), placeholder="", choose=choosePairingWorkspace, disabled=pairingBusy, testId="pair-workspace")
-              text "Which Doods can use it?" class=FieldName
+              Select(id="pair-workspace-menu", label="Whose computer is it?", value=pairingWorkspace, choices=[Choice(value="", label="Mine — only you decide which Janets use it, in any workspace")].concat(workspaceList.filter(w => w.kind == "team").map(w => Choice(value=w.id, label=`${w.name} — anyone in the team can connect its Janets`))), placeholder="", choose=choosePairingWorkspace, disabled=pairingBusy, testId="pair-workspace")
+              text "Which Janets can use it?" class=FieldName
               for d in pairingOffered key=d.id
                 row gap=8 align-items="center"
                   input type="checkbox" checked=pairingSelected.includes(d.id) change=choosePairingDood(d.id) disabled=pairingBusy aria-label=nameOf(d) testId=`pair-dood-${d.id}`
                   text nameOf(d) font-size="0.875rem"
-              text "You can change this later under Computers, and a Dood that is not connected can ask you for it." class=SmallHint
+              text "You can change this later under Computers, and a Janet that is not connected can ask you for it." class=SmallHint
               if pairingError != ""
                 text pairingError color="danger" role="alert" testId="pair-error"
               button press=pairComputer disabled=pairingBusy class=PrimaryButton testId="pair-confirm"

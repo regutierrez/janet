@@ -28,7 +28,7 @@ export default function Waitlist() {
   return (
     <Screen onRefresh={() => void list.refetch()} refreshing={list.isRefetching}>
       <Text variant="subhead" tone="ink2" style={{ marginHorizontal: 32, marginBottom: 18 }}>
-        Anyone can make an account and hatch a Dood. The app itself is for you, the people you
+        Anyone can make an account and hatch a Janet. The app itself is for you, the people you
         invite to a team, and whoever you let in here.
       </Text>
       {data === undefined && !list.isError ? <ActivityIndicator style={{ marginBottom: 18 }} /> : null}

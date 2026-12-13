@@ -98,8 +98,8 @@ export default function Connect() {
         </Text>
         <Text tone="ink2" style={{ marginTop: 6 }}>
           {signingUp
-            ? "Then meet your Dood: it gets its own name and memory, and a computer to work on."
-            : "Sign in to pick up where you and your Dood left off."}
+            ? "Then meet your Janet: it gets its own name and memory, and a computer to work on."
+            : "Sign in to pick up where you and your Janet left off."}
         </Text>
       </View>
       <AccountForm
@@ -115,7 +115,7 @@ export default function Connect() {
         {shut ? (
           <Text variant="subhead" tone="ink2" style={{ textAlign: "center" }}>
             <Text variant="subhead" weight="600">
-              Do Computer is not open to everyone yet.
+              Janet is not open to everyone yet.
             </Text>{" "}
             If a team invited you, use the link in your invitation.
           </Text>

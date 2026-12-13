@@ -19,7 +19,7 @@ export function PinCard({ part }: { part: ToolPart }) {
 function CardOf({ agentId, part }: { agentId: string; part: ToolPart }) {
   const then = pinned(part)
   const open = useContext(OpenFileContext)
-  const name = useListedAgent(agentId)?.name ?? "Your Dood"
+  const name = useListedAgent(agentId)?.name ?? "Your Janet"
   const pins = usePins(agentId)
   const { pin, unpin, pending, error } = usePinning(agentId)
   const now = pinStanding(then, pins)

@@ -22,8 +22,8 @@ function recordedIn(state: ChatState): Set<string> {
 }
 
 /**
- * What a chat shows of a call, at its top: one that is on, with any Dood, which leads back to
- * its screen; why one with this Dood ended by itself; and, in the chat it was held in, that its
+ * What a chat shows of a call, at its top: one that is on, with any Janet, which leads back to
+ * its screen; why one with this Janet ended by itself; and, in the chat it was held in, that its
  * record is being written, until the record is there.
  */
 export function CallBar({

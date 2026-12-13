@@ -99,7 +99,7 @@ export function ChatScreen({
   const agent = useAgentSummary(agentId)
   const { data: agentState } = useAgentState(agentId)
   const accent = useAgentAccent(agent)
-  const name = agent?.name ?? "New Dood"
+  const name = agent?.name ?? "New Janet"
 
   const live = useLiveChat(agentId, chatId)
   const earlier = useEarlierMessages(agentId, chatId, live.state)
@@ -113,9 +113,9 @@ export function ChatScreen({
   const sub = chat?.kind === "subagent" ? chat : undefined
   const parent = chats?.find((entry) => entry.id === sub?.parentId)
   const thread = chat?.kind === "agent" && chat.peer !== undefined ? chat : undefined
-  const peerName = thread?.peer?.name ?? "the other Dood"
+  const peerName = thread?.peer?.name ?? "the other Janet"
   const slack = chat?.kind === "slack" ? chat : undefined
-  // Whether this chat is the reader's to write in. An old side chat, from before a Dood was
+  // Whether this chat is the reader's to write in. An old side chat, from before a Janet was
   // talked to in its main chat alone, is kept to read.
   const own =
     sub === undefined && thread === undefined && slack === undefined && aside === undefined
@@ -441,12 +441,12 @@ export function ChatScreen({
     },
   }
   // A call is started where the web app has it: in a chat that is the reader's to write in,
-  // with a Dood that has hatched, where the server says this person may call it.
+  // with a Janet that has hatched, where the server says this person may call it.
   const callItem: HeaderItem = {
     icon: "phone",
     label: onCall === undefined ? `Call ${name}` : `On a call with ${name}`,
     hidden: calls?.available !== true || agent?.hatched !== true,
-    // One call at a time: while one is on with another Dood, this one waits.
+    // One call at a time: while one is on with another Janet, this one waits.
     disabled: call !== undefined && onCall === undefined,
     onPress: () => {
       if (agent === undefined) return
@@ -615,7 +615,7 @@ export function ChatScreen({
           {refused ? null : (
             <Asks
               agentId={agentId}
-              agentName={agent?.name ?? "Your Dood"}
+              agentName={agent?.name ?? "Your Janet"}
               chatId={chatId}
               accent={accent}
               team={team?.name}

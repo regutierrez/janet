@@ -135,7 +135,7 @@ const CODEX_CALLS =
 const OPENAI_CALLS = "https://api.openai.com/v1/live/sessions"
 const SUMMARY_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 /** Who is asking, said honestly: the app, and where its source is. */
-const USER_AGENT = "do-computer (+https://github.com/SawyerHood/do-computer)"
+const USER_AGENT = "janet (+https://github.com/regutierrez/janet)"
 
 const clip = (text: string, limit: number) =>
   text.length <= limit ? text : `${text.slice(0, limit - 1).trimEnd()}…`
@@ -666,7 +666,7 @@ export class Calls {
         headers: {
           authorization: `Bearer ${review.apiKey}`,
           "content-type": "application/json",
-          "x-title": "Do Computer",
+          "x-title": "Janet",
         },
         body: JSON.stringify({
           model: review.model,

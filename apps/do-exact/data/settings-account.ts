@@ -1,5 +1,5 @@
-// The person's own settings: the defaults their new Doods start with, whether they look after
-// the deployment, and the two lists everything else is reached through (every Dood they can set
+// The person's own settings: the defaults their new Janets start with, whether they look after
+// the deployment, and the two lists everything else is reached through (every Janet they can set
 // up, every workspace they are in). As apps/web/src/components/settings/general.tsx and lists.tsx
 // ask for them.
 import type { Result, Sources } from '../app.contract.d.ts';
@@ -34,7 +34,7 @@ export const accountSettingsSources: Pick<Sources, 'loadAccountSettings' | 'load
       waitlist: me.signup === 'waitlist',
     };
   },
-  // Every Dood under its workspace, with what it thinks with and where it works in a few words
+  // Every Janet under its workspace, with what it thinks with and where it works in a few words
   // (lists.tsx `AgentsList`'s `about`).
   loadDoodsAbout: async ([owner, asked], store): Promise<Result<'loadDoodsAbout'>> => {
     if (!asked || !current(owner, store)) return { owner: NOBODY, groups: [] };
@@ -56,7 +56,7 @@ export const accountSettingsSources: Pick<Sources, 'loadAccountSettings' | 'load
         name: w.name,
         doods: agents.filter((a) => a.workspaceId === w.id).map((a) => {
           const look = avatarLook(a.avatar, a.id);
-          return { id: a.id, name: a.name ?? 'New Dood', seed: look.seed, color: look.color, about: about(a) };
+          return { id: a.id, name: a.name ?? 'New Janet', seed: look.seed, color: look.color, about: about(a) };
         }),
       })),
     };
@@ -70,7 +70,7 @@ export const accountSettingsSources: Pick<Sources, 'loadAccountSettings' | 'load
     return {
       owner,
       workspaces: state.workspaces.map((w) => {
-        const has = count(agents.filter((a) => a.workspaceId === w.id).length, 'Dood', 'Doods');
+        const has = count(agents.filter((a) => a.workspaceId === w.id).length, 'Janet', 'Janets');
         return {
           id: w.id,
           about: w.kind === 'team' ? `${count(w.members.length, 'person', 'people')} · ${has}` : `Only you · ${has}`,

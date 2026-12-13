@@ -1,8 +1,8 @@
-// The wardrobe of a Dood's workspace (components/creature/wardrobe-window.tsx), over the page:
+// The wardrobe of a Janet's workspace (components/creature/wardrobe-window.tsx), over the page:
 // the creature with its treats and its box, and beside or under it everything there is to wear,
-// a place at a time. What the workspace has is shown on the creature itself, with which Dood
+// a place at a time. What the workspace has is shown on the creature itself, with which Janet
 // found it and which have it on; what it has not is a blank in its rarity's colour. Picking a
-// thing puts it on, picking it again takes it off. With other Doods in the workspace, any of
+// thing puts it on, picking it again takes it off. With other Janets in the workspace, any of
 // them can be picked to be dressed instead. Opened from the panel's corner, and on a phone from
 // the face in the pill.
 use Dood from "./shapes.contract"
@@ -19,12 +19,12 @@ shape WearPlace
 
 members App
   // --- wardrobe ---
-  // Which place's things are listed, and which Dood is being dressed ("" for the open one).
+  // Which place's things are listed, and which Janet is being dressed ("" for the open one).
   state wardrobeSlot = "hat"
   state wardrobeFor = ""
   derive wardrobeDoods = doodList.filter(d => d.workspaceId == openDood.workspaceId and d.hatched)
   derive dressedDood = match first(doodList.filter(d => d.id == (wardrobeFor == "" ? openAgentId : wardrobeFor))) { case some(d) => d, case none => openDood }
-  // Its own outfit is the creature's answer; another Dood's is what the list says it has on.
+  // Its own outfit is the creature's answer; another Janet's is what the list says it has on.
   derive dressedOutfit = dressedDood.id == careOf.agentId ? careOf.outfit : dressedDood.outfit
 
   action openWardrobe
@@ -40,13 +40,13 @@ members App
     send worn = wearThing(dressedDood.id, dressedOutfit, slot, id)
 
 fn wearPlaces(): WearPlace[] = [WearPlace(slot="hat", name="Hat", many="Hats"), WearPlace(slot="glasses", name="Glasses", many="Glasses"), WearPlace(slot="face", name="Face", many="Face"), WearPlace(slot="neck", name="Neck", many="Neck")]
-// What a Dood has on in a place, by the outfit's JSON ("" for nothing).
+// What a Janet has on in a place, by the outfit's JSON ("" for nothing).
 fn wornIn(outfit: string, slot: string): string = match outfit.split(`"${slot}":"`).at(1) { case some(rest) => match rest.split("\"").at(0) { case some(id) => id, case none => "" }, case none => "" }
 fn thingNamed(things: Thing[], id: string): string = match first(things.filter(t => t.id == id)) { case some(t) => t.name, case none => "" }
 fn thingColor(things: Thing[], id: string): string = match first(things.filter(t => t.id == id)) { case some(t) => t.color, case none => "transparent" }
-fn doodNamed(doods: Dood[], id: string): string = match first(doods.filter(d => d.id == id)) { case some(d) => nameOf(d), case none => "a new Dood" }
+fn doodNamed(doods: Dood[], id: string): string = match first(doods.filter(d => d.id == id)) { case some(d) => nameOf(d), case none => "a new Janet" }
 
-// The creature's windows over whichever of the open Dood's pages is showing: its wardrobe, and
+// The creature's windows over whichever of the open Janet's pages is showing: its wardrobe, and
 // a box being opened, which opens over the wardrobe when that is where it was pressed
 // (creature/windows.tsx). Drawn once, at the root.
 component CreatureWindows
@@ -90,7 +90,7 @@ component WardrobeWindow
               Hatchling(dood=d, size=(wide ? 192 : 144), feed="", crumb="", testId="wardrobe-face")
           // Its name has the focus as it opens, and not the first button in it, which would be the treats.
           text name role="heading" aria-level=2 tabindex=-1 autofocus=true outline="none" margin-top=16 font-size="1.125rem" font-weight=600 testId="wardrobe-name"
-          text `${care.owned} of ${care.total} found${others > 0 ? " by your Doods" : ""}` margin-top=4 font-size="0.875rem" color="ink.muted" testId="wardrobe-found"
+          text `${care.owned} of ${care.total} found${others > 0 ? " by your Janets" : ""}` margin-top=4 font-size="0.875rem" color="ink.muted" testId="wardrobe-found"
           if wide
             column aria-label=`What ${name} has on` role="list" margin-top=20 width="100%" gap=6
               for p in wearPlaces() key=p.slot
@@ -105,7 +105,7 @@ component WardrobeWindow
                     button press=putOn(p.slot, "") aria-label=`Take off the ${thingNamed(care.things, wornIn(dressedOutfit, p.slot)).toLowerCase()}` title="Take it off"
                       class=IconButton min-width=24 min-height=24 margin-right=-4 testId=`take-off-${p.slot}`
                       image "symbol:icon.x" font-size="0.875rem"
-            text (others > 0 ? "Six hours after a box is opened another turns up, with something new inside. Any of your Doods can open it, and all of them can wear what it held." : `Six hours after ${name}'s box is opened another turns up, with something new to wear inside. Treats are only because it likes them.`)
+            text (others > 0 ? "Six hours after a box is opened another turns up, with something new inside. Any of your Janets can open it, and all of them can wear what it held." : `Six hours after ${name}'s box is opened another turns up, with something new to wear inside. Treats are only because it likes them.`)
               margin-top=16 font-size="0.75rem" color="ink.muted"
         // At large type the creature and tabs must scroll away, not squeeze the clothes to a sliver.
         column flex=1 min-width=0 min-height=(wide ? 0 : "20rem") padding=(wide ? "28px 28px 12px" : "12px 16px 12px")
@@ -166,7 +166,7 @@ component WardrobeWindow
         display="flex" align-items="center" justify-content="center" background-color="secondary" color="ink" border="none" padding=0 testId="wardrobe-close"
         image "symbol:icon.x" font-size="0.875rem"
 
-// Which of the workspace's Doods have a thing on, in its tile's corner.
+// Which of the workspace's Janets have a thing on, in its tile's corner.
 component WornBy
   props
     thing: Thing

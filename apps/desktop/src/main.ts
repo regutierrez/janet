@@ -1,5 +1,5 @@
 /**
- * Do Computer on the desktop. Two things in one program:
+ * Janet on the desktop. Two things in one program:
  *
  * - The app, in a window of its own. The window shows the deployment, as a browser would, so
  *   there is no second user interface to keep up with the first.
@@ -9,7 +9,7 @@
  * The few pages that are the program's own (choosing the deployment, and how this computer is
  * shared) are files that come with it.
  *
- * The deployment can be the program's own as well: Do Computer run by it, on this computer, for
+ * The deployment can be the program's own as well: Janet run by it, on this computer, for
  * its owner alone. Then it is a third thing, the server, for as long as it runs.
  */
 import { spawn } from "node:child_process"
@@ -99,7 +99,7 @@ import {
 /** The deployment the app was built for, if it was built for one. Otherwise it asks. */
 declare const DEFAULT_SERVER: string
 
-const NAME = "Do Computer"
+const NAME = "Janet"
 /** How long a deployment has to say that it is one, when its address is entered. */
 const HEALTH_TIMEOUT_MS = 10_000
 /** How long the daemon has to get as far as a pairing, when a page asked to share this computer. */
@@ -145,7 +145,7 @@ let mainWindow: BrowserWindow | undefined
 let computerWindow: BrowserWindow | undefined
 let welcomeWindow: BrowserWindow | undefined
 let devicesWindow: BrowserWindow | undefined
-/** Do Computer itself, while the app runs it on this computer. */
+/** Janet itself, while the app runs it on this computer. */
 let localServer: LocalServer | undefined
 /** How this computer stands with Tailscale, as of the last look. */
 let tailnetNow: Tailnet = { state: "missing" }
@@ -217,14 +217,14 @@ const driverDir = () =>
 const screenUnavailable = () => (FAKE_SCREEN ? undefined : driverMissing(driverDir()))
 
 /**
- * Where Do Computer itself is, for the app to run: one file and the pages beside it. A packed
+ * Where Janet itself is, for the app to run: one file and the pages beside it. A packed
  * app keeps them beside its one packed file, as files a program can be run from.
  */
 const serverDir = () =>
   app.isPackaged ? path.join(process.resourcesPath, "server") : here("server")
 const serverScript = () => path.join(serverDir(), "server.mjs")
 const canRunLocally = () => existsSync(serverScript())
-/** Where the app's own server keeps everything: accounts, Doods, their files. */
+/** Where the app's own server keeps everything: accounts, Janets, their files. */
 const serverData = () => path.join(app.getPath("userData"), "server")
 
 /** What macOS has let the app do, of the two things using the screen takes. */
@@ -262,11 +262,11 @@ function unpermitted(): string[] {
 /** Why an agent may not use the screen just now, in words it can pass on to its owner. */
 function screenForbidden(): string | undefined {
   if (!abilities().screen) {
-    return "This computer does not let Doods use its screen. Its owner can switch that on in the Do Computer app on that computer, under This Computer."
+    return "This computer does not let Janets use its screen. Its owner can switch that on in the Janet app on that computer, under This Computer."
   }
   const missing = unpermitted()
   if (missing.length === 0) return undefined
-  return `macOS has not let Do Computer use this Mac's screen yet. Ask its owner to allow Do Computer under ${missing.join(" and ")} in System Settings, Privacy & Security (the Do Computer app on that Mac has a button for each, under This Computer), then try again.`
+  return `macOS has not let Janet use this Mac's screen yet. Ask its owner to allow Janet under ${missing.join(" and ")} in System Settings, Privacy & Security (the Janet app on that Mac has a button for each, under This Computer), then try again.`
 }
 
 /**
@@ -607,7 +607,7 @@ async function fitTitleBar(window: BrowserWindow): Promise<void> {
     // Only the app's own pages are asked: a file or a site an agent made is neither answer.
     const said = (await window.webContents
       .executeJavaScript(
-        `document.querySelector('meta[name="application-name"][content="Do Computer"]') === null ? null : document.querySelector('meta[name="do-computer-title-bar"][content="inset"]') !== null`,
+        `document.querySelector('meta[name="application-name"][content="Janet"]') === null ? null : document.querySelector('meta[name="do-computer-title-bar"][content="inset"]') !== null`,
       )
       .catch(() => null)) as boolean | null
     if (said !== null) fits = said
@@ -883,7 +883,7 @@ async function signedIn(): Promise<boolean> {
 async function signInWindow(name?: string): Promise<string | undefined> {
   const server = settings.server
   if (!settings.local || server === undefined) {
-    return "This app shows a Do Computer somewhere else. Sign in to it there."
+    return "This app connects to a Janet server elsewhere. Sign in to it there."
   }
   if (name === undefined && (await signedIn())) return undefined
   let response: Response
@@ -898,7 +898,7 @@ async function signInWindow(name?: string): Promise<string | undefined> {
       signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
     })
   } catch {
-    return "Do Computer is not running on this computer yet. Try again in a moment."
+    return "Janet is not running on this computer yet. Try again in a moment."
   }
   // Nobody has said who they are here yet: the first run asks, and then says.
   if (response.status === 404 && name === undefined) return undefined
@@ -1052,7 +1052,7 @@ async function deviceLink(): Promise<DeviceLink | { error: string }> {
       message?: string
     } | null
     if (response.status === 404) {
-      return { error: "Finish setting up Do Computer in its window first." }
+      return { error: "Finish setting up Janet in its window first." }
     }
     if (!response.ok || typeof said?.token !== "string") {
       return { error: said?.message ?? "A code could not be made. Try again." }
@@ -1067,11 +1067,11 @@ async function deviceLink(): Promise<DeviceLink | { error: string }> {
       seconds: said.seconds ?? 600,
     }
   } catch {
-    return { error: "Do Computer is not running on this computer just now. Try again." }
+    return { error: "Janet is not running on this computer just now. Try again." }
   }
 }
 
-/** Whether any of its owner's Doods is in the middle of something, on the app's own server. */
+/** Whether any of its owner's Janets is in the middle of something, on the app's own server. */
 async function anyWorking(): Promise<boolean> {
   if (settings.server === undefined) return false
   try {
@@ -1174,7 +1174,7 @@ async function restartWhenQuiet(): Promise<void> {
     quietMs: Date.now() - (runner?.heard ?? 0),
   }
   if (!mayRestart(quiet)) return
-  // The app's own server stops with it, and whatever a Dood is in the middle of there.
+  // The app's own server stops with it, and whatever a Janet is in the middle of there.
   if (settings.local && (await anyWorking())) return
   restartToUpdate(true)
 }
@@ -1327,7 +1327,7 @@ async function askForScreen(): Promise<ScreenAnswer> {
   if (!settings.screen) {
     const question = {
       type: "question" as const,
-      message: "Let Doods use this computer’s screen?",
+      message: "Let Janets use this computer’s screen?",
       detail:
         "They would see the screen and use the mouse and keyboard, as you. You can watch them, pause them and stop them, and switch this off again under This Computer.",
       buttons: ["Allow", "Not Now"],
@@ -1379,7 +1379,7 @@ function listenToServer(): void {
       // deployment can change or press for them.
       if (settings.welcomed) {
         return {
-          error: "Doods are given this computer in the app's own window, under This Computer.",
+          error: "Janets are given this computer in the app's own window, under This Computer.",
         }
       }
       // The page that asked confirms the pairing itself. The window is not taken from it.
@@ -1446,13 +1446,13 @@ async function settleIn(choice: { share?: unknown; openAtLogin?: unknown }): Pro
   void startSharing()
 }
 
-/** Run Do Computer on this computer, and show that. Resolves with why it could not be. */
+/** Run Janet on this computer, and show that. Resolves with why it could not be. */
 async function runHere(choice: {
   tailnet?: unknown
   share?: unknown
   openAtLogin?: unknown
 }): Promise<string | undefined> {
-  if (!canRunLocally()) return "This copy of the app does not bring Do Computer with it."
+  if (!canRunLocally()) return "This copy of the app does not bring Janet with it."
   const before = settings
   const port = settings.localPort ?? (await pickPort())
   const server = localAddress(port)
@@ -1468,7 +1468,7 @@ async function runHere(choice: {
     // As it was: the deployment it had, if it had one, is still there to go back to.
     settings = before
     saveSettings(settingsFile(), settings)
-    return `Do Computer could not be started on this computer${detail === undefined ? "." : `: ${detail}`}`
+    return `Janet could not be started on this computer${detail === undefined ? "." : `: ${detail}`}`
   }
   // Asked for and not to be had: it is said in the window about other devices, and tried there.
   if (settings.tailnet && reachedAt === undefined) remember({ tailnet: false })
@@ -1477,7 +1477,7 @@ async function runHere(choice: {
 }
 
 /**
- * The app runs Do Computer itself: that is started first, and then shown, and this computer
+ * The app runs Janet itself: that is started first, and then shown, and this computer
  * shared with it as before. Where it does not start, the window says so and keeps trying.
  */
 async function openLocal(): Promise<void> {
@@ -1518,10 +1518,10 @@ function listen(): void {
         const server = serverAddress(typeof choice?.server === "string" ? choice.server : "")
         if (server === undefined) return "That is not an address."
         if (settings.local && server === settings.server) {
-          return "That is this app’s own Do Computer. Choose “On this computer” to keep using it."
+          return "That is this app’s own Janet. Choose “On this computer” to keep using it."
         }
         if (!(await healthy(server))) {
-          return `There is no Do Computer at ${server}, or it cannot be reached.`
+          return `There is no Janet at ${server}, or it cannot be reached.`
         }
         if (settings.server !== undefined && settings.server !== server) {
           // This computer is paired with the deployment it is leaving, and a daemon has one.
@@ -1712,7 +1712,7 @@ function drawTray(): void {
       { type: "separator" },
       { label: now.headline, enabled: false },
       {
-        label: "Let Doods use this computer",
+        label: "Let Janets use this computer",
         type: "checkbox",
         checked: shared,
         enabled: settings.server !== undefined,
@@ -1771,7 +1771,7 @@ function makeMenu(): void {
       label: "File",
       submenu: [
         { label: "This Computer…", accelerator: "CmdOrCtrl+,", click: showComputer },
-        // Where the app runs Do Computer itself: there is nothing to reach on another's server.
+        // Where the app runs Janet itself: there is nothing to reach on another's server.
         ...(settings.local ? [{ label: "Other Devices…", click: showDevices }] : []),
         { label: "Change Server…", click: showWelcome },
         { type: "separator" },

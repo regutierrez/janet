@@ -1,4 +1,4 @@
-// Whether this browser is told when a Dood has something for the person, as the React app's
+// Whether this browser is told when a Janet has something for the person, as the React app's
 // NotificationsSettings (apps/web/src/components/settings/notifications.tsx). Set for each
 // browser and phone apart, since each one has to be asked. The browser's side is the do-push
 // view (modules/web/push.js); data/settings-notifications.ts tells the server.
@@ -16,7 +16,7 @@ shape PushTest
   // The browser's push service took it.
   sent: bool
 
-fn pushWords(state: string): string = state == "on" ? "On for this browser." : state == "off" ? "Off for this browser." : state == "blocked" ? "This browser was told not to allow notifications from here. Allow them in its settings for this site, then come back." : state == "install" ? "An iPhone or iPad delivers notifications to apps on the Home Screen. Tap Share, then Add to Home Screen. Open Do Computer from there and turn notifications on." : state == "unsupported" ? "This browser cannot show notifications from a website." : " "
+fn pushWords(state: string): string = state == "on" ? "On for this browser." : state == "off" ? "Off for this browser." : state == "blocked" ? "This browser was told not to allow notifications from here. Allow them in its settings for this site, then come back." : state == "install" ? "An iPhone or iPad delivers notifications to apps on the Home Screen. Tap Share, then Add to Home Screen. Open Janet from there and turn notifications on." : state == "unsupported" ? "This browser cannot show notifications from a website." : " "
 
 members App
   // --- settings: notifications ---
@@ -95,7 +95,7 @@ component NotificationsScreen
     disablePush: action
     testPushNow: action
   view
-    AccountSettings(page=page, route="notifications", title="Notifications", lead="Hear from a Dood when it answers in a chat you do not have open, needs your OK, or reports on something it does on a schedule.", listing=false, admin=admin, waitlist=hasWaitlist, close=settingsReturn)
+    AccountSettings(page=page, route="notifications", title="Notifications", lead="Hear from a Janet when it answers in a chat you do not have open, needs your OK, or reports on something it does on a schedule.", listing=false, admin=admin, waitlist=hasWaitlist, close=settingsReturn)
       do-push vapid=(pushKey.owner == session.owner ? pushKey.key : "") ask=pushCommand message=pushSaid width=0 height=0 aria-hidden=true testId="push-view"
       SettingsSection(title="This browser", hint="", testId="notifications-browser")
         text pushWords(pushState) role="status" class=Hint margin-top=-10 testId="notifications-state"
@@ -113,4 +113,4 @@ component NotificationsScreen
         if pushTested == "no"
           text "The test could not be sent. Turn notifications off and on again." role="alert" font-size="0.875rem" color="danger" testId="notifications-test-failed"
         ErrorLine(text=pushError, testId="notifications-error")
-      text "Each browser and phone is turned on by itself. On a phone, add Do Computer to the Home Screen first: it then opens as an app of its own and notifies you like one." class=Hint padding-top=24 border-top="1px solid var(--hairline)"
+      text "Each browser and phone is turned on by itself. On a phone, add Janet to the Home Screen first: it then opens as an app of its own and notifies you like one." class=Hint padding-top=24 border-top="1px solid var(--hairline)"

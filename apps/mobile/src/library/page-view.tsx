@@ -19,7 +19,7 @@ const themeScript = (theme: VisualTheme) =>
  * it is a frame (see page-view.web.tsx).
  *
  * With `colors`, a page is shown in the app's look as the web app shows it: light or dark as
- * the app is, with its Dood's own color. They ride on the address it starts at, and it is told
+ * the app is, with its Janet's own color. They ride on the address it starts at, and it is told
  * when they change, without being loaded again.
  */
 export function PageView({

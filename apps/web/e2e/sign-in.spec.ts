@@ -10,7 +10,7 @@ import { expect, test } from "./fixtures.ts"
 import { asOwner, composer, openWorkspaceSettings, owner, signIn } from "./helpers.ts"
 
 /**
- * A Dood signing in to a website with a saved login, and paying with a saved card, all the way
+ * A Janet signing in to a website with a saved login, and paying with a saved card, all the way
  * through: the app, the real daemon, the real dev-browser, a real Chromium and pages that ask
  * for a password and for a card. It needs a dev-browser to run, which CI does not fetch, so it
  * runs where one is named:
@@ -48,7 +48,7 @@ function everythingIn(folder: string, except: string): string {
     .join("\n")
 }
 
-test.describe("a Dood with what its workspace saved", () => {
+test.describe("a Janet with what its workspace saved", () => {
   test.skip(
     !devBrowser || !chrome,
     "Needs a real dev-browser (DC_E2E_DEV_BROWSER) and a Chromium (PLAYWRIGHT_CHROMIUM_PATH).",
@@ -75,7 +75,7 @@ test.describe("a Dood with what its workspace saved", () => {
   /** How many scripts the daemon says it has run in a browser. */
   const scripts = () => output.split("ran in a browser").length - 1
 
-  /** Have the Dood open an address in the real browser, and wait until it has. */
+  /** Have the Janet open an address in the real browser, and wait until it has. */
   const browse = async (page: Page, address: string) => {
     const before = scripts()
     await composer(page).fill(
@@ -94,11 +94,11 @@ test.describe("a Dood with what its workspace saved", () => {
     await page.keyboard.press("Enter")
   }
 
-  /** The request above the message box that the Dood is waiting on. */
+  /** The request above the message box that the Janet is waiting on. */
   const request = (page: Page) =>
     page.getByText("Juniper wants to:").locator("xpath=ancestor::li[1]")
 
-  test("asks for a login, types it where the Dood cannot see, and asks before it is used again", async ({
+  test("asks for a login, types it where the Janet cannot see, and asks before it is used again", async ({
     page,
     baseURL,
   }) => {
@@ -166,7 +166,7 @@ test.describe("a Dood with what its workspace saved", () => {
 
     const lines = (outcome: string) => page.locator(`[data-sign-in="${outcome}"]`)
 
-    // The Dood opens the page that asks, in the real browser.
+    // The Janet opens the page that asks, in the real browser.
     await browse(page, `http://127.0.0.1:${port}/login`)
 
     // No login is saved for the site, so the person is asked for one.
@@ -181,7 +181,7 @@ test.describe("a Dood with what its workspace saved", () => {
     await expect(page.getByText("gave a login for")).toBeVisible()
     expect(posted).toEqual([])
 
-    // Having typed it for this, they are not asked whether it may be used: the Dood signs in.
+    // Having typed it for this, they are not asked whether it may be used: the Janet signs in.
     await callTool(page, "sign_in")
     await expect(lines("signed_in")).toHaveText(`Signed in to 127.0.0.1 as ${USERNAME}`, {
       timeout: 60_000,
@@ -314,7 +314,7 @@ test.describe("a Dood with what its workspace saved", () => {
     await browse(page, `http://127.0.0.1:${port}/checkout`)
     await pay()
 
-    // They are asked, with the site as the browser has it and the Dood's own words for it.
+    // They are asked, with the site as the browser has it and the Janet's own words for it.
     await expect(request(page)).toContainText("Pay on 127.0.0.1 with Visa ending 4242", {
       timeout: 30_000,
     })
@@ -330,7 +330,7 @@ test.describe("a Dood with what its workspace saved", () => {
     await expect(request(page)).toHaveCount(0)
     expect(charged).toEqual([])
 
-    // The Dood pays: the card is typed into the other site's frame and the button pressed.
+    // The Janet pays: the card is typed into the other site's frame and the button pressed.
     await pay()
     await expect(page.locator('[data-pay="sent"]')).toBeVisible({ timeout: 60_000 })
     expect(charged.map((body) => JSON.parse(body))).toEqual([

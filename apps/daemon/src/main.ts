@@ -1,5 +1,5 @@
 /**
- * The Do Computer daemon. Run it on one of your own machines to let one of your agents work
+ * The Janet daemon. Run it on one of your own machines to let one of your agents work
  * there.
  *
  * The first run pairs: it prints a code and a link, you confirm while signed in and choose the
@@ -518,8 +518,8 @@ function installService(args: string[]): void {
 
 const USAGE = `Usage: durable-computer-daemon <server-url> [options]
 
-  --read-only         Let the Dood read files here but not run commands or change anything
-  --name <name>       What the Dood should call this computer (default: the hostname)
+  --read-only         Let the Janet read files here but not run commands or change anything
+  --name <name>       What the Janet should call this computer (default: the hostname)
   --install-service   After pairing, keep the daemon running in the background
   --no-auto-update    Do not replace the daemon when the server has a newer one
   --auto-update       Do so again
@@ -532,7 +532,7 @@ const USAGE = `Usage: durable-computer-daemon <server-url> [options]
   --screen-adapter    auto | ipc | hyprland | x11 | none (selection is not permission)
   --browser-adapter   dev-browser (independent of screen selection)
   --doctor            Print adapter readiness as JSON; do not pair or connect
-  --no-browser        Do not let the Dood use a browser here
+  --no-browser        Do not let the Janet use a browser here
   --browser           Let it again
   --unpair            Forget this computer's credentials and exit
   --version
@@ -659,7 +659,7 @@ async function main(): Promise<void> {
   if (asked.browser !== undefined && asked.browser !== (config.browser !== false)) {
     config = { ...config, browser: asked.browser }
     saveConfig(config)
-    log(asked.browser ? "Doods may use a browser here." : "Doods may not use a browser here.")
+    log(asked.browser ? "Janets may use a browser here." : "Janets may not use a browser here.")
   }
   const screenConfig = withScreenArguments(config, asked)
   if (JSON.stringify(screenConfig) !== JSON.stringify(config)) {
@@ -669,8 +669,8 @@ async function main(): Promise<void> {
     saveConfig(config)
     log(
       screenAllowed(config)
-        ? `Doods may use the screen here (adapter ${config.screenAdapter ?? "auto"}).`
-        : "Doods may not use the screen here.",
+        ? `Janets may use the screen here (adapter ${config.screenAdapter ?? "auto"}).`
+        : "Janets may not use the screen here.",
     )
   }
   if (asked.installService) return installService([config.server])

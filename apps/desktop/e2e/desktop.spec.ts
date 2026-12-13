@@ -141,17 +141,17 @@ test.afterAll(async () => {
 
 test.describe.configure({ mode: "serial" })
 
-test("a first run asks which Do Computer to use, and says so when there is none there", async () => {
+test("a first run asks which Janet to use, and says so when there is none there", async () => {
   app = await launch()
   const welcome = await windowAt("welcome.html")
-  await expect(welcome.getByRole("heading", { name: "Do Computer" })).toBeVisible()
+  await expect(welcome.getByRole("heading", { name: "Janet" })).toBeVisible()
   // Whether agents may work here is not asked on this form: the first run asks it.
-  await expect(welcome.getByLabel("Let my Doods work on this computer")).toBeHidden()
+  await expect(welcome.getByLabel("Let my Janets work on this computer")).toBeHidden()
 
   await welcome.getByLabel("Server").fill("http://127.0.0.1:9")
   await welcome.getByRole("button", { name: "Continue" }).click()
   // Windows takes its time over an address nothing listens at, and the app gives it ten seconds.
-  await expect(welcome.getByRole("alert")).toContainText("There is no Do Computer at", {
+  await expect(welcome.getByRole("alert")).toContainText("There is no Janet at", {
     timeout: 20_000,
   })
 
@@ -200,7 +200,7 @@ test("the first run asks who its owner is, a name for the agent, and for this co
   // The app's own window about this computer says that it is connected.
   const computer = await openComputer()
   await expect(computer.getByRole("status")).toContainText("Connected as", { timeout: 20_000 })
-  await expect(computer.getByRole("button", { name: "Stop letting Doods use it" })).toBeVisible()
+  await expect(computer.getByRole("button", { name: "Stop letting Janets use it" })).toBeVisible()
   await expect(computer.getByRole("list", { name: "What the daemon did" })).toContainText(
     "Connected to",
   )
@@ -234,7 +234,7 @@ test("its first hello offers to draw, and the app asks its owner for the screen 
   // An owner who says no is left where they were: nothing is said for them or switched on.
   await answer(1)
   await draw.click()
-  await expect.poll(asked).toEqual(["Let Doods use this computer’s screen?"])
+  await expect.poll(asked).toEqual(["Let Janets use this computer’s screen?"])
   await expect(draw).toBeEnabled()
   await expect(main.getByRole("heading", { name: "Hi Sawyer, I’m Pip." })).toBeVisible()
   await expect(computer.getByRole("switch", { name: /The screen/ })).not.toBeChecked()
@@ -335,7 +335,7 @@ test("an agent uses the screen once its owner switches that on here, and not bef
   // Off until its owner says otherwise, and the agent is told whose it is to switch on.
   await expect(computer.getByRole("switch", { name: /The screen/ })).not.toBeChecked()
   await ask(`/tool screen {"computer":"${name}","action":"screenshot"}`)
-  await expect(main.getByText(/does not let Doods use its screen/)).toBeVisible({
+  await expect(main.getByText(/does not let Janets use its screen/)).toBeVisible({
     timeout: 30_000,
   })
   // A browser is theirs to use from the start.
@@ -359,11 +359,11 @@ test("an agent uses the screen once its owner switches that on here, and not bef
 
 test("it can be switched off and on again without pairing again", async () => {
   const computer = await windowAt("computer.html")
-  await computer.getByRole("button", { name: "Stop letting Doods use it" }).click()
-  await expect(computer.getByRole("status")).toHaveText("Doods cannot use this computer")
+  await computer.getByRole("button", { name: "Stop letting Janets use it" }).click()
+  await expect(computer.getByRole("status")).toHaveText("Janets cannot use this computer")
   await expect.poll(() => daemons()).toBe(0)
 
-  await computer.getByRole("button", { name: "Let Doods use this computer" }).click()
+  await computer.getByRole("button", { name: "Let Janets use this computer" }).click()
   await expect(computer.getByRole("status")).toContainText("Connected as", { timeout: 20_000 })
 })
 
@@ -484,15 +484,15 @@ test("an app that knows its deployment opens on the first run, and signs in thro
   }, token)
   expect(me).toEqual({ exchanged: 200, email: "owner@example.com" })
 
-  // The egg is for someone new. Opened again by someone who has a Dood, the first run sends
+  // The egg is for someone new. Opened again by someone who has a Janet, the first run sends
   // them straight to where they left off, and nothing comes out of an egg for them.
   await main.reload()
   await main.waitForURL(/\/a\/[^/]+\/c\/\d+$/)
   await expect(main.locator("[data-welcome]")).toHaveCount(0)
-  // This computer is not theirs to use yet, and that is asked there, of the workspace's Doods.
+  // This computer is not theirs to use yet, and that is asked there, of the workspace's Janets.
   const asking = main
     .getByRole("dialog")
-    .filter({ hasText: "Let your Doods work on this computer?" })
+    .filter({ hasText: "Let your Janets work on this computer?" })
   await asking.getByRole("button", { name: "Yes, work here" }).click()
   await expect(asking.getByRole("status")).toContainText("is paired", { timeout: 30_000 })
   await expect(asking).toHaveCount(0)
@@ -621,7 +621,7 @@ test("a connector's sign-in is done in the owner's browser, which brings the ans
 
     const back = await fetch(here)
     expect(back.status).toBe(200)
-    expect(await back.text()).toContain("Back to Do Computer.")
+    expect(await back.text()).toContain("Back to Janet.")
 
     // The app takes the answer to the deployment itself, signed in as whoever asked.
     await expect.poll(() => connector(started.agentId), { timeout: 20_000 }).toBe("connected")

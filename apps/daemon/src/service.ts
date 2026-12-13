@@ -27,7 +27,7 @@ export function serviceFile(options: {
     return {
       path: unit,
       content: `[Unit]
-Description=Do Computer daemon
+Description=Janet daemon
 After=network-online.target
 
 [Service]

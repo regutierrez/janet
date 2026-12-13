@@ -1,4 +1,4 @@
-// Pictures of the React app (apps/web) to hold the Exact app's against: the same account, Doods
+// Pictures of the React app (apps/web) to hold the Exact app's against: the same account, Janets
 // and chat at the same window sizes, light and dark. It starts its own server on an empty data
 // folder, on a port of its own (not 3911, which `./x` keeps), and stops it when done.
 //
@@ -90,7 +90,7 @@ try {
         await page.screenshot({ path: join(OUT, `${name}-${what}-${scheme}.png`) })
       }
       if (name === "phone") {
-        await page.getByRole("button", { name: /^Show your Doods/ }).click().catch(() => {})
+        await page.getByRole("button", { name: /^Show your Janets/ }).click().catch(() => {})
         await page.waitForTimeout(1000)
         await page.screenshot({ path: join(OUT, `${name}-doods-${scheme}.png`) })
       } else {

@@ -82,7 +82,7 @@ export default function AppLayout() {
       <Stack.Screen
         name="index"
         options={{
-          title: "Doods",
+          title: "Janets",
           headerLargeTitle: true,
           contentStyle: { backgroundColor: theme.page },
         }}

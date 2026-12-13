@@ -24,7 +24,7 @@ const pin = (fileId: string, path: string, title?: string): Pin => ({
 })
 
 describe("pinChoice", () => {
-  it("offers to pin a file that is not pinned, to the Dood by its name", () => {
+  it("offers to pin a file that is not pinned, to the Janet by its name", () => {
     expect(pinChoice([], file("a", "plan.md"), "Pip")).toMatchObject({
       pinned: false,
       fileId: "a",

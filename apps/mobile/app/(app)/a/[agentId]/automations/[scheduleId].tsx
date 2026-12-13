@@ -47,7 +47,7 @@ export default function Automation() {
           <ActivityIndicator style={{ marginTop: 40 }} />
         ) : (
           <Empty title="This automation is gone.">
-            {schedules.isError ? errorText(schedules.error) : "It was deleted, here or by the Dood."}
+            {schedules.isError ? errorText(schedules.error) : "It was deleted, here or by the Janet."}
           </Empty>
         )}
       </Screen>
@@ -103,7 +103,7 @@ export default function Automation() {
         <Section
           title={`Checks first on ${schedule.check.computer}`}
           footer={[
-            `Only starts the Dood ${
+            `Only starts the Janet ${
               schedule.check.wake === "change"
                 ? "when what this prints changes"
                 : "if this prints something"
@@ -160,7 +160,7 @@ export default function Automation() {
           onPress={async () => {
             const sure = await confirm({
               title: `Delete ${schedule.title}?`,
-              message: "Your Dood will stop doing this.",
+              message: "Your Janet will stop doing this.",
               action: "Delete",
             })
             if (!sure) return

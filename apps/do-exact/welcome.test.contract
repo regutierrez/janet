@@ -1,9 +1,9 @@
-// The first run against Do Computer's own server (server.ts), empty for each run, with the echo
-// model: someone with no Dood watches an egg come down, names it, picks its colour and what it
+// The first run against Janet's own server (server.ts), empty for each run, with the echo
+// model: someone with no Janet watches an egg come down, names it, picks its colour and what it
 // thinks with, sees it hatch, and meets it in its chat. Every test starts signed out with empty
 // storage and makes an account of its own (`welcome-<n>@example.com`).
 
-test "a first Dood comes down as an egg, is named, coloured and given a model, hatches and flies to its chat"
+test "a first Janet comes down as an egg, is named, coloured and given a model, hatches and flies to its chat"
   size 1280x800
   tap "sign-toggle"
   type "sign-name" "Ada Lovelace"

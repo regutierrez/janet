@@ -1,7 +1,7 @@
 import { deviceOf, type MessageOrigin } from "@do-computer/protocol"
 
 /**
- * What the Do Computer desktop app gives a page of the deployment that is shown in its window.
+ * What the Janet desktop app gives a page of the deployment that is shown in its window.
  * In a browser there is none of this. The app answers only the deployment it is set to, and
  * keeps to itself whatever is its owner's to decide: see `apps/desktop/src/page-bridge.ts`.
  */

@@ -54,7 +54,7 @@ type Me = { id: string; name: string; image?: string | null }
 const OWN: readonly SettingsSection<TopSection>[] = [
   { id: "general", label: "General", icon: <GearSixIcon /> },
   { id: "notifications", label: "Notifications", icon: <BellIcon /> },
-  { id: "agents", label: "Doods", icon: <SmileyIcon /> },
+  { id: "agents", label: "Janets", icon: <SmileyIcon /> },
   { id: "workspaces", label: "Workspaces", icon: <SquaresFourIcon /> },
 ]
 
@@ -208,10 +208,10 @@ function OfAgent({
   return (
     <SettingsDialog
       onClose={close}
-      back={{ label: "Doods", onClick: () => open({ at: "top", section: "agents" }) }}
+      back={{ label: "Janets", onClick: () => open({ at: "top", section: "agents" }) }}
       mark={<AgentFace agent={agent} className="size-8" still />}
-      name={agent.name ?? "New Dood"}
-      kind={workspace?.kind === "team" ? `Dood in ${workspace.name}` : "Your Dood"}
+      name={agent.name ?? "New Janet"}
+      kind={workspace?.kind === "team" ? `Janet in ${workspace.name}` : "Your Janet"}
       groups={[{ sections: AGENT }]}
       // Slack is set up from the connectors, and is one of them in the list.
       section={section === "slack" ? "connectors" : section}

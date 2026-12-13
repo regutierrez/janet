@@ -6,7 +6,7 @@ export type Settings = {
   /** The deployment the window shows and this computer is paired with. Absent until chosen. */
   server?: string
   /**
-   * Whether that deployment is the app's own: Do Computer run by the app, on this computer.
+   * Whether that deployment is the app's own: Janet run by the app, on this computer.
    * `server` is then its address here.
    */
   local: boolean

@@ -190,7 +190,7 @@ export class DaemonRunner {
           : this.#options.onCall?.(call)) ??
         Promise.resolve<AppAnswer>({
           id: call.id,
-          error: { refused: true, message: "This computer does not let Doods use its screen." },
+          error: { refused: true, message: "This computer does not let Janets use its screen." },
         })
       void answering
         .catch((error: unknown): AppAnswer => ({

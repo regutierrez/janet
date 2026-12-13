@@ -14,16 +14,16 @@ import {
 asOwner()
 
 // Calls are open to everyone on this server, and have no voice: the server hands the page a
-// script to play, in which the voice hears a question, hands it on to the Dood, says what the
-// Dood answers, and then says goodbye. The Dood is the echo model, so nothing leaves the machine.
+// script to play, in which the voice hears a question, hands it on to the Janet, says what the
+// Janet answers, and then says goodbye. The Janet is the echo model, so nothing leaves the machine.
 //
-// A call is held in the main chat, where what it hands on goes, and where the Dood sends what
+// A call is held in the main chat, where what it hands on goes, and where the Janet sends what
 // its voice says. A call whose work goes to a sub-agent is in `calls-work.spec.ts`.
 test.use({ settings: { DC_CALLS: "on", DC_CALLS_SCRIPT: "1" } })
 
 const panelOf = (page: Page) => page.getByRole("complementary", { name: "About Juniper" })
 
-/** A chat with something said in it, on a screen wide enough for the Dood's panel. */
+/** A chat with something said in it, on a screen wide enough for the Janet's panel. */
 async function talking(page: Page) {
   await page.addInitScript(() => localStorage.setItem("dc-agent-panel", "open"))
   await page.setViewportSize({ width: 1500, height: 900 })
@@ -34,14 +34,14 @@ async function talking(page: Page) {
   await expect(page.getByText("You said: The launch is on Friday.")).toBeVisible()
 }
 
-test("a Dood is called: its voice hands on what was asked, says the answer, and the chat keeps the call", async ({
+test("a Janet is called: its voice hands on what was asked, says the answer, and the chat keeps the call", async ({
   page,
 }) => {
   await talking(page)
   const panel = panelOf(page)
   await panel.getByRole("button", { name: "Call" }).click()
 
-  // The call happens where the Dood's face is: its panel says so, with a clock and the buttons of a call.
+  // The call happens where the Janet's face is: its panel says so, with a clock and the buttons of a call.
   await expect(panel.getByText("On a call")).toBeVisible()
   await expect(panel.getByRole("button", { name: "Mute" })).toBeVisible()
   // The chat holds it as one live card.
@@ -50,7 +50,7 @@ test("a Dood is called: its voice hands on what was asked, says the answer, and 
   await expect(live).toContainText("What did I say before the call?")
 
   // What the voice handed on is a message in the main chat, where the call is held, marked as
-  // said out loud, and the Dood sends its answer there as it would to a typed one. There is no
+  // said out loud, and the Janet sends its answer there as it would to a typed one. There is no
   // other chat to open.
   await expect(page.getByText("Said on a call")).toBeVisible()
   await expect(live.getByRole("button", { name: "Open it" })).toHaveCount(0)
@@ -71,7 +71,7 @@ test("a Dood is called: its voice hands on what was asked, says the answer, and 
   await panel.getByRole("button", { name: "Unmute" }).click()
 
   await panel.getByRole("button", { name: "End" }).click()
-  // The panel is the Dood's again, and the chat has one record of the call.
+  // The panel is the Janet's again, and the chat has one record of the call.
   await expect(panel.getByRole("button", { name: "Call" })).toBeVisible()
   await expect(live).toHaveCount(0)
   const record = page.getByRole("region", { name: "A call" })
@@ -103,11 +103,11 @@ test("a Dood is called: its voice hands on what was asked, says the answer, and 
   await expect(page.getByRole("region", { name: "The call" })).toHaveCount(0)
 })
 
-test("a call goes on where its Dood's panel is not, as a card in the corner", async ({ page }) => {
+test("a call goes on where its Janet's panel is not, as a card in the corner", async ({ page }) => {
   await talking(page)
   await panelOf(page).getByRole("button", { name: "Call" }).click()
   await expect(panelOf(page).getByText("On a call")).toBeVisible()
-  // While the panel shows it there is no card: the panel is the call, on each of the Dood's pages.
+  // While the panel shows it there is no card: the panel is the call, on each of the Janet's pages.
   const card = page.getByRole("region", { name: "Call with Juniper" })
   await expect(card).toHaveCount(0)
   await tab(page, "Library").click()
@@ -118,13 +118,13 @@ test("a call goes on where its Dood's panel is not, as a card in the corner", as
   await panelSwitch(page, "Hide")
   await expect(card).toBeVisible()
   await expect(card.getByRole("status")).toContainText(/Listening|Talking|Working/)
-  // The menu on the Dood's name says so too.
+  // The menu on the Janet's name says so too.
   await nameMenu(page).click()
   await expect(page.getByRole("menuitem", { name: "On a call with Juniper" })).toBeVisible()
   await page.keyboard.press("Escape")
   await page.screenshot({ path: "test-results/call-card.png" })
 
-  // It leads back to the chat the call is held in, where the Dood's row in the sidebar says it
+  // It leads back to the chat the call is held in, where the Janet's row in the sidebar says it
   // is on a call.
   await card.getByRole("link", { name: "Back to Juniper" }).click()
   await expect(page.getByRole("region", { name: "The call" })).toBeVisible()
@@ -149,7 +149,7 @@ test("a page that is left ends its call, and the chat still has the record", asy
   const record = page.getByRole("region", { name: "A call" })
   await expect(record).toContainText("Call with Juniper")
   await expect(page.getByRole("region", { name: "The call" })).toHaveCount(0)
-  // The Dood can be called again.
+  // The Janet can be called again.
   await expect(panelOf(page).getByRole("button", { name: "Call" })).toBeEnabled()
   await record.getByRole("button", { name: "Show what was said" }).click()
   await expect(record).toContainText("What did I say before the call?")

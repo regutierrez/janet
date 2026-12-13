@@ -52,7 +52,7 @@ async function holdRequests(page: Page) {
 const frame = (page: Page) => page.locator("[data-loading]:has(> main)").filter({ visible: true })
 
 const agentRow = (page: Page, name: RegExp) =>
-  page.getByRole("navigation", { name: "Doods" }).getByRole("link", { name })
+  page.getByRole("navigation", { name: "Janets" }).getByRole("link", { name })
 
 test("the frame of the app is in the page as it is sent", async ({ page }) => {
   await signIn(page)
@@ -69,7 +69,7 @@ test("choosing an agent moves the page before the server has answered", async ({
   await page.keyboard.press("Enter")
   await expect(page.getByRole("main").getByText("You said: Said to Juniper")).toBeVisible()
   const juniper = page.url()
-  await page.getByRole("button", { name: "New Dood", exact: true }).click()
+  await page.getByRole("button", { name: "New Janet", exact: true }).click()
   await page.waitForURL((url) => /\/c\/\d+$/.test(url.pathname) && url.href !== juniper)
   await expect(composer(page)).toBeVisible()
 
@@ -94,7 +94,7 @@ test("choosing an agent moves the page before the server has answered", async ({
 
   // Going back to an agent that was open: what it last showed is there without asking.
   const again = await holdRequests(page)
-  await agentRow(page, /New Dood/).click()
+  await agentRow(page, /New Janet/).click()
   await expect(composer(page)).toHaveAttribute("placeholder", "Say hello")
   await agentRow(page, /Juniper/).click()
   await expect(page.getByRole("main").getByText("You said: Said to Juniper")).toBeVisible()
@@ -210,7 +210,7 @@ test("a page whose code keeps not arriving says so, and can be asked for again",
   await page.evaluate(() => sessionStorage.setItem("dc-boot-tries", "3"))
   await page.route("**/assets/*.js", (route) => route.abort())
   await page.goto(chat)
-  const again = page.getByRole("button", { name: "Do Computer did not load. Try again" })
+  const again = page.getByRole("button", { name: "Janet did not load. Try again" })
   await expect(again).toBeVisible()
   // The frame is still what is on screen, as it was for good before.
   await expect(frame(page)).toBeVisible()
@@ -254,28 +254,28 @@ test("a new agent has its row while it is made, and opens at its chat without th
   await signIn(page)
   await expect(composer(page)).toBeVisible()
   const before = page.url()
-  const agents = page.getByRole("navigation", { name: "Doods" })
+  const agents = page.getByRole("navigation", { name: "Janets" })
   const had = await agents.getByRole("link").count()
   const server = await holdRequests(page)
   // The list of agents is as slow as its slowest agent. From here it never comes.
   await page.route("**/api/agents", (route) =>
     route.request().method() === "GET" ? undefined : route.fallback(),
   )
-  const add = page.getByRole("button", { name: "New Dood", exact: true })
+  const add = page.getByRole("button", { name: "New Janet", exact: true })
   await add.click()
   // Nothing has come back. The button is at work, and the agent's row is where it will be.
   await expect(add).toBeDisabled()
   await expect(add).toHaveAttribute("aria-busy", "true")
-  await expect(agents.getByLabel("Making a new Dood")).toBeVisible()
+  await expect(agents.getByLabel("Making a new Janet")).toBeVisible()
   expect(page.url()).toBe(before)
 
   server.release()
   // Made, it is open at its chat, and in the list, though the list was never sent again.
   await page.waitForURL((url) => /\/c\/\d+$/.test(url.pathname) && url.href !== before)
   await expect(composer(page)).toHaveAttribute("placeholder", "Say hello")
-  await expect(agents.getByLabel("Making a new Dood")).toHaveCount(0)
+  await expect(agents.getByLabel("Making a new Janet")).toHaveCount(0)
   await expect(agents.getByRole("link")).toHaveCount(had + 1)
-  await expect(agents.locator("a[aria-current=page]")).toContainText("New Dood")
+  await expect(agents.locator("a[aria-current=page]")).toContainText("New Janet")
   await expect(add).toBeEnabled()
 })
 
@@ -285,14 +285,14 @@ test("an agent that could not be made says why, where it was asked for", async (
   const before = page.url()
   await page.route("**/api/agents", (route) =>
     route.request().method() === "POST"
-      ? route.fulfill({ status: 409, json: { error: "An account can have at most 20 Doods" } })
+      ? route.fulfill({ status: 409, json: { error: "An account can have at most 20 Janets" } })
       : route.fallback(),
   )
-  const agents = page.getByRole("navigation", { name: "Doods" })
-  const add = page.getByRole("button", { name: "New Dood", exact: true })
+  const agents = page.getByRole("navigation", { name: "Janets" })
+  const add = page.getByRole("button", { name: "New Janet", exact: true })
   await add.click()
-  await expect(agents.getByRole("alert")).toHaveText("An account can have at most 20 Doods")
-  await expect(agents.getByLabel("Making a new Dood")).toHaveCount(0)
+  await expect(agents.getByRole("alert")).toHaveText("An account can have at most 20 Janets")
+  await expect(agents.getByLabel("Making a new Janet")).toHaveCount(0)
   await expect(add).toBeEnabled()
   expect(page.url()).toBe(before)
 })

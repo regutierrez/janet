@@ -15,7 +15,7 @@ try {
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill(`resize-${Date.now()}@example.com`);
   await page.getByLabel('Password', { exact: true }).fill('correct horse');
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await page.getByRole('button', { name: 'New Dood', exact: true }).first().click();
+  await page.getByRole('button', { name: 'New Janet', exact: true }).first().click();
   await page.getByRole('textbox', { name: 'Message', exact: true }).waitFor();
   const edge = page.getByRole('separator', { name: 'Resize the sidebar' });
   const width = async () => Number(await edge.getAttribute('aria-valuenow'));

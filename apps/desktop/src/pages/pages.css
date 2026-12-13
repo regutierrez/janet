@@ -332,7 +332,7 @@ main.scrolls > ol.log {
   flex: 1 0 160px;
 }
 
-/* Where Do Computer runs: one of two, each with what it means under its name. */
+/* Where Janet runs: one of two, each with what it means under its name. */
 fieldset.choices {
   display: flex;
   flex-direction: column;

@@ -7,7 +7,7 @@ import { hasSaved } from "./passwords-directory.ts"
 import { roleIn } from "./teams.ts"
 
 /**
- * Saved logins: what a workspace keeps for its Doods to sign in to websites with. They are
+ * Saved logins: what a workspace keeps for its Janets to sign in to websites with. They are
  * kept by the actor that keeps the workspace's sign-ins to model providers, sealed, and this
  * is the gateway in front of it: who may see that a workspace has any, and add, change and
  * remove them. Nothing here, and no route there is, hands a password back.
@@ -60,7 +60,7 @@ export function listSavedLogins(user: SessionUser, workspaceId: string): Promise
   return inVault(user, workspaceId, () => callVault(workspaceId, "/passwords"))
 }
 
-/** Save a login. Anyone in the workspace can: it is then the workspace's, for all its Doods. */
+/** Save a login. Anyone in the workspace can: it is then the workspace's, for all its Janets. */
 export function saveLogin(
   user: SessionUser,
   request: Request,

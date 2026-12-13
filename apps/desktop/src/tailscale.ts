@@ -124,7 +124,7 @@ export function serveProblem(said: string, platform: NodeJS.Platform, late: bool
   const link = /https:\/\/login\.tailscale\.com\/\S+/.exec(text)?.[0]
   if (/access denied|permission denied|must be root|requires root/i.test(text)) {
     return platform === "win32"
-      ? "Tailscale would not let Do Computer do that. Open Tailscale and check that you are signed in as an administrator of this computer."
+      ? "Tailscale would not let Janet do that. Open Tailscale and check that you are signed in as an administrator of this computer."
       : "Tailscale only lets an administrator serve from this computer. Run this once in a terminal, then switch it on again: sudo tailscale set --operator=$USER"
   }
   if (/not enabled|enable HTTPS|HTTPS.*(disabled|not available)/i.test(text) || (late && link)) {
@@ -133,7 +133,7 @@ export function serveProblem(said: string, platform: NodeJS.Platform, late: bool
   if (late) return "Tailscale took too long to answer. Check that it is running, and try again."
   const line = text.split(/\r?\n/).find((part) => part.trim() !== "")
   return line === undefined
-    ? "Tailscale could not serve Do Computer. Check that it is running, and try again."
+    ? "Tailscale could not serve Janet. Check that it is running, and try again."
     : `Tailscale said: ${line.trim().slice(0, 200)}`
 }
 

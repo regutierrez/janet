@@ -29,7 +29,7 @@ function chosen(): void {
 
 function show(state: AppState): void {
   now = state
-  // A copy of the app that does not bring Do Computer with it has only somewhere else to show.
+  // A copy of the app that does not bring Janet with it has only somewhere else to show.
   at("here-row").hidden = !state.canRunLocally
   const local = state.canRunLocally && (state.local || state.suggestedServer === "")
   here.checked = local
@@ -43,7 +43,7 @@ function show(state: AppState): void {
     at("tailnet-words").textContent =
       `As ${state.tailnet.status.name}, for the devices on your Tailscale network and nobody else.`
   }
-  // On a first run the deployment's welcome asks both of these, with the Dood they are about.
+  // On a first run the deployment's welcome asks both of these, with the Janet they are about.
   at("share-row").hidden = !state.welcomed
   at("login-row").hidden = !state.welcomed || !state.canOpenAtLogin
   if (state.server !== undefined) {

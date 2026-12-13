@@ -65,7 +65,7 @@ function AccountPlaceholder({ named = false }: { named?: boolean }) {
  * arrives until who is signed in, and what they have, is known. It is in the page as it is sent,
  * so it is there before the app's own code has run. Everything in it is where the app puts it:
  * the sidebar as it was left, as faces or opened out, and the page flat against it with the
- * Dood's name floating over its chat.
+ * Janet's name floating over its chat.
  */
 export function AppSkeleton() {
   const page = useLocation({ select: (location) => location.pathname.split("/").at(-1) })
@@ -85,7 +85,7 @@ export function AppSkeleton() {
         <div className="hidden h-10 shrink-0 inset:block" />
         <div className="h-2 shrink-0 inset:hidden" />
         <div className="flex h-9 items-center px-2.5">
-          <h2 className="text-[0.8125rem] font-medium text-muted-foreground">Doods</h2>
+          <h2 className="text-[0.8125rem] font-medium text-muted-foreground">Janets</h2>
         </div>
         <div className="flex-1 px-1">
           <AgentRowsPlaceholder now narrow="open" />
@@ -103,7 +103,7 @@ export function AppSkeleton() {
         <AccountPlaceholder />
       </aside>
       <main className="relative flex min-w-0 flex-1 flex-col bg-background md:border-l md:border-hairline">
-        {/* The Dood's name, floating over the middle of the page, clear of the panel beside it. */}
+        {/* The Janet's name, floating over the middle of the page, clear of the panel beside it. */}
         <header className="absolute top-0 left-0 right-0 z-10 flex h-13 items-center justify-center xl:[[data-panel=open]_&]:right-[var(--kept-panel,320px)]">
           <div className="flex items-center gap-2 rounded-full bg-popover py-1 pr-3 pl-1 shadow-raised">
             <Skeleton className="size-7 rounded-full" />

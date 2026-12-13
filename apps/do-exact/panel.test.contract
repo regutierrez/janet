@@ -1,9 +1,9 @@
-// A Dood's panel beside its chat, and its creature wherever it is drawn: a Dood hatched from the
+// A Janet's panel beside its chat, and its creature wherever it is drawn: a Janet hatched from the
 // sidebar's + is met as an egg that hatches while its owner watches, and its face then acts out
 // what its chat says. Against the real server, with the echo model; each test makes an account
 // of its own (`panel-<n>@example.com`).
 
-test "a new Dood is an egg that hatches in its panel, and its owner's having watched is kept"
+test "a new Janet is an egg that hatches in its panel, and its owner's having watched is kept"
   size 1280x800
   tap "sign-toggle"
   type "sign-name" "Ada"

@@ -6,7 +6,7 @@ import { handoffIdentifier } from "./desktop-handoff.ts"
 import { LOCAL_OWNER_EMAIL } from "./platform.ts"
 
 /**
- * The owner of a server the Do Computer desktop app runs itself, on their own computer.
+ * The owner of a server the Janet desktop app runs itself, on their own computer.
  *
  * Such a server is for one person, who never made an account: the app starts it, and the app is
  * who says its owner is here. It does so with a secret it made and gave the server as it started
@@ -23,12 +23,12 @@ export const LOCAL_OWNER_METHOD = "local-owner"
 export const DEVICE_TOKEN_SECONDS = 10 * 60
 
 /** What is said to whoever does not have the secret, and where there is none to have. */
-export const OWNER_REFUSED = "Only the Do Computer app that runs this server can ask that."
+export const OWNER_REFUSED = "Only the Janet app that runs this server can ask that."
 
 /** What is said when the window is to be signed in and nobody has said who its owner is yet. */
 export const NO_OWNER_YET = "Nobody has said who they are here yet."
 
-/** The longest a name can be. It is what the owner's Doods call them. */
+/** The longest a name can be. It is what the owner's Janets call them. */
 const MAX_NAME = 80
 
 /** Whether two secrets are the same, taking as long to say no wherever they first differ. */

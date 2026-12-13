@@ -83,7 +83,7 @@ export async function openSettings(page: Page, section: string) {
   // Settings that are open somewhere else, at their top or on a workspace, are shut first.
   if (
     (await dialog.count()) > 0 &&
-    (await dialog.getByRole("button", { name: "Back to Doods" }).count()) === 0
+    (await dialog.getByRole("button", { name: "Back to Janets" }).count()) === 0
   ) {
     await closeSettings(page)
   }
@@ -159,17 +159,17 @@ export const panelSwitch = (page: Page, to: "Show" | "Hide", name = "Juniper") =
 
 /**
  * Start the main chat fresh, so that what earlier tests said there is out of the way and typing
- * lands in a chat with nothing on screen. A Dood has one chat with people, its main chat: this is
+ * lands in a chat with nothing on screen. A Janet has one chat with people, its main chat: this is
  * what a test that once started a side chat of its own does instead. It is the same as "Start
- * fresh" in the Dood's settings, asked of the server, and what was said before is kept as
+ * fresh" in the Janet's settings, asked of the server, and what was said before is kept as
  * earlier messages.
  */
 export async function newChat(page: Page) {
   // A settings window is over the page, and in the way, until it is closed.
   if ((await page.getByRole("dialog").count()) > 0) await closeSettings(page)
   const agentId = /\/a\/([^/?#]+)/.exec(page.url())?.[1]
-  if (agentId === undefined) throw new Error(`Not on a Dood's page: ${page.url()}`)
-  // The main chat, which a Dood's own address opens.
+  if (agentId === undefined) throw new Error(`Not on a Janet's page: ${page.url()}`)
+  // The main chat, which a Janet's own address opens.
   if (!/\/c\/\d+$/.test(new URL(page.url()).pathname) || !(await onMainChat(page, agentId))) {
     await page.goto(`/a/${agentId}`)
     await page.waitForURL(/\/c\/\d+$/)
@@ -205,7 +205,7 @@ export async function newChat(page: Page) {
   await expect(composer(page)).toBeVisible()
 }
 
-/** Whether the chat on screen is the Dood's main chat. */
+/** Whether the chat on screen is the Janet's main chat. */
 async function onMainChat(page: Page, agentId: string): Promise<boolean> {
   const state = (await (await page.request.get(`/api/agents/${agentId}`)).json()) as {
     chats: { id: string; main?: boolean }[]

@@ -375,7 +375,7 @@ export function Composer({
                   size="icon"
                   disabled={!ready}
                   aria-label="Send"
-                  // With nothing to send it is quiet, and in the Dood's color once there is.
+                  // With nothing to send it is quiet, and in the Janet's color once there is.
                   className="rounded-full disabled:bg-foreground/7 disabled:text-muted-foreground/70 disabled:opacity-100"
                 >
                   <ArrowUpIcon weight="bold" className="size-[1.125rem]" />

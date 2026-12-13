@@ -9,7 +9,7 @@ import { pinnedMenuItems } from "./model"
 import { usePins } from "./pins"
 
 /**
- * What is pinned to a Dood, as a menu of its own in its chat's More, so that a pin opens from
+ * What is pinned to a Janet, as a menu of its own in its chat's More, so that a pin opens from
  * the chat in two taps, as the web opens one beside the chat. Nothing when nothing is pinned. A
  * pin whose file is gone is there, and cannot be pressed.
  */

@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { stripStartAtom } from "@/lib/atoms"
 import { cn } from "@/lib/utils"
 
-/** What floats in the row the Dood's name is in, drawn as the name is: a thing of its own. */
+/** What floats in the row the Janet's name is in, drawn as the name is: a thing of its own. */
 export const FLOATS = "bg-popover shadow-raised"
 
 /** The way back to the main chat, afloat at the start of that row, from a chat that has the middle. */
@@ -40,11 +40,11 @@ export function OldSideChatBar({ agent, main }: { agent: AgentSummary; main: Cha
 }
 
 /**
- * Where the message box would be, in an old side chat: side chats are from before a Dood was
+ * Where the message box would be, in an old side chat: side chats are from before a Janet was
  * talked to in its main chat alone. They are kept, to read, and the main chat is where to talk.
  */
 export function OldSideChatFoot({ agent, main }: { agent: AgentSummary; main: ChatSummary }) {
-  const name = agent.name ?? "your Dood"
+  const name = agent.name ?? "your Janet"
   return (
     <div className="mx-auto flex w-full max-w-[45rem] items-center gap-3 px-4 pt-1 pb-5 text-sm text-muted-foreground">
       <span className="relative shrink-0">

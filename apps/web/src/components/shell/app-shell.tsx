@@ -191,7 +191,7 @@ export function AppShell({
   })
   // What every agent is up to arrives as it happens, for the sidebar's rows.
   useFeed(me.user.id)
-  // The order the person put each workspace's Doods in, which is the same on every device.
+  // The order the person put each workspace's Janets in, which is the same on every device.
   useAgentOrder(me.user.id)
   // The agent on screen is being looked at. When that was last said is in the list of agents.
   const listed = useListedAgent(agentId)
@@ -305,7 +305,7 @@ export function AppShell({
         )}
       </main>
 
-      {/* A call goes on whichever page is open, and is here when its Dood is not on screen. */}
+      {/* A call goes on whichever page is open, and is here when its Janet is not on screen. */}
       <CallCard />
 
       <Settings

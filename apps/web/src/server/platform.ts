@@ -27,7 +27,7 @@ export type Config = {
    */
   readonly exactApp: string | undefined
   /**
-   * Set where the Do Computer desktop app runs this server itself, for one person, on their
+   * Set where the Janet desktop app runs this server itself, for one person, on their
    * own computer: a secret only the app has. Whoever sends it is signed in as the owner, with
    * no password. Undefined everywhere else.
    */
@@ -112,13 +112,13 @@ export type Config = {
     readonly instance: string | undefined
   }
   /**
-   * Who has saved logins, which a Dood signs in to websites with (`DC_SECRETS`). `admins`,
+   * Who has saved logins, which a Janet signs in to websites with (`DC_SECRETS`). `admins`,
    * which is what an unset one means: those `adminEmails` names, in a workspace where everyone
    * is one of them. `on`: everyone. `off`: nobody, and nothing of it is there.
    */
   readonly secrets: SecretsMode
   /**
-   * Which kinds of thing are kept for Doods to use unseen (`DC_SECRET_KINDS`): `passwords`,
+   * Which kinds of thing are kept for Janets to use unseen (`DC_SECRET_KINDS`): `passwords`,
    * which is all an unset one means, and `cards` where a deployment names them.
    */
   readonly secretKinds: readonly SecretKind[]
@@ -128,7 +128,7 @@ export type Config = {
    */
   readonly secretsKey: string | undefined
   /**
-   * Who may call a Dood out loud (`DC_CALLS`). `admins`, which is what an unset one means: those
+   * Who may call a Janet out loud (`DC_CALLS`). `admins`, which is what an unset one means: those
    * `adminEmails` names. `on`: everyone. `off`: nobody.
    */
   readonly calls: SecretsMode
@@ -173,7 +173,7 @@ export type Config = {
   /** For sending invitations by email, through Resend. Without both, invitations are links only. */
   readonly email: {
     readonly resendApiKey: string | undefined
-    /** The address mail is sent from, for example `Do Computer <hello@example.com>`. */
+    /** The address mail is sent from, for example `Janet <hello@example.com>`. */
     readonly from: string | undefined
   }
 }
@@ -317,7 +317,7 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     extraModels: listed("DC_EXTRA_MODELS"),
     adminEmails: [
       ...listed("DC_ADMIN_EMAILS").map((email) => email.toLowerCase()),
-      // The one person a server run by the desktop app is for signs it in for all their Doods.
+      // The one person a server run by the desktop app is for signs it in for all their Janets.
       ...(optional("DC_OWNER_KEY") === undefined ? [] : [LOCAL_OWNER_EMAIL]),
     ],
     echoReplies: echoReplies(optional("DC_ECHO_REPLIES")),

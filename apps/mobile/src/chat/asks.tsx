@@ -94,7 +94,7 @@ const FROM: Record<ApprovalRequest["chatKind"], string> = {
   chat: "from the chat",
   schedule: "from the scheduled run",
   subagent: "from the sub-agent",
-  agent: "from a conversation with another Dood,",
+  agent: "from a conversation with another Janet,",
   slack: "from the Slack thread",
 }
 
@@ -496,7 +496,7 @@ function TypedField({
 
 /**
  * The sites a login asked for in a chat is to be typed on, as small pills, with a box to add
- * another. The site the Dood asked about is always among them and cannot be taken out.
+ * another. The site the Janet asked about is always among them and cannot be taken out.
  */
 function SitePills({
   sites,
@@ -661,7 +661,7 @@ function LoginCard({
     >
       {request.purpose === null ? null : <Text variant="subhead">“{request.purpose}”</Text>}
       <Text variant="footnote" tone="ink2">
-        Kept encrypted by Do Computer. {agentName} can sign in with it on the sites below and cannot
+        Kept encrypted by Janet. {agentName} can sign in with it on the sites below and cannot
         read it.
         {request.chatId === chatId ? null : (
           <AskedElsewhere

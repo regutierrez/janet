@@ -7,24 +7,24 @@
       content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'"
     />
     <link rel="stylesheet" href="pages.css" />
-    <title>Do Computer</title>
+    <title>Janet</title>
   </head>
   <body>
     <main class="scrolls">
       <img class="blob" src="../assets/mark.svg" alt="" />
       <div>
-        <h1>Do Computer</h1>
-        <p class="quiet">Your Doods, in a window of their own.</p>
+        <h1>Janet</h1>
+        <p class="quiet">Your Janets, in a window of their own.</p>
       </div>
       <form id="form" class="contents">
         <fieldset id="where" class="choices">
-          <legend>Where Do Computer runs</legend>
+          <legend>Where Janet runs</legend>
           <div class="choice" id="here-row">
             <input id="here" type="radio" name="where" value="here" aria-describedby="here-words" />
             <div class="grow">
               <label for="here"><strong>On this computer</strong></label>
               <span class="quiet small" id="here-words">
-                Nothing to set up and no account to make. Everything stays here, and your Doods work
+                Nothing to set up and no account to make. Everything stays here, and your Janets work
                 while this app is open.
               </span>
               <label class="check inner" id="tailnet-row" hidden>
@@ -45,13 +45,13 @@
             <div class="grow">
               <label for="there"><strong>Somewhere else</strong></label>
               <span class="quiet small" id="there-words">
-                A Do Computer that you or your team already host.
+                A Janet that you or your team already host.
               </span>
               <input
                 id="server"
                 type="text"
                 aria-label="Server"
-                placeholder="https://your-do-computer.example"
+                placeholder="https://your-janet.example"
                 spellcheck="false"
                 autocomplete="off"
               />
@@ -60,17 +60,17 @@
         </fieldset>
         <label class="check" id="share-row">
           <input id="share" type="checkbox" checked />
-          <span>Let my Doods work on this computer</span>
+          <span>Let my Janets work on this computer</span>
           <span class="quiet small">
             They can run commands and read and change files here, as you. Nothing is shared until
-            you have signed in and said which Doods.
+            you have signed in and said which Janets.
           </span>
         </label>
         <label class="check" id="login-row">
           <input id="login" type="checkbox" checked />
-          <span>Open Do Computer when I sign in to this computer</span>
+          <span>Open Janet when I sign in to this computer</span>
           <span class="quiet small"
-            >It stays in the tray, so your Doods can reach this computer.</span
+            >It stays in the tray, so your Janets can reach this computer.</span
           >
         </label>
         <p id="leaving" class="quiet small" hidden></p>

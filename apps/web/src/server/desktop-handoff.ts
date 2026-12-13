@@ -17,7 +17,7 @@ export const DESKTOP_TOKEN_SECONDS = 60
 
 /** What is said of a token that is unknown, used already, or too old: they look the same. */
 export const DESKTOP_TOKEN_REFUSED =
-  "That sign-in has run out or was used already. Start again from the Do Computer app."
+  "That sign-in has run out or was used already. Start again from the Janet app."
 
 /**
  * What a token is kept under. The token itself is never kept: whoever can read the table

@@ -63,7 +63,7 @@ test("a message is answered and streamed into the transcript", async ({ page }) 
   await expect(composer(page)).toHaveValue("")
   await expect(page.getByRole("main").getByText("You said: What can you do?")).toBeVisible()
   // The agent's row in the sidebar is the way to this chat: it has no chats listed under it.
-  const agents = page.getByRole("navigation", { name: "Doods" })
+  const agents = page.getByRole("navigation", { name: "Janets" })
   await expect(agents.getByRole("link")).toHaveCount(1)
   await expect(agents.getByRole("link")).toHaveAttribute("aria-current", "page")
 
@@ -79,7 +79,7 @@ test("assistant text is rendered as Markdown", async ({ page }) => {
   await expect(page.locator(".prose-chat li")).toHaveText(["one", "two"])
 })
 
-test("a Dood is talked to in its main chat alone, and an old side chat is kept to read", async ({
+test("a Janet is talked to in its main chat alone, and an old side chat is kept to read", async ({
   page,
 }) => {
   await signIn(page)
@@ -91,7 +91,7 @@ test("a Dood is talked to in its main chat alone, and an old side chat is kept t
   await page.keyboard.press("Escape")
   expect((await page.request.post(`/api/agents/${agentId}/chats`, { data: {} })).status()).toBe(410)
 
-  // A side chat from before there were none, as a Dood that had one keeps it: archived.
+  // A side chat from before there were none, as a Janet that had one keeps it: archived.
   const made = await page.request.post(`/api/agents/${agentId}/chats/old`, {
     data: { text: "an aside from before", requestId: crypto.randomUUID() },
   })

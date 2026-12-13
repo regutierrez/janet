@@ -77,7 +77,7 @@ export type SignInDetails = {
 }
 
 /**
- * Which kinds of thing a deployment keeps for its Doods to use unseen (`DC_SECRET_KINDS`):
+ * Which kinds of thing a deployment keeps for its Janets to use unseen (`DC_SECRET_KINDS`):
  * logins for websites, and cards to pay with. Unset, it is logins alone.
  */
 export type SecretKind = "passwords" | "cards"

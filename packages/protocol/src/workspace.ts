@@ -55,12 +55,12 @@ export type WorkspaceSummary = {
   members: WorkspaceMember[]
   createdAt: number
   /**
-   * True where the workspace keeps logins for its Doods to sign in to websites with, and the
+   * True where the workspace keeps logins for its Janets to sign in to websites with, and the
    * signed-in user may see and change them. Absent where the deployment has that switched off,
    * or keeps it for others.
    */
   savedLogins?: true
-  /** The same, for cards a Dood can pay with. */
+  /** The same, for cards a Janet can pay with. */
   savedCards?: true
 }
 
@@ -155,7 +155,7 @@ export type PresenceUpdate = { agentId: string | null; chatId: string | null; ty
 /**
  * What a person's open tabs are told about the agents they can use, as it happens, over a socket
  * of the person's own. `agent` is what one of them is up to now. `seen` is that the person
- * looked at one, here or on another device. `order` is that they put a workspace's Doods in an
+ * looked at one, here or on another device. `order` is that they put a workspace's Janets in an
  * order by hand somewhere, or gave it up (`ids` null).
  */
 export type FeedEvent =

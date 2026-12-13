@@ -1,18 +1,18 @@
 # Mobile app
 
 `apps/mobile` is an Expo app for iOS and Android that does what the web app does, at a phone's
-width: your Doods under their workspaces, each with its main chat, and its own
+width: your Janets under their workspaces, each with its main chat, and its own
 page (profile, memory, model and computers, skills, connectors, permissions, usage). There is
 the creature's wardrobe with its treats and boxes, the library with a viewer and sharing by
-link, automations, approval requests, dictation, push notifications, and calling a Dood out
+link, automations, approval requests, dictation, push notifications, and calling a Janet out
 loud where the deployment offers calls ([calls](calls.md)). A reply is drawn as on
 the web: code in its colors, tables that copy, notes, sections that fold, diagrams, pages the
-Dood drew and a connector's own page for a tool. The message box is one line
-until it is written in, and then has the Dood's model and how hard it thinks under the words.
-A picture that was copied is pasted into it and attached. Edit, over the list of Doods, puts a
+Janet drew and a connector's own page for a tool. The message box is one line
+until it is written in, and then has the Janet's model and how hard it thinks under the words.
+A picture that was copied is pasted into it and attached. Edit, over the list of Janets, puts a
 handle on each row to drag it to another place, in the same order as the web app's. Settings cover teams
 and their people, computers, signing in to model providers, and a workspace's saved logins and
-cards where it keeps them (see [Saved passwords and cards](passwords.md)). When a Dood asks for a
+cards where it keeps them (see [Saved passwords and cards](passwords.md)). When a Janet asks for a
 login or for a card's security code, the form for it is above the message box, as on the web, and
 the phone's own saved passwords and cards can fill in its boxes. You sign in with a password,
 GitHub or Google, and a new account goes through the first run. It talks to do.computer unless
@@ -28,7 +28,7 @@ coming back from GitHub or Google need a development build, not Expo Go. A call'
 carried by the system's web view, which builds already have; it has not yet been heard on a
 phone. The screens are
 tested through the web build (`apps/web/e2e/mobile.spec.ts`) and have been run in an iOS
-simulator; they have not yet been run on a physical phone or on Android from this repository. The Dood's creature is
+simulator; they have not yet been run on a physical phone or on Android from this repository. The Janet's creature is
 drawn with `expo-gl`: on a device that cannot run it, a still picture is shown instead.
 
 To build it for the iOS simulator on a Mac with Xcode and CocoaPods:

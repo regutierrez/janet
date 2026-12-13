@@ -49,7 +49,7 @@ const WORDS: Record<ChatErrorKind, { title: string; hint?: string; retryable: bo
   },
   signIn: {
     title: "The workspace isn't signed in to this model's provider.",
-    hint: "Sign the workspace in to the provider again, or pick another model for this Dood.",
+    hint: "Sign the workspace in to the provider again, or pick another model for this Janet.",
     retryable: false,
   },
   rateLimit: {
@@ -64,7 +64,7 @@ const WORDS: Record<ChatErrorKind, { title: string; hint?: string; retryable: bo
   },
   modelGone: {
     title: "This model isn't available.",
-    hint: "Pick another model for this Dood.",
+    hint: "Pick another model for this Janet.",
     retryable: false,
   },
   timeout: {

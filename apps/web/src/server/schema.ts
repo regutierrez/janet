@@ -228,7 +228,7 @@ const MIGRATIONS: readonly (readonly string[])[] = [
     "CREATE INDEX dc_sites_by_workspace ON dc_sites (workspace_id, created_at)",
   ],
   [
-    // A Dood: a creature hatched by someone with no account, on a page anyone can open. `key_hash`
+    // A Janet: a creature hatched by someone with no account, on a page anyone can open. `key_hash`
     // is of the key its hatcher keeps, which is what lets them claim it. `owner_id` is who did,
     // and `agent_id` the agent it became. `joy` is how many treats it has toward its owner's next
     // present, and `banked` how many it was given while its owner had no agent to give them to.
@@ -249,7 +249,7 @@ const MIGRATIONS: readonly (readonly string[])[] = [
     )`,
     "CREATE INDEX dc_doods_by_owner ON dc_doods (owner_id, created_at)",
     "CREATE INDEX dc_doods_by_agent ON dc_doods (agent_id)",
-    // Who has given a Dood its treat for the day. `giver` is a hash of where they asked from.
+    // Who has given a Janet its treat for the day. `giver` is a hash of where they asked from.
     `CREATE TABLE dc_dood_treats (
       dood_id TEXT NOT NULL,
       giver TEXT NOT NULL,
@@ -287,9 +287,9 @@ const MIGRATIONS: readonly (readonly string[])[] = [
     )`,
   ],
   [
-    // The order each person put a workspace's Doods in by hand: their ids from the top down, as
-    // JSON. Each person has their own, so one moving a team's Doods leaves the rest as they were.
-    // No row is a workspace that was never put in order, whose Doods are latest-first.
+    // The order each person put a workspace's Janets in by hand: their ids from the top down, as
+    // JSON. Each person has their own, so one moving a team's Janets leaves the rest as they were.
+    // No row is a workspace that was never put in order, whose Janets are latest-first.
     `CREATE TABLE dc_agent_order (
       user_id TEXT NOT NULL,
       workspace_id TEXT NOT NULL,
@@ -299,8 +299,8 @@ const MIGRATIONS: readonly (readonly string[])[] = [
     )`,
   ],
   [
-    // A workspace's wardrobe, which every one of its Doods wears from: its boxes, the ones of them
-    // that treats on Doods' own pages made (`shared`), and when its next turns up. `version` goes
+    // A workspace's wardrobe, which every one of its Janets wears from: its boxes, the ones of them
+    // that treats on Janets' own pages made (`shared`), and when its next turns up. `version` goes
     // up with every change, which is how two boxes opened at once are kept from finding one thing.
     `CREATE TABLE dc_wardrobes (
       workspace_id TEXT PRIMARY KEY,
@@ -310,7 +310,7 @@ const MIGRATIONS: readonly (readonly string[])[] = [
       version INTEGER NOT NULL,
       created_at INTEGER NOT NULL
     )`,
-    // What is in it: each thing once, with the Dood that found it, and the box it was found in
+    // What is in it: each thing once, with the Janet that found it, and the box it was found in
     // where it came out of one, which is how whoever opened that box knows it was theirs.
     `CREATE TABLE dc_wardrobe_items (
       workspace_id TEXT NOT NULL,

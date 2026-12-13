@@ -8,7 +8,7 @@ import type { ActorNamespace, ActorStub, AppDatabase } from "@do-computer/runtim
 import type { Config } from "./platform.ts"
 
 /**
- * Which workspaces keep logins for their Doods to sign in to websites with, and where an
+ * Which workspaces keep logins for their Janets to sign in to websites with, and where an
  * agent finds its workspace's. Apart from the gateway in `passwords.ts`, since it also runs
  * where an agent does, which is not always where requests are served: it is handed the
  * database and the settings instead of finding the platform.
@@ -65,11 +65,11 @@ export async function everyoneIsAdmin(
 }
 
 /**
- * Whether a workspace has one of the kinds of thing that are kept for Doods to use unseen:
+ * Whether a workspace has one of the kinds of thing that are kept for Janets to use unseen:
  * saved logins, or cards. It has none of a kind the deployment does not name. Where the
  * deployment keeps them for its admins,
  * which it does unless told otherwise, that is a workspace in which everyone is one: a team
- * with anyone else in it has none, since that person's conversations with its Doods could
+ * with anyone else in it has none, since that person's conversations with its Janets could
  * otherwise use what an admin saved. Asked each time, of the database, so that it stops being
  * so the moment someone else joins.
  */

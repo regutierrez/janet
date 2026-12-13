@@ -183,15 +183,15 @@ export function screenRefusal(now: {
 }): string | undefined {
   if (now.unavailable !== undefined) return now.unavailable
   if (now.sharing === "off") {
-    return "Doods cannot use this computer yet. Let them in the Do Computer app, under This Computer."
+    return "Janets cannot use this computer yet. Let them in the Janet app, under This Computer."
   }
   if (now.readOnly) {
-    return "Doods may only read files on this computer. That is changed in the Do Computer app, under This Computer."
+    return "Janets may only read files on this computer. That is changed in the Janet app, under This Computer."
   }
   return undefined
 }
 
-/** The longest a name is. It is what the owner's Doods call them. */
+/** The longest a name is. It is what the owner's Janets call them. */
 const NAME_MOST = 80
 
 /** What a page said its owner is called, if it said anything that is a name. */

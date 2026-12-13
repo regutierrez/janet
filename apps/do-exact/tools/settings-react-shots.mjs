@@ -1,5 +1,5 @@
 // Pictures of the React app's settings (apps/web) to hold the Exact app's against
-// (tools/settings-shots.sh): the same account and Doods, each section, wide and phone, light and dark. It starts its own server on an empty data
+// (tools/settings-shots.sh): the same account and Janets, each section, wide and phone, light and dark. It starts its own server on an empty data
 // folder, on a port of its own (not 3911, which `./x` keeps), and stops it when done.
 //
 //   node tools/settings-react-shots.mjs [out dir]     (default .exact/shots/settings-react)

@@ -11,7 +11,7 @@ try {
   const setup = await browser.newContext({ baseURL: origin });
   await setup.request.post('/api/auth/sign-up/email', { data: { name: 'Ada', email: `composer-react-${Date.now()}@example.com`, password: 'correct horse' } });
   const made = await (await setup.request.post('/api/agents')).json(); const id = made.agent.id;
-  await setup.request.patch(`/api/agents/${id}`, { data: { name: 'New Dood', hatched: true } });
+  await setup.request.patch(`/api/agents/${id}`, { data: { name: 'New Janet', hatched: true } });
   const chat = await (await setup.request.post(`/api/agents/${id}/chats/main`)).json();
   const state = await setup.storageState();
   for (const [name, width, height] of [['wide',1280,800],['phone',390,844]]) {

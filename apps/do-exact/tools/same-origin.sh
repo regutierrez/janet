@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The app served by Do Computer's own server (DC_EXACT_APP), at its origin: the authored test
+# The app served by Janet's own server (DC_EXACT_APP), at its origin: the authored test
 # tests/same-origin.test.contract driven there, then tools/same-origin.mjs beside the React app.
 # Needs the server built (pnpm --filter @do-computer/web build:node). Takes this checkout's ports.
 set -euo pipefail

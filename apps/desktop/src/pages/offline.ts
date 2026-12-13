@@ -7,10 +7,10 @@ function show(state: AppState): void {
     at("server").textContent = state.server ?? "The server"
     return
   }
-  // The app runs Do Computer itself, and starts it again when it stops.
+  // The app runs Janet itself, and starts it again when it stops.
   const { serving } = state
   at("title").textContent =
-    serving.state === "stopped" ? "Do Computer stopped" : "Starting Do Computer…"
+    serving.state === "stopped" ? "Janet stopped" : "Starting Janet…"
   at("words").textContent =
     serving.state === "stopped"
       ? `It is being started again on this computer.${serving.detail === undefined ? "" : ` The last thing it said: ${serving.detail}`}`

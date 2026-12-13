@@ -4,7 +4,7 @@ import { claimDood } from "@/server/doods"
 
 /**
  * `POST /api/doods/:id/claim`: whoever hatched it makes it theirs. Someone on the waiting list
- * may: the Dood is what they have while they wait.
+ * may: the Janet is what they have while they wait.
  */
 export const Route = createFileRoute("/api/doods/$doodId/claim")({
   server: {

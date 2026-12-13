@@ -11,7 +11,7 @@ const handle = async ({ request, params }: Input) => {
   const response = await withUser(request, (user) =>
     proxyToAgent(request, user, params.agentId, path),
   )
-  // An agent that was a Dood has a page anyone can open, which says what the agent now does.
+  // An agent that was a Janet has a page anyone can open, which says what the agent now does.
   const renamed = request.method === "PATCH" && path === ""
   const dressed = request.method === "PUT" && path === "creature/outfit"
   if (response.ok && (renamed || dressed)) {

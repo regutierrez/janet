@@ -390,7 +390,7 @@ export function LibraryTree({
                       {file.path}
                     </span>
                     <span>
-                      {file.deletedBy === "agent" ? "by a Dood" : "by you"} ·{" "}
+                      {file.deletedBy === "agent" ? "by a Janet" : "by you"} ·{" "}
                       {formatWhen(file.deletedAt)}
                     </span>
                   </span>

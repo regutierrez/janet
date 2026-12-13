@@ -125,7 +125,7 @@ function RecentCard({
  * The library of the agent's workspace, which its agents share: documents and files they have
  * made, and ones people have given them. Its front page has the latest of them and, under
  * those, all of them as a tree of folders. With a file open the tree is a column beside it, in
- * the page itself: the sidebar is the Doods' whichever page is showing.
+ * the page itself: the sidebar is the Janets' whichever page is showing.
  */
 const DESKTOP = "(min-width: 48rem)"
 
@@ -143,7 +143,7 @@ function useDesktop(): boolean {
 }
 
 /**
- * How wide the library has to be, in pixels, for the Dood's name to float over it: narrower,
+ * How wide the library has to be, in pixels, for the Janet's name to float over it: narrower,
  * the name would be over the list of files and their buttons, and the page starts under it.
  */
 const ROOMY = 768
@@ -171,8 +171,8 @@ function LibraryHeading() {
     <div className="max-w-xl">
       <h1 className="text-xl font-semibold tracking-tight">Library</h1>
       <p className="text-sm text-muted-foreground">
-        Documents and files made by the Doods of this workspace, and ones you have given them. Every
-        Dood in the workspace shares this library, and what is in it is kept here whatever happens
+        Documents and files made by the Janets of this workspace, and ones you have given them. Every
+        Janet in the workspace shares this library, and what is in it is kept here whatever happens
         to a computer.
       </p>
     </div>
@@ -225,7 +225,7 @@ function LibraryPage() {
   const [library, roomy] = useRoomy()
   return (
     <div className="flex h-full min-h-0">
-      {/* The Dood's name floats over the library where there is room for both. Where there is
+      {/* The Janet's name floats over the library where there is room for both. Where there is
           not, the library starts under the row the name is in. */}
       <div ref={library} className={cn("flex min-w-0 flex-1", !roomy && "pt-13")}>
         <Loads
@@ -238,7 +238,7 @@ function LibraryPage() {
             />
           }
         >
-          <Library agentId={agentId} agentName={agent?.name ?? "Your Dood"} roomy={roomy} />
+          <Library agentId={agentId} agentName={agent?.name ?? "Your Janet"} roomy={roomy} />
         </Loads>
       </div>
       {agent === undefined ? null : <AgentAside agent={agent} />}
@@ -254,7 +254,7 @@ function Library({
 }: {
   agentId: string
   agentName: string
-  /** The Dood's name floats over the library, and what is in it starts clear of the name. */
+  /** The Janet's name floats over the library, and what is in it starts clear of the name. */
   roomy: boolean
 }) {
   const desktop = useDesktop()
@@ -405,7 +405,7 @@ function Library({
               {files.length === 0 ? (
                 <p className="flex flex-col items-center gap-2 rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
                   <UploadSimpleIcon className="size-5" />
-                  Nothing here yet. Ask your Dood to write you something, or start a document
+                  Nothing here yet. Ask your Janet to write you something, or start a document
                   yourself.
                 </p>
               ) : (

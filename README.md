@@ -2,24 +2,24 @@
 
 <img src="apps/web/public/icon-192.png" width="96" height="96" alt="">
 
-# Do Computer
+# Janet
 
 **An open-source personal agent that is always on, and that you can host yourself.**
 
-[Website](https://do.computer) · [Self-hosting guide](docs/self-hosting.md) ·
-[Desktop app](https://github.com/SawyerHood/do-computer/releases/latest) ·
+[Upstream project](https://github.com/SawyerHood/do-computer) · [Self-hosting guide](docs/self-hosting.md) ·
+[Desktop app](https://github.com/regutierrez/janet/releases) ·
 [Reference](docs/reference)
 
 </div>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chat-dark.png">
-  <img src="docs/screenshots/chat.png" alt="A chat with a Dood called Juniper, whose creature sits beside the conversation">
+  <img src="docs/screenshots/chat.png" alt="A chat with a Janet called Juniper, whose creature sits beside the conversation">
 </picture>
 
-Do Computer gives you agents, called Doods, that each have a name, a face, a memory and computers
+Janets are personal agents that each have a name, a face, a memory and computers
 to work on.
-A Dood keeps working after you close the tab, runs things on a schedule, learns skills, and
+A Janet keeps working after you close the tab, runs things on a schedule, learns skills, and
 can work on your own machines. It can be yours alone or shared with a team.
 
 One codebase runs on plain Node and on Cloudflare Workers. Models are called through
@@ -29,7 +29,7 @@ One codebase runs on plain Node and on Cloudflare Workers. Models are called thr
 > **Status:** early. The core works on both runtimes and is covered by tests.
 > [PLAN.md](PLAN.md) says what is built and what is not.
 
-## What a Dood can do
+## What a Janet can do
 
 - **Keep working.** A reply carries on when you close the tab. Sub-agents let it do several
   things at once, while its main chat stays free to talk.
@@ -50,21 +50,21 @@ One codebase runs on plain Node and on Cloudflare Workers. Models are called thr
 - **Search the web**, and answer with sources.
 - **Use your browser and screen.** On a computer you paired, it can drive a browser, and work
   in a window behind yours while you carry on.
-- **Work with a team.** Several people share Doods, chats, files and computers. A Dood can
+- **Work with a team.** Several people share Janets, chats, files and computers. A Janet can
   also be a bot in Slack.
-- **Ask first.** Each thing a Dood can do is set to Allow, Ask first or Never.
+- **Ask first.** Each thing a Janet can do is set to Allow, Ask first or Never.
 - **Think with the model you choose.** Any OpenRouter model that can call tools, or a
   subscription or key of your own.
-- **Be a creature.** Every Dood hatches from an egg and looks like no other. Six hours
+- **Be a creature.** Every Janet hatches from an egg and looks like no other. Six hours
   after a box is opened another turns up, with something inside for the wardrobe all your
-  Doods share.
+  Janets share.
 
-[What a Dood can do](docs/reference/agents.md) has the long version.
+[What a Janet can do](docs/reference/agents.md) has the long version.
 
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/document.png" alt="A document the Dood wrote, open beside the chat">
+      <img src="docs/screenshots/document.png" alt="A document the Janet wrote, open beside the chat">
       <p align="center">Documents open beside the chat</p>
     </td>
     <td width="50%">
@@ -74,12 +74,12 @@ One codebase runs on plain Node and on Cloudflare Workers. Models are called thr
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/permissions.png" alt="A Dood's permissions, each set to Allow, Ask first or Never">
+      <img src="docs/screenshots/permissions.png" alt="A Janet's permissions, each set to Allow, Ask first or Never">
       <p align="center">You decide what it may do without asking</p>
     </td>
     <td width="50%">
       <img src="docs/screenshots/first-run.png" alt="An egg coming down from the sky">
-      <p align="center">Every Dood starts as an egg</p>
+      <p align="center">Every Janet starts as an egg</p>
     </td>
   </tr>
 </table>
@@ -89,19 +89,19 @@ One codebase runs on plain Node and on Cloudflare Workers. Models are called thr
 You need Node 22.19 or newer.
 
 ```sh
-git clone https://github.com/SawyerHood/do-computer
-cd do-computer
+git clone https://github.com/regutierrez/janet
+cd janet
 corepack enable
 pnpm install
 pnpm build
 pnpm start     # http://127.0.0.1:3000
 ```
 
-Open the address, create an account and say hello to your Dood. The first account needs no
+Open the address, create an account and say hello to your Janet. The first account needs no
 invitation.
 
 Without a model key the app runs on a built-in echo model, which repeats what you say. Set
-`OPENROUTER_API_KEY` to give your Dood a real one.
+`OPENROUTER_API_KEY` to give your Janet a real one.
 
 ## Hosting it
 
@@ -118,7 +118,7 @@ other devices and https, keeping it running, and deploying to Cloudflare.
 You can also hand the guide to a coding agent and have it do the setting up:
 
 ```
-Follow https://raw.githubusercontent.com/SawyerHood/do-computer/main/docs/self-hosting.md and set up Do Computer for me.
+Follow https://raw.githubusercontent.com/regutierrez/janet/main/docs/self-hosting.md and set up Janet for me.
 ```
 
 ## Where you use it
@@ -126,10 +126,10 @@ Follow https://raw.githubusercontent.com/SawyerHood/do-computer/main/docs/self-h
 - **The web app.** It works on a phone too, can be added to the home screen, and sends
   notifications. See [Notifications](docs/reference/notifications.md).
 - **The desktop app**, for macOS, Windows and Linux. It shows your deployment in a window of
-  its own and lets your Doods work on that computer. With no deployment it runs Do Computer
+  its own and lets your Janets work on that computer. With no deployment it runs Janet
   itself, on your computer, and can serve it to your other devices over Tailscale. Download it
-  from the
-  [latest release](https://github.com/SawyerHood/do-computer/releases/latest), or see
+  from
+  [desktop releases](https://github.com/regutierrez/janet/releases), or see
   [Desktop app](docs/reference/desktop.md).
 - **The mobile app**, an Expo app for iOS and Android that you build from source. See
   [Mobile app](docs/reference/mobile.md).
@@ -144,12 +144,12 @@ Guides, which every deployment also serves under `/docs`:
 Reference, for whoever runs a deployment:
 
 - [Configuration](docs/reference/configuration.md): every environment variable
-- [Computers](docs/reference/computers.md): the kinds of machine a Dood can work on
+- [Computers](docs/reference/computers.md): the kinds of machine a Janet can work on
 - [Models](docs/reference/models.md): the deployment's models and a workspace's own
-- [Security and trust](docs/reference/security.md): what a Dood can reach, and what limits it
+- [Security and trust](docs/reference/security.md): what a Janet can reach, and what limits it
 - [Teams](docs/reference/teams.md), [Slack](docs/reference/slack.md) and
   [Apps](docs/reference/apps.md)
-- [Doods and the waiting list](docs/reference/doods.md)
+- [Janets and the waiting list](docs/reference/doods.md)
 
 ## Development
 

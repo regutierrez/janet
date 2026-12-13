@@ -1,5 +1,5 @@
 // Who is where in a team, as the React app shows it (lib/workspaces.ts `useHere`): who is with
-// each Dood in the sidebar, who has the open chat open and who is writing in it, and who is here
+// each Janet in the sidebar, who has the open chat open and who is writing in it, and who is here
 // at all on the team's People. Read from the team's presence socket (data/teams-here.ts).
 use Reply from "./shapes.contract"
 use TeamInfo, TeamMember, teamOf from "./teams.contract"
@@ -25,7 +25,7 @@ fn namesOf(people: TeamMember[]): string = people.length <= 1 ? people.map(p => 
 
 members App
   // --- teams: who is here ---
-  // The team on screen: the open Dood's, or the workspace page's.
+  // The team on screen: the open Janet's, or the workspace page's.
   derive hereTeam = teamOf(teamList, openAgentId != "" ? openDood.workspaceId : teamWorkspaceId).kind == "team" ? (openAgentId != "" ? openDood.workspaceId : teamWorkspaceId) : ""
   resource here = followHere(session.owner, hereTeam) as shape Here else empty()
   task hereMend mount
@@ -53,7 +53,7 @@ members App
     after(1, hereSay)
   action hereSay
     send hereSaid = sayHere(session.owner, hereTeam, openAgentId, hereChatId, hereTyping)
-  // What the team said changed: its people, its Doods or its name.
+  // What the team said changed: its people, its Janets or its name.
   task hereChanged key=`${hereTeam}:${here.changes}`
     after(1, hereRefresh)
   action hereRefresh

@@ -23,8 +23,8 @@ test.use({ viewport: { width: 400, height: 860 }, creature: true })
 // Saved logins are for the deployment's admins unless it says otherwise, and cards are kept only
 // where it names them: the phone's user is an admin here, and it does, as in passwords.spec.ts.
 // Calls are open to everyone on this server, and have no voice: the server hands the app a
-// script to play, in which the voice hears a question, hands it on to the Dood, says what the
-// Dood answers, and then says goodbye (see calls.spec.ts, which does the same in the web app).
+// script to play, in which the voice hears a question, hands it on to the Janet, says what the
+// Janet answers, and then says goodbye (see calls.spec.ts, which does the same in the web app).
 test.use({
   settings: {
     DC_ADMIN_EMAILS: "mobile@example.com",
@@ -96,7 +96,7 @@ async function signIn(page: Page) {
   await page.getByLabel("Email").fill(account.email)
   await page.getByLabel("Password").fill(account.password)
   await page.getByRole("button", { name: "Sign in" }).click()
-  await expect(page.getByRole("heading", { name: "Doods" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Janets" })).toBeVisible()
 }
 
 /** Signed in, and in the main chat of the agent the first test hatched. */
@@ -368,7 +368,7 @@ test("Markdown in a reply is rendered, not shown as markup", async ({ page }) =>
 test("a sent message says Sending and then Delivered, and the word leaves", async ({ page }) => {
   await openChat(page)
   await send(page, "are you there?")
-  // It is on its way, then the Dood has it, and a few seconds later nothing is said of it.
+  // It is on its way, then the Janet has it, and a few seconds later nothing is said of it.
   await expect(page.getByLabel(/^(Sending|Delivered)$/)).toBeVisible()
   await expect(page.getByLabel("Delivered", { exact: true })).toBeVisible()
   await expect(words(page, "Delivered", { exact: true })).toBeVisible()
@@ -582,7 +582,7 @@ const pinFile = async (page: Page, path: string) => {
   expect(response.ok()).toBe(true)
 }
 
-test("what the Dood pins is shown in its chat, and under its face on its page as it changes", async ({
+test("what the Janet pins is shown in its chat, and under its face on its page as it changes", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -619,13 +619,13 @@ test("what the Dood pins is shown in its chat, and under its face on its page as
   await expect(page.getByRole("button", { name: "Unpin from Pip" })).toBeVisible()
   await back(page).click()
 
-  // Under the face on the Dood's page, with the first drawn as what it is.
+  // Under the face on the Janet's page, with the first drawn as what it is.
   await page.getByRole("button", { name: "Pip's page" }).click()
   await expect(words(page, "Pinned", { exact: true })).toBeVisible()
   await expect(row(page, "Launch board, ")).toBeVisible()
   await expect(page.locator('iframe[title="launch.html"]')).toBeVisible()
 
-  // Something pinned elsewhere is here at once: the Dood says when its pins change.
+  // Something pinned elsewhere is here at once: the Janet says when its pins change.
   await pinFile(page, "list.md")
   await expect(row(page, "list\\.md, ")).toBeVisible()
   await words(page, /^Pinned for everyone/).scrollIntoViewIfNeeded()
@@ -670,7 +670,7 @@ test("a person pins from the library, at most eight, and a pin whose file was de
   await shoot(page, "viewer-pinned")
   await back(page).click()
 
-  // Eight are as many as a Dood can have, and the ninth is refused in words.
+  // Eight are as many as a Janet can have, and the ninth is refused in words.
   for (const name of ["a.md", "b.md", "c.md", "d.md", "e.md", "gone.md"]) {
     await keep(page, name, "text/markdown", Buffer.from(`# ${name}\n`), "pinboard")
     await pinFile(page, `pinboard/${name}`)
@@ -682,7 +682,7 @@ test("a person pins from the library, at most eight, and a pin whose file was de
   expect(await told).toContain("8 things are pinned already")
   expect(await pinsOf(page)).toHaveLength(8)
 
-  // A pin whose file was deleted stays on the Dood's page, saying so, until it is taken off.
+  // A pin whose file was deleted stays on the Janet's page, saying so, until it is taken off.
   const gone = await fileAt(page, "pinboard/gone.md")
   await page.request.delete(`/api/agents/${await agentId(page)}/library/${gone.id}`)
   await back(page).click()
@@ -736,7 +736,7 @@ test("automations made in chat can be paused, resumed, run and deleted", async (
   await expect(words(page, "Nothing scheduled yet.")).toBeVisible()
 })
 
-test("a Dood is talked to in its main chat alone, and an old side chat is kept to read", async ({
+test("a Janet is talked to in its main chat alone, and an old side chat is kept to read", async ({
   page,
 }) => {
   await openChat(page)
@@ -748,7 +748,7 @@ test("a Dood is talked to in its main chat alone, and an old side chat is kept t
   })
   expect(made.status()).toBe(201)
 
-  // A Dood with old side chats has a row for them on its page, which lists them to read.
+  // A Janet with old side chats has a row for them on its page, which lists them to read.
   await page.getByRole("button", { name: "Pip's page" }).click()
   await row(page, "Old side chats").click()
   await expect(words(page, /Kept to read\.$/)).toBeVisible()
@@ -1106,7 +1106,7 @@ test("a connector's own page for a tool is shown in the chat, told what the tool
     expect(added.ok()).toBe(true)
     await agent(page, "Pip").click()
     await send(page, `/tool weather__forecast ${JSON.stringify({ city: "Lisbon" })}`)
-    // It says whose page it is: not the Dood's, and not the app's.
+    // It says whose page it is: not the Janet's, and not the app's.
     await expect(words(page, "From Weather").first()).toBeVisible()
     const frame = page.getByLabel("App: forecast from Weather").frameLocator("iframe")
     // The page was told what the tool was asked and what it answered, and where it is shown.
@@ -1138,7 +1138,7 @@ test("a connector's own page for a tool is shown in the chat, told what the tool
     expect(await agreed).toContain("The page from Weather wants to run that tool there")
     await expect(frame.locator("#log")).toHaveText("book done")
     // Its words go in the message box, for the person to send or not.
-    await frame.getByRole("button", { name: "Tell the Dood" }).click()
+    await frame.getByRole("button", { name: "Tell the Janet" }).click()
     await expect(composer(page)).toHaveValue("Book the trip to Lisbon")
   } finally {
     await mcp.close()
@@ -1282,7 +1282,7 @@ test("a card is added on the phone without a security code, shown by its last fo
   await expect(cards).toContainText("No cards yet")
 })
 
-test("a payment a Dood asks about takes the card's security code with the yes, and a login it asks for is given with its sites", async ({
+test("a payment a Janet asks about takes the card's security code with the yes, and a login it asks for is given with its sites", async ({
   page,
 }) => {
   // Asking needs a computer with a browser on a shop's page (sign-in.spec.ts goes through it
@@ -1389,7 +1389,7 @@ test("a payment a Dood asks about takes the card's security code with the yes, a
 /** Where the pictures of a call on the phone are put, for whoever reads the change. */
 const callShots = "test-results/mobile-call"
 
-test("a Dood is called from the phone: it talks, hands on what was asked, and the chat keeps the call", async ({
+test("a Janet is called from the phone: it talks, hands on what was asked, and the chat keeps the call", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -1406,12 +1406,12 @@ test("a Dood is called from the phone: it talks, hands on what was asked, and th
   await page.route(/\/api\/agents\/[^/]+\/calls\/[^/]+\/work$/, (route) => hold(route, 2_500))
 
   await page.getByRole("button", { name: "Call Pip" }).click()
-  // The call is a screen of its own: the Dood, what is going on, and the buttons of a call.
+  // The call is a screen of its own: the Janet, what is going on, and the buttons of a call.
   await expect(words(page, "Calling Pip…")).toBeVisible()
   await expect(page.getByRole("button", { name: "End" })).toBeVisible()
   await page.screenshot({ path: `${callShots}/1-calling.png` })
 
-  // The voice hears the question and hands it on: the Dood is working on it.
+  // The voice hears the question and hands it on: the Janet is working on it.
   await expect(words(page, "On a call")).toBeVisible()
   await expect(words(page, "What did I say before the call?").first()).toBeVisible()
   await expect(words(page, "Handed to Pip")).toBeVisible()
@@ -1420,7 +1420,7 @@ test("a Dood is called from the phone: it talks, hands on what was asked, and th
   )
   await page.screenshot({ path: `${callShots}/2-handed-on.png` })
 
-  // The Dood's answer is said by its voice, and the call goes on to its goodbye.
+  // The Janet's answer is said by its voice, and the call goes on to its goodbye.
   await expect(words(page, "Any time.")).toBeVisible({ timeout: 15_000 })
   await expect(words(page, "Handed to Pip")).toHaveCount(0)
   await expect(page.getByTestId("call-status").filter({ visible: true })).toHaveText("Listening")
@@ -1447,7 +1447,7 @@ test("a Dood is called from the phone: it talks, hands on what was asked, and th
   await expect(page.getByRole("button", { name: "Call Pip" })).toBeEnabled()
   await page.getByRole("button", { name: "What was said" }).last().click()
   await expect(words(page, /You: What did I say before the call\?/)).toBeVisible()
-  await expect(words(page, /Dood: Any time\./)).toBeVisible()
+  await expect(words(page, /Janet: Any time\./)).toBeVisible()
   await page.screenshot({ path: `${callShots}/5-record.png` })
 
   // The server kept each thing said once, in order, and the work was asked in the main chat.
@@ -1470,7 +1470,7 @@ test("a Dood is called from the phone: it talks, hands on what was asked, and th
   expect(chat.messages.some((message) => message.spoken !== undefined)).toBe(true)
 })
 
-test("a Dood is not offered a call where the server does not offer one", async ({ page }) => {
+test("a Janet is not offered a call where the server does not offer one", async ({ page }) => {
   await page.route(/\/api\/agents\/[^/]+\/calls$/, (route) =>
     route.request().method() === "GET"
       ? route.fulfill({
@@ -1575,7 +1575,7 @@ test("a second agent hatches and names itself, settings show who and what there 
 }) => {
   await signIn(page)
   await page.getByRole("button", { name: "New", exact: true }).click()
-  await item(page, "New Dood").click()
+  await item(page, "New Janet").click()
   // It is met in its own chat as an egg with no name, which hatches there, once.
   await expect(page).toHaveURL(/\/a\/[^/]+$/)
   await expect(page.getByRole("heading", { name: "Say hello" })).toBeVisible()
@@ -1615,7 +1615,7 @@ test("a second agent hatches and names itself, settings show who and what there 
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible()
 })
 
-/** The Doods in the list as they are seen, from the top down, by name. */
+/** The Janets in the list as they are seen, from the top down, by name. */
 async function shownInOrder(page: Page): Promise<string[]> {
   const names = new Map(
     (
@@ -1637,7 +1637,7 @@ async function shownInOrder(page: Page): Promise<string[]> {
   return ids.map((id) => names.get(id) ?? id)
 }
 
-test("the Doods are in the order they were put in elsewhere, and are moved on the phone too", async ({
+test("the Janets are in the order they were put in elsewhere, and are moved on the phone too", async ({
   page,
 }) => {
   // As wide and as tall as a phone of the day, for its pictures.
@@ -1740,7 +1740,7 @@ test("shows what was sent and what a chat draws anywhere, and no row of working"
     ].join("\n"),
   )
   await expect(words(page, "A helper is on it.", { exact: true })).toBeVisible()
-  // The report is drawn in its place, as in any chat; the Dood's own words are not.
+  // The report is drawn in its place, as in any chat; the Janet's own words are not.
   await expect(words(page, /reported back/).last()).toBeVisible({ timeout: 15_000 })
   await expect(words(page, /Work(ed|ing) on it/)).toHaveCount(0)
   await expect(words(page, /The tool returned/)).toHaveCount(returned)

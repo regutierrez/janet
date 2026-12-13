@@ -1,4 +1,4 @@
-// A Dood's settings: who it is and what it remembers (its state), what it can think with (the
+// A Janet's settings: who it is and what it remembers (its state), what it can think with (the
 // models of its workspace), the computers it can work on, its voice, what it has spent, and
 // what it may do without asking. As apps/web/src/components/settings/profile.tsx and
 // permissions.tsx ask for them.
@@ -9,7 +9,7 @@ import type { CallsState } from '../protocol/calls.ts';
 import { PAIRED_COMPUTER, type ComputerSummary } from '../protocol/daemon.ts';
 import { current, del, get, NOBODY, patch, post, reply, seg } from './api.ts';
 
-// What the server answers for a Dood (packages/client AgentState), as much of it as is read here.
+// What the server answers for a Janet (packages/client AgentState), as much of it as is read here.
 type AgentState = {
   agent: AgentSummary;
   team?: string | null;
@@ -50,7 +50,7 @@ export function sourcesOf(models: readonly ModelOption[]): string[] {
   for (const m of models) groups.set(key(m), [...(groups.get(key(m)) ?? []), m]);
   if (groups.size < 2) return models.map(() => '');
   const name = (k: string, items: ModelOption[]) => {
-    if (k === 'own') return ['Do Computer', ...new Set(items.map((m) => m.provider).filter(Boolean))].join(' · ');
+    if (k === 'own') return ['Janet', ...new Set(items.map((m) => m.provider).filter(Boolean))].join(' · ');
     const first = items[0]!;
     const { subscription, by } = first.signIn!;
     return `${first.provider ?? ''} ${subscription ? 'subscription' : 'key'}${by === null ? '' : ` · signed in by ${by}`}`;
@@ -105,7 +105,7 @@ export const doodSettingsSources: Pick<Sources,
       },
     };
   },
-  // What a workspace's Doods can be set to; with no workspace, every model the person could choose somewhere.
+  // What a workspace's Janets can be set to; with no workspace, every model the person could choose somewhere.
   loadModelChoices: async ([owner, workspaceId, asked], store): Promise<Result<'loadModelChoices'>> => {
     if (!asked || !current(owner, store)) return { owner: NOBODY, workspaceId: '', models: [] };
     const { models } = await get<{ models: ModelOption[] }>(store, workspaceId === '' ? '/api/models' : `/api/models?workspaceId=${seg(workspaceId)}`);
@@ -126,7 +126,7 @@ export const doodSettingsSources: Pick<Sources,
         kind: c.kind === PAIRED_COMPUTER ? 'paired' : (kinds.kinds.find((k) => k.id === c.kind)?.label ?? c.kind),
         folder: c.folders.find((f) => f.agentId === agentId)?.path ?? '',
       })),
-      // Machines no other Dood can use, which nothing would work on once this one is gone.
+      // Machines no other Janet can use, which nothing would work on once this one is gone.
       alone: computers.filter((c) => c.kind !== PAIRED_COMPUTER && c.access === 'chosen' && c.agentIds.length === 1 && c.agentIds[0] === agentId).map((c) => c.name),
     };
   },

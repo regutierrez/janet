@@ -71,7 +71,7 @@ test("the agent uses its computer: one line says what it is doing, and only its 
   const panel = page.getByRole("complementary", { name: "About Juniper" })
   await expect(panel).toHaveCount(0)
   await panelSwitch(page, "Show")
-  await expect(panel.getByRole("img", { name: "Dood avatar" })).toHaveAttribute(
+  await expect(panel.getByRole("img", { name: "Janet avatar" })).toHaveAttribute(
     "data-mood",
     /idle|done/,
   )
@@ -261,7 +261,7 @@ test("starting fresh keeps the earlier messages within reach", async ({ page }) 
   const transcript = page.getByRole("log")
   await expect(transcript.getByText("You said: The first thing I said")).toBeVisible()
 
-  // Rarely wanted, so it is in the Dood's settings, under its memory, and asks first.
+  // Rarely wanted, so it is in the Janet's settings, under its memory, and asks first.
   await expect(page.getByRole("button", { name: "Start fresh" })).toHaveCount(0)
   await openSettings(page, "Memory")
   const settings = page.getByRole("dialog")

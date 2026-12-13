@@ -11,9 +11,9 @@ const scratch = () => mkdtempSync(join(tmpdir(), "dc-desktop-test-"))
 
 describe("starting at sign-in on Linux", () => {
   it("is a desktop entry that starts the app with no window", () => {
-    const entry = autostartEntry({ home: "/home/ada", exec: "/opt/Do Computer/do-computer" })
+    const entry = autostartEntry({ home: "/home/ada", exec: "/opt/Janet Desktop/do-computer" })
     expect(entry.path).toBe("/home/ada/.config/autostart/do-computer.desktop")
-    expect(entry.content).toContain('Exec="/opt/Do Computer/do-computer" --hidden\n')
+    expect(entry.content).toContain('Exec="/opt/Janet Desktop/do-computer" --hidden\n')
   })
 
   it("goes where the desktop was told to keep its settings", () => {
@@ -25,7 +25,7 @@ describe("starting at sign-in on Linux", () => {
     const home = scratch()
     const options = { home, exec: "/usr/bin/do-computer" }
     setLinuxAutostart(true, options)
-    expect(readFileSync(autostartEntry(options).path, "utf8")).toContain("Name=Do Computer")
+    expect(readFileSync(autostartEntry(options).path, "utf8")).toContain("Name=Janet")
     setLinuxAutostart(false, options)
     expect(existsSync(autostartEntry(options).path)).toBe(false)
     // Switched off twice, or never on: nothing to do, and no complaint.

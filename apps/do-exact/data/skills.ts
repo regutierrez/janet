@@ -24,7 +24,7 @@ export const skillsSources: Pick<
         description: s.description,
         enabled: s.enabled,
         files: [],
-        source: `${{ bundled: "Built in", agent: "Written by the Dood", installed: "Installed" }[s.source]}${s.origin ? ` from ${s.origin}` : ""}${s.files.length > 1 ? ` · ${s.files.length} files` : ""}`,
+        source: `${{ bundled: "Built in", agent: "Written by the Janet", installed: "Installed" }[s.source]}${s.origin ? ` from ${s.origin}` : ""}${s.files.length > 1 ? ` · ${s.files.length} files` : ""}`,
       })),
     }
   },

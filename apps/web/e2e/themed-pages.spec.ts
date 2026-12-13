@@ -87,7 +87,7 @@ test("a page of the library is in the app's look, and follows it while it is ope
       [...document.fonts].some((face) => face.family.includes("Geist") && face.status === "loaded"),
     ),
   ).toBe(true)
-  // The accent is the Dood's own, as it is in the app.
+  // The accent is the Janet's own, as it is in the app.
   const accent = await page.evaluate(() =>
     getComputedStyle(document.documentElement).getPropertyValue("--agent-color").trim(),
   )

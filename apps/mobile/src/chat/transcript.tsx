@@ -208,7 +208,7 @@ function Notice({ part }: { part: NoticePart | undefined }) {
           <Fold label="What was said">
             <Pre
               text={call.lines
-                .map((line) => `${line.who === "you" ? "You" : "Dood"}: ${line.text}`)
+                .map((line) => `${line.who === "you" ? "You" : "Janet"}: ${line.text}`)
                 .join("\n")}
               maxHeight={320}
             />
@@ -639,7 +639,7 @@ const MessageRow = memo(function MessageRow({
     return (
       <View style={{ alignItems: "flex-end", gap: 6, paddingLeft: "14%" }}>
         {message.spoken ? (
-          // Said out loud, on a call, and handed on by the Dood's voice.
+          // Said out loud, on a call, and handed on by the Janet's voice.
           <Text variant="caption" tone="ink3">
             Said on a call
           </Text>
@@ -751,7 +751,7 @@ export function Transcript({
   )
   // A sub-agent's chat is between it and its agent, and says so.
   const chat = useAgentState(agentId).data?.chats.find((entry) => entry.id === chatId)
-  const asker = chat?.kind === "subagent" ? (agent?.name ?? "Your Dood") : undefined
+  const asker = chat?.kind === "subagent" ? (agent?.name ?? "Your Janet") : undefined
 
   // Everything on the page: what was loaded from before, then the chat as it is now.
   const all = useMemo(

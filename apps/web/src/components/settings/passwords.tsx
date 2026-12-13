@@ -82,7 +82,7 @@ function LoginDialog({
     editing.what === "add"
       ? [
           "Add a login",
-          "A Dood of this workspace can sign in with it on the sites you name. It is never shown the password, and neither is anyone else once it is saved.",
+          "A Janet of this workspace can sign in with it on the sites you name. It is never shown the password, and neither is anyone else once it is saved.",
         ]
       : editing.what === "password"
         ? [
@@ -138,7 +138,7 @@ function LoginDialog({
                   onChange={(event) => typing(setName)(event.target.value)}
                 />
                 <p className="text-xs text-muted-foreground">
-                  What you and the Doods call it. A Dood asks for a login by its name.
+                  What you and the Janets call it. A Janet asks for a login by its name.
                 </p>
               </div>
               <div className="flex flex-col gap-1.5">
@@ -303,7 +303,7 @@ function LoginList({
         <div>
           <h3 className="text-sm font-medium">No logins yet</h3>
           <p className="text-sm text-muted-foreground">
-            Add one here, or wait for a Dood to ask: when a site wants it to sign in and it has no
+            Add one here, or wait for a Janet to ask: when a site wants it to sign in and it has no
             login for it, it asks you for one in the chat.
           </p>
         </div>
@@ -327,7 +327,7 @@ function LoginList({
               const agreed = await confirm({
                 title: `Remove ${login.name}?`,
                 description:
-                  "Its password is deleted, and no Dood of this workspace can sign in with it any more.",
+                  "Its password is deleted, and no Janet of this workspace can sign in with it any more.",
                 action: "Remove",
                 destructive: true,
               })
@@ -359,7 +359,7 @@ function LoginsSettings({ workspace }: { workspace: WorkspaceSummary }) {
         <div className="min-w-0 flex-1 basis-64">
           <h2 className="text-lg font-semibold tracking-tight">Passwords</h2>
           <p className="text-sm text-muted-foreground">
-            Logins the Doods of this workspace can sign in with. A Dood uses one without seeing it,
+            Logins the Janets of this workspace can sign in with. A Janet uses one without seeing it,
             and only on the sites it is for.
           </p>
         </div>
@@ -374,8 +374,8 @@ function LoginsSettings({ workspace }: { workspace: WorkspaceSummary }) {
       <p className="flex items-start gap-2 text-xs text-muted-foreground">
         <LockIcon className="mt-0.5 size-3.5 shrink-0" />
         <span>
-          Kept encrypted by Do Computer. A password can be replaced or removed here, and never shown
-          again, to you or to a Dood. Whether a Dood asks before using one is set under its
+          Kept encrypted by Janet. A password can be replaced or removed here, and never shown
+          again, to you or to a Janet. Whether a Janet asks before using one is set under its
           Permissions.
         </span>
       </p>

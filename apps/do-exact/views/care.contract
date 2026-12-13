@@ -1,4 +1,4 @@
-// Looking after a Dood's creature (components/creature/care.tsx, box-window.tsx): a treat given
+// Looking after a Janet's creature (components/creature/care.tsx, box-window.tsx): a treat given
 // by pressing the pile beside it, as often as anyone likes, one at a time; and the box at its
 // other side, which fills with the hours until the next turns up (BOX_EVERY_MS after the last
 // was opened) and once it has, is pressed to open over the page. data/care.ts answers it.
@@ -14,11 +14,11 @@ shape Thing
   // Its rarity, as it is called, and that rarity's colour.
   rarity: string
   color: string
-  // Whether the workspace's wardrobe has it, and which of its Doods found it.
+  // Whether the workspace's wardrobe has it, and which of its Janets found it.
   owned: bool
   foundBy: string
 
-// What the open Dood's creature has been given and has on, with its workspace's wardrobe.
+// What the open Janet's creature has been given and has on, with its workspace's wardrobe.
 shape Creature
   owner: string
   agentId: string
@@ -61,7 +61,7 @@ shape BoxOpened
 
 members App
   // --- care ---
-  // Asked while a hatched Dood is open, and again when its event stream says its creature changed.
+  // Asked while a hatched Janet is open, and again when its event stream says its creature changed.
   resource creature = loadCreature(session.owner, openDood.hatched ? openAgentId : "") with pulse.changes as shape Creature else empty()
   mutation fed as shape Reply refreshes creature
   mutation boxOpened as shape BoxOpened refreshes creature then afterOpen

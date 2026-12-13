@@ -198,7 +198,7 @@ function Welcome({
       <p className="max-w-sm text-sm text-muted-foreground">
         {agent.name
           ? (agent.tagline ?? "What would you like to do?")
-          : "Your Dood is brand new. It has no name yet. Start talking and work out together who it is."}
+          : "Your Janet is brand new. It has no name yet. Start talking and work out together who it is."}
       </p>
     </div>
   )
@@ -231,7 +231,7 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
   const threads = useThreads(agent.id)
   const agents = useAgentsById()
   const peer = thread?.peer === undefined ? undefined : agents.get(thread.peer.agentId)
-  const peerName = peer?.name ?? thread?.peer?.name ?? "the other Dood"
+  const peerName = peer?.name ?? thread?.peer?.name ?? "the other Janet"
   // So is a thread in Slack the agent was spoken to in: it is written in from there.
   const slack = chat?.kind === "slack" ? chat : undefined
   const slackThreads = useSlackThreads(agent.id)
@@ -289,7 +289,7 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
     if (talked && !agent.hatched) void markHatched(agent.id)
   }, [talked, agent.hatched, agent.id])
 
-  const name = agent.name ?? "New Dood"
+  const name = agent.name ?? "New Janet"
   // The stream was turned away, which it will be again: there is no such chat to show.
   const refused = live.status === "closed" && !live.loaded
   // A sub-agent is shown over the chat and in the panel only while it is at work. Once it has
@@ -405,7 +405,7 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
             />
           )}
           {/*
-            The chat runs under the Dood's name, where that floats: see styles.css. What is
+            The chat runs under the Janet's name, where that floats: see styles.css. What is
             said first starts clear of it, and of anything of the chat's own that is over it.
           */}
           <div
@@ -473,14 +473,14 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
           </div>
           <PendingApprovals
             agentId={agent.id}
-            agentName={agent.name ?? "Your Dood"}
+            agentName={agent.name ?? "Your Janet"}
             chatId={chatId}
           />
-          <PendingComputerRequests agentId={agent.id} agentName={agent.name ?? "Your Dood"} />
-          <PendingSignIns agentId={agent.id} agentName={agent.name ?? "Your Dood"} />
+          <PendingComputerRequests agentId={agent.id} agentName={agent.name ?? "Your Janet"} />
+          <PendingSignIns agentId={agent.id} agentName={agent.name ?? "Your Janet"} />
           <PendingSecrets
             agentId={agent.id}
-            agentName={agent.name ?? "Your Dood"}
+            agentName={agent.name ?? "Your Janet"}
             chatId={chatId}
           />
           {sub !== undefined ? (
@@ -563,7 +563,7 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
       {wide && openDoc !== undefined ? (
         <DocPanel
           agentId={agent.id}
-          agentName={agent.name ?? "Your Dood"}
+          agentName={agent.name ?? "Your Janet"}
           fileId={openDoc}
           onOpen={setOpenDoc}
           onClose={() => setOpenDoc(undefined)}

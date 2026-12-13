@@ -32,9 +32,9 @@ export function takeOrder(
 }
 
 /**
- * The order the person put each workspace's Doods in by hand: the web app's, the desktop app's
+ * The order the person put each workspace's Janets in by hand: the web app's, the desktop app's
  * and this phone's, which are one, kept on the server. A workspace that is not in it has its
- * Doods latest-first. `put` moves them at once and tells the server after, one write after
+ * Janets latest-first. `put` moves them at once and tells the server after, one write after
  * another, so that the last one made is the one kept; null gives the order up.
  */
 export function useDoodOrder() {

@@ -15,10 +15,10 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Do Computer" },
+      { title: "Janet" },
       // What the app is called and colored when it is on a phone's home screen, or installed.
-      { name: "application-name", content: "Do Computer" },
-      { name: "apple-mobile-web-app-title", content: "Do Computer" },
+      { name: "application-name", content: "Janet" },
+      { name: "apple-mobile-web-app-title", content: "Janet" },
       { name: "mobile-web-app-capable", content: "yes" },
       // Read by the desktop app: these pages can be shown in a window with no title bar.
       { name: "do-computer-title-bar", content: "inset" },

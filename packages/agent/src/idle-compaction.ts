@@ -232,7 +232,7 @@ export function lastAnswer(view: ContextView): AssistantMessage | undefined {
 
 /**
  * What the summary keeps, for a conversation that is the person's one long chat with their
- * Dood. It is also how a compaction started here is known, when its hook is asked.
+ * Janet. It is also how a compaction started here is known, when its hook is asked.
  */
 export const IDLE_INSTRUCTIONS =
   "This is a long-running main conversation with the person, which goes on after this summary. Keep in particular: what the person has asked for and not yet got; promises you made to them, and anything you said you would do later or check on; sub-agents still at work, with what each is for and its chat id; automations and when they next run; and decisions made and preferences the person stated, marking any that are lasting and may not be in your memory yet."

@@ -1,4 +1,4 @@
-// Do Computer's look, shared: the type, the sidebar's rows, the pill over a Dood's pages, the
+// Janet's look, shared: the type, the sidebar's rows, the pill over a Janet's pages, the
 // chat's bubbles and composer. Colours are app.tamber's tokens; sizes are the React app's
 // (Tailwind's rem steps, apps/web/src/styles.css and the shell's classes).
 
@@ -9,11 +9,11 @@ style Screen
 style Frame
   background-color="frame" color="ink" font-family="Geist"
 
-// The small grey heading over a list ("Doods", a workspace's name).
+// The small grey heading over a list ("Janets", a workspace's name).
 style ListHeading
   font-size="0.8125rem" font-weight=500 color="ink.muted"
 
-// A row in the sidebar: a Dood, or an entry under the list. A chosen one is washed.
+// A row in the sidebar: a Janet, or an entry under the list. A chosen one is washed.
 style SidebarRow
   display="flex" align-items="center" gap=12 padding="8px 8px" border-radius="0.7rem"
   text-decoration="none" color="ink"
@@ -38,7 +38,7 @@ style IconButton
   :hover
     background-color="wash"
 
-// The pill at the top of a Dood's pages: its face, its name and the way to its other pages.
+// The pill at the top of a Janet's pages: its face, its name and the way to its other pages.
 style Pill
   display="flex" align-items="center" gap=2 padding=2 border-radius=999
   background-color="popover" box-shadow="0 0 0 1px var(--hairline), 0 1px 2px rgb(0 0 0 / 0.07)"

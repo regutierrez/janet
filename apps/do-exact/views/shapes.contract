@@ -66,7 +66,7 @@ shape Dood
   // What it has on, as the protocol's Outfit in JSON ("{}" for nothing): the creature wears it.
   outfit: string
 
-// The Doods, in each workspace's order: the one put first by hand, else the latest first.
+// The Janets, in each workspace's order: the one put first by hand, else the latest first.
 shape Doods
   owner: string
   doods: Dood[]

@@ -134,7 +134,7 @@ test "an upload refusal is explained without losing the draft"
   expect text "composer" == "Keep the words"
   pass fetch "/api/agents"
 
-test "a message can steer a working Dood, and Stop aborts its work"
+test "a message can steer a working Janet, and Stop aborts its work"
   tap "sign-toggle"
   type "sign-name" "Ada"
   type "sign-email" "composer-6@example.com"

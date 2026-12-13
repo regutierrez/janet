@@ -9,7 +9,7 @@ const base = (id: string) => `/api/workspaces/${seg(id)}`;
 const who = (text: string) => [...new Set(text.split(/[\s,;]+/).filter(Boolean))];
 const member = (m: WorkspaceSummary['members'][number]) => ({ id: m.id, name: m.name, email: m.email, image: m.image ?? '', initials: initialsOf(m.name), role: m.role });
 const team = (w: WorkspaceSummary) => ({ id: w.id, name: w.name, color: workspaceColor(w.color), kind: w.kind, role: w.role, members: w.members.map(member) });
-const preview = (i: InvitationPreview) => ({ id: i.id, workspaceId: i.workspace.id, name: i.workspace.name, color: workspaceColor(i.workspace.color), inviter: i.invitedBy.name, note: i.note ?? '', role: i.role, people: i.members.map(m => m.name).join(', '), doods: i.agents.map(a => ({ id: a.id, name: a.name ?? 'New Dood', seed: avatarLook(a.avatar, a.id).seed, color: avatarLook(a.avatar, a.id).color })) });
+const preview = (i: InvitationPreview) => ({ id: i.id, workspaceId: i.workspace.id, name: i.workspace.name, color: workspaceColor(i.workspace.color), inviter: i.invitedBy.name, note: i.note ?? '', role: i.role, people: i.members.map(m => m.name).join(', '), doods: i.agents.map(a => ({ id: a.id, name: a.name ?? 'New Janet', seed: avatarLook(a.avatar, a.id).seed, color: avatarLook(a.avatar, a.id).color })) });
 const sent = (i: SentInvitation) => ({ id: i.id, who: i.email ?? `@${i.githubLogin}`, link: `/invite/${i.link.split('/invite/')[1] ?? i.id}`, share: i.link, emailed: i.emailed, github: i.email === null });
 const invites = (r: InviteResult) => ({ links: r.invitations.map(sent), problems: r.problems.map(p => `${p.who}: ${p.error}`) });
 

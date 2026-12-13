@@ -8,11 +8,11 @@ import { useEffect, useRef, useState } from "react"
  */
 export const Route = createFileRoute("/local/sign-in")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Sign in · Do Computer" }] }),
+  head: () => ({ meta: [{ title: "Sign in · Janet" }] }),
   component: LocalSignInPage,
 })
 
-const AGAIN = "Show a new code in the Do Computer app on your computer, under Other Devices."
+const AGAIN = "Show a new code in the Janet app on your computer, under Other Devices."
 
 /** The token the link carries, if it is one the app could have made. */
 function tokenOf(hash: string): string | undefined {

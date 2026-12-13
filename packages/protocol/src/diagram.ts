@@ -18,7 +18,7 @@ export const DIAGRAM_DRAW = "dcDraw"
 export type DiagramAsk = {
   code: string
   dark: boolean
-  /** The open Dood's own color, as CSS, where there is one. */
+  /** The open Janet's own color, as CSS, where there is one. */
   color?: string
 }
 

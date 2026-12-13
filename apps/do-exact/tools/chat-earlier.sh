@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What a test cannot do: start a chat fresh (the Dood's settings do it, with the session), then
+# What a test cannot do: start a chat fresh (the Janet's settings do it, with the session), then
 # look at its earlier messages and the way back to the newest. It starts the server itself at
 # this checkout's port, makes the chat over the API, and drives the app against it.
 #   tools/chat-earlier.sh      → .exact/shots/exact/earlier-*.png

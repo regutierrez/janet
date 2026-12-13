@@ -243,7 +243,7 @@ try {
   await id(`computer-update-${computerId}`).click()
   await page.waitForTimeout(600)
   assert(reinstall, "the update command reached the daemon fixture")
-  // A Dood asks through the real tool, and the person answers from Computers.
+  // A Janet asks through the real tool, and the person answers from Computers.
   for (const approve of [false, true]) {
     await id(`computer-disconnect-${computerId}-${agentId}`).click()
     await page.waitForTimeout(250)
@@ -256,7 +256,7 @@ try {
     const asked = (await (await api.request.get("/api/computers/requests")).json()).requests.find(
       (r) => r.computer.id === computerId,
     )
-    assert(asked, "the Dood made a request")
+    assert(asked, "the Janet made a request")
     if (approve) {
       await id("computer-ask-0").waitFor()
       await shot("exact-wide-light-chat-request")

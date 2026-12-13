@@ -230,7 +230,7 @@ export class KeepGoing {
       headers: {
         authorization: `Bearer ${judge.apiKey}`,
         "content-type": "application/json",
-        "x-title": "Do Computer",
+        "x-title": "Janet",
       },
       body: JSON.stringify({
         model: judge.model,

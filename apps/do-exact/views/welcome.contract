@@ -1,16 +1,16 @@
-// The first run (components/welcome/scene.tsx): someone with no Dood yet meets their first. An
+// The first run (components/welcome/scene.tsx): someone with no Janet yet meets their first. An
 // egg comes down out of the night onto its island and says hello; they name it and pick its
 // colour, then what it thinks with, and each answer cracks its shell a little more; it hatches as
 // the sun comes up, says so, and flies from the island to its place in its chat, where it says
 // hello again (chat-view.tsx `Welcome`). It is shown over the page, so the chat comes up under
-// it. Making the account is the sign-in card's (sign-in.contract); a Dood made any other way
+// it. Making the account is the sign-in card's (sign-in.contract); a Janet made any other way
 // sends the scene away. data/dood.ts answers it.
 use Reply, Dood, Session, Viewport from "./shapes.contract"
 use nameOf from "./shell.contract"
 use Hatchling from "./creature.contract"
 use Menu, MenuItem from "./styles.contract"
 
-// What naming the first Dood answers: the agent it is, and the model it was made with.
+// What naming the first Janet answers: the agent it is, and the model it was made with.
 shape FirstDood
   ok: bool
   error: string
@@ -21,7 +21,7 @@ shape ModelChoice
   id: string
   name: string
 
-// Somewhere the Dood can think from (lib/welcome-models.ts `Source`): what the deployment
+// Somewhere the Janet can think from (lib/welcome-models.ts `Source`): what the deployment
 // includes, or a provider the person signed in to, with the few of its models offered here.
 shape ModelSource
   key: string
@@ -41,7 +41,7 @@ shape Swatch
   label: string
   hex: string
 
-// A thing a new Dood offers to do first, in its first hello (lib/starters.ts, in a browser).
+// A thing a new Janet offers to do first, in its first hello (lib/starters.ts, in a browser).
 shape Starter
   label: string
   say: string
@@ -72,7 +72,7 @@ members App
   state welcomeOut = false
   state welcomeLeaving = false
   state welcomeFly = ""
-  // The Dood met in the first run, whose first hello in its chat goes by it; kept across a reload,
+  // The Janet met in the first run, whose first hello in its chat goes by it; kept across a reload,
   // as the React app keeps it for the window (lib/welcome.ts `rememberMeeting`).
   state welcomeMet = "" persist
   mutation welcomeNamed as shape FirstDood then afterWelcomeNamed
@@ -91,11 +91,11 @@ members App
   derive welcomeBusy = pending(welcomeNamed) or pending(welcomeThought)
   derive welcomeModelsLoading = pending(welcomeModels)
 
-  // Someone signed in with no Dood, at the list (`/`, which the React app sends to /welcome
-  // then): the egg comes down for them. One who has a Dood, made any other way, is sent on to
+  // Someone signed in with no Janet, at the list (`/`, which the React app sends to /welcome
+  // then): the egg comes down for them. One who has a Janet, made any other way, is sent on to
   // it, and another page opened takes the scene away, as leaving /welcome does. It comes a
   // moment after the list says there are none, as the React app's scene comes once its drawing
-  // has loaded, so a Dood made in that moment (the sidebar's + pressed at once) is opened and
+  // has loaded, so a Janet made in that moment (the sidebar's + pressed at once) is opened and
   // the scene never comes.
   task welcomeCheck key=`${session.owner}:${doods.owner}:${doodList.length}:${onRoute}:${teamCreateOpen}:${pending(hatched)}`
     after(400, maybeWelcome)
@@ -316,7 +316,7 @@ component WelcomeScene
         state=(welcomeCard and not welcomeSaid ? "speaking" : "idle") card="welcome-card" fly=welcomeFly message=welcomeHeard
         position="absolute" inset=0 width="100%" height="100%" aria-label=(welcomeOut ? welcomeName : "An egg on its island") testId="welcome-sky"
       column position="absolute" left=0 right=0 top="36%" align-items="center" opacity=(welcomeTitled ? 1 : 0) transition="opacity 1s" pointer-events="none" aria-hidden=(not welcomeTitled)
-        text "Do Computer" font-size="2.25rem" font-weight=600 letter-spacing="-0.025em" text-shadow="0 3px 0 rgb(0 0 0 / 0.3)"
+        text "Janet" font-size="2.25rem" font-weight=600 letter-spacing="-0.025em" text-shadow="0 3px 0 rgb(0 0 0 / 0.3)"
       if not welcomeLanded
         row position="absolute" top=14 right=16 gap=4
           button press=welcomeSkipFall padding="4px 12px" border-radius=999 font-size="0.75rem" color="ink.on-night" opacity=0.55 background-color="transparent" border="none" testId="welcome-skip"
@@ -439,7 +439,7 @@ component WelcomeThinking
         button press=thinkWelcome disabled=(welcomeBusy or welcomePicked == "") autofocus=true class=WelcomeButton testId="welcome-think"
           text (welcomeBusy ? "One moment…" : welcomePicked == "" ? "Choose one" : `Use ${modelName(welcomeChosen, welcomePicked)}`)
 
-// A new Dood's first hello in its empty chat (chat-view.tsx `Welcome`): its creature, hatching
+// A new Janet's first hello in its empty chat (chat-view.tsx `Welcome`): its creature, hatching
 // as its owner watches, unless the panel beside has it; and fresh from the first run, what it
 // offers to do first. Nothing once the chat has something in it.
 component FirstHello
@@ -473,7 +473,7 @@ component FirstHello
                   text s.label
           else
             text (dood.name == "" ? "Say hello" : dood.name) role="heading" aria-level=1 font-size="1.25rem" font-weight=500 testId="hello-title"
-            text (dood.name == "" ? "Your Dood is brand new. It has no name yet. Start talking and work out together who it is." : "What would you like to do?")
+            text (dood.name == "" ? "Your Janet is brand new. It has no name yet. Start talking and work out together who it is." : "What would you like to do?")
               max-width="24rem" font-size="0.875rem" color="ink.muted"
 
 style WelcomeButton

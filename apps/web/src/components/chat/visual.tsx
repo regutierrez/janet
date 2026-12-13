@@ -303,7 +303,7 @@ function FrameOf({ agentId, part }: { agentId: string; part: ToolPart }) {
               say(`The page “${drawn.name}” did not work when I opened it. It said: ${failure}`)
             }
           >
-            Tell {agentName ?? "your Dood"}
+            Tell {agentName ?? "your Janet"}
           </button>
         </p>
       )}

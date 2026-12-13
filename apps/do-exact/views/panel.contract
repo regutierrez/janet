@@ -1,4 +1,4 @@
-// A Dood's panel beside its chat on a wide window (components/chat/agent-panel.tsx): its creature
+// A Janet's panel beside its chat on a wide window (components/chat/agent-panel.tsx): its creature
 // at a size to be watched, hatched, petted and fed, with its box; its name and what it is doing;
 // its wardrobe; and the sections about this chat that fold under their headings. Here too is
 // its hatch, watched once (chat-view.tsx `useHatch`). What its creature is doing everywhere it is
@@ -17,16 +17,16 @@ use TeamInfo, TeamMember, teamOf from "./teams.contract"
 
 members App
   // --- panel ---
-  // The Dood whose hatch is playing, and those its owner watched hatch here ("|id|…").
+  // The Janet whose hatch is playing, and those its owner watched hatch here ("|id|…").
   state hatchingFor = ""
   state hatchedHere = ""
-  // How each of the panel's sections was left folded or open ("|id:folded|id:open|"), for every Dood alike.
+  // How each of the panel's sections was left folded or open ("|id:folded|id:open|"), for every Janet alike.
   state panelFolds = "" persist
   // How far the panel is scrolled: its name stays in a bar at the top once the face is gone.
   state panelTop = 0
   mutation hatchSeen as shape Reply refreshes doods
 
-  // A new Dood is met as an egg, which hatches while its owner watches, 1.6 s in.
+  // A new Janet is met as an egg, which hatches while its owner watches, 1.6 s in.
   task eggWait key=`${openAgentId}:${openDood.hatched}:${doodList.length}`
     after(1600, beginHatch)
   // Talked to before it hatched, it is out all the same.
@@ -35,7 +35,7 @@ members App
 
   action beginHatch
     // A second sidebar + can leave a hatch before its view sends "hatched". Finish that one
-    // first, so the new Dood is not left in its egg behind the old hatchingFor. State writes
+    // first, so the new Janet is not left in its egg behind the old hatchingFor. State writes
     // land together at the end; these bindings are the state this action began with.
     let before = hatchingFor
     let watched = hatchedHere
@@ -75,7 +75,7 @@ fn faceOf(faces: Face[], d: Dood): Face = match first(faces.filter(f => f.id == 
 }
 fn folded(folds: string, id: string, startsFolded: bool): bool = folds.includes(`|${id}:folded|`) ? true : folds.includes(`|${id}:open|`) ? false : startsFolded
 
-// The Dood beside its chat. All of it scrolls as one, the face with it; a bar with the Dood's
+// The Janet beside its chat. All of it scrolls as one, the face with it; a bar with the Janet's
 // name takes the face's place at the top once it has gone. Its wardrobe is in the corner.
 component DoodPanel
   props
@@ -146,7 +146,7 @@ component DoodPanel
         // --- screen --- (the screen it last used here: UseNow)
         // Running commands and computer asks use their one canonical chat/composer UI.
         // --- subagents --- PanelSection(id="subagents", title="Sub-agents at work", …)
-        // --- doods --- PanelSection(id="doods", title="From other Doods", startsFolded=true, …)
+        // --- doods --- PanelSection(id="doods", title="From other Janets", startsFolded=true, …)
         // --- slack --- PanelSection(id="slack", title="From Slack", startsFolded=true, …)
         // --- here --- who has this chat open, in a team
         HereNow(workspaceId=dood.workspaceId)
@@ -154,7 +154,7 @@ component DoodPanel
 
 // One section of the panel under a heading that folds it away (panel-section.tsx). Folded, the
 // heading still says how many are inside and, in `said`, whether one wants looking at; how it
-// was left is kept, for every Dood alike. What is inside is the use's children.
+// was left is kept, for every Janet alike. What is inside is the use's children.
 component PanelSection
   props
     id: string

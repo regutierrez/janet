@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test"
 import { expect, test } from "./fixtures.ts"
 import { asOwner, closeSettings, composer, openSettings, signIn, tab } from "./helpers.ts"
 
-// The main chat as a message bus: a Dood reaches the people in its main chat only through
+// The main chat as a message bus: a Janet reaches the people in its main chat only through
 // `send`. Its own words and ordinary steps are not shown at all; what a chat draws anywhere (a
 // sub-agent it started, the events it was told of) is drawn in order, as it is there.
 
@@ -19,7 +19,7 @@ async function shot(page: Page, name: string) {
 }
 
 const transcript = (page: Page) => page.getByRole("log")
-/** A row of the Dood's own working, which a chat with the bus on no longer has. */
+/** A row of the Janet's own working, which a chat with the bus on no longer has. */
 const rows = (page: Page) => transcript(page).getByText(/Work(ed|ing) on it/)
 
 async function say(page: Page, text: string) {
@@ -27,7 +27,7 @@ async function say(page: Page, text: string) {
   await page.keyboard.press("Enter")
 }
 
-test("is how every Dood's main chat works, with no switch for it", async ({ page }) => {
+test("is how every Janet's main chat works, with no switch for it", async ({ page }) => {
   await signIn(page)
   // What it says to a person is what it sends, and that is all there is to see of an answer.
   await say(page, "hello there")
@@ -83,7 +83,7 @@ test("keeps a send that failed in view, and says it was not sent", async ({ page
 
 test("is reminded once when it sends nothing, and then shows nothing", async ({ page }) => {
   await signIn(page)
-  // The chat as the last test left it, once the Dood is done with it.
+  // The chat as the last test left it, once the Janet is done with it.
   await expect(transcript(page).getByText("Here is the report.").last()).toBeVisible()
   await expect(page.getByRole("status")).toHaveCount(0)
   // The echo model answers this in words, and does not send them, as a model that forgot to.

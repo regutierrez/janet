@@ -59,7 +59,7 @@ const APP_PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Foreca
 button{font:inherit;margin-right:6px}</style></head><body>
 <h3 id="city" style="margin:0 0 4px">…</h3><p id="temp" style="margin:0 0 8px"></p>
 <button id="refresh">Refresh</button><button id="book">Book a trip</button>
-<button id="tell">Tell the Dood</button><button id="large">Larger</button><p id="log"></p>
+<button id="tell">Tell the Janet</button><button id="large">Larger</button><p id="log"></p>
 <script>
 var n = 0, waiting = {}, root = document.documentElement
 function post(message) { parent.postMessage(message, "*") }
@@ -186,7 +186,7 @@ export async function startFakeMcp(port = 0) {
       return send(
         response,
         200,
-        `<!doctype html><title>Fake service</title><h1>Let Do Computer use your account?</h1>
+        `<!doctype html><title>Fake service</title><h1>Let Janet use your account?</h1>
          <a href="${back({ code: CODE })}">Allow</a>
          <a href="${back({ error: "access_denied", error_description: "You said no." })}">Deny</a>`,
       )

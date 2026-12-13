@@ -21,7 +21,7 @@ import {
 } from "@playwright/test"
 
 /**
- * The app with no server anywhere: it runs Do Computer itself, on this computer. Nothing else
+ * The app with no server anywhere: it runs Janet itself, on this computer. Nothing else
  * is started for these tests, which is the point of them.
  */
 
@@ -78,7 +78,7 @@ const launch = () =>
       DC_DESKTOP_DATA: data,
       DC_DAEMON_POLL_MS: "200",
       DC_DESKTOP_FAKE_SCREEN: "1",
-      // An app that knows no deployment asks where Do Computer should run.
+      // An app that knows no deployment asks where Janet should run.
       DC_DESKTOP_SERVER: "",
       DC_DESKTOP_TAILSCALE: withTailscale ? tailscale : "",
       DC_FAKE_TAILSCALE_STATUS: tailscaleStatus,
@@ -131,7 +131,7 @@ test.describe.configure({ mode: "serial" })
 
 let server = ""
 
-test("a first run offers to run Do Computer on this computer, and does", async () => {
+test("a first run offers to run Janet on this computer, and does", async () => {
   app = await launch()
   const welcome = await windowAt("welcome.html")
   const here = welcome.getByRole("radio", { name: "On this computer" })
@@ -187,7 +187,7 @@ test("its owner says only what they are called, and has no account to make", asy
   await expect(main.getByRole("heading", { name: "Hi Sawyer, I’m Pip." })).toBeVisible()
 })
 
-test("the Dood answers, and works on this computer, with nothing but the app running", async () => {
+test("the Janet answers, and works on this computer, with nothing but the app running", async () => {
   const main = await windowAt(/\/a\/[^/]+\/c\/\d+/)
   await expect(main.locator("[data-welcome]")).toHaveCount(0)
   const computers = (await main.evaluate(async () => (await fetch("/api/computers")).json())) as {
@@ -197,7 +197,7 @@ test("the Dood answers, and works on this computer, with nothing but the app run
   expect(name).toBeTruthy()
   await main
     .getByRole("textbox", { name: "Message" })
-    .fill(`/tool bash {"command":"echo from the Dood > proof.txt","computer":"${name}"}`)
+    .fill(`/tool bash {"command":"echo from the Janet > proof.txt","computer":"${name}"}`)
   await main.keyboard.press("Enter")
   await expect
     .poll(
@@ -208,7 +208,7 @@ test("the Dood answers, and works on this computer, with nothing but the app run
       },
       { timeout: 30_000 },
     )
-    .toBe("from the Dood")
+    .toBe("from the Janet")
   await picture(main, "5-chat")
 })
 
@@ -225,7 +225,7 @@ function findFile(dir: string, name: string): string | undefined {
   return undefined
 }
 
-test("a Dood made later is given this computer too", async () => {
+test("a Janet made later is given this computer too", async () => {
   const main = await windowAt(/\/a\/[^/]+\/c\/\d+/)
   const { made, here } = await main.evaluate(async () => {
     const { agent } = (await (
@@ -238,7 +238,7 @@ test("a Dood made later is given this computer too", async () => {
     }
     return { made: agent.id, here: computers.find((computer) => computer.kind === "paired") }
   })
-  // Nobody connected it: the computer the app is on is where such a server's Doods work.
+  // Nobody connected it: the computer the app is on is where such a server's Janets work.
   expect(here?.agentIds).toContain(made)
 })
 
@@ -286,7 +286,7 @@ test("it is served to its owner's other devices when they ask, and signs one in"
   }, `${server}/login`)
   const phone = await windowAt(/\/login$/)
   // The page that asks for a password says where its owner's way in is.
-  await expect(phone.getByText("Is this your Do Computer?")).toBeVisible()
+  await expect(phone.getByText("Is this your Janet?")).toBeVisible()
   await picture(phone, "8-a-device-before")
   await phone.goto(`${server}/local/sign-in#${token}`)
   await phone.waitForURL(/\/a\/[^/]+/, { timeout: 30_000 })
@@ -384,7 +384,7 @@ test("another server can be chosen instead, and this computer's is kept to come 
   await expect(welcome.getByText(/What you have on this computer is kept/)).toBeVisible()
   await picture(welcome, "10-change-server")
   await welcome.getByRole("button", { name: "Continue" }).click()
-  await expect(welcome.getByRole("alert")).toContainText("There is no Do Computer at", {
+  await expect(welcome.getByRole("alert")).toContainText("There is no Janet at", {
     timeout: 20_000,
   })
   // Nothing was left behind for an address that did not answer.
