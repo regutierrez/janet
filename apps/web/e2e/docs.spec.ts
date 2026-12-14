@@ -68,7 +68,7 @@ test("a guide shows its pictures, and its file says where they are", async ({ pa
   await expect(page.getByRole("heading", { level: 1, name: "Connect your apps" })).toBeVisible();
   // Every picture has arrived, and says in words what it shows.
   const pictures = page.locator(".dx-doc img");
-  await expect(pictures).toHaveCount(5);
+  await expect(pictures).toHaveCount(2);
   for (const picture of await pictures.all()) {
     await picture.scrollIntoViewIfNeeded();
     await expect(picture).toHaveJSProperty("complete", true);

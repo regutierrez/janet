@@ -1,7 +1,15 @@
 import { mkdtempSync } from "node:fs";
+import { createServer, type IncomingMessage, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ModelLogin, ModelOption, ModelProvidersState } from "@do-computer/protocol";
+import {
+  HOUSEHOLD_WORKSPACE_ID,
+  type ModelLogin,
+  type ModelOption,
+  type ModelProvidersState,
+  personalWorkspaceId,
+} from "@do-computer/protocol";
 import { fileBlobs, NodeActorNamespace } from "@do-computer/runtime/node";
 import {
   type Api,
@@ -15,11 +23,15 @@ import { fauxAssistantMessage } from "@earendil-works/pi-ai/providers/faux";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   CALLER_HEADER,
+  createAgentModels,
   createModelAccessActor,
+  DEPLOYMENT_MODEL_ACCESS,
   encodeCaller,
+  vault,
   workspaceCredentials,
   workspaceModelOptions,
 } from "../src/index.ts";
+import { loginMethods } from "../src/model-providers.ts";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -141,14 +153,27 @@ type World = {
   directory: string;
 };
 const worlds: World[] = [];
+const VAULT_KEY = "a key for the tests";
 
-function open(ids: string[] = ["fake"], directory = mkdtempSync(join(tmpdir(), "dc-model-access-"))): World {
+/**
+ * Workspaces' keepers of sign-ins over the stand-in providers, every way of signing in to which
+ * is offered. With `asDeployed`, over pi's own providers, offered as the household is.
+ */
+function open(
+  ids: string[] = ["fake"],
+  directory = mkdtempSync(join(tmpdir(), "dc-model-access-")),
+  asDeployed = false,
+): World {
   const flow: Flow = { lifetimeMs: 3_600_000, refreshes: 0, failRefresh: false, approve: undefined };
   const providers = () => ids.map((id) => fake(flow, id));
   const workspaces = new NodeActorNamespace({
     directory: join(directory, "models"),
     blobs: () => fileBlobs(join(directory, "blobs")),
-    factory: (host) => createModelAccessActor(host, { providers }),
+    factory: (host) =>
+      createModelAccessActor(
+        host,
+        asDeployed ? { vaultKey: VAULT_KEY } : { providers, loginMethods, vaultKey: VAULT_KEY },
+      ),
     onError: (error) => {
       throw error;
     },
@@ -169,7 +194,7 @@ async function call<T>(
   path: string,
   method = "GET",
   body?: unknown,
-  workspace = "w1",
+  workspace = HOUSEHOLD_WORKSPACE_ID,
 ): Promise<{ status: number; body: T }> {
   const response = await world.workspaces.get(workspace).fetch(
     new Request(`http://models${path}`, {
@@ -370,7 +395,7 @@ describe("a workspace's model providers", () => {
     const again = open(["fake"], world.directory);
     expect((await credential(again)).body.credential).toMatchObject({ access: "access-code-1" });
     expect((await providers(again))[0]!.signedIn).toMatchObject({ by: "Ada" });
-    const other = await call<ModelProvidersState>(again, "/providers", "GET", undefined, "w2");
+    const other = await call<ModelProvidersState>(again, "/providers", "GET", undefined, DEPLOYMENT_MODEL_ACCESS);
     expect(other.body.providers[0]!.signedIn).toBeNull();
   });
 
@@ -378,7 +403,7 @@ describe("a workspace's model providers", () => {
     const world = open();
     const login = await start(world, "api_key");
     const asBo = (path: string, method: string, body?: unknown) =>
-      world.workspaces.get("w1").fetch(
+      world.workspaces.get(HOUSEHOLD_WORKSPACE_ID).fetch(
         new Request(`http://models${path}`, {
           method,
           headers: {
@@ -452,7 +477,7 @@ describe("an agent's models", () => {
 
   it("call a provider with what the agent's workspace is signed in with", async () => {
     const world = open();
-    const access = async () => world.workspaces.get("w1");
+    const access = async () => world.workspaces.get(HOUSEHOLD_WORKSPACE_ID);
     const models = createModels({
       credentials: workspaceCredentials(access),
       authContext: { env: async () => undefined, fileExists: async () => false },
@@ -503,7 +528,7 @@ describe("an agent's models", () => {
     world.flow.lifetimeMs = 60_000;
     await signIn(world);
     const models = createModels({
-      credentials: workspaceCredentials(async () => world.workspaces.get("w1")),
+      credentials: workspaceCredentials(async () => world.workspaces.get(HOUSEHOLD_WORKSPACE_ID)),
     });
     for (const provider of world.providers()) models.setProvider(provider);
     const big = models.getModel("fake", "big")!;
@@ -520,11 +545,197 @@ describe("an agent's models", () => {
     world.flow.failRefresh = true;
     await signIn(world);
     const models = createModels({
-      credentials: workspaceCredentials(async () => world.workspaces.get("w1")),
+      credentials: workspaceCredentials(async () => world.workspaces.get(HOUSEHOLD_WORKSPACE_ID)),
     });
     for (const provider of world.providers()) models.setProvider(provider);
     const reply = await models.completeSimple(models.getModel("fake", "big")!, prompt);
     expect(reply.stopReason).toBe("error");
     expect(reply.errorMessage).toContain("sign in to Fake again");
+  });
+});
+
+/** What an OpenAI-compatible server was asked: where, with which key, and the request's body. */
+type Asked = { path: string; authorization: string | undefined; body: { model?: string } | undefined };
+
+const servers: Server[] = [];
+
+afterEach(async () => {
+  for (const server of servers.splice(0)) await new Promise((resolve) => server.close(resolve));
+});
+
+const bodyOf = async (request: IncomingMessage): Promise<string> => {
+  let text = "";
+  for await (const chunk of request) text += String(chunk);
+  return text;
+};
+
+/**
+ * A server that answers as an OpenAI-compatible one does, such as CLIProxyAPI: its models, and a
+ * streamed reply that names the model it was asked for. Only with `key`.
+ */
+async function fakeEndpoint(key: string): Promise<{ url: string; asked: Asked[] }> {
+  const asked: Asked[] = [];
+  const server = createServer((request, response) => {
+    void (async () => {
+      const text = await bodyOf(request);
+      const body = text === "" ? undefined : (JSON.parse(text) as { model?: string });
+      asked.push({ path: request.url ?? "", authorization: request.headers.authorization, body });
+      if (request.headers.authorization !== `Bearer ${key}`) {
+        response.writeHead(401, { "content-type": "application/json" });
+        response.end(JSON.stringify({ error: { message: "Invalid API key" } }));
+      } else if (request.method === "GET" && request.url === "/v1/models") {
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(JSON.stringify({ object: "list", data: [{ id: "house-small" }, { id: "house-large" }] }));
+      } else if (request.method === "POST" && request.url === "/v1/chat/completions") {
+        const chunk = (delta: object, finish: string | null) =>
+          `data: ${JSON.stringify({
+            id: "reply-1",
+            object: "chat.completion.chunk",
+            created: 0,
+            model: body?.model,
+            choices: [{ index: 0, delta, finish_reason: finish }],
+          })}\n\n`;
+        response.writeHead(200, { "content-type": "text/event-stream" });
+        response.end(
+          chunk({ role: "assistant", content: `${body?.model} says hello` }, null) +
+            chunk({}, "stop") +
+            "data: [DONE]\n\n",
+        );
+      } else {
+        response.writeHead(404).end();
+      }
+    })();
+  });
+  servers.push(server);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`, asked };
+}
+
+describe("what the household is offered to sign in to", () => {
+  it("is its own endpoint, then Claude and ChatGPT by subscription, and nothing else", async () => {
+    const world = open(undefined, undefined, true);
+    const offered = (await providers(world)).filter((provider) => provider.methods.length > 0);
+    expect(
+      offered.map((provider) => [provider.id, provider.name, provider.methods.map((method) => method.type)]),
+    ).toEqual([
+      ["custom", "Custom endpoint", ["api_key"]],
+      ["anthropic", "Claude", ["oauth"]],
+      ["openai-codex", "ChatGPT", ["oauth"]],
+    ]);
+    expect(offered.every((provider) => provider.featured)).toBe(true);
+    expect(offered[0]!.methods[0]!.label).toBe("Custom endpoint (OpenAI-compatible)");
+    for (const [providerId, type] of [
+      ["anthropic", "api_key"],
+      ["openrouter", "api_key"],
+      ["openai", "oauth"],
+    ]) {
+      expect((await call(world, "/logins", "POST", { providerId, type })).status).toBe(400);
+    }
+  });
+
+  it("takes an endpoint's address and key, lists its models, and a Janet runs on one", async () => {
+    const endpoint = await fakeEndpoint("sk-house");
+    const world = open(undefined, undefined, true);
+    const login = await start(world, "api_key", "custom");
+    expect(login.prompt).toMatchObject({ type: "text", message: "Endpoint address" });
+    const keyAsked = await answer(world, login, `${endpoint.url}/`);
+    expect(keyAsked.prompt).toMatchObject({ type: "secret", message: "API key" });
+    // The endpoint is asked for its models with the key, which is how a wrong one is found.
+    expect(await answer(world, keyAsked, "sk-wrong")).toMatchObject({
+      status: "failed",
+      error: "The endpoint did not accept that key.",
+    });
+    expect((await providers(world))[0]!.signedIn).toBeNull();
+
+    const done = await answer(
+      world,
+      await answer(world, await start(world, "api_key", "custom"), endpoint.url),
+      "sk-house",
+    );
+    expect(done.status).toBe("done");
+    const { models } = (await call<{ models: ModelOption[] }>(world, "/models")).body;
+    expect(models.map((option) => option.id)).toEqual(["custom/house-large", "custom/house-small"]);
+    expect(models[0]).toMatchObject({
+      name: "house-large",
+      provider: "Custom endpoint",
+      inputCost: 0,
+      signIn: { subscription: false, by: "Ada" },
+    });
+    expect((await providers(world))[0]!.signedIn).toMatchObject({ type: "api_key", by: "Ada", models: 2 });
+
+    const janet = createAgentModels(
+      {},
+      { workspace: workspaceCredentials(async () => world.workspaces.get(HOUSEHOLD_WORKSPACE_ID)) },
+    );
+    const model = janet.models.getModel("custom", "house-small")!;
+    const reply = await janet.models.completeSimple(model, {
+      messages: [{ role: "user", content: "hello", timestamp: 0 }],
+    });
+    expect(reply.content).toEqual([{ type: "text", text: "house-small says hello" }]);
+    expect(endpoint.asked.at(-1)).toMatchObject({
+      path: "/v1/chat/completions",
+      authorization: "Bearer sk-house",
+      body: { model: "house-small" },
+    });
+  });
+
+  it("is kept by Household and the deployment alone: another workspace's goes, and its saved logins stay", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "dc-model-access-"));
+    const own = personalWorkspaceId(ADA.id);
+    // What a workspace kept from when each one signed in for itself.
+    const before = new NodeActorNamespace({
+      directory: join(directory, "models"),
+      blobs: () => fileBlobs(join(directory, "blobs")),
+      factory: (host) => ({
+        async fetch() {
+          await host.sql.exec(
+            "CREATE TABLE dc_model_credentials (provider TEXT PRIMARY KEY, json TEXT NOT NULL, by_id TEXT, by_name TEXT, at INTEGER NOT NULL) STRICT",
+          );
+          await host.sql.run(
+            "INSERT INTO dc_model_credentials (provider, json, by_id, by_name, at) VALUES ('fake', ?, ?, ?, 0)",
+            JSON.stringify({ type: "api_key", key: "sk-old" }),
+            ADA.id,
+            ADA.name,
+          );
+          return Response.json({});
+        },
+        async alarm() {},
+      }),
+    });
+    await before.get(own).fetch(new Request("http://models/"));
+    await before.close();
+
+    const first = open(["fake"], directory);
+    const saved = await vault.save(
+      first.workspaces.get(own),
+      { name: "GitHub", username: "ada", password: "hunter2", sites: ["github.com"] },
+      ADA,
+    );
+    // Saving a login alone was enough to let the old sign-in go.
+    await first.workspaces.close();
+    const inspect = new NodeActorNamespace({
+      directory: join(directory, "models"),
+      blobs: () => fileBlobs(join(directory, "blobs")),
+      factory: (host) => ({
+        fetch: async () => Response.json(await host.sql.all("SELECT provider FROM dc_model_credentials")),
+        async alarm() {},
+      }),
+    });
+    expect(await (await inspect.get(own).fetch(new Request("http://models/"))).json()).toEqual([]);
+    await inspect.close();
+
+    const world = open(["fake"], directory);
+    expect((await call(world, "/credentials/fake", "GET", undefined, own)).body).toEqual({ credential: null });
+    expect((await call<ModelProvidersState>(world, "/providers", "GET", undefined, own)).body.providers).toEqual([]);
+    expect(await call(world, "/logins", "POST", { providerId: "fake", type: "api_key" }, own)).toMatchObject({
+      status: 403,
+      body: { code: "household_only" },
+    });
+    expect((await vault.list(world.workspaces.get(own))).map((login) => login.id)).toEqual([saved.id]);
+
+    await world.workspaces.close();
+    const again = open(["fake"], directory);
+    expect((await call(again, "/credentials/fake", "GET", undefined, own)).body).toEqual({ credential: null });
+    expect((await vault.list(again.workspaces.get(own))).map((login) => login.id)).toEqual([saved.id]);
   });
 });

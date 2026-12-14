@@ -2,7 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DEPLOYMENT_MODEL_ACCESS } from "@do-computer/agent";
-import { personalWorkspaceId } from "@do-computer/protocol";
+import { HOUSEHOLD_WORKSPACE_ID } from "@do-computer/protocol";
 import type { ActorNamespace, AppDatabase } from "@do-computer/runtime";
 import { openNodeAppDatabase } from "@do-computer/runtime/node";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -52,6 +52,11 @@ beforeEach(async () => {
   await app.run("INSERT INTO dc_agents (id, owner_id, workspace_id, created_at) VALUES ('agent-1', 'sawyer', NULL, 0)");
   await app.run(
     "INSERT INTO dc_agents (id, owner_id, workspace_id, created_at) VALUES ('agent-2', 'sawyer', 'team-1', 0)",
+  );
+  // Sawyer is in Household, whose sign-ins the Janets of Sawyer's own workspace run on.
+  await app.run(
+    "INSERT INTO dc_members (workspace_id, user_id, role, created_at) VALUES (?, 'sawyer', 'owner', 0)",
+    HOUSEHOLD_WORKSPACE_ID,
   );
   signedIn = {};
   asked = [];
@@ -119,8 +124,8 @@ describe("who may call", () => {
 });
 
 describe("which sign-in pays", () => {
-  it("is the workspace's before the server's, and a subscription before a key", async () => {
-    const mine = personalWorkspaceId("sawyer");
+  it("is the household's before the server's, and a subscription before a key", async () => {
+    const mine = HOUSEHOLD_WORKSPACE_ID;
     signedIn[DEPLOYMENT_MODEL_ACCESS] = { "openai-codex": CODEX, openai: KEY };
     expect(await directory().allow("agent-1", sawyer)).toEqual({
       pass: { dialect: "codex", accessToken: "token-1", accountId: "account-1", paidBy: "server" },
@@ -135,11 +140,12 @@ describe("which sign-in pays", () => {
     expect(await directory().allow("agent-1", sawyer)).toMatchObject({
       pass: { dialect: "codex", accessToken: "token-mine", paidBy: "workspace" },
     });
-    // A team's Janet asks the team, not the person.
+    // Another team's Janet has no sign-ins but the server's.
     signedIn["team-1"] = { openai: { type: "api_key", key: "sk-team" } };
     expect(await directory().allow("agent-2", sawyer)).toMatchObject({
-      pass: { apiKey: "sk-team", paidBy: "workspace" },
+      pass: { dialect: "codex", accessToken: "token-1", paidBy: "server" },
     });
+    expect(asked).not.toContain("team-1/openai");
   });
 
   it("is nothing that cannot place a call", async () => {
@@ -181,12 +187,12 @@ describe("the month's minutes", () => {
     expect(await calls.allow("agent-1", sawyer)).toMatchObject({ maxSeconds: 600 });
   });
 
-  it("are not counted against a workspace that pays for itself, nor where there is no limit", async () => {
+  it("are not counted against the household paying for itself, nor where there is no limit", async () => {
     signedIn[DEPLOYMENT_MODEL_ACCESS] = { openai: KEY };
     const none = directory({ DC_CALL_MONTHLY_MINUTES: "0", DC_CALL_MINUTES: "5" });
     await none.spent("sawyer", 100_000);
     expect(await none.allow("agent-1", sawyer)).toMatchObject({ maxSeconds: 300 });
-    signedIn[personalWorkspaceId("sawyer")] = { openai: KEY };
+    signedIn[HOUSEHOLD_WORKSPACE_ID] = { openai: KEY };
     const limited = directory({ DC_CALL_MONTHLY_MINUTES: "1" });
     expect(await limited.allow("agent-1", sawyer)).toMatchObject({
       pass: { paidBy: "workspace" },

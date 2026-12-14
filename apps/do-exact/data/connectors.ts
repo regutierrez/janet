@@ -1,5 +1,5 @@
 import type { Result, Sources } from "../app.contract.d.ts";
-import type { AgentSummary, ConnectorResult, ConnectorSummary, SlackState } from "../protocol/agent.ts";
+import type { AgentSummary, AppsAccess, ConnectorResult, ConnectorSummary, SlackState } from "../protocol/agent.ts";
 import { avatarLook } from "../protocol/avatars.ts";
 import { API, current, del, get, NOBODY, patch, post, put, reply, seg } from "./api.ts";
 declare function authCallback(): string;
@@ -24,7 +24,8 @@ export const connectorsSources: Pick<
         : "",
   }),
   loadConnectors: async ([owner, agentId, address], store): Promise<Result<"loadConnectors">> => {
-    if (!agentId || !current(owner, store)) return { owner: NOBODY, agentId: "", items: [], notice: "" };
+    if (!agentId || !current(owner, store))
+      return { owner: NOBODY, agentId: "", items: [], notice: "", appsVia: "", appsReady: false };
     const query = new URL(address, API).searchParams;
     let notice = query.get("connector_error") ?? "";
     if (query.has("state") && (query.has("code") || query.has("error"))) {
@@ -40,14 +41,16 @@ export const connectorsSources: Pick<
       const finish = await completed.get(key)!;
       notice = finish.ok ? "The service is connected." : finish.error;
     }
-    const { connectors } = await get<{ connectors: ConnectorSummary[] }>(
-      store,
-      `/api/agents/${seg(agentId)}/connectors`,
-    );
+    const [{ connectors }, { apps }] = await Promise.all([
+      get<{ connectors: ConnectorSummary[] }>(store, `/api/agents/${seg(agentId)}/connectors`),
+      get<{ apps: AppsAccess | null }>(store, `/api/agents/${seg(agentId)}/connectors/apps`),
+    ]);
     return {
       owner,
       agentId,
       notice,
+      appsVia: apps?.via ?? "",
+      appsReady: apps?.primeConnected ?? false,
       items: connectors.map((c) => ({
         id: c.id,
         name: c.name,

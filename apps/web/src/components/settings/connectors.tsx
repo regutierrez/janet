@@ -1,4 +1,4 @@
-import type { AgentSummary, ConnectorResult, ConnectorSummary } from "@do-computer/protocol";
+import type { AgentSummary, AppsAccess, ConnectorResult, ConnectorSummary } from "@do-computer/protocol";
 import { CaretRightIcon, PlusIcon, SlackLogoIcon, SquaresFourIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -102,7 +102,7 @@ function ConnectorCard({ agentId, connector }: { agentId: string; connector: Con
             <h2 className="truncate">{connector.name}</h2>
           </CardTitle>
           <CardDescription className="truncate">
-            {apps ? "Your accounts on other services, through Composio" : new URL(connector.url).host}
+            {apps ? "Your apps, powered by your Executor" : new URL(connector.url).host}
           </CardDescription>
           <CardAction>
             <Badge variant="secondary" className={status.tone}>
@@ -113,23 +113,22 @@ function ConnectorCard({ agentId, connector }: { agentId: string; connector: Con
         <CardContent>
           {apps && connector.status === "connected" ? (
             <p className="text-muted-foreground">
-              Ask your Janet for something in Gmail, your calendar, Slack, Notion, GitHub or any other service. The
-              first time, it gives you a link to sign in to that service. It asks before it does anything in an account
-              of yours. Your accounts are kept at{" "}
+              Ask your Janet for something in Gmail, your calendar, Slack, Notion, GitHub or any other app connected to
+              your Executor. It asks before it does anything in an account of yours.{" "}
               <a
                 className="underline underline-offset-4"
                 href={new URL(connector.url).origin}
                 target="_blank"
                 rel="noreferrer"
               >
-                Composio
-              </a>
-              , where you can disconnect one. <AppsGuide>How Apps works</AppsGuide>
+                Manage your accounts
+              </a>{" "}
+              in your Executor. <AppsGuide>How Apps works</AppsGuide>
             </p>
           ) : apps && connector.status === "needs_auth" ? (
             <p className="text-muted-foreground">
-              Sign in with a Composio account, which is free to make. Your Janet then reaches the services you connect
-              there. <AppsGuide>How Apps works</AppsGuide>
+              Sign in to your Executor. There you choose its organization, which apps your Janets may reach and how they
+              ask for approval. <AppsGuide>How Apps works</AppsGuide>
             </p>
           ) : connector.status === "connected" ? (
             <p className="text-muted-foreground">
@@ -409,6 +408,10 @@ function Connected({ agentId, connected }: { agentId: string; connected: string 
     queryKey: connectorsKey(agentId),
     queryFn: () => client.agent(agentId).connectors(),
   });
+  const { data: access } = useSuspenseQuery({
+    queryKey: [...connectorsKey(agentId), "apps"],
+    queryFn: () => client.agent(agentId).appsAccess(),
+  });
   const justConnected = connectors.find((connector) => connector.id === connected);
   return (
     <>
@@ -424,18 +427,24 @@ function Connected({ agentId, connected }: { agentId: string; connected: string 
           ))}
         </ul>
       ) : null}
-      {connectors.some((connector) => connector.kind === "apps") ? null : <AppsOffer agentId={agentId} />}
+      {access === null || connectors.some((connector) => connector.kind === "apps") ? null : (
+        <AppsOffer agentId={agentId} access={access} />
+      )}
     </>
   );
 }
 
-/** Offered until the agent has Apps: one button, and then a sign-in at Composio. */
-function AppsOffer({ agentId }: { agentId: string }) {
+/**
+ * Offered until the agent has Apps, where it can: one button. In Janet Prime that is a sign-in to
+ * the Executor; any other Janet of the household uses Janet Prime's, once there is one.
+ */
+function AppsOffer({ agentId, access }: { agentId: string; access: AppsAccess }) {
   const connect = useMutation({
     mutationFn: () => client.agent(agentId).addConnector({ apps: true }),
     onSuccess: follow,
     onSettled: () => queryClient.invalidateQueries({ queryKey: connectorsKey(agentId) }),
   });
+  const waiting = access.via === "prime" && !access.primeConnected;
   return (
     <Card>
       <CardHeader>
@@ -445,11 +454,17 @@ function AppsOffer({ agentId }: { agentId: string }) {
           </h2>
         </CardTitle>
         <CardDescription>
-          Gmail, Calendar, Drive, Notion, GitHub and hundreds more. Your Janet asks before it acts in one.{" "}
+          Gmail, Calendar, Drive, Notion, GitHub and whatever else is connected to your Executor. Your Janet asks before
+          it acts in one.{" "}
+          {access.via === "own"
+            ? "Connecting signs Janet Prime in to your Executor, for every Janet in the household."
+            : waiting
+              ? "Janet Prime is not connected to your Executor yet: a Household admin connects apps in Janet Prime's settings."
+              : "It uses Janet Prime's Executor connection, so there is no sign-in."}{" "}
           <AppsGuide>How it works</AppsGuide>
         </CardDescription>
         <CardAction>
-          <Button size="sm" disabled={connect.isPending} onClick={() => connect.mutate()}>
+          <Button size="sm" disabled={connect.isPending || waiting} onClick={() => connect.mutate()}>
             {connect.isPending ? "Connecting…" : "Connect apps"}
           </Button>
         </CardAction>

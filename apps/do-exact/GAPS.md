@@ -279,7 +279,7 @@ before using the sidebar.
 (`components/settings/connectors.tsx`); here "Continue sign-in" goes there in this window, and
 the service returns to the app, which finishes under its session and takes the code out of the
 address. Exact's native OAuth session is not wired. `tools/tools-check.mjs` checks this against a
-local MCP OAuth service in both hostings, not against real Composio or Slack accounts.
+local MCP OAuth service in both hostings, not against a real Executor or real Slack accounts.
 
 **Slack's bot picture is made by a web native view.** `modules/web/connectors-picture.js` draws
 the 1024 px PNG with the bundled mascot. Other hosts say so instead of offering Download.

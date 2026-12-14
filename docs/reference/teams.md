@@ -18,8 +18,14 @@ join automatically. The owner can transfer ownership, but Household cannot be re
   `@JanetPrime`, or `@Janet Prime` to ask it to answer. Only admins can configure it. No one can
   rename, move, or delete it. Use settings for setup, not a message in chat.
 
-A shared Janet uses the accounts already connected to it, including Executor. A mention does
-not switch accounts. Household admins manage shared model sign-ins and saved credentials.
+A shared Janet uses the accounts already connected to it. A mention does not switch accounts.
+[Apps](apps.md) is the household's Executor: only Janet Prime signs in to it, and a Household admin
+does that in Janet Prime's settings. Every Janet in Household, and every personal Janet of a
+Household member, can then connect apps without a sign-in and uses Janet Prime's connection.
+Household admins manage saved credentials and the household's model sign-ins, under **Model
+sign-ins** in Janet Prime's settings. Every Janet of a Household member runs on those sign-ins, in
+Household and in the member's personal workspace. No other workspace signs in to a model provider.
+See [Models](models.md).
 Opening a machine to Household does not give Prime access to it. An admin must connect it.
 
 ## Other teams

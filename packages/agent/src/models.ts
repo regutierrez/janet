@@ -11,6 +11,7 @@ import type { CredentialStore } from "@earendil-works/pi-ai";
 import { createModels, type Models } from "@earendil-works/pi-ai/models";
 import type { ModelRef } from "@earendil-works/pi-durable";
 import { TOOL_SEARCH_TOOL_NAME } from "@earendil-works/pi-durable/tool-search";
+import { knowingEndpointModels } from "./adapters/custom-endpoint.ts";
 import { LOAD_TOOLS } from "./deferred.ts";
 import { isExtraModel } from "./extra-models.ts";
 import type { ReviewOptions } from "./journal.ts";
@@ -417,7 +418,7 @@ export function createAgentModels(config: AgentModelsConfig, sources: AgentModel
       },
     });
     for (const provider of modelProviders(config.extraModels)) built.setProvider(provider);
-    return built;
+    return knowingEndpointModels(built);
   };
   const own = build(credentialChain(sources.workspace, signedIn), true);
   // Where every model is offered there is nothing to keep apart.

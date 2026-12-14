@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { CALLER_HEADER, encodeCaller } from "../../src/index.ts";
 import type { Env } from "./worker.ts";
 
+const HOUSEHOLD = "household";
 const namespace = durableObjectNamespace((env as unknown as Env).MODEL_ACCESS);
 
 async function call<T>(workspace: string, path: string, method = "GET", payload?: unknown) {
@@ -33,31 +34,21 @@ const answer = async (workspace: string, login: ModelLogin, value: string) =>
 /**
  * pi's own sign-ins, as far as they go without an account: the page each sends the person to,
  * and the question it then asks. That they start at all here is the point. They were written
- * for a terminal on the person's machine, and run in a Durable Object.
+ * for a terminal on the person's machine, and run in a Durable Object. Only Household's store
+ * keeps sign-ins, so they are made there.
  */
 describe("signing in to pi's providers in a Durable Object", () => {
-  it("offers Claude and ChatGPT subscriptions, and keys for the rest", async () => {
-    const { providers } = (await call<ModelProvidersState>("ws-list", "/providers")).body;
+  it("offers Household a custom endpoint, Claude and ChatGPT, and nothing else", async () => {
+    const { providers } = (await call<ModelProvidersState>(HOUSEHOLD, "/providers")).body;
+    expect(providers.map((provider) => provider.id)).toEqual(["custom", "anthropic", "openai-codex"]);
     const byId = new Map(providers.map((provider) => [provider.id, provider]));
-    expect(providers.slice(0, 3).map((provider) => provider.id)).toEqual(["anthropic", "openai", "openai-codex"]);
-    expect(byId.get("anthropic")!.methods).toEqual([
-      { type: "oauth", label: "Anthropic (Claude Pro/Max)", subscription: true },
-      { type: "api_key", label: "Anthropic API key", subscription: false },
-    ]);
-    expect(byId.get("openai")!.methods.map((method) => method.type)).toEqual(["oauth", "api_key"]);
-    expect(byId.get("openai-codex")!.methods).toEqual([
-      { type: "oauth", label: "OpenAI (ChatGPT Plus/Pro)", subscription: true },
-    ]);
-    expect(byId.get("github-copilot")!.methods[0]).toMatchObject({ type: "oauth" });
-    // The ones that sign in with the server's own files are not offered to a workspace.
-    expect(byId.has("amazon-bedrock")).toBe(false);
-    expect(byId.has("google-vertex")).toBe(false);
-    expect(providers.length).toBeGreaterThan(30);
-    expect(providers.every((provider) => provider.methods.length > 0)).toBe(true);
+    expect(byId.get("custom")!.methods).toEqual([expect.objectContaining({ type: "api_key", subscription: false })]);
+    expect(byId.get("anthropic")!.methods).toEqual([expect.objectContaining({ type: "oauth", subscription: true })]);
+    expect(byId.get("openai-codex")!.methods).toEqual([expect.objectContaining({ type: "oauth", subscription: true })]);
   });
 
   it("starts a Claude subscription sign-in: a page at Claude, then the code it shows", async () => {
-    const login = await start("ws-claude", "anthropic", "oauth");
+    const login = await start(HOUSEHOLD, "anthropic", "oauth");
     expect(login.status).toBe("waiting");
     const url = new URL(login.authUrl!.url);
     expect(url.origin + url.pathname).toBe("https://claude.ai/oauth/authorize");
@@ -67,44 +58,38 @@ describe("signing in to pi's providers in a Durable Object", () => {
     expect(login.prompt).toMatchObject({ type: "manual_code" });
 
     // A code Anthropic never gave is refused by Anthropic, and the sign-in says so.
-    const { body } = await answer("ws-claude", login, "not-a-code#not-a-state");
+    const { body } = await answer(HOUSEHOLD, login, "not-a-code#not-a-state");
     expect(body.login.status).toBe("failed");
     expect(body.login.error).not.toBeNull();
-    const { providers } = (await call<ModelProvidersState>("ws-claude", "/providers")).body;
+    const { providers } = (await call<ModelProvidersState>(HOUSEHOLD, "/providers")).body;
     expect(providers.find((provider) => provider.id === "anthropic")!.signedIn).toBeNull();
   });
 
   it("starts a ChatGPT subscription sign-in for Codex, by a page or by a code", async () => {
-    const login = await start("ws-codex", "openai-codex", "oauth");
+    const login = await start(HOUSEHOLD, "openai-codex", "oauth");
     expect(login.prompt).toMatchObject({ type: "select" });
     expect(login.prompt!.options!.map((option) => option.id)).toEqual(["browser", "device_code"]);
-    const { body } = await answer("ws-codex", login, "browser");
+    const { body } = await answer(HOUSEHOLD, login, "browser");
     expect(body.login.status).toBe("waiting");
     const url = new URL(body.login.authUrl!.url);
     expect(url.hostname).toBe("auth.openai.com");
     expect(url.searchParams.get("redirect_uri")).toBe("http://localhost:1455/auth/callback");
     expect(body.login.prompt).toMatchObject({ type: "manual_code" });
-    const cancelled = await call<{ login: ModelLogin }>("ws-codex", `/logins/${body.login.id}`, "DELETE");
+    const cancelled = await call<{ login: ModelLogin }>(HOUSEHOLD, `/logins/${body.login.id}`, "DELETE");
     expect(cancelled.body.login.status).toBe("cancelled");
   });
 
-  it("starts a sign-in with ChatGPT for OpenAI's own models", async () => {
-    const login = await start("ws-openai", "openai", "oauth");
-    expect(login.error).toBeNull();
-    expect(login.status).toBe("waiting");
-    expect(new URL(login.authUrl!.url).hostname).toBe("auth.openai.com");
-    expect(login.prompt).toMatchObject({ type: "manual_code" });
-    await call("ws-openai", `/logins/${login.id}`, "DELETE");
+  it("refuses a sign-in anywhere but Household", async () => {
+    const refused = await call<{ code?: string }>("personal:user-1", "/logins", "POST", {
+      providerId: "openai-codex",
+      type: "oauth",
+    });
+    expect(refused.status).toBe(403);
+    expect(refused.body.code).toBe("household_only");
   });
 
-  it("keeps a key, and offers that provider's models", async () => {
-    const login = await start("ws-key", "anthropic", "api_key");
-    expect(login.prompt).toMatchObject({ type: "secret" });
-    expect((await answer("ws-key", login, "sk-ant-test")).body.login.status).toBe("done");
-    const { models } = (await call<{ models: { id: string; recommended?: boolean }[] }>("ws-key", "/models")).body;
-    expect(models[0]).toMatchObject({ id: "anthropic/claude-sonnet-5-5", recommended: true });
-    expect(models.length).toBeGreaterThan(5);
-    const { credential } = (await call<{ credential: unknown }>("ws-key", "/credentials/anthropic")).body;
-    expect(credential).toEqual({ type: "api_key", key: "sk-ant-test" });
+  it("refuses a way of signing in that is not offered", async () => {
+    const refused = await call(HOUSEHOLD, "/logins", "POST", { providerId: "anthropic", type: "api_key" });
+    expect(refused.status).toBeGreaterThanOrEqual(400);
   });
 });

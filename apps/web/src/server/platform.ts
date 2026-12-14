@@ -157,8 +157,11 @@ export type Config = {
   readonly transcriptionModel: string;
   /** Where Slack's Web API is. Only a test's stand-in is anywhere but at Slack. */
   readonly slackApiUrl: string | undefined;
-  /** Where the Apps connector is. Only a test's stand-in is anywhere but at Composio. */
-  readonly appsUrl: string | undefined;
+  /**
+   * The MCP server of the household's Executor (`DC_EXECUTOR_URL`), which Apps is a connector
+   * to. Connectors may reach its origin even on a private network. Unset: there is no Apps.
+   */
+  readonly executorUrl: string | undefined;
   /** How long after a workspace's box is opened the next one turns up. Only a test has it anything but six hours. */
   readonly boxEveryMs: number | undefined;
   /**
@@ -251,6 +254,18 @@ function secretsMode(value: string | undefined, name = "DC_SECRETS"): SecretsMod
   if (["off", "0", "false", "none"].includes(said)) return "off";
   // A typo here must not quietly open saved passwords, or calls, to more people than was meant.
   throw new ConfigError({ message: `${name} is "${value}". It must be one of: admins, on, off.` });
+}
+
+function executorUrl(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  const url = URL.parse(value);
+  // Every Janet's connections are checked against it, so a typo must stop the server, not each Janet.
+  if (url === null || (url.protocol !== "https:" && url.protocol !== "http:")) {
+    throw new ConfigError({
+      message: `DC_EXECUTOR_URL is "${value}". It must be the address of an Executor's MCP server, such as https://executor.example.com/mcp.`,
+    });
+  }
+  return url.toString();
 }
 
 function secretKinds(value: string | undefined): readonly SecretKind[] {
@@ -368,7 +383,7 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     allowPrivateHosts: env.DC_ALLOW_PRIVATE_HOSTS === "1",
     transcriptionModel: optional("DC_TRANSCRIPTION_MODEL") ?? "openai/whisper-large-v3",
     slackApiUrl: optional("DC_SLACK_API_URL"),
-    appsUrl: optional("DC_APPS_URL"),
+    executorUrl: executorUrl(optional("DC_EXECUTOR_URL")),
     boxEveryMs: wholeNumber(optional("DC_BOX_EVERY_MS")),
     requestTries: wholeNumber(optional("DC_REQUEST_TRIES")),
     chromePath: optional("DC_CHROME_PATH"),

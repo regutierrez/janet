@@ -62,9 +62,10 @@ account to make:
   schedules do not fire until it is back, and work that was cut off picks up again then.
 - **A new Janet is given this computer**, once you have said that your Janets may work here, as
   well as the built-in shell every Janet has. Elsewhere a computer goes to the Janets you choose.
-- **Models are yours to sign in to.** There is no included model: sign in with ChatGPT or
-  Claude, or add a key, in the first run or later under Models. Until then a Janet repeats what
-  you say. An `OPENROUTER_API_KEY` in the environment the app is started from is used.
+- **Models are yours to sign in to.** There is no included model: sign in with Claude or
+  ChatGPT, or connect your own endpoint, in the first run or later under Model sign-ins. Until
+  then a Janet repeats what you say. An `OPENROUTER_API_KEY` in the environment the app is
+  started from is used.
 - **It is the server the app was built with.** It gets newer when the app does, which a
   release does by itself. The app does not restart itself to update while a Janet is in the
   middle of something.

@@ -13,7 +13,7 @@ test "connector form, client credentials and Slack setup are reachable and valid
   tap "go-connectors-dood"
   clock settle
   clock data
-  expect tree has "apps-offer"
+  expect tree missing "apps-offer"
   expect tree has "slack-offer"
   tap "connector-open"
   expect disabled "connector-add"
@@ -34,7 +34,7 @@ test "connector form, client credentials and Slack setup are reachable and valid
   expect tree has "slack-create"
   expect disabled "slack-connect"
   tap "slack-back"
-  expect tree has "apps-offer"
+  expect tree missing "apps-offer"
   back
   clock settle
   fail fetch "/api/agents/"

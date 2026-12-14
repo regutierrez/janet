@@ -32,7 +32,7 @@ export const hostOf = (url: string | null): string | undefined => {
   }
 };
 
-/** The site an address is on: `https://composio.dev` of `https://composio.dev/mcp/x`. */
+/** The site an address is on: `https://executor.example.com` of `https://executor.example.com/mcp`. */
 export const originOf = (url: string): string => {
   try {
     return new URL(url).origin;

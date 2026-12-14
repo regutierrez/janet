@@ -322,7 +322,7 @@ function asked(call: ToolCall): { title: string; detail: string } | undefined {
     if (action === "add_apps") {
       return {
         title: "Add a connector",
-        detail: "Apps: your accounts on other services, through Composio",
+        detail: "Apps: your accounts on other services, through the household's Executor",
       };
     }
     const verb: Record<string, string> = {

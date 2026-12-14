@@ -34,6 +34,7 @@ import {
   type MadeDood,
   type NewDood,
   type ConfirmPairingRequest,
+  type AppsAccess,
   type ConnectorResult,
   type ConnectorSummary,
   type ConnectSlackRequest,
@@ -1008,6 +1009,8 @@ export function createClient(options: ClientOptions) {
           request<{ ok: true }>(`${base}/skills/${encodeURIComponent(name)}`, { method: "DELETE" }),
         installSkill: (url: string) => post<SkillSummary>(`${base}/skills/install`, { url }),
         connectors: async () => (await request<{ connectors: ConnectorSummary[] }>(`${base}/connectors`)).connectors,
+        /** Whether the agent can have Apps, and how; null where it cannot. */
+        appsAccess: async () => (await request<{ apps: AppsAccess | null }>(`${base}/connectors/apps`)).apps,
         /** Add a connector. If `authorizationUrl` comes back, send the user there to sign in. */
         addConnector: (input: AddConnectorRequest) => post<ConnectorResult>(`${base}/connectors`, input),
         reconnectConnector: (connectorId: string) => post<ConnectorResult>(`${base}/connectors/${connectorId}/connect`),

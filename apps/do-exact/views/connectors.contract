@@ -22,6 +22,10 @@ shape Connectors
   agentId: string
   notice: string
   items: Connector[]
+  // How the Janet can have Apps: "own" (Janet Prime signs in to the Executor), "prime" (it uses
+  // Janet Prime's sign-in), or "" where it cannot. appsReady: Janet Prime is signed in.
+  appsVia: string
+  appsReady: bool
 shape ConnectorReply
   owner: string
   agentId: string
@@ -63,6 +67,8 @@ members App
   state slackBotToken = ""
   state slackSigningSecret = ""
   derive connectorItems = connectors.owner == session.owner and connectors.agentId == openAgentId ? connectors.items : []
+  derive appsVia = connectors.owner == session.owner and connectors.agentId == openAgentId ? connectors.appsVia : ""
+  derive appsWaiting = appsVia == "prime" and not connectors.appsReady
   derive connectorNotice = connectors.owner == session.owner ? (connectors.notice != "" ? connectors.notice : connectorReturnNotice) : ""
   derive connectorsLoading = pending(connectors)
   derive connectorsFailed = failed(connectors)
@@ -164,6 +170,8 @@ component ConnectorsScreen
   inject
     doodList: Dood[]
     connectorItems: Connector[]
+    appsVia: string
+    appsWaiting: bool
     connectorNotice: string
     connectorsLoading: bool
     connectorsFailed: bool
@@ -215,7 +223,7 @@ component ConnectorsScreen
               text "Continue sign-in"
         for c in connectorItems key=c.id
           ConnectorCard(connector=c, busy=connectorsBusy, change=changeConnector)
-        if connectorItems.filter(c => c.apps).length == 0
+        if appsVia != "" and connectorItems.filter(c => c.apps).length == 0
           SettingsCard(testId="apps-offer")
             row gap=12 align-items="center" flex-wrap="wrap"
               column flex="1 1 12rem" min-width=0 gap=4
@@ -224,10 +232,11 @@ component ConnectorsScreen
                   text "Your apps" role="heading" aria-level=3 font-weight=500 font-size="0.9375rem"
                 // A sentence with a link in it is a row of runs (GAPS.md, "Settings").
                 row flex-wrap="wrap" column-gap=4 align-items="baseline"
-                  text "Gmail, Calendar, Drive, Notion, GitHub and hundreds more. Your Janet asks before it acts in one." class=Hint
+                  text "Gmail, Calendar, Drive, Notion, GitHub and whatever else is connected to your Executor. Your Janet asks before it acts in one." class=Hint
+                  text (appsVia == "own" ? "Connecting signs Janet Prime in to your Executor, for every Janet in the household." : appsWaiting ? "Janet Prime is not connected to your Executor yet: a Household admin connects apps in Janet Prime's settings." : "It uses Janet Prime's Executor connection, so there is no sign-in.") class=Hint testId="apps-how"
                   link href="https://do.computer/docs/apps" target="_blank" color="ink.muted" font-size="0.875rem" text-decoration="underline"
                     text "How it works"
-              button press=addConnector(true) disabled=connectorsBusy class=PrimaryButton max-width="100%" testId="apps-connect"
+              button press=addConnector(true) disabled=(connectorsBusy or appsWaiting) class=PrimaryButton max-width="100%" testId="apps-connect"
                 text (connectorsBusy ? "Connecting…" : "Connect apps")
         SettingsCard(testId="slack-offer")
           row gap=12 align-items="center" flex-wrap="wrap" testId="slack-offer-row"
@@ -282,12 +291,12 @@ component ConnectorCard
       row gap=12 align-items="start" flex-wrap="wrap"
         column flex=1 min-width=0 gap=4
           text connector.name role="heading" aria-level=3 font-weight=600 hyphens="auto"
-          text (connector.apps ? "Your accounts on other services, through Composio" : connector.host) class=SmallHint
+          text (connector.apps ? "Your apps, powered by your Executor" : connector.host) class=SmallHint
         text (connector.status == "connected" ? "Connected" : connector.status == "needs_auth" ? "Needs sign-in" : "Not connected") class=SmallHint padding="3px 8px" border-radius=6 background-color=(connector.status == "connected" ? "tools.good" : connector.status == "needs_auth" ? "tools.warn" : "wash") color=(connector.status == "connected" ? "tools.good.ink" : "ink.muted")
       if connector.apps
-        text (connector.status == "connected" ? "Ask your Janet for something in Gmail, your calendar, Slack, Notion, GitHub or another service. The first time, it gives you a link to sign in. It asks before it does anything in an account of yours." : "Sign in with a Composio account, which is free to make. Your Janet then reaches the services you connect there.") class=Hint
+        text (connector.status == "connected" ? "Ask your Janet for something in Gmail, your calendar, Slack, Notion, GitHub or another app connected to your Executor. It asks before it does anything in an account of yours." : connector.status == "needs_auth" ? "Sign in to your Executor. There you choose its organization, which apps your Janets may reach and how they ask for approval." : connector.error) class=Hint
         link href=connector.url target="_blank"
-          text "Manage your accounts at Composio"
+          text "Manage your accounts in your Executor"
       else if connector.status == "connected"
         text (connector.tools.length == 0 ? "It offers no tools." : `${connector.tools.length} ${connector.tools.length == 1 ? "tool" : "tools"}: ${connector.tools.slice(0, 12).map(t => t.name).join(", ")}${connector.tools.length > 12 ? ` and ${connector.tools.length - 12} more` : ""}`) class=Hint hyphens="auto"
         if connector.tools.length > 12

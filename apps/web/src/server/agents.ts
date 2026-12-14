@@ -141,8 +141,10 @@ export async function tellAgentItsTeam(agentId: string, workspaceId: string, tea
  * messages arrive, which must only ever come from an agent of the same workspace. `slack` is
  * where what was said in Slack arrives, which must only ever be what Slack signed. `gifts` is
  * what its creature is given from outside the app, which must only ever be what was counted here.
+ * `executor` is where Janet Prime lends its sign-in to the Executor, which must only ever be to a
+ * Janet of the household.
  */
-const INTERNAL = ["init", "destroy", "computers", "team", "peers", "slack", "gifts", "reauthorize"];
+const INTERNAL = ["init", "destroy", "computers", "team", "peers", "slack", "gifts", "reauthorize", "executor"];
 
 /** The largest body forwarded to an agent: a library upload, and everything else. */
 const MAX_UPLOAD_BYTES = 26 * 1024 * 1024;

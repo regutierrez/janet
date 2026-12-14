@@ -2241,7 +2241,7 @@ Since then, newest last:
       apps before it, which have to be installed by hand once more; the release after that is
       the first real trial on all three.
 
-53. **Apps: people's own accounts on other services, through Composio** (2026-10-11;
+53. **Apps: people's own accounts on other services, through Composio, since replaced by the household's Executor** (removed 2026-12-14, see `docs/reference/apps.md`; 2026-10-11;
     `packages/agent/src/connectors.ts`, `apps/web/src/components/settings/connectors.tsx`).
     The owner asked what a "1-click composio integration to connect all of your accounts for
     agent access" would be like, said "Composio handles gmail right which is a huge one", and
@@ -2507,7 +2507,7 @@ Since then, newest last:
       320 pixels wide and the menu at 1280, in Chromium, light theme. **Not seen:** a real
       phone, Safari, a team's chat with other people's faces in the row.
 
-60. **A guide to Apps, with pictures, linked from the app** (2026-10-12; `docs/apps.md`,
+60. **A guide to Apps, with pictures, linked from the app, since rewritten for the household's Executor** (2026-12-14, two pictures kept; 2026-10-12; `docs/apps.md`,
     `docs/images`, `apps/web/src/lib/docs.ts`, `components/settings/connectors.tsx`,
     `prototypes/guide-pictures`). The owner asked to "add to the docs about composio and tell
     them what they get and how to set it up with screen shots and why they would and then link
@@ -5165,7 +5165,7 @@ Since then, newest last:
       apps before it, which have to be installed by hand once more; the release after that is
       the first real trial on all three.
 
-53. **Apps: people's own accounts on other services, through Composio** (2026-10-11;
+53. **Apps: people's own accounts on other services, through Composio, since replaced by the household's Executor** (removed 2026-12-14, see `docs/reference/apps.md`; 2026-10-11;
     `packages/agent/src/connectors.ts`, `apps/web/src/components/settings/connectors.tsx`).
     The owner asked what a "1-click composio integration to connect all of your accounts for
     agent access" would be like, said "Composio handles gmail right which is a huge one", and
@@ -5431,7 +5431,7 @@ Since then, newest last:
       320 pixels wide and the menu at 1280, in Chromium, light theme. **Not seen:** a real
       phone, Safari, a team's chat with other people's faces in the row.
 
-60. **A guide to Apps, with pictures, linked from the app** (2026-10-12; `docs/apps.md`,
+60. **A guide to Apps, with pictures, linked from the app, since rewritten for the household's Executor** (2026-12-14, two pictures kept; 2026-10-12; `docs/apps.md`,
     `docs/images`, `apps/web/src/lib/docs.ts`, `components/settings/connectors.tsx`,
     `prototypes/guide-pictures`). The owner asked to "add to the docs about composio and tell
     them what they get and how to set it up with screen shots and why they would and then link

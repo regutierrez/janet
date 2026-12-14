@@ -35,14 +35,16 @@ paired computer. What limits the damage:
   permissions you have limited a machine that only it can use.
 - **Secrets stay on the server.** Connector tokens and sign-in grants are never in the model's
   context or on the Janet's computer. With [Apps](apps.md), what you grant each service is kept
-  by Composio, in your account there; the server keeps only its sign-in to that account.
+  by the household's Executor; the server keeps only Janet Prime's sign-in to it, and hands the
+  household's other Janets short-lived access tokens of it.
 - **The server will not be used to reach inside your network.** Connector addresses and skill
   installs must be https on a public host, re-checked on every redirect. The built-in computer
   runs inside the server, so what a Janet fetches with `curl` there goes through the same check:
   the public internet only, by http or https. On Node every host name is also looked up, so a
   public name pointing at a private address is refused too; a Worker cannot reach private
   networks to begin with. `DC_ALLOW_PRIVATE_HOSTS=1` lifts all of this for a deployment that
-  wants services on its own network.
+  wants services on its own network. The origin of `DC_EXECUTOR_URL` alone is let through
+  without it, for an Executor on the household's own network.
 - **A team's Janet is reachable by its members and nobody else.** Who is in a team is checked
   on every request, from the session and the database, never from what the client says.
 - **Janets write only to the Janets beside them.** A Janet reaches the other Janets of its

@@ -11,7 +11,8 @@ export type TopSection = (typeof TOP_SECTIONS)[number];
 
 /**
  * The sections of one agent's settings, in the order they are listed. `slack` is not listed: it
- * is reached from `connectors`.
+ * is reached from `connectors`. `sign-ins` is Janet Prime's alone: the household's sign-ins to
+ * model providers.
  */
 export const AGENT_SECTIONS = [
   "profile",
@@ -22,6 +23,7 @@ export const AGENT_SECTIONS = [
   "slack",
   "permissions",
   "usage",
+  "sign-ins",
 ] as const;
 export type AgentSection = (typeof AGENT_SECTIONS)[number];
 

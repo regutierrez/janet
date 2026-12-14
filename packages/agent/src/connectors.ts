@@ -2,6 +2,7 @@ import * as Schema from "effect/Schema";
 import * as Data from "effect/Data";
 import {
   type AddConnectorRequest,
+  type AppsAccess,
   type ConnectorResult,
   type ConnectorSummary,
   type Json,
@@ -17,10 +18,11 @@ import {
   readMcpAppCsp,
 } from "@do-computer/protocol";
 import type { BlobStore, SqliteDatabase } from "@do-computer/runtime";
-import type { Context } from "@earendil-works/chord/context";
+import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
 import { Type } from "typebox";
 import { BlockedAddressError, checkAddress, guardedFetch } from "./guarded-fetch.ts";
 import {
+  type AuthProvider,
   McpClient,
   type McpFetch,
   StreamableHttpTransport,
@@ -33,6 +35,7 @@ import {
   McpOAuthAuthorizationRequiredError,
   McpOAuthProvider,
   type McpOAuthState,
+  OAuthError,
 } from "@earendil-works/pi-mcp/oauth";
 import {
   type Conversation,
@@ -62,15 +65,53 @@ const MAX_TOOLS_NAMED = 12;
  */
 const MAX_RESULT_CHARS = 60_000;
 
-/** What the connector that reaches people's own accounts on other services is called. */
-export const APPS_NAME = "Apps";
-/** Composio's MCP server, which each person signs in to with a Composio account of their own. */
-export const APPS_URL = "https://connect.composio.dev/mcp";
 /**
- * Its tools that only look things up, or hand back a link to sign in to a service with. They
- * are not asked about: whatever does things in someone's account is.
+ * What the connector that reaches people's own accounts on other services is called. It is the
+ * household's Executor.
  */
-const APPS_LOOKUPS = ["COMPOSIO_SEARCH_TOOLS", "COMPOSIO_GET_TOOL_SCHEMAS", "COMPOSIO_MANAGE_CONNECTIONS"];
+export const APPS_NAME = "Apps";
+/**
+ * The Executor's tools that only look things up: the guides of its apps, a search over their
+ * tools, and what one of those takes. They are not asked about. `call` and `execute`, which do
+ * things in someone's account, and `resume`, which carries a paused one on, are.
+ */
+const EXECUTOR_LOOKUPS = ["skills", "search", "describe"];
+/** Where Apps was before it was the household's Executor. A connector to it is taken away. */
+const RETIRED_APPS_HOST = "connect.composio.dev";
+/** A token this close to running out is refreshed before it is handed out. */
+const REFRESH_MARGIN_MS = 60_000;
+
+/** Why a Janet of the household has no Apps: Janet Prime is not signed in to the Executor. */
+export const PRIME_NOT_CONNECTED =
+  "Janet Prime is not connected to the household's Executor. A Household admin must connect apps in Janet Prime's settings.";
+/** Why a Janet has no Apps: it is neither in Household nor one of a household member's own. */
+export const APPS_NOT_SHARED =
+  "Apps is only for the household's Janets: those in Household, and those of its members' own.";
+
+/**
+ * How a Janet reaches the household's Executor, which Janet Prime alone signs in to. It runs where
+ * the agent does, and who is in the household is looked up each time, as for `AgentDirectory`.
+ */
+export type ExecutorDirectory = {
+  /** The address of the Executor's MCP server. */
+  readonly url: string;
+  /**
+   * For a Janet other than Janet Prime: undefined where it is not the household's, and otherwise
+   * whether Janet Prime is signed in to the Executor.
+   */
+  readonly status: (agentId: string) => Promise<{ connected: boolean } | undefined>;
+  /**
+   * An access token of Janet Prime's sign-in, for another Janet of the household: a fresh one
+   * where `stale` was refused. Rejects saying why there is none.
+   */
+  readonly token: (agentId: string, stale: string | undefined) => Promise<string>;
+};
+
+/** How the agent is told to work through the Executor, by the names its tools have here. */
+function executorHow(name: string): string {
+  const tool = (each: string) => `\`${connectorToolName(name, each)}\``;
+  return `${name} is the household's Executor: it reaches the accounts on other services (mail, calendars, documents, chat, code and many more) that are connected there. Work in steps: ${tool("search")} finds the tools a task needs and gives each one's path, ${tool("describe")} says what those paths take and give back, and ${tool("call")} runs one or several at once. ${tool("execute")} runs a short JavaScript program over them instead, to chain calls or cut a large answer down. ${tool("skills")} lists and reads the guides its apps have. When a call stops for someone's approval or for a sign-in to a service, it answers with an interaction: show the person any link in it, and once they say they are done, carry the call on with ${tool("resume")}.`;
+}
 
 /**
  * The most pictures one call's answer may carry into the conversation, and how large they may be
@@ -255,8 +296,23 @@ export type ConnectorsOptions = {
    * answers. Without it no page is kept, and a tool that has one is only its answer.
    */
   readonly blobs?: BlobStore;
-  /** Where Apps is. Only a test's stand-in is anywhere but at Composio. */
-  readonly appsUrl?: string;
+  /**
+   * The household's Executor, where the deployment has one: Apps is a connector to it. Absent:
+   * there is no Apps here.
+   */
+  readonly executor?: {
+    /** The address of its MCP server. */
+    readonly url: string;
+    /**
+     * How a Janet other than Janet Prime uses Janet Prime's sign-in: whether it may, and an access
+     * token of it, a fresh one where `stale` was refused. Absent in Janet Prime, which signs in
+     * itself and lends its token (`lend`).
+     */
+    readonly prime?: {
+      readonly status: () => Promise<{ connected: boolean } | undefined>;
+      readonly token: (stale: string | undefined) => Promise<string>;
+    };
+  };
   /** Called with the id of an Apps connector when it is added, before it is connected. */
   readonly appsAdded?: (connectorId: string, context: Context) => Promise<void>;
 };
@@ -300,13 +356,17 @@ export class Connectors {
   readonly #pages = new Map<string, { at: number; app: Omit<McpAppRef, "tool"> | undefined }>();
   #harness: Harness | undefined;
   #ready: Promise<void> | undefined;
+  /** Where Janet Prime refreshes its sign-in to the Executor, and Apps is removed: one after another. */
+  #lending: Promise<unknown> = Promise.resolve();
+  /** What Janet Prime is being asked for its token right now, by the refused token it replaces. */
+  readonly #asking = new Map<string | undefined, Promise<string>>();
 
   constructor(options: ConnectorsOptions) {
     this.#options = options;
     this.#fetch = guardedFetch(
       options.fetch ?? ((input, init) => fetch(input, init)),
       options.allowPrivateHosts === true,
-      { resolve: options.resolveHost },
+      { resolve: options.resolveHost, trustedOrigins: this.#trustedOrigins() },
     );
     this.extension = defineExtension({
       name: "dc.connectors.manage",
@@ -317,11 +377,14 @@ export class Connectors {
             (a, b) => a.addedAt - b.addedAt,
           );
           const apps = connectors.find((connector) => connector.kind === "apps");
+          // Janet Prime's own is connected in its settings, by a Household admin, and not from a chat.
+          const prime = this.#options.executor?.prime;
+          const offered = apps === undefined && prime !== undefined && (await prime.status()) !== undefined;
           const how = `A connector is another service whose tools become yours: a calendar, an issue tracker, a database. The \`${TOOL}\` tool lists yours and adds one from the address of its MCP server.${
-            apps === undefined
-              ? ` Its "add_apps" adds ${APPS_NAME}, which reaches the person's own accounts on other services (mail, calendars, documents, chat, code and many more) once they sign in to it: add it when they ask for something in one of their accounts and no connector of yours covers it.`
-              : apps.status === "connected"
-                ? ` ${APPS_NAME} reaches the person's own accounts on other services (mail, calendars, documents, chat, code and many more). Search it for the tools a task needs. Where an account is not connected yet it gives you a link: show the person that link to click, and go on once they say they have signed in.`
+            offered
+              ? ` Its "add_apps" adds ${APPS_NAME}, the household's Executor, which reaches the person's own accounts on other services (mail, calendars, documents, chat, code and many more) through Janet Prime's sign-in: add it when they ask for something in one of their accounts and no connector of yours covers it.`
+              : apps?.status === "connected"
+                ? ` ${executorHow(apps.name)}`
                 : ""
           }`;
           if (connectors.length === 0) return `${how} You have none yet.`;
@@ -344,7 +407,170 @@ export class Connectors {
     this.#harness = harness;
     this.#options.install(this.extension);
     await this.#prepare();
+    // Apps is the household's Executor now, and a connector to where it was before goes with
+    // its sign-in. `remove` offers the tools that are left.
+    const retired = (await this.list(context)).filter(
+      (connector) => new URL(connector.url).hostname === RETIRED_APPS_HOST,
+    );
+    for (const connector of retired) await this.remove(connector.id, context);
     await this.#reinstall(context);
+  }
+
+  /** The Executor's origin, which the deployment named itself and may be on a private network. */
+  #trustedOrigins(): string[] {
+    const url = this.#options.executor?.url;
+    return url === undefined ? [] : [new URL(url).origin];
+  }
+
+  /** Whether a connector at `url` is the household's Executor, whatever its query, fragment or last slash. */
+  #isExecutor(url: string): boolean {
+    const executor = this.#options.executor?.url;
+    const place = (address: string) => {
+      const parsed = new URL(address);
+      return `${parsed.origin}${parsed.pathname.replace(/\/+$/, "")}`;
+    };
+    return executor !== undefined && place(url) === place(executor);
+  }
+
+  /** Whether a connector is Apps: added as Apps, and at the Executor. It alone uses Janet Prime's sign-in. */
+  #isApps(connector: Pick<ConnectorSummary, "kind" | "url">): boolean {
+    return connector.kind === "apps" && this.#isExecutor(connector.url);
+  }
+
+  /**
+   * Whether this Janet can have Apps, and how. Janet Prime signs in to the Executor itself; any
+   * other Janet of the household uses its sign-in. Undefined where there is no Executor here, or
+   * the Janet is not the household's.
+   */
+  async appsAccess(context: Context): Promise<AppsAccess | undefined> {
+    const executor = this.#options.executor;
+    if (executor === undefined) return undefined;
+    if (executor.prime === undefined) return { via: "own", primeConnected: await this.signedIn(context) };
+    const prime = await executor.prime.status();
+    return prime === undefined ? undefined : { via: "prime", primeConnected: prime.connected };
+  }
+
+  /** The Executor connector of Janet Prime, which the household's other Janets borrow tokens of. */
+  async #lender(context: Context): Promise<ConnectorSummary | undefined> {
+    if (this.#options.executor === undefined || this.#options.executor.prime !== undefined) return undefined;
+    return (await this.list(context)).find((connector) => this.#isApps(connector));
+  }
+
+  /** For Janet Prime: whether it is signed in to the Executor, and so can lend its token. */
+  async signedIn(context: Context): Promise<boolean> {
+    const lender = await this.#lender(context);
+    return lender !== undefined && (await this.#secrets(lender.id)).oauth?.tokens !== undefined;
+  }
+
+  /**
+   * For Janet Prime: an access token of its sign-in to the Executor, for another Janet of the
+   * household. It is the one there is, unless that is `stale` (it was refused) or about to run
+   * out: then it is a fresh one.
+   */
+  async lend(stale: string | undefined, context: Context): Promise<string> {
+    const lender = await this.#lender(context);
+    const token = lender === undefined ? undefined : await this.#lend(lender.id, lender.url, stale);
+    if (token === undefined) throw new ConnectorError(PRIME_NOT_CONNECTED);
+    return token;
+  }
+
+  /**
+   * The one place Janet Prime's tokens for the Executor are refreshed, for its own calls and for
+   * every other Janet's, one refresh after another: each refresh hands out a new refresh token and
+   * ends the old one, so two at once would lose the sign-in. One that finds the token already
+   * replaced takes the new one. Undefined where someone has to sign in, or Apps was removed.
+   */
+  #lend(id: string, url: string, stale: string | undefined): Promise<string | undefined> {
+    return this.#inTurn(async () => {
+      const token = await this.#refreshed(id, url, stale);
+      // Apps removed meanwhile is not handed out, and its removal deletes what a refresh saved.
+      return token !== undefined && (await this.#exists(id)) ? token : undefined;
+    });
+  }
+
+  /** Run `task` after each refresh of Janet Prime's sign-in, and each removal of Apps, before it. */
+  #inTurn<T>(task: () => Promise<T>): Promise<T> {
+    const turn = this.#lending.then(task);
+    this.#lending = turn.catch(() => {});
+    return turn;
+  }
+
+  async #exists(id: string): Promise<boolean> {
+    const connectors = (await this.#require().snapshot(ConnectorsDoc, BACKGROUND_CONTEXT))?.connectors ?? {};
+    return own(connectors, id) !== undefined;
+  }
+
+  /** Janet Prime's access token, refreshed where it is `stale` or about to run out. */
+  async #refreshed(id: string, url: string, stale: string | undefined): Promise<string | undefined> {
+    const { oauth, redirectUrl, client } = await this.#secrets(id);
+    const tokens = oauth?.tokens;
+    if (tokens === undefined) return undefined;
+    const expiring =
+      oauth?.tokensExpireAt !== undefined && oauth.tokensExpireAt - REFRESH_MARGIN_MS <= this.#options.now();
+    if (tokens.access_token !== stale && !expiring) return tokens.access_token;
+    if (tokens.refresh_token === undefined || redirectUrl === undefined) return undefined;
+    try {
+      const result = await authorizeMcp(
+        this.#oauth(id, url, redirectUrl, client, () => {}),
+        {
+          serverUrl: url,
+          fetch: this.#fetch,
+          refreshOnly: true,
+        },
+      );
+      if (result === "REDIRECT") return undefined;
+    } catch (error) {
+      if (!(error instanceof OAuthError && error.code === "invalid_grant")) throw error;
+      // The grant was taken back, or ran out. It is forgotten, and only a new sign-in helps.
+      await this.#oauth(id, url, redirectUrl, client, () => {}).invalidateCredentials("tokens");
+      return undefined;
+    }
+    return (await this.#secrets(id)).oauth?.tokens?.access_token;
+  }
+
+  /**
+   * How Janet Prime's own connection to the Executor is signed in: with the token `#lend` gives,
+   * so that it refreshes nowhere else. Where nobody has signed in, or the sign-in has run out, a
+   * new one is started, and `onRedirect` is told where to send the person.
+   */
+  #lent(id: string, url: string, redirectUrl: string, onRedirect: (url: URL) => void): AuthProvider {
+    return {
+      token: () => this.#lend(id, url, undefined).catch(() => undefined),
+      onUnauthorized: async ({ token, serverUrl, fetch }) => {
+        if ((await this.#lend(id, url, token)) !== undefined) return;
+        const { client } = await this.#secrets(id);
+        await authorizeMcp(this.#oauth(id, url, redirectUrl, client, onRedirect), {
+          serverUrl: serverUrl.toString(),
+          fetch,
+          skipRefresh: true,
+        });
+        throw new McpOAuthAuthorizationRequiredError();
+      },
+    };
+  }
+
+  /**
+   * How a Janet other than Janet Prime is signed in to the Executor: with Janet Prime's token,
+   * asked for whenever a request needs one, so that a Janet that left the household, or a sign-in
+   * Janet Prime no longer has, stops at once. One that is refused is handed back for a fresh one,
+   * and the request is tried once more with it.
+   */
+  #borrowing(prime: NonNullable<NonNullable<ConnectorsOptions["executor"]>["prime"]>): AuthProvider {
+    const borrow = (stale: string | undefined) => {
+      // Requests that need one at the same moment share the one asking.
+      let asking = this.#asking.get(stale);
+      if (asking === undefined) {
+        asking = prime.token(stale).finally(() => this.#asking.delete(stale));
+        this.#asking.set(stale, asking);
+      }
+      return asking;
+    };
+    return {
+      token: () => borrow(undefined),
+      onUnauthorized: async ({ token }) => {
+        await borrow(token);
+      },
+    };
   }
 
   #require(): Harness {
@@ -396,8 +622,18 @@ export class Connectors {
     });
   }
 
+  /** An address a connector may be at, parsed. A `ConnectorError` says why one may not. */
+  #check(input: string): URL {
+    try {
+      return checkAddress(input, this.#options.allowPrivateHosts === true, { trustedOrigins: this.#trustedOrigins() });
+    } catch (error) {
+      throw new ConnectorError(error instanceof BlockedAddressError ? error.message : `"${input}" is not a URL.`);
+    }
+  }
+
   /** Open a connection. Rejects with `McpOAuthAuthorizationRequiredError` when the user must sign in. */
-  async #open(id: string, url: string, onRedirect: (url: URL) => void = () => {}): Promise<McpClient> {
+  async #open(connector: ConnectorSummary, onRedirect: (url: URL) => void = () => {}): Promise<McpClient> {
+    const { id, url } = connector;
     const secrets = await this.#secrets(id);
     const client = new McpClient(CLIENT);
     await client.connect(
@@ -407,20 +643,29 @@ export class Connectors {
         headers: secrets.headers,
         // Only requests and their answers are needed; no stream is held open between calls.
         openGetStream: false,
-        authProvider:
-          secrets.headers === undefined && secrets.redirectUrl !== undefined
-            ? adaptOAuthProvider(this.#oauth(id, url, secrets.redirectUrl, secrets.client, onRedirect))
-            : undefined,
+        authProvider: this.#authOf(connector, secrets, onRedirect),
       }),
     );
     return client;
   }
 
+  /** How a connection to a connector is signed in, where it is not with a fixed token. */
+  #authOf(connector: ConnectorSummary, secrets: Secrets, onRedirect: (url: URL) => void): AuthProvider | undefined {
+    const { id, url } = connector;
+    if (secrets.headers !== undefined) return undefined;
+    const prime = this.#options.executor?.prime;
+    if (prime !== undefined && this.#isApps(connector)) return this.#borrowing(prime);
+    if (secrets.redirectUrl === undefined) return undefined;
+    if (this.#isApps(connector)) return this.#lent(id, url, secrets.redirectUrl, onRedirect);
+    return adaptOAuthProvider(this.#oauth(id, url, secrets.redirectUrl, secrets.client, onRedirect));
+  }
+
   /** A connection for calling tools, shared between calls and reopened if it was lost. */
-  #client(id: string, url: string): Promise<McpClient> {
+  #client(connector: ConnectorSummary): Promise<McpClient> {
+    const { id } = connector;
     let client = this.#clients.get(id);
     if (client === undefined) {
-      client = this.#open(id, url);
+      client = this.#open(connector);
       this.#clients.set(id, client);
       client.then(
         (opened) => opened.onClose(() => this.#clients.delete(id)),
@@ -449,7 +694,7 @@ export class Connectors {
       if (connector.tools.some((tool) => connectorToolName(connector.name, tool.name) === toolName)) {
         const lookup =
           connector.kind === "apps" &&
-          APPS_LOOKUPS.some((name) => connectorToolName(connector.name, name) === toolName);
+          EXECUTOR_LOOKUPS.some((name) => connectorToolName(connector.name, name) === toolName);
         return lookup ? undefined : { id: connector.id, name: connector.name };
       }
     }
@@ -472,27 +717,35 @@ export class Connectors {
     context: Context,
     askedIn?: string,
   ): Promise<ConnectorResult> {
-    const appsUrl = this.#options.appsUrl ?? APPS_URL;
-    if ("apps" in request) {
-      // There is one of it: asked for again, the one there is is tried again.
-      const existing = (await this.list(context)).find((connector) => connector.kind === "apps");
-      if (existing !== undefined) return this.connect(existing.id, redirectUrl, context, askedIn);
-    }
-    const input: Exclude<AddConnectorRequest, { apps: true }> =
-      "apps" in request ? { name: APPS_NAME, url: appsUrl } : request;
-    const name = input.name?.trim();
+    if (!("apps" in request)) return this.#add(request, false, redirectUrl, context, askedIn);
+    const executor = this.#options.executor;
+    if (executor === undefined) throw new ConnectorError("This server has no Executor, so it has no Apps.");
+    const access = await this.appsAccess(context);
+    if (access === undefined) throw new ConnectorError(APPS_NOT_SHARED);
+    if (access.via === "prime" && !access.primeConnected) throw new ConnectorError(PRIME_NOT_CONNECTED);
+    // There is one of it: asked for again, the one there is is tried again.
+    const existing = (await this.list(context)).find((connector) => connector.kind === "apps");
+    if (existing !== undefined) return this.connect(existing.id, redirectUrl, context, askedIn);
+    return this.#add({ name: APPS_NAME, url: executor.url }, true, redirectUrl, context, askedIn);
+  }
+
+  /**
+   * Add a connector, and try to connect. Only one added as Apps is Apps: another at the Executor's
+   * address is signed in to on its own.
+   */
+  async #add(
+    request: Exclude<AddConnectorRequest, { apps: true }>,
+    apps: boolean,
+    redirectUrl: string,
+    context: Context,
+    askedIn: string | undefined,
+  ): Promise<ConnectorResult> {
+    const name = request.name?.trim();
     if (!name || name.length > 60) throw new ConnectorError("Give the connector a name of up to 60 characters.");
-    let url: URL;
-    try {
-      url = checkAddress(input.url.trim(), this.#options.allowPrivateHosts === true);
-    } catch (error) {
-      throw new ConnectorError(error instanceof BlockedAddressError ? error.message : `"${input.url}" is not a URL.`);
-    }
+    const url = this.#check(request.url.trim());
     // Starts with a letter so that it is never mistaken for a number, as "12345678" or "1e234567"
     // would be by anything that parses a URL's query the way JSON is parsed.
     const id = `c${crypto.randomUUID().slice(0, 8)}`;
-    // Its address is what makes it Apps, however it came to be added.
-    const apps = url.toString() === new URL(appsUrl).toString();
     await this.#require().commit(async (tx) => {
       const { connectors } = await tx.doc(ConnectorsDoc);
       if (Object.values(connectors).some((other) => slug(other.name) === slug(name))) {
@@ -509,9 +762,9 @@ export class Connectors {
         addedAt: this.#options.now(),
       };
     }, context);
-    const token = input.token?.trim();
-    const clientId = input.clientId?.trim();
-    const clientSecret = input.clientSecret?.trim();
+    const token = request.token?.trim();
+    const clientId = request.clientId?.trim();
+    const clientSecret = request.clientSecret?.trim();
     await this.#saveSecrets(id, () =>
       token
         ? { headers: { authorization: `Bearer ${token}` } }
@@ -536,7 +789,7 @@ export class Connectors {
     let outcome: Pick<ConnectorRecord, "status" | "error">;
     let tools: McpTool[] = [];
     try {
-      const client = await this.#open(id, connector.url, (url) => void (authorizationUrl = url.toString()));
+      const client = await this.#open(connector, (url) => void (authorizationUrl = url.toString()));
       try {
         tools = await client.listTools();
       } finally {
@@ -704,15 +957,20 @@ export class Connectors {
   }
 
   async remove(id: string, context: Context): Promise<void> {
+    let apps = false;
     await this.#require().commit(async (tx) => {
       const { connectors } = await tx.doc(ConnectorsDoc);
-      if (own(connectors, id) === undefined) {
+      const record = own(connectors, id);
+      if (record === undefined) {
         throw new ConnectorError("There is no such connector.");
       }
+      apps = record.kind === "apps";
       delete connectors[id];
     }, context);
     this.#drop(id);
-    await this.#options.sql.run("DELETE FROM dc_connector_secrets WHERE id = ?", id);
+    const forget = () => this.#options.sql.run("DELETE FROM dc_connector_secrets WHERE id = ?", id);
+    // Apps' secrets go after a refresh that is under way, which saves what it is given as it ends.
+    await (apps ? this.#inTurn(forget) : forget());
     await this.#reinstall(context);
   }
 
@@ -744,7 +1002,7 @@ export class Connectors {
         'action "list" shows each one, how it is doing and the tools it gives you. "add" needs `name` (what to call it) and `url` (the address of its MCP server, which the person or its documentation gives you). ' +
         "If the service has people sign in, a Sign in button appears for the person beside the chat, and you are told here once they have. If it is reached with an access token instead, pass `needs_token: true`: the person is asked to type it into a form, and you never see it. Never ask for a token in the chat. " +
         '"reconnect" tries one again; "enable" and "disable" turn one on and off; "remove" deletes it. Each of those needs `name`, from the list. ' +
-        `"add_apps" adds ${APPS_NAME}, the connector that reaches the person's own accounts on other services through Composio, and needs nothing else: they sign in to it from the Sign in button.`,
+        `"add_apps" adds ${APPS_NAME}, the household's Executor, which reaches the person's own accounts on other services, and needs nothing else: it uses Janet Prime's sign-in, and is connected at once.`,
       parameters: Type.Object({
         action: Type.Union([
           Type.Literal("list"),
@@ -807,14 +1065,7 @@ export class Connectors {
           }
           try {
             const { connector } = await this.add({ apps: true }, redirectUrl, context, chatId);
-            return reply(
-              `${this.#outcome("Added", connector)}${
-                connector.status === "needs_auth"
-                  ? " What they sign in to is Composio, with an account of their own, which is free to make."
-                  : ""
-              }`,
-              connector,
-            );
+            return reply(this.#outcome("Added", connector), connector);
           } catch (error) {
             if (error instanceof ConnectorError) return fail(error.message);
             throw error;
@@ -832,11 +1083,7 @@ export class Connectors {
                 return fail("A connector that needs an access token can only be added from the app, under Connectors.");
               }
               // Checked now, so that the person is not asked for a token that has nowhere to go.
-              try {
-                checkAddress(url, this.#options.allowPrivateHosts === true);
-              } catch (error) {
-                return fail(error instanceof BlockedAddressError ? error.message : `"${url}" is not a URL.`);
-              }
+              this.#check(url);
               if (connectors.some((other) => slug(other.name) === slug(wanted))) {
                 return fail(`There is already a connector called "${wanted}".`);
               }
@@ -926,7 +1173,7 @@ export class Connectors {
     if (lately !== undefined && this.#options.now() - lately.at < APP_FRESH_MS) return lately.app;
     let app: Omit<McpAppRef, "tool"> | undefined;
     try {
-      const client = await this.#client(connector.id, connector.url);
+      const client = await this.#client(connector);
       const read = await client.readResource(uri);
       const page = read.contents.find((each) => each.uri === uri) ?? read.contents[0];
       const { text, blob, mimeType, _meta } = (page ?? {}) as {
@@ -1016,14 +1263,14 @@ export class Connectors {
     if (!call.confirmed && (call.ask || tool.annotations?.readOnlyHint !== true)) {
       throw new AppNeedsConsent({ tool: tool.name, description: (tool.description ?? tool.title ?? "").slice(0, 300) });
     }
-    const client = await this.#client(connector.id, connector.url);
+    const client = await this.#client(connector);
     return appResult(await client.callTool(tool.name, call.arguments, { signal: context.abortSignal }));
   }
 
   /** Read something of a connector's server for one of its pages. */
   async appRead(id: string, uri: string, context: Context): Promise<{ contents: Json[] }> {
     const { connector } = await this.#forApp(id, undefined, context);
-    const client = await this.#client(connector.id, connector.url);
+    const client = await this.#client(connector);
     const read = await client.readResource(uri, { signal: context.abortSignal });
     const contents = read.contents as unknown as Json[];
     if (JSON.stringify(contents).length > MAX_APP_READ_CHARS) {
@@ -1037,8 +1284,8 @@ export class Connectors {
       name: connectorToolName(connector.name, tool.name),
       description: `[${connector.name}] ${tool.description ?? tool.title ?? tool.name}`,
       // A server may have hundreds of tools, and each one offered costs prompt space every turn:
-      // the agent searches for the ones a task needs. Apps is itself a search over the tools of
-      // the services behind it, and has only a handful of its own, so those are offered outright.
+      // the agent searches for the ones a task needs. The Executor is itself a search over the
+      // tools of the apps behind it, and has six of its own, so those are offered outright.
       ...(connector.kind === "apps" ? {} : { deferred: true as const }),
       // Providers need an object schema, and some reject one without `properties`.
       parameters: Type.Unsafe({
@@ -1048,7 +1295,7 @@ export class Connectors {
       }),
       execute: async (args, _api, context) => {
         const call = async () => {
-          const client = await this.#client(connector.id, connector.url);
+          const client = await this.#client(connector);
           return client.callTool(tool.name, args as Record<string, unknown>, {
             signal: context.abortSignal,
           });

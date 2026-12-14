@@ -7,11 +7,12 @@ import {
   ECHO_MODEL,
   offeredModels,
 } from "@do-computer/agent";
-import type { ModelOption } from "@do-computer/protocol";
+import { type ModelOption, personalWorkspaceId } from "@do-computer/protocol";
 import { fail, json } from "./agents.ts";
 import type { SessionUser } from "./auth.ts";
 import { modelsSignedInTo } from "./model-access.ts";
-import { roleIn, workspaceIdsOf } from "./teams.ts";
+import { signInsOf } from "./model-access-directory.ts";
+import { roleIn } from "./teams.ts";
 
 let catalog: AgentModels | undefined;
 
@@ -29,24 +30,26 @@ export function deploymentModels(): Promise<DeploymentModels> {
   return catalog.offered();
 }
 
+/** The models of the sign-ins the Janets of a workspace run on (`signInsOf`). None where it has none. */
+async function signedInFor(workspaceId: string): Promise<ModelOption[]> {
+  const keeper = await signInsOf(getPlatform().db, workspaceId);
+  return keeper === undefined ? [] : modelsSignedInTo(keeper);
+}
+
 /**
  * The models an agent in a workspace can be set to: the deployment's, then those of the
- * providers the workspace is signed in to.
+ * household's sign-ins where the workspace runs on them.
  */
 export async function workspaceModels(workspaceId: string): Promise<ModelOption[]> {
-  const [deployment, signedIn] = await Promise.all([deploymentModels(), modelsSignedInTo(workspaceId)]);
+  const [deployment, signedIn] = await Promise.all([deploymentModels(), signedInFor(workspaceId)]);
   return offeredModels(deployment.options, signedIn);
 }
 
-/** Every model a user could set an agent to somewhere: across their own workspace and their teams. */
-async function modelsOf(userId: string): Promise<ModelOption[]> {
-  const workspaceIds = await workspaceIdsOf(getPlatform().db, userId);
-  const [deployment, ...signedIn] = await Promise.all([
-    deploymentModels(),
-    ...workspaceIds.map((id) => modelsSignedInTo(id)),
-  ]);
-  return signedIn.reduce<ModelOption[]>(offeredModels, [...deployment.options]);
-}
+/**
+ * Every model a user could set an agent to somewhere. Only Household and its members' own
+ * workspaces run on sign-ins, the household's, so these are the models of the user's own.
+ */
+const modelsOf = (userId: string): Promise<ModelOption[]> => workspaceModels(personalWorkspaceId(userId));
 
 export const offersModel = async (model: string, workspaceId: string) =>
   (await workspaceModels(workspaceId)).some((option) => option.id === model);
@@ -58,12 +61,12 @@ export const offersModelTo = async (model: string, userId: string) =>
 /**
  * The model a new agent in a workspace starts on when its maker's own choice cannot be had
  * there. The deployment's, unless that is the echo of a deployment with nothing to run and the
- * workspace is signed in to something real.
+ * household's sign-ins that the workspace runs on are to something real.
  */
 export async function defaultModelIn(workspaceId: string): Promise<string> {
   const deployment = (await deploymentModels()).defaultModel;
   if (deployment !== ECHO_MODEL) return deployment;
-  const signedIn = await modelsSignedInTo(workspaceId);
+  const signedIn = await signedInFor(workspaceId);
   return (signedIn.find((option) => option.recommended === true) ?? signedIn[0])?.id ?? deployment;
 }
 

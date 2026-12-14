@@ -133,8 +133,9 @@ export type ConnectorSummary = {
    */
   askedIn?: string;
   /**
-   * `apps`: Composio's MCP server, which reaches the accounts on other services of whoever
-   * signed in to it with their Composio account. It asks before it does anything in one.
+   * `apps`: the household's Executor, the MCP server that reaches the accounts on other services
+   * connected there. Janet Prime signs in to it; the household's other Janets use that sign-in.
+   * It asks before it does anything in one.
    */
   kind?: "apps";
 };
@@ -152,8 +153,22 @@ export type AddConnectorRequest =
       clientId?: string;
       clientSecret?: string;
     }
-  /** Apps, which needs no name or address: whoever adds it signs in to Composio. */
+  /**
+   * Apps, which needs no name or address: the household's Executor. In Janet Prime whoever adds it
+   * signs in there; any other Janet of the household uses Janet Prime's sign-in.
+   */
   | { apps: true };
+
+/**
+ * Whether a Janet can have Apps, and how. Absent where the deployment has no Executor, or the
+ * Janet is not the household's: neither in it, nor one of a household member's own.
+ */
+export type AppsAccess = {
+  /** `own`: it signs in to the Executor itself, as Janet Prime does. `prime`: it uses Janet Prime's sign-in. */
+  via: "own" | "prime";
+  /** Whether Janet Prime is signed in to the Executor, which a Janet that uses its sign-in needs. */
+  primeConnected: boolean;
+};
 
 /** The Slack app an agent is in Slack as, without its secrets. */
 export type SlackApp = {

@@ -20,7 +20,7 @@ import {
   openNodeAppDatabase,
   type SocketLike,
 } from "@do-computer/runtime/node";
-import { agentDirectory } from "./agent-directory.ts";
+import { agentDirectory, executorDirectory } from "./agent-directory.ts";
 import { createAgentBeside } from "./agents.ts";
 import { addableKinds, addMachineFor, removeMachineFor } from "./computers.ts";
 import { slackDirectory } from "./slack.ts";
@@ -147,7 +147,9 @@ function create(): NodePlatform {
         agentDirectory: agentDirectory(app, () => agents, createAgentBeside),
         appUrl: config.baseUrl,
         slackDirectory: slackDirectory(app, { apiUrl: config.slackApiUrl }),
-        appsUrl: config.appsUrl,
+        ...(config.executorUrl === undefined
+          ? {}
+          : { executor: executorDirectory(app, () => agents, config.executorUrl) }),
         onNotify: (notification) => void notifyPeople(app, notification.agentId, notification.agentName, notification),
         onActivity: (change) => void tellPeopleOfAgent(app, presence, change),
         typing: (agentId, chatId) => typingIn(app, presence, agentId, chatId),

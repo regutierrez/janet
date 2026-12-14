@@ -172,6 +172,8 @@ component App
     pairComputer
     retryPairing
     connectorItems
+    appsVia
+    appsWaiting
     connectorNotice
     connectorsLoading
     connectorsFailed

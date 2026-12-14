@@ -1,6 +1,6 @@
 import { getPlatform } from "#platform";
-import { CALLER_HEADER, DEPLOYMENT_MODEL_ACCESS, encodeCaller } from "@do-computer/agent";
-import type { ModelOption, ModelProvidersState } from "@do-computer/protocol";
+import { CALLER_HEADER, DEPLOYMENT_MODEL_ACCESS, encodeCaller, ONLY_HOUSEHOLD } from "@do-computer/agent";
+import { HOUSEHOLD_WORKSPACE_ID, type ModelOption, type ModelProvidersState } from "@do-computer/protocol";
 import { fail } from "./agents.ts";
 import type { SessionUser } from "./auth.ts";
 import { mayManageCredentials, roleIn } from "./teams.ts";
@@ -53,7 +53,8 @@ export function isDeploymentAdmin(user: SessionUser): boolean {
 /**
  * Run `handle` for someone in the workspace, or answer that there is no such team. The
  * deployment's own sign-ins are kept as a workspace's are, under a name no workspace has, and
- * are its admins' to change.
+ * are its admins' to change. Of the workspaces, only Household is signed in to anything
+ * (`signInsOf`), by its admins: any other can be read, and says it has nothing.
  */
 async function inWorkspace(
   user: SessionUser,
@@ -66,6 +67,7 @@ async function inWorkspace(
   }
   const role = await roleIn(getPlatform().db, user.id, workspaceId);
   if (role === undefined) return fail(404, "Team not found");
+  if (!readOnly && workspaceId !== HOUSEHOLD_WORKSPACE_ID) return fail(403, ONLY_HOUSEHOLD);
   if (!readOnly && !mayManageCredentials(workspaceId, role)) {
     return fail(403, "Only a Household admin can manage shared model sign-ins.");
   }
@@ -78,7 +80,8 @@ export function listModelProviders(user: SessionUser, workspaceId: string): Prom
 }
 
 /**
- * Sign a workspace in to a model provider. Every agent of the workspace can run on it.
+ * Sign Household in to a model provider. Every Janet of the household can run on it: those in
+ * Household, and those in its members' own workspaces.
  */
 export function startModelLogin(user: SessionUser, request: Request, workspaceId: string): Promise<Response> {
   return inWorkspace(user, workspaceId, async () =>

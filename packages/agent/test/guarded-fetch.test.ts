@@ -94,6 +94,60 @@ describe("guardedFetch", () => {
     ]);
   });
 
+  it.each([false, true])(
+    "gives another origin neither the credentials nor the body (private hosts allowed: %s)",
+    async (allowPrivate) => {
+      const seen: { url: string; method: string; headers: Record<string, string>; body: unknown }[] = [];
+      const guarded = guardedFetch(async (input, init) => {
+        const url = String(input);
+        seen.push({
+          url,
+          method: init?.method ?? "GET",
+          headers: Object.fromEntries(new Headers(init?.headers)),
+          body: init?.body,
+        });
+        if (url === "https://a.example/found") return redirect("https://b.example/landed", 302);
+        if (url === "https://a.example/moved") return redirect("https://b.example/landed", 307);
+        if (url === "https://a.example/here") return redirect("/landed", 307);
+        return new Response("ok");
+      }, allowPrivate);
+      const credentials = {
+        authorization: "Bearer secret",
+        cookie: "session=1",
+        "proxy-authorization": "Basic c2VjcmV0",
+        accept: "application/json",
+      };
+      await guarded("https://a.example/found", { method: "POST", headers: credentials, body: "{}" });
+      expect(seen.at(-1)).toEqual({
+        url: "https://b.example/landed",
+        method: "GET",
+        headers: { accept: "application/json" },
+        body: undefined,
+      });
+      await guarded("https://a.example/moved", { headers: credentials });
+      expect(seen.at(-1)).toEqual({
+        url: "https://b.example/landed",
+        method: "GET",
+        headers: { accept: "application/json" },
+        body: undefined,
+      });
+      // A 307 would send the body on as it is: to another origin, it is not followed.
+      const before = seen.length;
+      await expect(
+        guarded("https://a.example/moved", { method: "POST", headers: credentials, body: "{}" }),
+      ).rejects.toThrow(BlockedAddressError);
+      expect(seen.slice(before).map((each) => each.url)).toEqual(["https://a.example/moved"]);
+      // The same origin is given everything again.
+      await guarded("https://a.example/here", { method: "POST", headers: credentials, body: "{}" });
+      expect(seen.at(-1)).toEqual({
+        url: "https://a.example/landed",
+        method: "POST",
+        headers: credentials,
+        body: "{}",
+      });
+    },
+  );
+
   it("gives up on a redirect loop", async () => {
     const guarded = guardedFetch(async () => redirect("https://a.example/again"), false);
     await expect(guarded("https://a.example/again")).rejects.toThrow(/Too many redirects/);
@@ -162,6 +216,39 @@ describe("guardedFetch", () => {
     // An address written as numbers needs no lookup.
     await guarded("https://93.184.215.14/");
     expect(lookups).not.toContain("93.184.215.14");
+  });
+
+  it("lets the one origin the deployment named be on a private network, and nothing else", async () => {
+    const executor = "https://executor.tailnet.example:8443";
+    const seen: string[] = [];
+    const guarded = guardedFetch(
+      async (input) => {
+        seen.push(String(input));
+        if (String(input).endsWith("/start")) return redirect(`${executor}/api/auth/token`);
+        if (String(input).endsWith("/away")) return redirect("https://other.tailnet.example/");
+        return new Response("ok");
+      },
+      false,
+      {
+        resolve: async (hostname) => (hostname.endsWith("tailnet.example") ? ["100.94.124.248"] : ["93.184.215.14"]),
+        trustedOrigins: [executor],
+      },
+    );
+    expect(await (await guarded(`${executor}/mcp`)).text()).toBe("ok");
+    // A redirect on the same origin, as a sign-in's metadata and token endpoints are, goes through.
+    expect(await (await guarded(`${executor}/start`)).text()).toBe("ok");
+    // Another host on the same private network is still refused, directly or by a redirect.
+    await expect(guarded("https://other.tailnet.example/mcp")).rejects.toThrow(/private network/);
+    await expect(guarded(`${executor}/away`)).rejects.toThrow(/other\.tailnet\.example/);
+    // The same host on another port or scheme is another origin.
+    await expect(guarded("https://executor.tailnet.example/mcp")).rejects.toThrow(/private network/);
+    expect(seen).toEqual([`${executor}/mcp`, `${executor}/start`, `${executor}/api/auth/token`, `${executor}/away`]);
+    expect(
+      checkAddress("https://100.94.124.248:8443/mcp", false, { trustedOrigins: ["https://100.94.124.248:8443"] }).port,
+    ).toBe("8443");
+    expect(() =>
+      checkAddress("https://100.94.124.248/mcp", false, { trustedOrigins: ["https://100.94.124.248:8443"] }),
+    ).toThrow(BlockedAddressError);
   });
 
   it("hands a redirect back when the caller asked to follow them itself", async () => {

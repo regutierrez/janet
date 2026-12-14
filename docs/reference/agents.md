@@ -77,8 +77,9 @@
   the Janet's, however many it has, and there is no limit on connectors: the Janet searches for
   the tools a task needs, so the ones it does not use cost nothing. Tokens stay on the server;
   the Janet never sees them. [Apps](apps.md) is one
-  that needs no address: one button, a sign-in at Composio, and the Janet reaches your own
-  accounts on Gmail, Google Calendar, Slack, Notion, GitHub and hundreds of other services.
+  that needs no address: one button, Janet Prime's sign-in to the household's Executor, and the
+  Janet reaches your own accounts on Gmail, Google Calendar, Slack, Notion, GitHub and whatever
+  else is connected there.
 - **Write you documents.** A workspace has one Library, which all its Janets share. On each of
   its machines the folder `~/library` is that library: what a Janet writes there, by hand or
   with a program, appears in the app in the same folders, and so do the files you upload and the

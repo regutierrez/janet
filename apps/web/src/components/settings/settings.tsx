@@ -1,4 +1,4 @@
-import { type AgentSummary, canConfigureAgent, type WorkspaceSummary } from "@do-computer/protocol";
+import { type AgentSummary, canConfigureAgent, JANET_PRIME_ID, type WorkspaceSummary } from "@do-computer/protocol";
 import {
   BellIcon,
   BookOpenIcon,
@@ -72,6 +72,7 @@ const AGENT: readonly SettingsSection<AgentSection>[] = [
   { id: "connectors", label: "Connectors", icon: <PlugsIcon /> },
   { id: "permissions", label: "Permissions", icon: <ShieldCheckIcon /> },
   { id: "usage", label: "Usage", icon: <ChartBarIcon /> },
+  { id: "sign-ins", label: "Model sign-ins", icon: <KeyIcon /> },
 ];
 
 const WORKSPACE: readonly SettingsSection<WorkspaceSection>[] = [
@@ -126,8 +127,10 @@ function Open({
     // Not here yet. One that is gone, or that was never theirs, leaves the list to choose from.
     if (agent === undefined && agents === undefined) return null;
     const workspace = workspaces.find((entry) => entry.id === agent?.workspaceId);
-    if (agent !== undefined && canConfigureAgent(agent.id, workspace)) {
-      return <OfAgent agent={agent} workspace={workspace} section={place.section} search={search} />;
+    // Everyone in Household can see what it is signed in to, in Janet Prime's settings.
+    const sees = agent?.id === JANET_PRIME_ID && workspace !== undefined;
+    if (agent !== undefined && (canConfigureAgent(agent.id, workspace) || sees)) {
+      return <OfAgent agent={agent} workspace={workspace} section={place.section} search={search} meId={me.id} />;
     }
   }
   if (place.at === "workspace") {
@@ -172,20 +175,29 @@ function Open({
   );
 }
 
-/** Everything that sets up one agent, whichever page is showing under it. */
+/**
+ * Everything that sets up one agent, whichever page is showing under it. Janet Prime's also
+ * keep the household's sign-ins to model providers, which is all of them someone in Household
+ * who is not an admin sees.
+ */
 function OfAgent({
   agent,
   workspace,
   section: asked,
   search,
+  meId,
 }: {
   agent: AgentSummary;
   workspace: WorkspaceSummary | undefined;
   section: AgentSection | undefined;
   search: AppSearch;
+  meId: string;
 }) {
   const { open, close } = useSettings();
-  const section = asked ?? "profile";
+  const prime = agent.id === JANET_PRIME_ID;
+  const configurable = canConfigureAgent(agent.id, workspace);
+  const sections = AGENT.filter((entry) => (entry.id === "sign-ins" ? prime : configurable));
+  const section = !configurable ? "sign-ins" : asked === "sign-ins" && !prime ? "profile" : (asked ?? "profile");
   const at = (next?: AgentSection) =>
     open({ at: "agent", agentId: agent.id, ...(next === undefined ? {} : { section: next }) });
   return (
@@ -195,7 +207,7 @@ function OfAgent({
       mark={<AgentFace agent={agent} className="size-8" still />}
       name={agent.name ?? "New Janet"}
       kind={workspace?.kind === "team" ? `Janet in ${workspace.name}` : "Your Janet"}
-      groups={[{ sections: AGENT }]}
+      groups={[{ sections }]}
       // Slack is set up from the connectors, and is one of them in the list.
       section={section === "slack" ? "connectors" : section}
       listing={asked === undefined}
@@ -203,11 +215,14 @@ function OfAgent({
       onList={() => at()}
     >
       {/* Kept while another section shows, so what was typed in it is still there on return. */}
-      <ProfileSettings
-        key={agent.id}
-        agentId={agent.id}
-        section={PROFILE.has(section) ? (section as ProfileSection) : undefined}
-      />
+      {configurable ? (
+        <ProfileSettings
+          key={agent.id}
+          agentId={agent.id}
+          section={PROFILE.has(section) ? (section as ProfileSection) : undefined}
+        />
+      ) : null}
+      {section === "sign-ins" && workspace !== undefined ? <ModelsSettings workspace={workspace} meId={meId} /> : null}
       {section === "skills" ? <SkillsSettings agentId={agent.id} /> : null}
       {section === "connectors" ? (
         <ConnectorsSettings agent={agent} search={search} onSlack={() => at("slack")} />

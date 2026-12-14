@@ -10,9 +10,9 @@ import { useSession } from "@/lib/use-session";
 import { confirm, Empty, errorText, haptic, Pill, Row, Screen, Section, tell, Text } from "@/ui";
 
 /**
- * Services the agent can use through MCP: each one's tools become tools of the agent. Apps
- * (Composio) is offered until the agent has it, the agent's place in Slack is reached from
- * here, and another service is added on a page of its own.
+ * Services the agent can use through MCP: each one's tools become tools of the agent. Apps (the
+ * household's Executor) is offered until the agent has it, where it can have it, the agent's
+ * place in Slack is reached from here, and another service is added on a page of its own.
  */
 export default function Connectors() {
   const {
@@ -37,6 +37,10 @@ export default function Connectors() {
     queryKey: keys.connectors(agentId),
     queryFn: () => api.connectors(),
   });
+  const access = useQuery({
+    queryKey: [...keys.connectors(agentId), "apps"],
+    queryFn: () => api.appsAccess(),
+  });
   const slack = useQuery({ queryKey: keys.slack(agentId), queryFn: () => api.slack() });
   const [connecting, setConnecting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -48,7 +52,7 @@ export default function Connectors() {
 
   const refresh = async () => {
     setRefreshing(true);
-    await Promise.all([connectors.refetch(), slack.refetch()]);
+    await Promise.all([connectors.refetch(), access.refetch(), slack.refetch()]);
     setRefreshing(false);
   };
 
@@ -96,27 +100,33 @@ export default function Connectors() {
         )
       ) : (
         <>
-          {connectors.data.some((each) => each.kind === "apps") ? null : (
+          {!access.data || connectors.data.some((each) => each.kind === "apps") ? null : (
             <Section
               title="Your apps"
               footer={
                 <Words>
-                  You sign in with a Composio account, which is free to make, and then to each service the first time it
-                  is needed. Your Janet asks before it does anything in an account of yours.{" "}
+                  {access.data.via === "own"
+                    ? "Connecting signs Janet Prime in to your Executor, for every Janet in the household."
+                    : access.data.primeConnected
+                      ? "It uses Janet Prime's Executor connection, so there is no sign-in."
+                      : "Janet Prime is not connected to your Executor yet: a Household admin connects apps in Janet Prime's settings."}{" "}
+                  Your Janet asks before it does anything in an account of yours.{" "}
                   <WordsLink url={guide}>What you get and how to set it up</WordsLink>
                 </Words>
               }
             >
               <Row
-                title="Gmail, Google Calendar, Drive, Slack, Notion, GitHub and hundreds more, through Composio."
+                title="Gmail, Google Calendar, Drive, Slack, Notion, GitHub and whatever else is connected to your Executor."
                 numberOfLines={4}
               />
-              <Row
-                title={connecting ? "Connecting…" : "Connect apps"}
-                tone="tint"
-                busy={connecting}
-                onPress={() => void connectApps()}
-              />
+              {access.data.via === "prime" && !access.data.primeConnected ? null : (
+                <Row
+                  title={connecting ? "Connecting…" : "Connect apps"}
+                  tone="tint"
+                  busy={connecting}
+                  onPress={() => void connectApps()}
+                />
+              )}
             </Section>
           )}
           {connectors.data.map((connector) => (
@@ -224,15 +234,15 @@ function Connector({
   const words =
     apps && connector.status === "connected" ? (
       <Words>
-        Ask your Janet for something in Gmail, your calendar, Slack, Notion, GitHub or any other service. The first
-        time, it gives you a link to sign in to that service. It asks before it does anything in an account of yours.
-        Your accounts are kept at <WordsLink url={originOf(connector.url)}>Composio</WordsLink>, where you can
-        disconnect one. <WordsLink url={guide}>How Apps works</WordsLink>
+        Ask your Janet for something in Gmail, your calendar, Slack, Notion, GitHub or any other app connected to your
+        Executor. It asks before it does anything in an account of yours.{" "}
+        <WordsLink url={originOf(connector.url)}>Manage your accounts</WordsLink> in your Executor.{" "}
+        <WordsLink url={guide}>How Apps works</WordsLink>
       </Words>
     ) : apps && connector.status === "needs_auth" ? (
       <Words>
-        Sign in with a Composio account, which is free to make. Your Janet then reaches the services you connect there.{" "}
-        <WordsLink url={guide}>How Apps works</WordsLink>
+        Sign in to your Executor. There you choose its organization, which apps your Janets may reach and how they ask
+        for approval. <WordsLink url={guide}>How Apps works</WordsLink>
       </Words>
     ) : connector.status === "connected" ? (
       <Words>
@@ -256,7 +266,7 @@ function Connector({
         }
         subtitle={
           <Text variant="subhead" tone="ink2" numberOfLines={apps ? 2 : 1}>
-            {apps ? "Your accounts on other services, through Composio" : hostOf(connector.url)}
+            {apps ? "Your apps, powered by your Executor" : hostOf(connector.url)}
           </Text>
         }
         tail={

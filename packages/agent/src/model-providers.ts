@@ -1,4 +1,4 @@
-import type { ModelLoginMethod, ModelOption } from "@do-computer/protocol";
+import type { ModelLoginMethod, ModelLoginType, ModelOption } from "@do-computer/protocol";
 import type { Api, Model } from "@earendil-works/pi-ai";
 import { registerBunOAuthFlows } from "@earendil-works/pi-ai/bun-oauth";
 import { getSupportedThinkingLevels, type Provider } from "@earendil-works/pi-ai/models";
@@ -41,6 +41,7 @@ import { xiaomiTokenPlanCnProvider } from "@earendil-works/pi-ai/providers/xiaom
 import { xiaomiTokenPlanSgpProvider } from "@earendil-works/pi-ai/providers/xiaomi-token-plan-sgp";
 import { zaiProvider } from "@earendil-works/pi-ai/providers/zai";
 import { zaiCodingCnProvider } from "@earendil-works/pi-ai/providers/zai-coding-cn";
+import { CUSTOM_ENDPOINT, customEndpointProvider } from "./adapters/custom-endpoint.ts";
 import { parseExtraModels, withExtraModels } from "./extra-models.ts";
 
 // pi loads a provider's sign-in by a path it works out when it is needed, which a bundle cannot
@@ -48,8 +49,10 @@ import { parseExtraModels, withExtraModels } from "./extra-models.ts";
 registerBunOAuthFlows();
 
 /**
- * The model providers pi knows that a workspace can sign in to from a page, the ones most asked
- * for first and the rest by name.
+ * The model providers pi knows that can be signed in to from a page, and the household's own
+ * endpoint: the ones offered for signing in first, then the ones most asked for, and the rest by
+ * name. Every one of them can be called with what is kept for it; only those `SIGN_INS` names
+ * are offered for signing in.
  *
  * Three of pi's are left out. Amazon Bedrock and Google Vertex are signed in to with files and
  * roles of the machine the server runs on, which belong to no workspace. Radius signs in by a
@@ -60,9 +63,10 @@ registerBunOAuthFlows();
  */
 export function modelProviders(extraModels: readonly string[] = []): Provider[] {
   const first = [
+    customEndpointProvider(),
     anthropicProvider(),
-    openaiProvider(),
     openaiCodexProvider(),
+    openaiProvider(),
     githubCopilotProvider(),
     openrouterProvider(),
     googleProvider(),
@@ -107,9 +111,36 @@ export function modelProviders(extraModels: readonly string[] = []): Provider[] 
   return [...first, ...rest].map((provider) => withExtraModels(provider, extra, SUGGESTED[provider.id]));
 }
 
-/** The providers most asked for, which the app shows ahead of the rest. */
-const FEATURED = new Set(["anthropic", "openai", "openai-codex", "github-copilot", "openrouter", "google", "xai"]);
-export const isFeatured = (provider: Pick<Provider, "id">) => FEATURED.has(provider.id);
+/**
+ * The providers the household is offered to sign in to, and the ways it is: its own endpoint
+ * with a key, and Claude and ChatGPT with a subscription. Something kept for another provider
+ * from before is still used, and can be signed out of.
+ */
+const SIGN_INS: ReadonlyMap<string, readonly ModelLoginType[]> = new Map([
+  [CUSTOM_ENDPOINT, ["api_key"]],
+  ["anthropic", ["oauth"]],
+  ["openai-codex", ["oauth"]],
+]);
+
+/** What pi calls a company, the app calls by what the household signs in to there. */
+const NAMES: ReadonlyMap<string, string> = new Map([
+  ["anthropic", "Claude"],
+  ["openai-codex", "ChatGPT"],
+]);
+
+/** A provider as it is named to people. pi marks one as older, which is not part of its name. */
+export const providerName = (provider: Pick<Provider, "id" | "name">): string =>
+  NAMES.get(provider.id) ?? provider.name.replace(/\s*\(legacy\)$/i, "");
+
+/** The providers offered for signing in, which the app shows ahead of the rest. */
+export const isFeatured = (provider: Pick<Provider, "id">) => SIGN_INS.has(provider.id);
+
+/** The ways of signing in to a provider that the household is offered. */
+export function offeredLoginMethods(provider: Provider): ModelLoginMethod[] {
+  const ways = SIGN_INS.get(provider.id) ?? [];
+
+  return loginMethods(provider).filter((method) => ways.includes(method.type));
+}
 
 /** The ways there are of signing in to a provider from the app. */
 export function loginMethods(provider: Provider): ModelLoginMethod[] {

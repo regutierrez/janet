@@ -1,4 +1,6 @@
 import {
+  HOUSEHOLD_WORKSPACE_ID,
+  isHouseholdAdmin,
   type ModelLoginMethod,
   type ModelOption,
   type ModelProvider,
@@ -23,6 +25,7 @@ import { client } from "@/lib/client";
 import { modelProvidersKey, workspaceModelsKey } from "@/lib/collections";
 import { cn } from "@/lib/utils";
 import { type Source, sources } from "@/lib/welcome-models";
+import { useWorkspace } from "@/lib/workspaces";
 
 /** What a model is called, without the maker's name that a catalog of many makers puts first. */
 const called = (model: ModelOption) => model.name.replace(/^[^:]{1,24}:\s+/, "");
@@ -115,9 +118,9 @@ function From({
 
 /**
  * What the agent thinks with, asked while it is still in its egg, as a few choices: what the
- * deployment includes, a ChatGPT or a Claude account of the person's own, which they sign in
- * to from here, and every other provider and key behind one more press. Each says small which
- * of its models would be used, with a way to another.
+ * deployment includes, the household's ChatGPT or Claude subscription, which a Household admin
+ * signs in to from here, and the household's own endpoint behind one more press. Each says
+ * small which of its models would be used, with a way to another.
  */
 export function Thinking({
   meId,
@@ -136,22 +139,22 @@ export function Thinking({
   problem: React.ReactNode;
   onChosen: (model: string) => void;
 }) {
+  const own = personalWorkspaceId(meId);
+  // Sign-ins are the household's, made by its admins, for every Janet of the household.
+  const household = useWorkspace(HOUSEHOLD_WORKSPACE_ID);
+  const signsIn = isHouseholdAdmin(household);
   const workspace = useMemo<Scope>(
-    () => ({
-      id: personalWorkspaceId(meId),
-      name: "Your workspace",
-      kind: "personal",
-      role: "owner",
-    }),
-    [meId],
+    () => ({ id: HOUSEHOLD_WORKSPACE_ID, name: "Household", kind: "team", role: household?.role ?? "member" }),
+    [household?.role],
   );
   const { data: models } = useQuery({
-    queryKey: workspaceModelsKey(workspace.id),
-    queryFn: () => client.models(workspace.id),
+    queryKey: workspaceModelsKey(own),
+    queryFn: () => client.models(own),
   });
   const { data: providers } = useQuery({
     queryKey: modelProvidersKey(workspace.id),
     queryFn: () => client.workspace(workspace.id).modelProviders(),
+    enabled: signsIn,
   });
   /** Where it thinks from, once that was chosen or signed in to. */
   const [from, setFrom] = useState<string>();
@@ -281,17 +284,19 @@ export function Thinking({
         </RadioGroup>
       )}
 
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        className="-my-1 self-start text-muted-foreground"
-        aria-expanded={more}
-        onClick={() => setMore(!more)}
-      >
-        {more ? <CaretDownIcon data-icon="inline-start" /> : <CaretRightIcon data-icon="inline-start" />}
-        Other providers
-      </Button>
+      {signsIn ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="-my-1 self-start text-muted-foreground"
+          aria-expanded={more}
+          onClick={() => setMore(!more)}
+        >
+          {more ? <CaretDownIcon data-icon="inline-start" /> : <CaretRightIcon data-icon="inline-start" />}
+          Other providers
+        </Button>
+      ) : null}
       {more ? (
         // A list of its own to scroll, so that the card stays under the egg and not over it.
         <section
@@ -302,8 +307,8 @@ export function Thinking({
             <ModelProviderList workspace={workspace} meId={meId} />
           </Loads>
           <p className="pt-2 text-xs text-muted-foreground">
-            A subscription or a key of your own. What {name} uses then counts against your account there, and nobody is
-            shown the key again.
+            The household's own endpoint, or a subscription. Every Janet of the household can then use it, {name} among
+            them, and nobody is shown the key again.
           </p>
         </section>
       ) : null}

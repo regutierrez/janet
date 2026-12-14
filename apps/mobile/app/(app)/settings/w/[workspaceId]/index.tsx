@@ -1,10 +1,4 @@
-import {
-  canManageCredentials,
-  HOUSEHOLD_WORKSPACE_ID,
-  JANET_PRIME_NAME,
-  keepsSecrets,
-  type WorkspaceSummary,
-} from "@do-computer/protocol";
+import { HOUSEHOLD_WORKSPACE_ID, JANET_PRIME_NAME, keepsSecrets, type WorkspaceSummary } from "@do-computer/protocol";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -61,7 +55,8 @@ export default function Workspace() {
   const workspace = workspaces.data?.workspaces.find((each) => each.id === workspaceId);
   const team = workspace?.kind === "team";
   const household = workspaceId === HOUSEHOLD_WORKSPACE_ID;
-  const signIns = workspace !== undefined && canManageCredentials(workspace);
+  // Household's sign-ins are the household's Janets' own. Anyone in it can see them.
+  const signIns = household;
 
   const invitations = useQuery({
     queryKey: invitationsKey(workspaceId),
@@ -177,23 +172,21 @@ export default function Workspace() {
           go
           onPress={() => router.push(`${base}/computers` as never)}
         />
-        {signIns ? (
-          <Row
-            icon={["spark", "#7d5a9a"]}
-            title="Models"
-            subtitle={
-              signedIn.length === 0
-                ? undefined
-                : `Signed in to ${
-                    signedIn.length <= 2
-                      ? signedIn.join(" and ")
-                      : `${signedIn.slice(0, -1).join(", ")} and ${signedIn.at(-1)}`
-                  }`
-            }
-            go
-            onPress={() => router.push(`${base}/models` as never)}
-          />
-        ) : null}
+        <Row
+          icon={["spark", "#7d5a9a"]}
+          title={signIns ? "Model sign-ins" : "Models"}
+          subtitle={
+            !signIns || signedIn.length === 0
+              ? undefined
+              : `Signed in to ${
+                  signedIn.length <= 2
+                    ? signedIn.join(" and ")
+                    : `${signedIn.slice(0, -1).join(", ")} and ${signedIn.at(-1)}`
+                }`
+          }
+          go
+          onPress={() => router.push(`${base}/models` as never)}
+        />
         {/* Only where the workspace keeps logins or cards and this person may see them. */}
         {keepsSecrets(workspace) ? (
           <Row

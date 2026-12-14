@@ -1,10 +1,14 @@
-import type {
-  ModelLoginMethod,
-  ModelLoginPrompt,
-  ModelProvider,
-  WorkspaceRole,
-  WorkspaceSummary,
+import {
+  HOUSEHOLD_WORKSPACE_ID,
+  type ModelLoginMethod,
+  type ModelLoginPrompt,
+  type ModelProvider,
+  type WorkspaceRole,
+  type WorkspaceSummary,
 } from "@do-computer/protocol";
+
+/** The provider that is the household's own server, signed in to with its address and a key. */
+export const CUSTOM = "custom";
 
 /**
  * What a way of signing in is called on a button. pi names them for a list in a terminal,
@@ -38,9 +42,15 @@ export const DEPLOYMENT: Scope = {
   role: "owner",
 };
 
-/** Whose agents these are, in a sentence: a team's by its name, one's own as "your". */
-export const whose = (scope: Scope) =>
-  scope.kind === "deployment" ? "everyone's" : scope.kind === "team" ? `${scope.name}'s` : "your";
+/** Whose agents these are, in a sentence: the household's, a team's by its name, one's own as "your". */
+const whose = (scope: Scope) =>
+  scope.kind === "deployment"
+    ? "everyone's"
+    : scope.id === HOUSEHOLD_WORKSPACE_ID
+      ? "the household's"
+      : scope.kind === "team"
+        ? `${scope.name}'s`
+        : "your";
 
 /** The day something was done, as it reads after "by you,". */
 export const day = (at: number, now = new Date()) =>
@@ -76,6 +86,7 @@ export function asked(prompt: ModelLoginPrompt, title: string): string {
 
 /** What a provider offers, in a few words, for one the workspace is not signed in to. */
 export function offer(provider: ModelProvider, deployment: boolean): string {
+  if (provider.id === CUSTOM) return "An OpenAI-compatible server of yours, such as CLIProxyAPI.";
   if (deployment) return "Already here. Sign in to use your own account.";
   const account = provider.methods.find((method) => method.type === "oauth");
   const key = provider.methods.some((method) => method.type === "api_key");
@@ -105,16 +116,20 @@ export function signInWords(scope: Scope, provider: ModelProvider, method: Model
     key,
     title: key ? method.label : `Sign in with ${way}`,
     description: key
-      ? `Paid for by the token, on your account with ${provider.name}.`
+      ? provider.id === CUSTOM
+        ? `A server of your own that answers as OpenAI's API does, such as CLIProxyAPI, for ${whose(scope)} Janets.`
+        : `Paid for by the token, on your account with ${provider.name}.`
       : method.subscription
         ? `Use a ${way} subscription for ${whose(scope)} Janets.`
         : `Use your own ${provider.name} account for ${whose(scope)} Janets.`,
     shared:
       (scope.kind === "deployment"
         ? "Everyone on this server can then set Janets to these models, and what the Janets use counts against your account there."
-        : scope.kind === "team"
-          ? `Everyone in ${scope.name} can then set Janets to these models, and what the Janets use counts against your account there.`
-          : "Your Janets can then be set to these models, and what they use counts against your account there.") +
+        : scope.id === HOUSEHOLD_WORKSPACE_ID
+          ? "Every Janet of the household, in Household and in everyone's own workspace, can then be set to these models, and what they use counts against your account there."
+          : scope.kind === "team"
+            ? `Everyone in ${scope.name} can then set Janets to these models, and what the Janets use counts against your account there.`
+            : "Your Janets can then be set to these models, and what they use counts against your account there.") +
       (provider.id === "anthropic" && !key
         ? " Anthropic decides how use outside its own apps is billed; it may count as extra usage."
         : ""),

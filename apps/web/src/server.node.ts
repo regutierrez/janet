@@ -4,9 +4,11 @@ import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 import { readFile } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { admitToAgent, agentSocket } from "./server/agent-socket.ts";
+import { getAuth } from "./server/auth.ts";
 import { answerClientOrigin } from "./server/client-origins.ts";
 import { authenticateDaemon, computerActorName, CONNECT_PATH } from "./server/computers.ts";
 import { answerExactApp, type ExactBuild } from "./server/exact-app.ts";
+import { forgetWorkspaceSignIns } from "./server/model-access-directory.ts";
 import { admitToPresence, PRESENCE_PATH, presenceWorkspace } from "./server/presence.ts";
 
 export default createServerEntry({
@@ -50,7 +52,12 @@ export { CONNECT_PATH, PRESENCE_PATH };
  * wrong setting should stop the server instead of failing every request.
  */
 export function start(): void {
-  getPlatform();
+  const platform = getPlatform();
+  // Sign-ins are Household's alone now. The workspaces that kept their own let go of them, once
+  // the tables that say who and which workspaces there are exist.
+  void getAuth()
+    .then(() => forgetWorkspaceSignIns(platform.db, platform.modelAccess))
+    .catch((error: unknown) => console.error("[model access] old sign-ins were not let go of", error));
 }
 
 /**

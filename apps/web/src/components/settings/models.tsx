@@ -6,16 +6,13 @@ import type {
   WorkspaceRole,
   WorkspaceSummary,
 } from "@do-computer/protocol";
-import { canManageCredentials, personalWorkspaceId } from "@do-computer/protocol";
 import {
-  ArrowSquareOutIcon,
-  CaretDownIcon,
-  CaretRightIcon,
-  CheckIcon,
-  CopyIcon,
-  CpuIcon,
-  KeyIcon,
-} from "@phosphor-icons/react";
+  canManageCredentials,
+  HOUSEHOLD_WORKSPACE_ID,
+  isPersonalWorkspace,
+  JANET_PRIME_ID,
+} from "@do-computer/protocol";
+import { ArrowSquareOutIcon, CheckIcon, CopyIcon, CpuIcon, KeyIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { useConfirm } from "@/components/confirm";
@@ -30,7 +27,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { client } from "@/lib/client";
 import { modelProvidersKey, modelsKey, workspaceModelsKey } from "@/lib/collections";
 import { queryClient } from "@/lib/query";
-import { useSettings } from "@/lib/settings";
+import { type SettingsPlace, useSettings } from "@/lib/settings";
+import { useListedAgent, useWorkspace } from "@/lib/workspaces";
 
 const good = "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
 const heading = "pb-2.5 text-[0.8125rem] font-medium text-muted-foreground";
@@ -63,9 +61,18 @@ const DEPLOYMENT: Scope = {
   role: "owner",
 };
 
-/** Whose agents these are, in a sentence: a team's by its name, one's own as "your". */
+/** The provider that is the household's own server, signed in to with its address and a key. */
+const CUSTOM = "custom";
+
+/** Whose agents these are, in a sentence: the household's, a team's by its name, one's own as "your". */
 const whose = (workspace: Scope) =>
-  workspace.kind === "deployment" ? "everyone's" : workspace.kind === "team" ? `${workspace.name}'s` : "your";
+  workspace.kind === "deployment"
+    ? "everyone's"
+    : workspace.id === HOUSEHOLD_WORKSPACE_ID
+      ? "the household's"
+      : workspace.kind === "team"
+        ? `${workspace.name}'s`
+        : "your";
 
 const day = (at: number) =>
   new Date(at).toDateString() === new Date().toDateString()
@@ -255,16 +262,22 @@ export function ModelSignIn({
   const key = method.type === "api_key";
   const title = key ? method.label : `Sign in with ${way}`;
   const description = key
-    ? `Paid for by the token, on your account with ${provider.name}.`
+    ? provider.id === CUSTOM
+      ? `A server of your own that answers as OpenAI's API does, such as CLIProxyAPI, for ${whose(workspace)} Janets.`
+      : `Paid for by the token, on your account with ${provider.name}.`
     : method.subscription
       ? `Use a ${way} subscription for ${whose(workspace)} Janets.`
       : `Use your own ${provider.name} account for ${whose(workspace)} Janets.`;
   const shared =
     workspace.kind === "deployment"
       ? "Everyone on this server can then set Janets to these models, and what the Janets use counts against your account there."
-      : workspace.kind === "team"
-        ? `Everyone in ${workspace.name} can then set Janets to these models, and what the Janets use counts against your account there.`
-        : "Your Janets can then be set to these models, and what they use counts against your account there.";
+      : workspace.id === HOUSEHOLD_WORKSPACE_ID
+        ? provider.id === CUSTOM
+          ? "The server is asked for its models now. Every Janet of the household can then be set to them, in Household and in everyone's own workspace."
+          : "Every Janet of the household, in Household and in everyone's own workspace, can then be set to these models, and what they use counts against your account there."
+        : workspace.kind === "team"
+          ? `Everyone in ${workspace.name} can then set Janets to these models, and what the Janets use counts against your account there.`
+          : "Your Janets can then be set to these models, and what they use counts against your account there.";
   const prompt = login?.prompt ?? null;
   const problem = failure ?? (login?.status === "failed" ? (login.error ?? "It failed.") : undefined);
   const again = (
@@ -458,6 +471,7 @@ export function ModelSignIn({
 
 /** What a provider offers, in a few words, for one the workspace is not signed in to. */
 function offer(provider: ModelProvider, deployment: boolean): string {
+  if (provider.id === CUSTOM) return "An OpenAI-compatible server of yours, such as CLIProxyAPI.";
   if (deployment) return "Already here. Sign in to use your own account.";
   const account = provider.methods.find((method) => method.type === "oauth");
   const key = provider.methods.some((method) => method.type === "api_key");
@@ -475,6 +489,7 @@ function ProviderRow({
   onSignIn,
   onSignOut,
   busy,
+  readOnly,
 }: {
   provider: ModelProvider;
   workspace: Scope;
@@ -484,11 +499,13 @@ function ProviderRow({
   onSignIn: (method: ModelLoginMethod) => void;
   onSignOut: () => void;
   busy: boolean;
+  /** Shown to someone who may see what is signed in to and change nothing. */
+  readOnly: boolean;
 }) {
   const { signedIn } = provider;
   const method = provider.methods.find((entry) => entry.type === signedIn?.type);
   // Whoever signed in can sign out, since it is theirs, and so can an admin of the team.
-  const maySignOut = workspace.role !== "member" || signedIn?.byId === meId;
+  const maySignOut = !readOnly && (workspace.role !== "member" || signedIn?.byId === meId);
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3.5">
       <Mark>{provider.name[0]}</Mark>
@@ -522,11 +539,15 @@ function ProviderRow({
               Sign out
             </Button>
           ) : null
-        ) : (
+        ) : readOnly ? null : (
           provider.methods.map((entry) =>
             entry.type === "oauth" ? (
               <Button key="oauth" size="sm" variant="outline" onClick={() => onSignIn(entry)}>
                 Sign in with {short(entry)}
+              </Button>
+            ) : provider.id === CUSTOM ? (
+              <Button key="key" size="sm" variant="outline" onClick={() => onSignIn(entry)}>
+                Connect
               </Button>
             ) : (
               <Button
@@ -549,24 +570,26 @@ function ProviderRow({
 }
 
 /**
- * The providers there are, each with the ways of signing a workspace in to it, the ones most
- * asked for first and the rest behind one line. Signing in is a window over it.
+ * The providers there are, each with the ways of signing a workspace in to it. Signing in is a
+ * window over it.
  */
 export function ModelProviderList({
   workspace,
   meId,
   through = [],
+  readOnly = false,
 }: {
   workspace: Scope;
   meId: string;
   /** The providers the deployment already offers models of, on its own account, by name. */
   through?: readonly string[];
+  /** For someone who may see what is signed in to, and not change it. */
+  readOnly?: boolean;
 }) {
   const { data: providers } = useSuspenseQuery({
     queryKey: modelProvidersKey(workspace.id),
     queryFn: () => client.workspace(workspace.id).modelProviders(),
   });
-  const [more, setMore] = useState(false);
   const [signingIn, setSigningIn] = useState<{
     provider: ModelProvider;
     method: ModelLoginMethod;
@@ -580,10 +603,6 @@ export function ModelProviderList({
     },
   });
   const server = workspace.kind === "deployment";
-  // With none set apart, as where there are only a few, all of them are shown.
-  const any = providers.some((provider) => provider.featured);
-  const first = providers.filter((provider) => !any || provider.featured || provider.signedIn !== null);
-  const rest = providers.filter((provider) => !first.includes(provider));
   const row = (provider: ModelProvider) => (
     <ProviderRow
       key={provider.id}
@@ -592,6 +611,7 @@ export function ModelProviderList({
       meId={meId}
       deployment={!server && through.includes(provider.name)}
       busy={signOut.isPending}
+      readOnly={readOnly}
       onSignIn={(method) => setSigningIn({ provider, method })}
       onSignOut={async () => {
         const agreed = await confirm({
@@ -608,23 +628,7 @@ export function ModelProviderList({
   );
   return (
     <>
-      <ul className="divide-y rounded-2xl border">
-        {first.map(row)}
-        {more ? rest.map(row) : null}
-        {rest.length === 0 ? null : (
-          <li>
-            <button
-              type="button"
-              aria-expanded={more}
-              className="flex w-full items-center gap-1.5 px-3.5 py-2.5 text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:bg-accent"
-              onClick={() => setMore(!more)}
-            >
-              {more ? <CaretDownIcon /> : <CaretRightIcon />}
-              {more ? "Fewer" : `${rest.length} more`}
-            </button>
-          </li>
-        )}
-      </ul>
+      <ul className="divide-y rounded-2xl border">{providers.map(row)}</ul>
       {signOut.isError ? (
         <p role="alert" className="pt-2 text-sm text-destructive">
           {signOut.error.message}
@@ -643,7 +647,7 @@ export function ModelProviderList({
   );
 }
 
-function Section({ workspace, meId }: { workspace: Scope; meId: string }) {
+function Section({ workspace, meId, readOnly = false }: { workspace: Scope; meId: string; readOnly?: boolean }) {
   const server = workspace.kind === "deployment";
   const { data: models } = useQuery({
     queryKey: workspaceModelsKey(workspace.id),
@@ -675,13 +679,15 @@ function Section({ workspace, meId }: { workspace: Scope; meId: string }) {
       )}
       <section aria-label="Model providers">
         <h3 className={heading}>Model providers</h3>
-        <ModelProviderList workspace={workspace} meId={meId} through={through} />
+        <ModelProviderList workspace={workspace} meId={meId} through={through} readOnly={readOnly} />
         <p className="pt-2 text-xs text-muted-foreground">
           {server
             ? "A sign-in here is for everyone: the Janets of every workspace on this server can then be set to its models, and what they use counts against whoever signed in. Where the server's settings name the models it offers, only those of them are."
-            : workspace.kind === "team"
-              ? `A sign-in belongs to the workspace: everyone in ${workspace.name} can then set Janets to its models, and what the Janets use counts against whoever signed in.`
-              : "A sign-in belongs to this workspace: your Janets here can then be set to its models."}{" "}
+            : workspace.id === HOUSEHOLD_WORKSPACE_ID
+              ? "A sign-in here is the whole household's: every Janet in Household and in its members' own workspaces can then be set to its models, and what they use counts against whoever signed in."
+              : workspace.kind === "team"
+                ? `A sign-in belongs to the workspace: everyone in ${workspace.name} can then set Janets to its models, and what the Janets use counts against whoever signed in.`
+                : "A sign-in belongs to this workspace: your Janets here can then be set to its models."}{" "}
           Nobody is shown a key or a token again, and Janets never see one.
         </p>
       </section>
@@ -691,25 +697,62 @@ function Section({ workspace, meId }: { workspace: Scope; meId: string }) {
 
 /**
  * The models a workspace's agents can run on: the deployment's own, and those of the providers
- * the workspace is signed in to, with a subscription someone in it has or with a key.
+ * the household is signed in to. Only Household is signed in to anything, once for every Janet
+ * of the household; its admins do that, and everyone in it can see what it is signed in to.
+ * Any other workspace is told where its Janets' models come from instead.
  */
 export function ModelsSettings({ workspace, meId }: { workspace: WorkspaceSummary; meId: string }) {
+  if (workspace.id !== HOUSEHOLD_WORKSPACE_ID) return <HouseholdSignIns workspace={workspace} />;
   const manage = canManageCredentials(workspace);
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h2 className="text-lg font-semibold tracking-tight">Model sign-ins</h2>
+        <p className="text-sm text-muted-foreground">
+          {manage
+            ? "What every Janet of the household can run on, in Household and in everyone's own workspace. Connect your own endpoint, or sign in with a Claude or ChatGPT subscription."
+            : "What every Janet of the household can run on. Only Household admins can sign in or out. You can choose a model in the settings of any Janet except Janet Prime."}
+        </p>
+      </div>
+      <Loads key={workspace.id} fallback={<CardsPlaceholder cards={3} />}>
+        <Section workspace={workspace} meId={meId} readOnly={!manage} />
+      </Loads>
+    </div>
+  );
+}
+
+/**
+ * Where the household's sign-ins are made: in Janet Prime's settings, or in Household's own
+ * before Janet Prime is set up.
+ */
+export function useHouseholdSignIns(): SettingsPlace {
+  const prime = useListedAgent(JANET_PRIME_ID);
+  return prime === undefined
+    ? { at: "workspace", workspaceId: HOUSEHOLD_WORKSPACE_ID, section: "models" }
+    : { at: "agent", agentId: JANET_PRIME_ID, section: "sign-ins" };
+}
+
+/** Where the Janets of a workspace other than Household get their models, and where that is set. */
+function HouseholdSignIns({ workspace }: { workspace: WorkspaceSummary }) {
+  const { open } = useSettings();
+  const signIns = useHouseholdSignIns();
+  const household = useWorkspace(HOUSEHOLD_WORKSPACE_ID);
+  const shared = household !== undefined && isPersonalWorkspace(workspace.id);
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h2 className="text-lg font-semibold tracking-tight">Models</h2>
         <p className="text-sm text-muted-foreground">
-          {manage
-            ? `What ${whose(workspace)} Janets can run on. Sign in with a subscription or a key, and every Janet of the workspace can be set to its models.`
-            : "Only Household admins can sign in to model providers. You can choose a model in the settings of any Janet except Janet Prime."}
+          {shared
+            ? "Your Janets use Household's model sign-ins. They are made once, for the whole household, in Janet Prime's settings."
+            : "Janets here run on the models this server offers. Model sign-ins are made once, for the whole household, in Janet Prime's settings, and are for the Janets of Household and of its members' own workspaces."}
         </p>
       </div>
-      {manage ? (
-        <Loads key={workspace.id} fallback={<CardsPlaceholder cards={3} />}>
-          <Section workspace={workspace} meId={meId} />
-        </Loads>
-      ) : null}
+      {household === undefined ? null : (
+        <Button type="button" variant="outline" className="self-start" onClick={() => open(signIns)}>
+          Open the household's model sign-ins
+        </Button>
+      )}
     </div>
   );
 }
@@ -721,22 +764,23 @@ export function ModelsSettings({ workspace, meId }: { workspace: WorkspaceSummar
  */
 export function ServerModelsSettings({ meId }: { meId: string }) {
   const { open } = useSettings();
+  const signIns = useHouseholdSignIns();
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h2 className="text-lg font-semibold tracking-tight">Global models</h2>
         <p className="text-sm text-muted-foreground">
           What everyone's Janets can run on without signing in to anything. A subscription or a key signed in here is
-          shared with every workspace on this server. For your own Janets only, sign in under{" "}
+          shared with every workspace on this server. For the household's Janets only, sign in under{" "}
           <Button
             type="button"
             variant="link"
             className="h-auto p-0 align-baseline text-foreground underline"
-            onClick={() => open({ at: "workspace", workspaceId: personalWorkspaceId(meId), section: "models" })}
+            onClick={() => open(signIns)}
           >
-            Models
+            Model sign-ins
           </Button>{" "}
-          in your workspace's settings.
+          in Janet Prime's settings.
         </p>
       </div>
       <Loads fallback={<CardsPlaceholder cards={3} />}>

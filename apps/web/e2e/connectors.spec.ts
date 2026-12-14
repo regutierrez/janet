@@ -133,25 +133,48 @@ test.describe("connectors", () => {
         .first(),
     ).toBeVisible();
   });
-
-  test("Apps is one button and a sign-in, and asks before it does anything", async ({ page, servers }, testInfo) => {
-    // The deployment is told Apps is here, where Composio's own server would be.
-    const apps = await startFakeMcp(Number(new URL(await servers.appsFor(testInfo.file)).port));
+  test("Apps is Janet Prime's sign-in to the household's Executor, which its other Janets use", async ({
+    page,
+    servers,
+  }, testInfo) => {
+    // The deployment is told the household's Executor is here.
+    const executor = await startFakeMcp(Number(new URL(await servers.executorFor(testInfo.file)).port));
     try {
       await openConnectors(page);
+      const own = page.url().match(/\/a\/([^/?]+)/)![1]!;
       // What it is, and how to set it up, is a guide: it opens beside the app.
       const guide = page.getByRole("link", { name: "How it works" });
       await expect(guide).toHaveAttribute("href", "/docs/apps");
       await expect(guide).toHaveAttribute("target", "_blank");
+      // Until Janet Prime is signed in, there is nothing to connect here.
+      await expect(page.getByText("Janet Prime is not connected to your Executor yet")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Connect apps" })).toBeDisabled();
+
+      expect((await page.request.post("/api/agents", { data: { workspaceId: "household", prime: true } })).ok()).toBe(
+        true,
+      );
+      await page.goto("/a/janet-prime/connectors");
+      await expect(page.getByText("Connecting signs Janet Prime in to your Executor")).toBeVisible();
       await page.getByRole("button", { name: "Connect apps" }).click();
-      // Nothing to type: the service's own page, in the same tab, and back.
+      // Nothing to type: the Executor's own page, in the same tab, and back.
       await expect(page.getByRole("heading", { name: /use your account/ })).toBeVisible();
       await page.getByRole("link", { name: "Allow" }).click();
       await expect(page.getByRole("status")).toContainText("Apps is connected.");
-      const card = page.getByRole("listitem").filter({ hasText: "through Composio" });
+      const card = page.getByRole("listitem").filter({ hasText: "powered by your Executor" });
       await expect(card.getByText("Connected", { exact: true })).toBeVisible();
+      await expect(card.getByRole("link", { name: "Manage your accounts" })).toHaveAttribute(
+        "href",
+        new URL(await servers.executorFor(testInfo.file)).origin,
+      );
       await expect(card.getByRole("link", { name: "How Apps works" })).toHaveAttribute("href", "/docs/apps");
       // There is one of it: with it added, it is no longer offered.
+      await expect(page.getByRole("button", { name: "Connect apps" })).toHaveCount(0);
+
+      // The owner's own Janet uses Janet Prime's sign-in, and is connected at once.
+      await page.goto(`/a/${own}/connectors`);
+      await expect(page.getByText("It uses Janet Prime's Executor connection")).toBeVisible();
+      await page.getByRole("button", { name: "Connect apps" }).click();
+      await expect(card.getByText("Connected", { exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: "Connect apps" })).toHaveCount(0);
 
       await newChat(page);
@@ -166,7 +189,7 @@ test.describe("connectors", () => {
       await composer(page).press("Enter");
       await expect(page.getByRole("main").getByText("Dentist at 3pm").first()).toBeVisible();
     } finally {
-      await apps.close();
+      await executor.close();
     }
   });
 

@@ -1,6 +1,8 @@
 import * as Data from "effect/Data";
 
 const MAX_REDIRECTS = 5;
+/** What says who is asking, which a redirect to another origin does not pass on. */
+const CREDENTIAL_HEADERS = ["authorization", "cookie", "proxy-authorization"];
 
 /** `fetch`, as far as the guard needs it. */
 export type Fetch = (input: string | URL, init?: RequestInit) => Promise<Response>;
@@ -13,6 +15,12 @@ export type GuardOptions = {
    * is then refused too, which reading the name alone cannot do.
    */
   readonly resolve?: (hostname: string) => Promise<readonly string[]>;
+  /**
+   * Origins the deployment named itself, which may be on a private network: where the household's
+   * Executor is. Only an address on one of them skips the private-network check, redirects
+   * included; every other address is checked as usual.
+   */
+  readonly trustedOrigins?: readonly string[];
 };
 
 /** Thrown for an address the server refuses to call on a user's or an agent's word. */
@@ -67,7 +75,7 @@ export function isPrivateHost(hostname: string): boolean {
 /** Reject an address the server may not call for someone; returns it parsed otherwise. */
 export function checkAddress(input: string | URL, allowPrivate: boolean, options: GuardOptions = {}): URL {
   const url = new URL(String(input));
-  if (allowPrivate) {
+  if (allowPrivate || options.trustedOrigins?.includes(url.origin) === true) {
     if (url.protocol !== "https:" && url.protocol !== "http:")
       throw new BlockedAddressError(`${url.protocol} addresses are not supported.`);
     return url;
@@ -88,7 +96,8 @@ export function checkAddress(input: string | URL, allowPrivate: boolean, options
 async function review(input: string | URL, options: GuardOptions): Promise<URL> {
   const url = checkAddress(input, false, options);
   const literal = url.hostname.startsWith("[") || /^[\d.]+$/.test(url.hostname);
-  if (options.resolve !== undefined && !literal) {
+  const trusted = options.trustedOrigins?.includes(url.origin) === true;
+  if (options.resolve !== undefined && !literal && !trusted) {
     const addresses = await options.resolve(url.hostname).catch(() => []);
     const inside = addresses.find((address) => isPrivateHost(address.includes(":") ? `[${address}]` : address));
     if (inside !== undefined) {
@@ -108,9 +117,12 @@ async function review(input: string | URL, options: GuardOptions): Promise<URL> 
  * first address alone.
  */
 export function guardedFetch(inner: Fetch, allowPrivate: boolean, options: GuardOptions = {}): Fetch {
-  if (allowPrivate) return inner;
+  // Where the deployment allows any address, redirects are still followed here, for what they carry.
+  const admit = allowPrivate
+    ? async (input: string | URL) => new URL(String(input))
+    : (input: string | URL) => review(input, options);
   return async (input, init) => {
-    let url = await review(input, options);
+    let url = await admit(input);
     let request: RequestInit = { ...init, redirect: "manual" };
     for (let hop = 0; ; hop++) {
       const response = await inner(url, request);
@@ -120,9 +132,20 @@ export function guardedFetch(inner: Fetch, allowPrivate: boolean, options: Guard
       if (init?.redirect === "manual") return response;
       if (hop === MAX_REDIRECTS) throw new BlockedAddressError("Too many redirects.");
       await response.body?.cancel().catch(() => {});
-      url = await review(new URL(location, url), options);
+      const next = await admit(new URL(location, url));
+      const repeated = response.status === 307 || response.status === 308;
+      // Another origin is given neither the credentials nor the body that were meant for this one.
+      if (next.origin !== url.origin) {
+        if (repeated && request.body !== undefined && request.body !== null) {
+          throw new BlockedAddressError(`A redirect to ${next.origin} would send the request's body there.`);
+        }
+        const headers = new Headers(request.headers);
+        for (const name of CREDENTIAL_HEADERS) headers.delete(name);
+        request = { ...request, headers };
+      }
+      url = next;
       // 307 and 308 repeat the request; the others turn into a plain GET, as browsers do.
-      if (response.status !== 307 && response.status !== 308) {
+      if (!repeated) {
         const headers = new Headers(request.headers);
         headers.delete("content-type");
         request = { ...request, method: "GET", body: undefined, headers };

@@ -1,14 +1,20 @@
-import type { ModelLoginMethod, ModelOption, ModelProvider } from "@do-computer/protocol";
+import {
+  canManageCredentials,
+  HOUSEHOLD_WORKSPACE_ID,
+  isPersonalWorkspace,
+  type ModelLoginMethod,
+  type ModelOption,
+  type ModelProvider,
+} from "@do-computer/protocol";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Stack, useRouter } from "expo-router";
-import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { useRefresh } from "@/computers/shared";
 import { keys, useMe, useWorkspaces } from "@/lib/queries";
 import { useTheme } from "@/lib/theme";
 import { useSession } from "@/lib/use-session";
 import { confirm, Empty, haptic, Pill, Row, Screen, Section, Text } from "@/ui";
-import { DEPLOYMENT, offer, type Scope, short, signedInWords, whose } from "./words";
+import { CUSTOM, DEPLOYMENT, offer, type Scope, short, signedInWords } from "./words";
 
 /** The name a scope's providers are cached under. */
 export const providersKey = (scopeId: string) => keys.workspace(scopeId, "model-providers");
@@ -23,12 +29,19 @@ export function useScope(workspaceId: string): Scope | undefined {
   return workspaces?.find((workspace) => workspace.id === workspaceId);
 }
 
+/**
+ * Whether a scope keeps sign-ins of its own: the deployment, and Household, whose are every
+ * Janet of the household's. Any other workspace's Janets run on Household's, or on the server's.
+ */
+const keepsSignIns = (scopeId: string) => scopeId === DEPLOYMENT.id || scopeId === HOUSEHOLD_WORKSPACE_ID;
+
 /** The providers there are, and which of them the scope is signed in to. */
 export function useProviders(scopeId: string) {
   const { client } = useSession();
   return useQuery<ModelProvider[]>({
     queryKey: providersKey(scopeId),
     queryFn: () => client.workspace(scopeId).modelProviders(),
+    enabled: keepsSignIns(scopeId),
   });
 }
 
@@ -86,10 +99,35 @@ export function ModelsPage({ workspaceId }: { workspaceId: string }) {
   const scope = useScope(workspaceId);
   const providers = useProviders(workspaceId);
   const { loaded, own, through } = useOwnModels(scope);
-  const [more, setMore] = useState(false);
   const refresh = useRefresh(() => providers.refetch());
   const server = scope?.kind === "deployment";
-  const title = workspaceId === DEPLOYMENT.id ? "Global models" : "Models";
+  const title =
+    workspaceId === DEPLOYMENT.id ? "Global models" : keepsSignIns(workspaceId) ? "Model sign-ins" : "Models";
+  const inHousehold = useWorkspaces().data?.workspaces.some((each) => each.id === HOUSEHOLD_WORKSPACE_ID) === true;
+
+  if (scope !== undefined && !keepsSignIns(workspaceId)) {
+    const shared = inHousehold && isPersonalWorkspace(workspaceId);
+    return (
+      <Screen>
+        <Stack.Screen options={{ title }} />
+        <Text variant="footnote" tone="ink2" style={{ marginHorizontal: 32, marginBottom: 18 }}>
+          {shared
+            ? "Your Janets use Household's model sign-ins. They are made once, for the whole household, in Janet Prime's settings."
+            : "Janets here run on the models this server offers. Model sign-ins are made once, for the whole household, in Janet Prime's settings, and are for the Janets of Household and of its members' own workspaces."}
+        </Text>
+        {inHousehold ? (
+          <Section>
+            <Row
+              icon={["key", theme.blue]}
+              title="Household's model sign-ins"
+              go
+              onPress={() => router.push(`/settings/w/${encodeURIComponent(HOUSEHOLD_WORKSPACE_ID)}/models` as never)}
+            />
+          </Section>
+        ) : null}
+      </Screen>
+    );
+  }
 
   if (scope === undefined || providers.data === undefined) {
     return (
@@ -104,10 +142,6 @@ export function ModelsPage({ workspaceId }: { workspaceId: string }) {
     );
   }
 
-  // With none set apart, as where there are only a few, all of them are shown.
-  const any = providers.data.some((each) => each.featured);
-  const first = providers.data.filter((each) => !any || each.featured || each.signedIn !== null);
-  const rest = providers.data.filter((each) => !first.includes(each));
   const row = (each: ModelProvider) => (
     <Row
       key={each.id}
@@ -130,7 +164,9 @@ export function ModelsPage({ workspaceId }: { workspaceId: string }) {
       <Text variant="footnote" tone="ink2" style={{ marginHorizontal: 32, marginBottom: 18 }}>
         {server
           ? "What everyone's Janets can run on without signing in to anything. Sign the server in with a subscription or a key, and its models are offered to every workspace."
-          : `What ${whose(scope)} Janets can run on. Sign in with a subscription or a key, and every Janet of the workspace can be set to its models.`}
+          : canManageCredentials(scope)
+            ? "What every Janet of the household can run on, in Household and in everyone's own workspace. Connect your own endpoint, or sign in with a Claude or ChatGPT subscription."
+            : "What every Janet of the household can run on. Only Household admins can sign in or out."}
       </Text>
       {loaded ? (
         <Section>
@@ -153,24 +189,11 @@ export function ModelsPage({ workspaceId }: { workspaceId: string }) {
         title="Model providers"
         footer={`${
           server
-            ? "A sign-in here is for everyone: the Janets of every workspace on this server can then be set to its models, and what they use counts against whoever signed in. For your own Janets only, sign in under Models in your workspace instead. Where the server's settings name the models it offers, only those of them are."
-            : scope.kind === "team"
-              ? `A sign-in belongs to the workspace: everyone in ${scope.name} can then set Janets to its models, and what the Janets use counts against whoever signed in.`
-              : "A sign-in belongs to this workspace: your Janets here can then be set to its models."
+            ? "A sign-in here is for everyone: the Janets of every workspace on this server can then be set to its models, and what they use counts against whoever signed in. For the household's Janets only, sign in under Model sign-ins in Household instead. Where the server's settings name the models it offers, only those of them are."
+            : "A sign-in here is the whole household's: every Janet in Household and in its members' own workspaces can then be set to its models, and what they use counts against whoever signed in."
         } Nobody is shown a key or a token again, and Janets never see one.`}
       >
-        {first.map(row)}
-        {more ? rest.map(row) : null}
-        {rest.length === 0 ? null : (
-          <Row
-            title={more ? "Fewer" : `${rest.length} more`}
-            tone="tint"
-            onPress={() => {
-              haptic.tap();
-              setMore(!more);
-            }}
-          />
-        )}
+        {providers.data.map(row)}
       </Section>
     </Screen>
   );
@@ -215,8 +238,10 @@ export function ProviderPage({ workspaceId, providerId }: { workspaceId: string;
 
   const server = scope.kind === "deployment";
   const { signedIn } = found;
-  // Whoever signed in can sign out, since it is theirs, and so can an admin of the team.
-  const maySignOut = scope.role !== "member" || signedIn?.byId === me.data?.user.id;
+  // Only Household's admins change its sign-ins. Whoever signed in can sign out, since it is
+  // theirs, and so can an admin.
+  const manage = canManageCredentials(scope);
+  const maySignOut = manage && (scope.role !== "member" || signedIn?.byId === me.data?.user.id);
   const ask = async () => {
     const agreed = await confirm({
       title: `Sign out of ${found.name}?`,
@@ -266,8 +291,11 @@ export function ProviderPage({ workspaceId, providerId }: { workspaceId: string;
           ) : null}
         </>
       ) : (
-        <Section title="Sign in" footer={offer(found, !server && through.includes(found.name))}>
-          {found.methods.map((method) =>
+        <Section
+          title="Sign in"
+          footer={manage ? offer(found, !server && through.includes(found.name)) : "Only Household admins can sign in."}
+        >
+          {(manage ? found.methods : []).map((method) =>
             method.type === "oauth" ? (
               <Row
                 key="oauth"
@@ -280,7 +308,7 @@ export function ProviderPage({ workspaceId, providerId }: { workspaceId: string;
               <Row
                 key="key"
                 icon={["key", theme.amber]}
-                title="Use a key"
+                title={found.id === CUSTOM ? "Connect" : "Use a key"}
                 accessibilityLabel={`Use a key for ${found.name}`}
                 go
                 onPress={() => start(method)}

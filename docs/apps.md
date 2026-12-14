@@ -1,8 +1,8 @@
 # Connect your apps
 
-Let your Janet work in your own accounts: Gmail, Google Calendar, Drive, Slack, Notion, GitHub and hundreds more. It takes one button and a free account at Composio, and your Janet asks before it does anything in an account of yours.
+Let your Janet work in your own accounts: Gmail, Google Calendar, Drive, Slack, Notion, GitHub and whatever else you connect to your household's Executor. A Household admin connects it once, in Janet Prime, and every Janet of the household can use it. Your Janet asks before it does anything in an account of yours.
 
-> **If you are an agent** in Janet and someone gave you this page: add Apps with your `connectors` tool (`add_apps`), then wait for them to press Sign in. Never ask for a password or a key in the chat.
+> **If you are an agent** in Janet and someone gave you this page: add Apps with your `connectors` tool (`add_apps`). It uses Janet Prime's sign-in, so nobody signs in. Never ask for a password or a key in the chat.
 
 ## What you get
 
@@ -13,45 +13,45 @@ On its own, your Janet has a computer and a memory, and nothing of yours. With A
 - **Documents.** "Summarize the launch plan in Notion." "Add last month's numbers to the budget sheet."
 - **Chat and code.** "What did I miss in #design today?" "Which issues are assigned to me?"
 
-You connect a service the first time you ask for something in it, so there is no list to work through first. [Composio](https://composio.dev) is the service that holds the connections: it has the sign-in for each service, and Janet reaches all of them through it.
+[Executor](https://executor.sh) is the service that holds the connections. It runs on the household's own server. You connect each account in its dashboard, and Janet reaches all of them through it.
 
 ## Why connect them
 
-- **One sign-in covers everything.** Any other service is a connector of its own, with an address to find and a sign-in to do. Apps is one connector for all of them.
-- **No keys.** You sign in on each service's own page. Your Janet never sees a password or a token.
+- **One sign-in covers everything.** Any other service is a connector of its own, with an address to find and a sign-in to do. Apps is one connector for all of them, and one sign-in for the whole household.
+- **No keys.** You connect each account on the Executor's own pages. Your Janet never sees a password or a token.
 - **It asks first.** Nothing is read, sent or changed in an account of yours until you say yes, with what it is about to do in front of you.
-- **You can take it back.** Disconnect one service at Composio, or remove Apps from your Janet, whenever you like.
-- **Nothing to set up on the server.** A deployment needs no key and no setting for this. It works the same on one you host yourself.
+- **You can take it back.** Disconnect one account in the Executor, or remove Apps from a Janet, whenever you like.
 
 ## Set it up
 
-1. **Open your Janet's Connectors.** Open your Janet's settings, with the sliders button at the top of its chat, and choose **Connectors**. Under **Your apps**, press **Connect apps**.
+You need a deployment that knows where your Executor is (`DC_EXECUTOR_URL`, see the [configuration reference](https://github.com/regutierrez/janet/blob/main/docs/reference/configuration.md)), and Janet Prime set up in Household.
 
-   ![A Janet's settings open on Connectors. The Your apps card has a Connect apps button.](images/apps-connect.png)
+1. **Open Janet Prime's Connectors.** As a Household admin, open Janet Prime's settings and choose **Connectors**. Under **Your apps**, press **Connect apps**.
 
-2. **Sign in at Composio.** The page that opens is Composio's. Sign in with Google, GitHub or your email. If you have no account there, make one: it is free.
+   ![Janet Prime's settings open on Connectors. The Your apps card says connecting signs Janet Prime in to your Executor, and has a Connect apps button.](images/apps-connect.png)
 
-   ![Composio's sign-in page, with Continue with Google, Continue with GitHub and a box for an email address.](images/apps-composio.png)
+2. **Sign in to your Executor.** The page that opens is your Executor's. Sign in, then choose:
+   - the **organization** whose apps Janet may reach,
+   - the **access**: all apps, or a scoped connection,
+   - how it asks for **approvals**.
 
-3. **Come back.** When you are done there, Composio sends you back to Janet.
+3. **Come back.** When you are done there, the Executor sends you back to Janet.
 
-   ![The same Connectors page. The card is now called Apps and is marked Connected.](images/apps-connected.png)
+   ![The same Connectors page. The card is now called Apps, says Your apps, powered by your Executor, and is marked Connected.](images/apps-connected.png)
 
    Check: the card is called **Apps** and says **Connected**.
 
-4. **Ask for something.** Go back to the chat and ask for something in one of your accounts. The first time a task needs a service, your Janet gives you a link to sign in to that service. That page is Composio's too. Tell your Janet when you have signed in, because it is not told, and it carries on.
+4. **Connect apps in each Janet.** In any other Janet of the household, open its settings, choose **Connectors** and press **Connect apps**. There is no sign-in: it uses Janet Prime's connection, and the card says **Connected** at once.
+
+5. **Ask for something.** Go back to the chat and ask for something in one of your accounts. If an account is not connected in the Executor yet, your Janet gives you a link to connect it. Tell your Janet when you are done, and it carries on.
 
 ## Or ask your Janet
 
-You can skip the settings. Say "Connect my apps", or just ask for something in one of your accounts. Your Janet asks to add a connector. Allow it, and a **Sign in** button appears above the message box. From there it is step 2 above.
-
-![A chat where the Janet was told "Connect my apps". Above the message box a card says the Janet added the connector Apps, with a Sign in button.](images/apps-ask-agent.png)
+You can skip the settings in every Janet but Janet Prime. Say "Connect my apps", or just ask for something in one of your accounts. Your Janet asks to add a connector. Allow it, and it is connected at once. If Janet Prime is not connected yet, your Janet tells you that a Household admin must connect apps in Janet Prime's settings first.
 
 ## It asks before it acts
 
-Apps starts on **Ask first**. Finding out which tools a service has, and making you a sign-in link, go ahead. Everything else waits for your answer, reading included, and you see exactly what would be run.
-
-![A chat where the Janet was asked to send an email. A card above the message box says the Janet wants to use Apps, shows the email it would send, and offers Allow once, Always allow and Don't allow.](images/apps-ask.png)
+Apps starts on **Ask first**. Finding tools, reading what they take and reading the guides of your apps go ahead. Everything else waits for your answer, reading your data included, and you see exactly what would be run.
 
 - **Allow once** lets this one thing go ahead.
 - **Always allow** stops your Janet asking about Apps from then on.
@@ -59,29 +59,27 @@ Apps starts on **Ask first**. Finding out which tools a service has, and making 
 
 To change it later, open your Janet's settings and choose **Permissions**: the row **Use Apps** is set to **Ask first** or **Allow**. An automation follows the same rule and waits the same way, so one that should use your accounts while you are away needs Apps on Allow.
 
-## What Composio holds
+The Executor can ask too, with the approval mode chosen at sign-in. Then a call stops and your Janet gives you a link, or asks you in the chat. When you have answered, it carries the call on.
 
-- **The grants you give.** When you sign in to Gmail or Slack through Apps, the grant is kept by Composio, in your account there. Janet keeps only its sign-in to your Composio account.
-- **Every call.** What your Janet reads or does in a service passes through Composio on its way. Composio counts those calls against your account there, not against the deployment.
+## Who sees what
+
+- **The accounts you connect.** The Executor keeps them, on the household's server. Janet keeps only Janet Prime's sign-in to the Executor.
+- **One sign-in for the household.** Every Janet that uses Apps reaches the same organization and the same accounts, with what Janet Prime was allowed at sign-in. Connect only accounts that are fine for everyone in the household to use through their Janets.
+- **Which Janets.** Janets in Household, and the personal Janets of Household members. A Janet in another team has no Apps.
 - **Nothing of your passwords.** You type them on the service's own page, not in Janet and not in the chat.
-
-## In a team
-
-- **Whose accounts.** Those of whoever signed in to Composio for that Janet. In a shared workspace that is one person's accounts for everyone who talks to the Janet, so connect them on a Janet only the right people use.
-- **Each Janet is separate.** A second Janet has no Apps until someone connects it there too.
-- **Who answers.** Anyone in the workspace can answer when the Janet asks.
 
 ## Disconnect
 
-- **One service.** Sign in at [Composio](https://composio.dev) and disconnect it there.
-- **For a while.** Switch **In use** off on the Apps card. Your Janet no longer has it until you switch it on.
-- **All of it.** Press **Remove** on the Apps card. That takes away Janet's sign-in to your Composio account. Your account there, and the services connected to it, stay as they were until you disconnect them at Composio.
+- **One account.** Open your Executor's dashboard, with **Manage your accounts** on the Apps card, and disconnect it there.
+- **For a while.** Switch **In use** off on the Apps card. That Janet no longer has it until you switch it on.
+- **From one Janet.** Press **Remove** on its Apps card. The other Janets keep theirs.
+- **For everyone.** Press **Remove** on Janet Prime's Apps card. That takes away Janet's sign-in to your Executor, and the other Janets can no longer use theirs. Your accounts in the Executor stay as they were.
 
 ## When something goes wrong
 
-- **The card says Needs sign-in.** The sign-in at Composio was not finished, or has run out. Press **Sign in** on the card.
-- **The card says Not connected.** Composio could not be reached. Press **Try again**.
-- **Your Janet says a service is not connected.** Ask it for the link again, sign in, and tell it you have.
+- **Connect apps is not offered.** The deployment has no Executor, or the Janet is not the household's.
+- **Janet Prime is not connected.** A Household admin connects apps in Janet Prime's settings.
+- **Janet Prime's card says Needs sign-in.** The sign-in was not finished, or has run out. Press **Sign in** on the card.
+- **The card says Not connected.** The Executor could not be reached, or Janet Prime is not signed in. Press **Try again**.
 - **It asks about everything.** That is Ask first. Press **Always allow** on a request, or set Apps to **Allow** under Permissions.
 - **A scheduled run did nothing.** It is waiting for your OK. Answer it in the chat, or set Apps to **Allow**.
-- **Your Janet does not offer to connect anything.** Ask it outright: "Connect my apps."

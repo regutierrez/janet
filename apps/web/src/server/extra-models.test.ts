@@ -1,8 +1,13 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createModelAccessActor, DEPLOYMENT_MODEL_ACCESS } from "@do-computer/agent";
-import { type ModelLogin, type ModelProvidersState, personalWorkspaceId } from "@do-computer/protocol";
+import { createModelAccessActor, DEPLOYMENT_MODEL_ACCESS, loginMethods } from "@do-computer/agent";
+import {
+  HOUSEHOLD_WORKSPACE_ID,
+  type ModelLogin,
+  type ModelProvidersState,
+  personalWorkspaceId,
+} from "@do-computer/protocol";
 import type { AppDatabase } from "@do-computer/runtime";
 import { fileBlobs, NodeActorNamespace, openNodeAppDatabase } from "@do-computer/runtime/node";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,7 +34,8 @@ vi.mock("#platform", () => ({
 const { answerModelLogin, listModelProviders, startModelLogin } = await import("./model-access.ts");
 const { deploymentModels, offersModel, workspaceModels } = await import("./models.ts");
 const { everyoneIsAdmin } = await import("./passwords-directory.ts");
-const { createWorkspace } = await import("./teams.ts");
+
+const HOUSEHOLD = HOUSEHOLD_WORKSPACE_ID;
 
 /** A model no provider's list has, as a deployment's settings would name it. */
 const ADDED = "anthropic/claude-new-1";
@@ -51,9 +57,6 @@ const jon = person("jon");
 
 let app: AppDatabase;
 let namespace: NodeActorNamespace;
-/** A team of the two admins, and one that has Jon in it as well. */
-let admins: string;
-let mixed: string;
 
 beforeEach(async () => {
   const directory = mkdtempSync(join(tmpdir(), "dc-extra-models-web-"));
@@ -70,24 +73,30 @@ beforeEach(async () => {
     directory: join(directory, "model-access"),
     blobs: () => fileBlobs(join(directory, "blobs")),
     // As the platform makes them: the providers pi really has, and the models the settings add.
+    // Every way of signing in to each is offered, since keeping a key needs no network.
     factory: (host) =>
       createModelAccessActor(host, {
         extraModels: config.extraModels,
         showsExtraModels: () => everyoneIsAdmin(app, config, host.name),
+        loginMethods,
       }),
   });
   world.modelAccess = namespace;
-  admins = await createWorkspace(app, { ...sawyer, image: null } as never, { name: "Admins" });
-  mixed = await createWorkspace(app, { ...sawyer, image: null } as never, { name: "Mixed" });
-  for (const [workspaceId, who] of [
-    [admins, maya],
-    [mixed, maya],
-    [mixed, jon],
+  // Household, of the two who look after the deployment.
+  await app.run(
+    "INSERT INTO dc_workspaces (id, name, color, created_by, created_at) VALUES (?, 'Household', 'moss', ?, 0)",
+    HOUSEHOLD,
+    sawyer.id,
+  );
+  for (const [who, role] of [
+    [sawyer, "owner"],
+    [maya, "admin"],
   ] as const) {
     await app.run(
-      "INSERT INTO dc_members (workspace_id, user_id, role, created_at) VALUES (?, ?, 'member', 0)",
-      workspaceId,
+      "INSERT INTO dc_members (workspace_id, user_id, role, created_at) VALUES (?, ?, ?, 0)",
+      HOUSEHOLD,
       who.id,
+      role,
     );
   }
 });
@@ -121,22 +130,23 @@ const counted = async (who: SessionUser, workspaceId: string) =>
     (provider) => provider.id === "anthropic",
   )!.signedIn!.models;
 
+const ids = async (workspaceId: string) => (await workspaceModels(workspaceId)).map((option) => option.id);
+
 describe("a model the deployment's settings add", () => {
   it("is read from DC_EXTRA_MODELS", () => {
     expect(readConfig({}).extraModels).toEqual([]);
-    expect(readConfig({ DC_EXTRA_MODELS: ` ${ADDED}[1m] , openrouter/acme/new-2,` }).extraModels).toEqual([
+    expect(readConfig({ DC_EXTRA_MODELS: `${ADDED}[1m] , openrouter/acme/new-2,` }).extraModels).toEqual([
       `${ADDED}[1m]`,
       "openrouter/acme/new-2",
     ]);
   });
 
-  it("is offered where an admin signed their own workspace in to its provider", async () => {
-    const mine = personalWorkspaceId(sawyer.id);
-    // Not before the workspace is signed in to anything.
-    expect(await offersModel(ADDED, mine)).toBe(false);
-    await signIn(sawyer, mine);
-    const offered = (await workspaceModels(mine)).find((option) => option.id === ADDED);
-    const opus = (await workspaceModels(mine)).find((option) => option.id === "anthropic/claude-opus-5-5")!;
+  it("is offered where everyone in Household looks after the deployment", async () => {
+    // Not before Household is signed in to anything.
+    expect(await offersModel(ADDED, HOUSEHOLD)).toBe(false);
+    await signIn(sawyer, HOUSEHOLD);
+    const offered = (await workspaceModels(HOUSEHOLD)).find((option) => option.id === ADDED);
+    const opus = (await workspaceModels(HOUSEHOLD)).find((option) => option.id === "anthropic/claude-opus-5-5")!;
     // Named as it was written, holding a million tokens, and otherwise as the model it names.
     expect(offered).toEqual({
       ...opus,
@@ -145,34 +155,31 @@ describe("a model the deployment's settings add", () => {
       contextWindow: 1_000_000,
       recommended: undefined,
     });
-    // A team of admins alone is offered it too.
-    await signIn(maya, admins);
-    expect(await offersModel(ADDED, admins)).toBe(true);
-    expect(await counted(maya, admins)).toBe(await counted(sawyer, mine));
+    // Their own workspaces run on Household's sign-ins, and are offered it too.
+    expect(await offersModel(ADDED, personalWorkspaceId(sawyer.id))).toBe(true);
+    expect(await offersModel(ADDED, personalWorkspaceId(maya.id))).toBe(true);
   });
 
-  it("is not shown to anyone else, signed in to the same provider", async () => {
-    const mine = personalWorkspaceId(sawyer.id);
-    const theirs = personalWorkspaceId(jon.id);
-    for (const [who, workspaceId] of [
-      [sawyer, mine],
-      [jon, theirs],
-      [sawyer, mixed],
-    ] as const) {
-      await signIn(who, workspaceId);
+  it("is not shown once someone else is in Household", async () => {
+    await signIn(sawyer, HOUSEHOLD);
+    const before = await ids(HOUSEHOLD);
+    const all = await counted(sawyer, HOUSEHOLD);
+    await app.run(
+      "INSERT INTO dc_members (workspace_id, user_id, role, created_at) VALUES (?, ?, 'member', 0)",
+      HOUSEHOLD,
+      jon.id,
+    );
+    // What the household's Janets run on, that person sees.
+    for (const workspaceId of [HOUSEHOLD, personalWorkspaceId(jon.id), personalWorkspaceId(sawyer.id)]) {
+      expect(await offersModel(ADDED, workspaceId)).toBe(false);
     }
-    expect(await offersModel(ADDED, theirs)).toBe(false);
-    // A team with someone in it who is no admin: what its Janets run on, that person sees.
-    expect(await offersModel(ADDED, mixed)).toBe(false);
-    expect(await counted(jon, theirs)).toBe((await counted(sawyer, mine)) - 1);
-    expect(await counted(sawyer, mixed)).toBe(await counted(jon, theirs));
+    expect(await counted(jon, HOUSEHOLD)).toBe(all - 1);
     // Everything else the provider has is offered to them as it is to an admin.
-    const ids = async (workspaceId: string) => (await workspaceModels(workspaceId)).map((option) => option.id);
-    expect(await ids(theirs)).toEqual((await ids(mine)).filter((id) => id !== ADDED));
+    expect(await ids(personalWorkspaceId(jon.id))).toEqual(before.filter((id) => id !== ADDED));
 
-    // The moment the other person leaves, the team is one of admins alone.
-    await app.run("DELETE FROM dc_members WHERE workspace_id = ? AND user_id = ?", mixed, jon.id);
-    expect(await offersModel(ADDED, mixed)).toBe(true);
+    // The moment the other person leaves, Household is one of admins alone.
+    await app.run("DELETE FROM dc_members WHERE workspace_id = ? AND user_id = ?", HOUSEHOLD, jon.id);
+    expect(await offersModel(ADDED, HOUSEHOLD)).toBe(true);
   });
 
   it("is not offered by the deployment's own sign-in, which is everyone's", async () => {
@@ -180,7 +187,7 @@ describe("a model the deployment's settings add", () => {
     const offered = (await deploymentModels()).options.map((option) => option.id);
     expect(offered).toContain("anthropic/claude-opus-5-5");
     expect(offered).not.toContain(ADDED);
-    // Not to an admin either, until their own workspace is signed in.
+    // Not to an admin either, until Household is signed in.
     expect(await offersModel(ADDED, personalWorkspaceId(sawyer.id))).toBe(false);
   });
 });

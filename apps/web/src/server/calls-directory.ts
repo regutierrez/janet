@@ -1,6 +1,7 @@
 import { type CallAllowance, type CallDirectory, type CallPass, DEPLOYMENT_MODEL_ACCESS } from "@do-computer/agent";
-import { type CallScriptStep, personalWorkspaceId } from "@do-computer/protocol";
+import type { CallScriptStep } from "@do-computer/protocol";
 import type { ActorNamespace, ActorStub, AppDatabase } from "@do-computer/runtime";
+import { signInsOfAgent } from "./model-access-directory.ts";
 import { isAdminAccount } from "./passwords-directory.ts";
 import type { Config } from "./platform.ts";
 
@@ -104,15 +105,10 @@ export function callDirectory(
         const script = settings.callScript === "work" ? WORK_SCRIPT : SCRIPT;
         return { pass: { dialect: "scripted", script, paidBy: "server" }, ...limits };
       }
-      const row = await db.get<{ owner_id: string; workspace_id: string | null }>(
-        "SELECT owner_id, workspace_id FROM dc_agents WHERE id = ?",
-        agentId,
-      );
-      // The nearest sign-in pays: the workspace's own before the server's.
+      const keeper = await signInsOfAgent(db, agentId);
+      // The nearest sign-in pays: the household's before the server's.
       const pass =
-        (row === undefined
-          ? undefined
-          : await passOf(modelAccess.get(row.workspace_id ?? personalWorkspaceId(row.owner_id)), "workspace")) ??
+        (keeper === undefined ? undefined : await passOf(modelAccess.get(keeper), "workspace")) ??
         (await passOf(modelAccess.get(DEPLOYMENT_MODEL_ACCESS), "server"));
       if (pass === undefined) return { refused: "sign-in" };
       if (pass.paidBy === "server" && settings.callMonthlyMinutes > 0 && caller !== undefined) {

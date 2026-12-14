@@ -3,26 +3,46 @@
 [The guide to Apps](../apps.md) is for whoever uses it: what they get, and how to connect,
 with pictures. It is linked from the app, beside the button. What follows is how it works.
 
-A Janet's Connectors offer **Connect apps**. One click adds a connector called Apps, which is
-[Composio](https://composio.dev)'s MCP server, and sends you to Composio to sign in with an
-account of your own, which is free to make. From then on the Janet reaches the accounts you
-connect there: Gmail, Google Calendar, Drive, Outlook, Slack, Notion, GitHub, Linear and
-hundreds more. A Janet can also add Apps itself when you ask for something in one of your
-accounts: it asks leave as for any change to its connectors, and a Sign in button appears
-beside the chat.
+Apps is a connector to the household's [Executor](https://executor.sh), an MCP server you host
+yourself that keeps the household's connected accounts: Gmail, Google Calendar, Drive, Outlook,
+Slack, Notion, GitHub, Linear and whatever else is added to it. The deployment is told where it
+is with `DC_EXECUTOR_URL` (see [Configuration](configuration.md)), for example
+`https://executor.example.com/mcp`. Without it there is no Apps, and **Connect apps** is not
+offered.
 
-The deployment needs nothing for this: no key and no setting. Composio's calls are counted
-against your Composio account, not the deployment.
-
-- **Signing in to a service.** The first time a task needs one, the Janet gives you a link in
-  the chat. The page is Composio's and says so.
-- **It asks first.** Apps starts on Ask first: finding tools and handing you a sign-in link go
-  ahead, and anything else waits for your answer, with what would be run in front of you.
-  Permissions can set it to Allow.
-- **Whose accounts.** Those of whoever signed in to Composio for that Janet. In a team, that
-  is one person's accounts for everyone who uses the Janet, as with any connector someone
-  signs in to. Each Janet is signed in separately.
-- **What Composio holds.** The grants you give each service are kept by Composio, in your
-  account there, and every call a Janet makes in one passes through it. You see and
-  disconnect them at Composio. Removing Apps from a Janet takes away the server's sign-in to
-  your Composio account and leaves your accounts there as they were.
+- **Janet Prime signs in.** In Janet Prime's Connectors, a Household admin presses **Connect
+  apps**. That adds a connector called Apps at the Executor's address and sends them to the
+  Executor to sign in (OAuth with dynamic client registration and PKCE). There they choose an
+  organization, which apps it may reach (all of them or a scoped connection) and how it asks
+  for approvals. Janet Prime alone holds that sign-in.
+- **The household's other Janets use it.** A Janet in Household, or one of a Household member's
+  own, offers **Connect apps** too, and so does its `connectors` tool (`add_apps`). That adds
+  the same connector without a sign-in: each request carries an access token the Janet asks
+  Janet Prime for, through the server, which checks every time that the Janet is the
+  household's. A token the Executor refuses is handed back for a fresh one, and the request is
+  tried once more. Until Janet Prime is signed in, adding it fails with a message that a
+  Household admin must connect apps in Janet Prime's settings. A Janet in any other team has
+  no Apps.
+- **One refresher.** The Executor hands out a new refresh token with each refresh and ends the
+  old one. Janet Prime refreshes its tokens one at a time, for its own calls and for every
+  other Janet's, and a request that finds the token already replaced takes the new one. No
+  other Janet ever refreshes.
+- **How a Janet uses it.** The Executor has six tools. `search` finds the tools of its apps,
+  `describe` says what they take, `call` runs one or several, `execute` runs a short
+  program over them, `skills` reads the guides of its apps, and `resume` carries on a call
+  that stopped for an approval or a sign-in. A Janet is told to work in that order, and to show
+  the person any link a stopped call gives.
+- **It asks first.** Apps starts on Ask first: `skills`, `search` and `describe` go ahead,
+  and `call`, `execute` and `resume` wait for an answer, with what would be run in front of
+  the person. Permissions can set it to Allow. The Executor's own approval mode applies too.
+- **Its network.** An Executor on a private network, such as a tailnet, is reached: the
+  Executor's origin, and only that origin, is exempt from the check that keeps connectors off
+  private networks. Its redirects and sign-in endpoints on the same origin pass; any other
+  address is checked as usual. `DC_ALLOW_PRIVATE_HOSTS` is not needed for it.
+- **What the Executor holds.** The grants for each account are kept by the Executor, on the
+  household's server, and every call a Janet makes in one passes through it. You see and
+  disconnect them in its dashboard, which **Manage your accounts** on the Apps card opens.
+  Removing Apps from Janet Prime takes away the server's sign-in, and the other Janets' Apps
+  stop working until it is connected again.
+- **Before.** Apps used to be a hosted service each person signed in to. A connector to that
+  service is removed, with its sign-in, the next time its Janet opens.

@@ -79,17 +79,17 @@ from a browser.
 
 ## Who can call, and what it costs
 
-A call is placed with a sign-in under **Models**, and the nearest one is used: the workspace's
-own, and then the deployment's (Global models). Of the two kinds that can place a call, the
-first is tried first:
+A call is placed with a model sign-in, and the nearest one is used: the household's (for a
+Janet of a Household member), and then the deployment's (Global models). Of the two kinds that
+can place a call, the first is tried first:
 
-| Sign-in                         | What a call costs                                                                           |
-| ------------------------------- | ------------------------------------------------------------------------------------------- |
-| **OpenAI Codex** (with ChatGPT) | Nothing beyond the ChatGPT plan. It counts against the plan in a way OpenAI does not state. |
-| **OpenAI**, with an API key     | $0.05 a minute, to the key's account.                                                       |
+| Sign-in                     | What a call costs                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------- |
+| **ChatGPT**                 | Nothing beyond the ChatGPT plan. It counts against the plan in a way OpenAI does not state. |
+| **OpenAI**, with an API key | $0.05 a minute, to the key's account.                                                       |
 
-Signing in to **OpenAI** with ChatGPT, the newer way, does not count: that sign-in runs models
-and cannot place a call. With no sign-in that can, there is no Call button.
+An OpenAI API key is no longer offered as a sign-in. One kept from before still places a call.
+With no sign-in that can, there is no Call button.
 
 Either way, the work a Janet is handed costs what it would have cost typed.
 
@@ -107,7 +107,7 @@ Two limits:
   call also ends after two minutes in which nobody says anything.
 - `DC_CALL_MONTHLY_MINUTES` is how many minutes a calendar month each person can be on calls
   that **the deployment's** sign-in pays for. Sixty where it is not set; `0` is no limit. Calls
-  paid for by a workspace's own sign-in are not counted.
+  paid for by the household's sign-in are not counted.
 
 The server tells the browser how long a call may last and the browser hangs up. The server's
 own count stops at that length whatever the browser does, but it does not cut the sound off

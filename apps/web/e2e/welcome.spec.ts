@@ -1,7 +1,20 @@
+import { startFakeEndpoint } from "./fake-endpoint.ts";
 import { expect, test } from "./fixtures.ts";
 import { card, composer, inOrder, owner } from "./helpers.ts";
 
 inOrder();
+
+const KEY = "sk-house-not-a-real-key";
+
+let endpoint: Awaited<ReturnType<typeof startFakeEndpoint>>;
+
+test.beforeAll(async () => {
+  endpoint = await startFakeEndpoint(KEY);
+});
+
+test.afterAll(async () => {
+  await endpoint.stop();
+});
 
 // The scene is the same with less motion, without the fall and the waits: what is asked, and
 // what comes of the answers, is what these are about.
@@ -35,7 +48,8 @@ test("someone new meets their first agent: it is named as it hatches, and says h
   await expect(included).toBeChecked();
   await expect(included).toHaveAccessibleDescription(/^Echo/);
   await expect(choices.getByRole("button", { name: /^Change the model/ })).toHaveCount(0);
-  // An account of their own is a press away for the two most have, and the rest are behind one more.
+  // The first person here owns Household, and signs it in for every Janet of the household: a
+  // subscription is a press away for the two most have, and its own endpoint is behind one more.
   await choices.getByRole("button", { name: "Sign in with Claude", exact: true }).click();
   const claude = page.getByRole("dialog", { name: "Sign in with Claude Pro or Max" });
   await expect(claude.getByRole("link", { name: "Open the sign-in page" })).toBeVisible();
@@ -43,31 +57,31 @@ test("someone new meets their first agent: it is named as it hatches, and says h
   await expect(choices.getByRole("button", { name: "Sign in with ChatGPT", exact: true })).toBeVisible();
   await thinking.getByRole("button", { name: "Other providers" }).click();
   const providers = thinking.getByRole("region", { name: "Model providers" });
-  await providers.getByRole("button", { name: "Use a key for Anthropic" }).click();
-  const key = page.getByRole("dialog", { name: "Anthropic API key" });
-  await key.getByLabel("Key", { exact: true }).fill("sk-ant-api03-not-a-real-key");
-  await key.getByRole("button", { name: "Save" }).click();
-  await expect(key).toHaveCount(0);
-  // Saving a key there is not this card being answered: the egg is still asking.
+  await providers.getByRole("button", { name: "Connect", exact: true }).click();
+  const connect = page.getByRole("dialog", { name: "Custom endpoint (OpenAI-compatible)" });
+  await connect.getByLabel("Endpoint address").fill(endpoint.url);
+  await connect.getByRole("button", { name: "Save" }).click();
+  await connect.getByLabel("API key").fill(KEY);
+  await connect.getByRole("button", { name: "Save" }).click();
+  await expect(connect).toHaveCount(0);
+  // Connecting there is not this card being answered: the egg is still asking.
   await expect(thinking.getByRole("status")).toHaveText(/What should I think with\?/);
-  // What they signed in to is a choice where Claude was, under its own name, and is the one
-  // chosen, on its first model.
+  // What they connected is a choice under its own name, and is the one chosen, on its first model.
   await expect(providers).toHaveCount(0);
   await expect(choices.getByRole("radio")).toHaveCount(2);
-  await expect(choices.getByRole("button", { name: "Sign in with Claude", exact: true })).toHaveCount(0);
-  const theirs = choices.getByRole("radio", { name: "Your Anthropic key" });
+  const theirs = choices.getByRole("radio", { name: "Your Custom endpoint key" });
   await expect(theirs).toBeChecked();
-  await expect(theirs).toHaveAccessibleDescription("Claude Sonnet 5.5");
-  await expect(thinking.getByRole("button", { name: "Use Claude Sonnet 5.5" })).toBeVisible();
+  await expect(theirs).toHaveAccessibleDescription("house-large");
+  await expect(thinking.getByRole("button", { name: "Use house-large" })).toBeVisible();
   // Another of its models is behind the small "Change" beside the one it is on.
-  await choices.getByRole("button", { name: "Change the model of Your Anthropic key" }).click();
-  await page.getByRole("menuitemradio", { name: "Claude Haiku 5.5" }).click();
-  await expect(theirs).toHaveAccessibleDescription("Claude Haiku 5.5");
+  await choices.getByRole("button", { name: "Change the model of Your Custom endpoint key" }).click();
+  await page.getByRole("menuitemradio", { name: "house-small" }).click();
+  await expect(theirs).toHaveAccessibleDescription("house-small");
   // Choosing what is included again, and then theirs, keeps the model theirs was changed to.
   await included.click();
   await expect(thinking.getByRole("button", { name: /^Use Echo/ })).toBeVisible();
   await theirs.click();
-  await thinking.getByRole("button", { name: "Use Claude Haiku 5.5" }).click();
+  await thinking.getByRole("button", { name: "Use house-small" }).click();
 
   // In a browser there is no computer to ask about: it hatches, and its chat is next.
   const out = await card(page, `There you are, ${owner.name}! Shall we get started?`);
@@ -127,11 +141,11 @@ test("someone new meets their first agent: it is named as it hatches, and says h
     name: "Pip",
     avatar: { color: "rose" },
     hatched: true,
-    model: "anthropic/claude-haiku-5-5",
+    model: "custom/house-small",
   });
   expect(agents[0]!.avatar.seed).toBeTruthy();
 
-  // The key was not a real one, so it is put back on the echo before it is asked anything.
+  // The rest of what it does is told from the echo, so it is put back on it before it is asked anything.
   const [{ id }] = (await (await page.request.get("/api/agents")).json()).agents as { id: string }[];
   const back = await page.request.patch(`/api/agents/${id}`, { data: { model: "echo/echo-1" } });
   expect(back.ok()).toBe(true);

@@ -4,8 +4,9 @@ import { AgentList, CreatedAgent, WorkspacesState } from "@do-computer/protocol/
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import { startFakeEndpoint } from "./fake-endpoint.ts";
 import { expect, test } from "./fixtures.ts";
-import { composer, observeChat, owner, signUp } from "./helpers.ts";
+import { composer, observeChat, openSettings, openWorkspaceSettings, owner, signIn, signUp } from "./helpers.ts";
 
 test.use({ settings: { DC_SECRETS: "on", DC_SECRET_KINDS: "passwords,cards" } });
 
@@ -13,6 +14,7 @@ const household = "/api/workspaces/household";
 const prime = "/api/agents/janet-prime";
 const setup = { data: { workspaceId: "household", prime: true } };
 const maya = { ...owner, name: "Maya", email: "maya@example.com" };
+const ola = { ...owner, name: "Ola", email: "ola@example.com" };
 
 const readWorkspaces = Schema.decodeUnknownPromise(WorkspacesState);
 const readAgent = Schema.decodeUnknownPromise(CreatedAgent);
@@ -205,4 +207,73 @@ test("Household is invitation-only, and a member can use but not configure Prime
   await expectDisconnected();
   expect((await partner.request.get(chat)).status()).toBe(404);
   await context.close();
+});
+
+test("Model sign-ins are made once, in Janet Prime's settings, and a member's own Janets run on them", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const KEY = "sk-house-not-a-real-key";
+  const endpoint = await startFakeEndpoint(KEY);
+  await signIn(page);
+  await page.goto("/a/janet-prime");
+  await openSettings(page, "Model sign-ins");
+  const settings = page.getByRole("dialog");
+  await settings.getByRole("button", { name: "Connect", exact: true }).click();
+  const connect = page.getByRole("dialog", { name: "Custom endpoint (OpenAI-compatible)" });
+  await connect.getByLabel("Endpoint address").fill(endpoint.url);
+  await connect.getByRole("button", { name: "Save" }).click();
+  await connect.getByLabel("API key").fill(KEY);
+  await connect.getByRole("button", { name: "Save" }).click();
+  await expect(connect).toHaveCount(0);
+  await expect(settings.getByRole("listitem").filter({ hasText: "Custom endpoint" })).toContainText("Signed in");
+
+  // Only someone invited can make an account here.
+  const invite = await page.request.post(household + "/invitations", { data: { who: [ola.email] } });
+  const token = (await readInvitation(await invite.json())).invitations.at(0)?.link.split("/").at(-1);
+  const context = await browser.newContext({ baseURL });
+  const partner = await context.newPage();
+  await partner.addInitScript(() => localStorage.setItem("dc-chat-list", "open"));
+  expect((await partner.request.post("/api/auth/sign-up/email", { data: ola })).status()).toBe(200);
+  const made = await partner.request.post("/api/agents");
+  expect(made.status()).toBe(201);
+  const own = "/api/agents/" + (await readAgent(await made.json())).agent.id;
+  const { user } = await readAccount(await (await partner.request.get("/api/me")).json());
+  const personal = "/api/workspaces/" + encodeURIComponent("personal:" + user.id);
+  const model = { data: { model: "custom/house-small" } };
+  // Not in Household yet: its sign-ins are not this person's Janets' to run on.
+  expect((await partner.request.patch(own, model)).status()).toBe(400);
+  expect((await partner.request.post("/api/invitations/" + token + "/accept")).status()).toBe(200);
+  expect((await partner.request.patch(own, model)).status()).toBe(200);
+
+  // A member signs nothing in, neither for Household nor for their own workspace.
+  const login = { data: { providerId: "custom", type: "api_key" } };
+  expect((await partner.request.post(household + "/model-logins", login)).status()).toBe(403);
+  const refused = await partner.request.post(personal + "/model-logins", login);
+  expect(refused.status()).toBe(403);
+  expect(((await refused.json()) as { error: string }).error).toContain("Janet Prime's settings");
+
+  // Their own Janet answers from the household's endpoint.
+  expect((await partner.request.patch(own, { data: { name: "Wren", hatched: true } })).status()).toBe(200);
+  await partner.goto(own.replace("/api/agents", "/a"));
+  await expect(composer(partner)).toBeVisible();
+  await say(partner, "hello");
+  await expect(partner.getByRole("log").getByText("house-small says hello")).toBeVisible();
+
+  // Their own workspace's Models say where the sign-ins are, and lead to them, to see only.
+  await openWorkspaceSettings(partner, "Models");
+  const theirs = partner.getByRole("dialog");
+  await expect(theirs).toContainText("Your Janets use Household's model sign-ins.");
+  await theirs.getByRole("button", { name: "Open the household's model sign-ins" }).click();
+  await expect(theirs.getByRole("heading", { name: "Model sign-ins" })).toBeVisible();
+  await expect(theirs).toContainText("Only Household admins can sign in or out.");
+  const row = theirs.getByRole("listitem").filter({ hasText: "Custom endpoint" });
+  await expect(row).toContainText("Signed in");
+  await expect(row.getByRole("button")).toHaveCount(0);
+  await expect(theirs.getByRole("button", { name: /^Sign in with/ })).toHaveCount(0);
+  await expect(theirs.getByRole("button", { name: "Profile", exact: true })).toHaveCount(0);
+
+  await context.close();
+  await endpoint.stop();
 });

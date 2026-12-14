@@ -1,4 +1,11 @@
-import { type ChatSummary, chatUses, JANET_PRIME_ID, sentFiles, spanOf } from "@do-computer/protocol";
+import {
+  type ChatSummary,
+  chatUses,
+  HOUSEHOLD_WORKSPACE_ID,
+  JANET_PRIME_ID,
+  sentFiles,
+  spanOf,
+} from "@do-computer/protocol";
 import { useQuery } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
@@ -228,6 +235,15 @@ export default function AgentInfo() {
               go
               onPress={() => router.push(`${base}/usage`)}
             />
+            {/* The household's sign-ins to model providers, which every Janet of it runs on. */}
+            {agentId === JANET_PRIME_ID ? (
+              <Row
+                icon={["key", "#7d5a9a"]}
+                title="Model sign-ins"
+                go
+                onPress={() => router.push(`/settings/w/${encodeURIComponent(HOUSEHOLD_WORKSPACE_ID)}/models` as never)}
+              />
+            ) : null}
           </Section>
 
           {workspace?.kind === "team" ? <HereNow agentId={agentId} workspace={workspace} /> : null}

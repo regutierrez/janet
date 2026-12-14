@@ -1,5 +1,4 @@
 import {
-  canManageCredentials,
   chatActivity,
   type ChatMessage,
   type ChatState,
@@ -20,6 +19,8 @@ import {
   continuesMain,
   type MessagePart,
   sentWords,
+  HOUSEHOLD_WORKSPACE_ID,
+  isHouseholdAdmin,
 } from "@do-computer/protocol";
 import {
   ArrowClockwiseIcon,
@@ -40,6 +41,7 @@ import { AgentFace } from "@/components/agent-avatar";
 import { CallInChat, CallRecord } from "@/components/call/call";
 import { useAgentsById } from "@/components/computer-requests";
 import { PersonFace } from "@/components/people";
+import { useHouseholdSignIns } from "@/components/settings/models";
 import { Badge } from "@/components/ui/badge";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
@@ -135,8 +137,11 @@ function ReplyError({
   const view = describeChatError(error);
   const agent = useListedAgent(useContext(AgentIdContext));
   const workspace = useWorkspace(agent?.workspaceId);
+  const household = useWorkspace(HOUSEHOLD_WORKSPACE_ID);
   const canConfigure = useCanConfigureAgent();
-  const signIn = view.kind === "signIn" && workspace !== undefined && canManageCredentials(workspace);
+  // The household's sign-ins are what a Janet runs on, and its admins make them again.
+  const signIn = view.kind === "signIn" && isHouseholdAdmin(household);
+  const signIns = useHouseholdSignIns();
   const pickModel = view.kind === "signIn" && canConfigure;
   const { open: openSettings } = useSettings();
   const [open, setOpen] = useState(false);
@@ -160,11 +165,7 @@ function ReplyError({
           {(onRetry !== undefined && view.retryable) || hasDetails || signIn || pickModel ? (
             <div className="mt-2 -ml-0.5 flex items-center gap-1.5">
               {signIn ? (
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={() => openSettings({ at: "workspace", section: "models" })}
-                >
+                <Button variant="outline" size="xs" onClick={() => openSettings(signIns)}>
                   Sign in again
                 </Button>
               ) : null}

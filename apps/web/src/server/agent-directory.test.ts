@@ -1,11 +1,12 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { personalWorkspaceId } from "@do-computer/protocol";
+import { APPS_NOT_SHARED, PRIME_NOT_CONNECTED } from "@do-computer/agent";
+import { HOUSEHOLD_WORKSPACE_ID, JANET_PRIME_ID, personalWorkspaceId } from "@do-computer/protocol";
 import type { ActorNamespace, AppDatabase } from "@do-computer/runtime";
 import { openNodeAppDatabase } from "@do-computer/runtime/node";
 import { describe, expect, it } from "vitest";
-import { agentDirectory, agentsBeside, areBeside } from "./agent-directory.ts";
+import { agentDirectory, agentsBeside, areBeside, executorDirectory } from "./agent-directory.ts";
 import { migrateAppDatabase } from "./schema.ts";
 
 async function database(): Promise<AppDatabase> {
@@ -113,5 +114,86 @@ describe("the agents an agent can write to", () => {
     expect(await directory.reply("bo", "ada", reply)).toBe(false);
     answers.set("/peers/bo/reply", Response.json({ error: "Busy" }, { status: 500 }));
     await expect(directory.reply("bo", "ada", reply)).rejects.toThrow("Busy");
+  });
+});
+
+describe("Janet Prime's sign-in to the Executor", () => {
+  /** Janet Prime, which keeps what it was asked and answers as `signedIn` says. */
+  function fakePrime(signedIn: boolean) {
+    const asked: { to: string; path: string; body: unknown }[] = [];
+    const namespace: ActorNamespace = {
+      get: (to) => ({
+        fetch: async (request: Request) => {
+          const path = new URL(request.url).pathname;
+          asked.push({ to, path, body: request.method === "POST" ? await request.json() : undefined });
+          if (path === "/executor") return Response.json({ connected: signedIn });
+          return signedIn
+            ? Response.json({ token: "access-2" })
+            : Response.json({ error: PRIME_NOT_CONNECTED }, { status: 400 });
+        },
+      }),
+    } as ActorNamespace;
+    return { namespace, asked };
+  }
+
+  const member = (db: AppDatabase, userId: string, workspaceId: string) =>
+    db.run(
+      "INSERT INTO dc_members (workspace_id, user_id, role, created_at) VALUES (?, ?, 'member', ?)",
+      workspaceId,
+      userId,
+      ++made,
+    );
+
+  it("is for Janets in Household and of its members' own, and for no other", async () => {
+    const db = await database();
+    await member(db, "maya", HOUSEHOLD_WORKSPACE_ID);
+    await member(db, "sawyer", "team-a");
+    await agent(db, JANET_PRIME_ID, "maya", HOUSEHOLD_WORKSPACE_ID);
+    await agent(db, "shared", "sawyer", HOUSEHOLD_WORKSPACE_ID);
+    await agent(db, "mayas", "maya", personalWorkspaceId("maya"));
+    await agent(db, "mayas-old", "maya", null);
+    await agent(db, "mayas-team", "maya", "team-a");
+    await agent(db, "sawyers", "sawyer", personalWorkspaceId("sawyer"));
+    // Moved into the own workspace of someone in Household, whoever made it.
+    await agent(db, "moved-to-maya", "sawyer", personalWorkspaceId("maya"));
+
+    const { namespace, asked } = fakePrime(true);
+    const directory = executorDirectory(db, () => namespace, "https://executor.example/mcp");
+    for (const id of [JANET_PRIME_ID, "shared", "mayas-old", "moved-to-maya"]) {
+      expect(await directory.status(id), id).toEqual({ connected: true });
+    }
+    for (const id of ["mayas-team", "sawyers", "nobody"]) expect(await directory.status(id), id).toBeUndefined();
+    asked.length = 0;
+    expect(await directory.status("mayas")).toEqual({ connected: true });
+    expect(await directory.token("mayas", "access-1")).toBe("access-2");
+    expect(await directory.status("sawyers")).toBeUndefined();
+    await expect(directory.token("sawyers", undefined)).rejects.toThrow(APPS_NOT_SHARED);
+    await expect(directory.token("mayas-team", undefined)).rejects.toThrow(APPS_NOT_SHARED);
+    // Janet Prime is asked only for a Janet of the household.
+    expect(asked).toEqual([
+      { to: JANET_PRIME_ID, path: "/executor", body: undefined },
+      { to: JANET_PRIME_ID, path: "/executor/token", body: { stale: "access-1" } },
+    ]);
+
+    // Whose it is leaving the household ends it at once.
+    await db.run("DELETE FROM dc_members WHERE user_id = ?", "maya");
+    await expect(directory.token("mayas", undefined)).rejects.toThrow(APPS_NOT_SHARED);
+    expect(await directory.token("shared", undefined)).toBe("access-2");
+  });
+
+  it("says plainly that a Household admin must connect apps, where Janet Prime has not", async () => {
+    const db = await database();
+    await member(db, "maya", HOUSEHOLD_WORKSPACE_ID);
+    await agent(db, "mayas", "maya", personalWorkspaceId("maya"));
+    const { namespace, asked } = fakePrime(false);
+    const directory = executorDirectory(db, () => namespace, "https://executor.example/mcp");
+    // No Janet Prime has been set up: nobody is asked.
+    expect(await directory.status("mayas")).toEqual({ connected: false });
+    await expect(directory.token("mayas", undefined)).rejects.toThrow(PRIME_NOT_CONNECTED);
+    expect(asked).toEqual([]);
+    // One that is not signed in says so itself.
+    await agent(db, JANET_PRIME_ID, "maya", HOUSEHOLD_WORKSPACE_ID);
+    expect(await directory.status("mayas")).toEqual({ connected: false });
+    await expect(directory.token("mayas", undefined)).rejects.toThrow(PRIME_NOT_CONNECTED);
   });
 });

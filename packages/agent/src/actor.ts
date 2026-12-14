@@ -124,7 +124,7 @@ import {
   slackBusExtension,
 } from "./bus.ts";
 import { CALL_ENTRY, type CallDirectory, type CallEntry, CallError, Calls, CallsDoc } from "./calls.ts";
-import { AppNeedsConsent, ConnectorError, Connectors, ConnectorsDoc } from "./connectors.ts";
+import { AppNeedsConsent, ConnectorError, Connectors, ConnectorsDoc, type ExecutorDirectory } from "./connectors.ts";
 import { Followers } from "./followers.ts";
 import { guardedFetch } from "./guarded-fetch.ts";
 import { HistoryError, historyExtension, HistoryIndex, readHistory, searchHistory } from "./history.ts";
@@ -396,10 +396,10 @@ export type AgentActorOptions = {
   /** Gives the agent a web search tool. Absent: it has none. */
   readonly webSearch?: WebSearchOptions;
   /**
-   * Where Apps is: the connector that reaches people's own accounts on other services. Default:
-   * Composio's MCP server. Only a test's stand-in is anywhere else.
+   * The household's Executor, which Apps is a connector to: where it is, and how a Janet other
+   * than Janet Prime uses Janet Prime's sign-in to it. Absent: there is no Apps.
    */
-  readonly appsUrl?: string;
+  readonly executor?: ExecutorDirectory;
   /**
    * Has a small model judge, when a run ends on what could be a progress update, whether the
    * agent meant to go on, and sets it going again if so. Absent: a run ends where the agent stops.
@@ -1491,6 +1491,7 @@ export class AgentActor implements Actor {
       // A main chat from before some tools were described only on demand keeps those it used.
       await this.#keepUsed(harness).catch((error) => this.#options.onReport?.(error));
       // Connector tools come and go while the agent runs, so they are installed after opening.
+      const executor = this.#options.executor;
       this.#connectors = new Connectors({
         sql: this.#host.sql,
         now: () => this.#host.now(),
@@ -1500,7 +1501,23 @@ export class AgentActor implements Actor {
         resolveHost: this.#options.resolveHost,
         blobs: this.#host.blobs,
         redirectUrl: () => this.#connectorRedirect(),
-        appsUrl: this.#options.appsUrl,
+        ...(executor === undefined
+          ? {}
+          : {
+              executor: {
+                url: executor.url,
+                // Janet Prime signs in itself. Every other Janet asks it, through the directory,
+                // which says whether it may.
+                ...(this.#host.name === JANET_PRIME_ID
+                  ? {}
+                  : {
+                      prime: {
+                        status: () => executor.status(this.#host.name),
+                        token: (stale: string | undefined) => executor.token(this.#host.name, stale),
+                      },
+                    }),
+              },
+            }),
         // It can send mail as someone, so it starts out asking before it does anything.
         appsAdded: async (id, c) => {
           await this.#approvals.setRules({ [`connector:${id}`]: "ask" }, c);
@@ -1952,10 +1969,25 @@ export class AgentActor implements Actor {
     ) {
       return json(await this.#slack.receive(await body<SlackMessage>(request), context));
     }
+    // Janet Prime's sign-in to the Executor, for the household's other Janets, which the host
+    // has checked are the household's.
+    if (segments[0] === "executor" && this.#host.name === JANET_PRIME_ID && this.#connectors !== undefined) {
+      if (segments[1] === undefined && method === "GET") {
+        return json({ connected: await this.#connectors.signedIn(context) });
+      }
+      if (segments[1] === "token" && segments[2] === undefined && method === "POST") {
+        const { stale } = await body<{ stale?: unknown }>(request);
+        return json({ token: await this.#connectors.lend(typeof stale === "string" ? stale : undefined, context) });
+      }
+    }
     if (segments[0] === "connectors" && this.#connectors !== undefined) {
       const connectors = this.#connectors;
       const connectorId = segments[1];
       const action = segments[2];
+      // Whether it can have Apps, and how. No connector's id is a word.
+      if (connectorId === "apps" && action === undefined && method === "GET") {
+        return json({ apps: (await connectors.appsAccess(context)) ?? null });
+      }
       // Where a sign-in returns to. Only the gateway can say, so only it can add or reconnect.
       const redirect = () => {
         const url = request.headers.get(CONNECTOR_REDIRECT_HEADER);

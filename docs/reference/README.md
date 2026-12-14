@@ -12,7 +12,7 @@ set one up, start with [the self-hosting guide](../self-hosting.md).
 - [Calling a Janet](calls.md): talking to one out loud, what pays for it, and what leaves the server
 - [Teams](teams.md)
 - [Slack](slack.md)
-- [Apps](apps.md): how the Composio connector works
+- [Apps](apps.md): how the connector to the household's Executor works
 - [Janets and the waiting list](doods.md)
 - [Notifications](notifications.md), and the app on a phone's home screen
 - [Desktop app](desktop.md)

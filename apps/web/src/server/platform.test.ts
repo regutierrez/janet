@@ -45,6 +45,19 @@ describe("the other addresses a server is reached at", () => {
   });
 });
 
+describe("the household's Executor", () => {
+  it("is there only where its address is given, and a typo stops the server", () => {
+    expect(readConfig({}).executorUrl).toBeUndefined();
+    expect(readConfig({ DC_EXECUTOR_URL: "" }).executorUrl).toBeUndefined();
+    expect(readConfig({ DC_EXECUTOR_URL: "https://esquie.example.ts.net:8443/mcp" }).executorUrl).toBe(
+      "https://esquie.example.ts.net:8443/mcp",
+    );
+    for (const wrong of ["esquie.example.ts.net/mcp", "ftp://executor.example.com/mcp"]) {
+      expect(() => readConfig({ DC_EXECUTOR_URL: wrong })).toThrow(/DC_EXECUTOR_URL/);
+    }
+  });
+});
+
 describe("a switch only a test turns on", () => {
   it("is off unless it is turned on, and refused on a server run for real", () => {
     expect(readConfig({}).testOldSideChats).toBe(false);

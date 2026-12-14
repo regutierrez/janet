@@ -11,7 +11,15 @@ export {
 export { type Caller, CALLER_HEADER, encodeCaller, readCaller, type SlackSender } from "./caller.ts";
 export { type CallAllowance, type CallDirectory, CallError, type CallPass } from "./calls.ts";
 export type { JudgeOptions } from "./keep-going.ts";
-export { APPS_NAME, APPS_URL, ConnectorError, Connectors, connectorToolName } from "./connectors.ts";
+export {
+  APPS_NAME,
+  APPS_NOT_SHARED,
+  ConnectorError,
+  Connectors,
+  connectorToolName,
+  type ExecutorDirectory,
+  PRIME_NOT_CONNECTED,
+} from "./connectors.ts";
 export { ChatsDoc, type ChatRecord, type ChatsState, IdentityDoc, type IdentityState } from "./docs.ts";
 export {
   type AgentModels,
@@ -29,12 +37,15 @@ export {
   createModelAccessActor,
   DEPLOYMENT_MODEL_ACCESS,
   type DeploymentAccess,
+  keepsModelSignIns,
   type ModelAccess,
   type ModelAccessOptions,
+  ONLY_HOUSEHOLD,
   workspaceCredentials,
   workspaceModelOptions,
 } from "./model-access.ts";
-export { mergeModelOptions, modelProviders, offeredModels } from "./model-providers.ts";
+export { loginMethods, mergeModelOptions, modelProviders, offeredModels } from "./model-providers.ts";
+export { CUSTOM_ENDPOINT } from "./adapters/custom-endpoint.ts";
 export { Library, LIBRARY_FOLDER, LibraryError, MAX_LIBRARY_FILE_BYTES } from "./library.ts";
 export { createLibraryActor, LIBRARY_AGENT_HEADER, LIBRARY_SITE_HEADER } from "./library-actor.ts";
 export { remoteLibrary } from "./library-remote.ts";

@@ -1,12 +1,14 @@
 import * as Schema from "effect/Schema";
-import type {
-  AnswerModelLoginRequest,
-  ModelLogin,
-  ModelLoginType,
-  ModelOption,
-  ModelProvider,
-  ModelProvidersState,
-  StartModelLoginRequest,
+import {
+  type AnswerModelLoginRequest,
+  HOUSEHOLD_WORKSPACE_ID,
+  type ModelLogin,
+  type ModelLoginMethod,
+  type ModelLoginType,
+  type ModelOption,
+  type ModelProvider,
+  type ModelProvidersState,
+  type StartModelLoginRequest,
 } from "@do-computer/protocol";
 import type { Actor, ActorHost, ActorStub } from "@do-computer/runtime";
 import type {
@@ -24,9 +26,10 @@ import {
   inOfferedOrder,
   isFeatured,
   isSuggested,
-  loginMethods,
   modelOption,
   modelProviders,
+  offeredLoginMethods,
+  providerName,
 } from "./model-providers.ts";
 import { isInherited } from "./own.ts";
 import { createVault } from "./vault.ts";
@@ -75,15 +78,20 @@ type Row = {
  * The credentials a workspace keeps, in the database of the actor that keeps them. Read once
  * and held in memory, which is safe because the actor is the only writer. Writes to one
  * provider's wait their turn, so a token is never exchanged twice at once.
+ *
+ * One that keeps no sign-ins (`keepsModelSignIns`) deletes what it kept from before, the first
+ * time it reads them.
  */
 class StoredCredentials implements CredentialStore {
   readonly #host: ActorHost;
+  readonly #keeps: boolean;
   #rows: Map<string, Row> | undefined;
   #loading: Promise<Map<string, Row>> | undefined;
   readonly #chains = new Map<string, Promise<unknown>>();
 
-  constructor(host: ActorHost) {
+  constructor(host: ActorHost, keeps: boolean) {
     this.#host = host;
+    this.#keeps = keeps;
   }
 
   async rows(): Promise<Map<string, Row>> {
@@ -95,6 +103,7 @@ class StoredCredentials implements CredentialStore {
           at INTEGER NOT NULL
         ) STRICT`,
       );
+      if (!this.#keeps) await this.#host.sql.run("DELETE FROM dc_model_credentials");
       const rows = await this.#host.sql.all<Row>("SELECT provider, json, by_id, by_name, at FROM dc_model_credentials");
       this.#rows = new Map(rows.filter((row) => !isInherited(row.provider)).map((row) => [row.provider, row]));
       return this.#rows;
@@ -209,6 +218,8 @@ function reason(error: unknown): string {
 export type ModelAccessOptions = {
   /** The providers there are to sign in to. Default: every one pi has that a page can sign in to. */
   readonly providers?: () => readonly Provider[];
+  /** The ways each provider is offered to sign in to. Default: the household's (`model-providers.ts`). */
+  readonly loginMethods?: (provider: Provider) => ModelLoginMethod[];
   /** Models added to a provider's own list, each `provider/model` (`extra-models.ts`). */
   readonly extraModels?: readonly string[];
   /**
@@ -240,7 +251,9 @@ export type ModelAccessOptions = {
  * (`vault.ts`): the same kind of thing, kept in the same place and handed out the same way.
  */
 export function createModelAccessActor(host: ActorHost, options: ModelAccessOptions = {}): Actor {
-  const credentials = new StoredCredentials(host);
+  const keeps = keepsModelSignIns(host.name);
+  const credentials = new StoredCredentials(host, keeps);
+  const loginMethods = (entry: Provider) => (keeps ? (options.loginMethods ?? offeredLoginMethods)(entry) : []);
   // No environment and no files: a workspace is signed in only to what is kept here.
   const models = createModels({
     credentials,
@@ -260,8 +273,7 @@ export function createModelAccessActor(host: ActorHost, options: ModelAccessOpti
     return found;
   };
 
-  /** A provider as it is named to people. pi marks one as older, which is not part of its name. */
-  const named = (entry: Provider) => ({ name: entry.name.replace(/\s*\(legacy\)$/i, "") });
+  const named = (entry: Provider) => ({ name: providerName(entry) });
 
   /** Whether the workspace is offered the models its deployment added to a provider's list. */
   const showsExtra = async () =>
@@ -453,6 +465,7 @@ export function createModelAccessActor(host: ActorHost, options: ModelAccessOpti
   });
 
   const start = async (input: StartModelLoginRequest, by: Caller | undefined) => {
+    if (!keeps) throw new Refusal({ status: 403, message: ONLY_HOUSEHOLD, code: "household_only" });
     prune();
     const from = provider(typeof input.providerId === "string" ? input.providerId : "");
     const type: ModelLoginType = input.type === "oauth" ? "oauth" : "api_key";
@@ -669,6 +682,9 @@ export function createModelAccessActor(host: ActorHost, options: ModelAccessOpti
       } catch {
         return json({ error: "Not found" }, 404);
       }
+      // One that keeps no sign-ins lets go of those it kept before, whatever it is asked first:
+      // its saved logins or cards too.
+      if (!keeps) await credentials.rows();
       try {
         return await route(request, segments);
       } catch (error) {
@@ -681,6 +697,18 @@ export function createModelAccessActor(host: ActorHost, options: ModelAccessOpti
     async alarm() {},
   };
 }
+
+/**
+ * Whether the actor of this name keeps sign-ins to model providers: Household's, which every
+ * Janet of the household runs on, and the deployment's. Any other workspace's keeps only its
+ * saved logins and cards.
+ */
+export const keepsModelSignIns = (name: string): boolean =>
+  name === HOUSEHOLD_WORKSPACE_ID || name === DEPLOYMENT_MODEL_ACCESS;
+
+/** Why a workspace other than Household cannot be signed in to a model provider. */
+export const ONLY_HOUSEHOLD =
+  "Model sign-ins are made once, for the whole household, in Janet Prime's settings under Model sign-ins.";
 
 /** The actor of an agent's workspace that keeps its sign-ins, or undefined where it has none. */
 export type ModelAccess = () => Promise<ActorStub | undefined>;

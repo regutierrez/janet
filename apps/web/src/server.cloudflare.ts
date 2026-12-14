@@ -18,7 +18,7 @@ import {
 } from "@do-computer/runtime/cloudflare";
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 import { env } from "cloudflare:workers";
-import { agentDirectory } from "./server/agent-directory.ts";
+import { agentDirectory, executorDirectory } from "./server/agent-directory.ts";
 import { admitToAgent, agentSocket } from "./server/agent-socket.ts";
 import { createAgentBeside } from "./server/agents.ts";
 import { browserDirectory } from "./server/browser-directory.ts";
@@ -103,7 +103,15 @@ export const AgentObject = createDurableActorClass<Env>({
       agentDirectory: agentDirectory(d1Database(env.DB), () => durableObjectNamespace(env.AGENT), createAgentBeside),
       appUrl: config.baseUrl,
       slackDirectory: slackDirectory(d1Database(env.DB), { apiUrl: config.slackApiUrl }),
-      appsUrl: config.appsUrl,
+      ...(config.executorUrl === undefined
+        ? {}
+        : {
+            executor: executorDirectory(
+              d1Database(env.DB),
+              () => durableObjectNamespace(env.AGENT),
+              config.executorUrl,
+            ),
+          }),
       onNotify: (notification) =>
         void notifyPeople(d1Database(env.DB), notification.agentId, notification.agentName, notification),
       onActivity: (change) => void tellPeopleOfAgent(d1Database(env.DB), durableObjectNamespace(env.PRESENCE), change),
