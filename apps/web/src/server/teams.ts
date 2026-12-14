@@ -207,6 +207,24 @@ export const requireCreator = Effect.fn("Workspaces.requireCreator")(function* (
   return yield* Effect.void;
 });
 
+const agentCount = `(SELECT COUNT(*) FROM dc_agents WHERE workspace_id = destination
+                      OR (personal AND workspace_id IS NULL AND owner_id = maker))`;
+
+const destination = `(SELECT ? AS maker, ? AS destination, ? AS personal, ? AS prime)`;
+
+const canReceive = `(personal OR EXISTS (
+    SELECT 1 FROM dc_members WHERE workspace_id = destination AND user_id = maker
+      AND (NOT prime OR role IN ('owner', 'admin'))
+  )) AND ${agentCount} < ?`;
+
+const destinationParams = (userId: string, workspaceId: string, prime: boolean) => [
+  userId,
+  workspaceId,
+  Number(workspaceId === personalWorkspaceId(userId)),
+  Number(prime),
+  MAX_AGENTS_PER_WORKSPACE,
+];
+
 export const reserveAgent = Effect.fn("Workspaces.reserveAgent")(function* (
   ownerId: string,
   workspaceId: string,
@@ -224,26 +242,18 @@ export const reserveAgent = Effect.fn("Workspaces.reserveAgent")(function* (
     db.get<{ id: string }>(
       `INSERT INTO dc_agents (id, owner_id, workspace_id, created_at)
        SELECT ?, maker, destination, ?
-       FROM (SELECT ? AS maker, ? AS destination, ? AS caller, ? AS personal, ? AS prime)
-       WHERE (personal OR EXISTS (
-                SELECT 1 FROM dc_members WHERE workspace_id = destination AND user_id = maker
-                  AND (NOT prime OR role IN ('owner', 'admin'))
-              ))
-         AND (caller IS NULL OR EXISTS (
-                SELECT 1 FROM dc_agents WHERE id = caller AND
+       FROM ${destination}
+       WHERE ${canReceive}
+         AND (? IS NULL OR EXISTS (
+                SELECT 1 FROM dc_agents WHERE id = ? AND
                   (workspace_id = destination OR (personal AND workspace_id IS NULL AND owner_id = maker))
               ))
-         AND (SELECT COUNT(*) FROM dc_agents WHERE workspace_id = destination
-               OR (personal AND workspace_id IS NULL AND owner_id = maker)) < ?
        ON CONFLICT (id) DO NOTHING RETURNING id`,
       id,
       now,
-      ownerId,
-      workspaceId,
+      ...destinationParams(ownerId, workspaceId, prime),
       Option.getOrNull(beside),
-      Number(personal),
-      Number(prime),
-      MAX_AGENTS_PER_WORKSPACE,
+      Option.getOrNull(beside),
     ),
   );
 
@@ -269,6 +279,85 @@ export const reserveAgent = Effect.fn("Workspaces.reserveAgent")(function* (
       ? `An account can have at most ${MAX_AGENTS_PER_WORKSPACE} Janets`
       : `A team can have at most ${MAX_AGENTS_PER_WORKSPACE} Janets`,
   });
+});
+
+const moveDenied = () => new Refusal({ status: 403, message: "Only an admin can move a team's Janet." });
+
+const full = () =>
+  new Refusal({ status: 409, message: `It is full there: at most ${MAX_AGENTS_PER_WORKSPACE} Janets.` });
+
+export const checkMove = Effect.fn("Workspaces.checkMove")(function* (
+  userId: string,
+  agentId: string,
+  requested: Option.Option<string>,
+) {
+  const found = yield* accessFor(userId, agentId);
+
+  if (Option.isNone(found)) return yield* new Refusal({ status: 404, message: "Janet not found" });
+
+  if (Option.isNone(requested)) return yield* invalid("Say which workspace to move it to.");
+
+  if (!mayRemoveAgent(found.value)) return yield* moveDenied();
+
+  const target = requested.value;
+
+  if (Option.isNone(yield* workspaceRole(userId, target))) {
+    return yield* new Refusal({ status: 404, message: "Team not found" });
+  }
+
+  const source = found.value.workspaceId;
+
+  if (source !== target) {
+    const db = yield* WorkspaceDatabase;
+
+    const space = yield* Effect.promise(() =>
+      db.get(`SELECT 1 FROM ${destination} WHERE ${canReceive}`, ...destinationParams(userId, target, false)),
+    );
+
+    if (space === undefined) return yield* full();
+  }
+
+  return { source, target };
+});
+
+export const transferAgent = Effect.fn("Workspaces.transferAgent")(function* (
+  userId: string,
+  agentId: string,
+  source: string,
+  target: string,
+) {
+  const db = yield* WorkspaceDatabase;
+  const personal = Number(source === personalWorkspaceId(userId));
+
+  const moved = yield* Effect.promise(() =>
+    db.get(
+      `UPDATE dc_agents SET workspace_id = ?
+     WHERE id = ? AND id <> ?
+       AND (workspace_id = ? OR (? AND workspace_id IS NULL AND owner_id = ?))
+       AND (? OR EXISTS (SELECT 1 FROM dc_members WHERE workspace_id = ? AND user_id = ? AND role IN ('owner', 'admin')))
+       AND EXISTS (SELECT 1 FROM ${destination} WHERE ${canReceive})
+     RETURNING id`,
+      target,
+      agentId,
+      JANET_PRIME_ID,
+      source,
+      personal,
+      userId,
+      personal,
+      source,
+      userId,
+      ...destinationParams(userId, target, false),
+    ),
+  );
+
+  if (moved !== undefined) return yield* Effect.void;
+  const current = yield* storedAgent(agentId);
+
+  if (Option.isNone(current)) return yield* new Refusal({ status: 404, message: "Janet not found" });
+
+  if (current.value.workspaceId === source) yield* checkMove(userId, agentId, Option.some(target));
+
+  return yield* new Refusal({ status: 409, message: "This Janet has moved. Try again." });
 });
 
 /** The ids of every workspace the user is in, their own first. */

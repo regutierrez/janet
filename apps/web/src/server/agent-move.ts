@@ -1,49 +1,109 @@
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
 import { getPlatform } from "#platform";
-import { type AgentSummary, isPersonalWorkspace, type Outfit } from "@do-computer/protocol";
-import {
-  agentFor,
-  callAgent,
-  fail,
-  json,
-  MAX_AGENTS_PER_WORKSPACE,
-  reauthorize,
-  teamName,
-  tellAgentItsTeam,
-} from "./agents.ts";
+import { isPersonalWorkspace } from "@do-computer/protocol";
+import { AgentSummary } from "@do-computer/protocol/requests";
+import { callAgent, fail, json, reauthorize, teamName, tellAgentItsTeam } from "./agents.ts";
 import type { SessionUser } from "./auth.ts";
 import { moveMachinesOf, removeMisfitComputersOf } from "./computers.ts";
 import { defaultModelIn, offersModel } from "./models.ts";
 import { announce } from "./presence.ts";
-import { mayRemoveAgent, roleIn } from "./teams.ts";
+import { checkMove, Refusal, storedAgent, transferAgent, WorkspaceDatabase } from "./teams.ts";
 import { addToWardrobe } from "./wardrobe.ts";
+
+const modelChoice = Schema.Struct({ model: AgentSummary.fields.model });
+const readModel = Schema.decodeUnknownEffect(Schema.Struct({ agent: modelChoice }));
+const writeModel = Schema.encodeEffect(Schema.fromJsonString(modelChoice));
+const readOutfit = Schema.decodeUnknownEffect(Schema.Struct({ outfit: AgentSummary.fields.outfit }));
+const readTarget = Schema.decodeUnknownOption(Schema.String);
 
 /**
  * An agent runs on a model of a provider its workspace is signed in to only while it is there.
  * Moved to a workspace that is not signed in to it, it is set to that workspace's usual model,
  * so that it goes on answering.
  */
-async function keepRunnable(agentId: string, workspaceId: string): Promise<void> {
-  const response = await callAgent(agentId, "/").catch(() => undefined);
-  if (response === undefined || !response.ok) return;
-  const { agent } = (await response.json()) as { agent: AgentSummary };
-  if (await offersModel(agent.model, workspaceId)) return;
-  await callAgent(agentId, "/", {
-    method: "PATCH",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ model: await defaultModelIn(workspaceId) }),
-  }).catch(() => undefined);
-}
+const keepRunnable = Effect.fn("Agents.keepRunnable")(function* (agentId: string, workspaceId: string) {
+  const response = yield* Effect.tryPromise(() => callAgent(agentId, "/"));
+
+  if (!response.ok) return yield* Effect.void;
+  const { agent } = yield* Effect.tryPromise(() => response.json()).pipe(Effect.flatMap(readModel));
+
+  if (yield* Effect.promise(() => offersModel(agent.model, workspaceId))) return yield* Effect.void;
+  const model = yield* Effect.promise(() => defaultModelIn(workspaceId));
+  const body = yield* writeModel({ model }).pipe(Effect.orDie);
+
+  yield* Effect.tryPromise(() =>
+    callAgent(agentId, "/", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body,
+    }),
+  );
+
+  return yield* Effect.void;
+});
 
 /**
  * The wardrobe stays with the workspace an agent leaves, as the library does, and it keeps on
  * what it has on: those things go into the wardrobe where it arrives, as found by it.
  */
-async function bringWhatItWears(agentId: string, workspaceId: string): Promise<void> {
-  const response = await callAgent(agentId, "/creature").catch(() => undefined);
-  if (response === undefined || !response.ok) return;
-  const { outfit } = (await response.json()) as { outfit?: Outfit };
-  await addToWardrobe(workspaceId, Object.values(outfit ?? {}), agentId).catch(() => undefined);
-}
+const bringWhatItWears = Effect.fn("Agents.bringWhatItWears")(function* (agentId: string, workspaceId: string) {
+  const response = yield* Effect.tryPromise(() => callAgent(agentId, "/creature"));
+
+  if (!response.ok) return yield* Effect.void;
+  const { outfit } = yield* Effect.tryPromise(() => response.json()).pipe(Effect.flatMap(readOutfit));
+
+  yield* Effect.tryPromise(() => addToWardrobe(workspaceId, Object.values(outfit ?? {}), agentId));
+
+  return yield* Effect.void;
+});
+
+const finishMove = Effect.fn("Agents.finishMove")(function* (id: string, source: string, target: string) {
+  yield* keepRunnable(id, target).pipe(Effect.ignore);
+  yield* Effect.promise(() => moveMachinesOf(id, target));
+  yield* Effect.promise(() => removeMisfitComputersOf(id));
+  yield* bringWhatItWears(id, target).pipe(Effect.ignore);
+  yield* Effect.promise(() => announce(source));
+  yield* Effect.promise(() => announce(target));
+});
+
+const unreachable = () => new Refusal({ status: 502, message: "The Janet could not be told. Try again." });
+
+const tell = Effect.fn("Agents.tellTeam")(function* (id: string, workspaceId: string) {
+  const team = yield* Effect.promise(() => teamName(workspaceId));
+  const response = yield* Effect.tryPromise({ try: () => tellAgentItsTeam(id, workspaceId, team), catch: unreachable });
+
+  if (response.status === 409) return yield* Effect.fail(response);
+
+  if (!response.ok) return yield* unreachable();
+
+  return yield* Effect.void;
+});
+
+const restoreTeam = Effect.fn("Agents.restoreTeam")(function* (id: string) {
+  const current = yield* storedAgent(id);
+
+  if (Option.isSome(current)) yield* tell(id, current.value.workspaceId);
+});
+
+const move = Effect.fn("Agents.move")(function* (userId: string, id: string, workspaceId: Option.Option<string>) {
+  const { source, target } = yield* checkMove(userId, id, workspaceId);
+
+  if (source === target) return yield* Effect.void;
+
+  yield* tell(id, target);
+  yield* transferAgent(userId, id, source, target).pipe(Effect.tapCause(() => restoreTeam(id)));
+
+  const reset = isPersonalWorkspace(source)
+    ? Effect.void
+    : Effect.promise(() => reauthorize(getPlatform().agents.get(id)));
+
+  yield* reset.pipe(Effect.ensuring(finishMove(id, source, target)));
+
+  return yield* Effect.void;
+});
 
 /**
  * Move an agent to another of the user's workspaces, with what is its own: its memory, chats,
@@ -52,32 +112,14 @@ async function bringWhatItWears(agentId: string, workspaceId: string): Promise<v
  * delete it where it is can move it, to anywhere they are a member.
  */
 export async function moveAgent(user: SessionUser, agentId: string, workspaceId: unknown): Promise<Response> {
-  const { db, agents } = getPlatform();
-  const access = await agentFor(user, agentId);
-  if (access === undefined) return fail(404, "Janet not found");
-  if (typeof workspaceId !== "string") return fail(400, "Say which workspace to move it to.");
-  if (!mayRemoveAgent(access)) return fail(403, "Only an admin can move a team's Janet.");
-  if ((await roleIn(db, user.id, workspaceId)) === undefined) return fail(404, "Team not found");
-  if (workspaceId === access.workspaceId) return json({ ok: true });
-  const count = await db.get<{ n: number }>("SELECT COUNT(*) AS n FROM dc_agents WHERE workspace_id = ?", workspaceId);
-  if ((count?.n ?? 0) >= MAX_AGENTS_PER_WORKSPACE) {
-    return fail(409, `It is full there: at most ${MAX_AGENTS_PER_WORKSPACE} Janets.`);
-  }
-  // Told first: an agent that thinks it is in a team it is not yet in does no harm, and one
-  // that is shared without knowing it would talk as if to one person.
-  const told = await tellAgentItsTeam(agentId, workspaceId, await teamName(workspaceId));
-  if (told.status === 409) return told;
-  if (!told.ok) return fail(502, "The Janet could not be told. Try again.");
-  await db.run("UPDATE dc_agents SET workspace_id = ? WHERE id = ?", workspaceId, agentId);
-  try {
-    if (!isPersonalWorkspace(access.workspaceId)) await reauthorize(agents.get(agentId));
-  } finally {
-    await keepRunnable(agentId, workspaceId);
-    await moveMachinesOf(agentId, workspaceId);
-    await removeMisfitComputersOf(agentId);
-    await bringWhatItWears(agentId, workspaceId);
-    await announce(access.workspaceId);
-    await announce(workspaceId);
-  }
-  return json({ ok: true });
+  const result = await move(user.id, agentId, readTarget(workspaceId)).pipe(
+    Effect.provideService(WorkspaceDatabase, getPlatform().db),
+    Effect.result,
+    Effect.runPromise,
+  );
+
+  if (Result.isSuccess(result)) return json({ ok: true });
+  const error = result.failure;
+
+  return error instanceof Response ? error : fail(error.status, error.message);
 }

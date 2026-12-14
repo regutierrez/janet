@@ -17,6 +17,7 @@ const world = vi.hoisted(() => ({
   failDestroy: false,
   failInit: false,
   onModels: async (): Promise<void> => {},
+  onTeam: async (): Promise<void> => {},
   invalidInit: false,
   rejectName: false,
   household: null as string | null,
@@ -44,6 +45,8 @@ vi.mock("#platform", () => ({
           if (request.method !== "GET") {
             world.bodies.push({ agentId, path, body: await request.json().catch(() => undefined) });
           }
+
+          if (path === "/team") await world.onTeam();
 
           return Response.json({
             agent: {
@@ -91,6 +94,7 @@ vi.mock("#platform", () => ({
 }));
 
 const { addableKinds, addMachineFor, removeMachineFor } = await import("./computers.ts");
+const { moveAgent } = await import("./agent-move.ts");
 const { createAgent, createAgentBeside, proxyToAgent, MAX_AGENTS_PER_WORKSPACE } = await import("./agents.ts");
 const { patchWorkspace, patchWorkspaceOptions, postInvitations, postWorkspace } = await import("./workspaces.ts");
 
@@ -118,6 +122,9 @@ beforeEach(async () => {
   world.bodies.length = 0;
   world.destroyed.length = 0;
   world.onModels = async () => {};
+
+  world.onTeam = async () => {};
+
   world.failInit = false;
   world.invalidInit = false;
   world.rejectName = false;
@@ -216,6 +223,75 @@ describe("Janet Prime", () => {
     expect(await createAgentBeside("shared", { name: "Extra", by: "departed" })).toEqual({
       error: "Nobody this Janet works for is in its workspace any more.",
     });
+  });
+
+  it("moves only one Janet into the last Household slot and restores the other's private identity", async () => {
+    for (let n = 1; n < MAX_AGENTS_PER_WORKSPACE; n++) await agent("shared-" + n, "sawyer", "household");
+
+    const responses = await Promise.all(["a1", "a2"].map((id) => moveAgent(user("sawyer"), id, "household")));
+
+    expect(responses.map((response) => response.status).sort((a, b) => a - b)).toEqual([200, 409]);
+    expect(await db().all("SELECT id FROM dc_agents WHERE workspace_id = 'household'")).toHaveLength(
+      MAX_AGENTS_PER_WORKSPACE,
+    );
+    const privateId = responses[0]?.status === 409 ? "a1" : "a2";
+    expect(await db().all("SELECT id FROM dc_agents WHERE workspace_id = ?", WORKSPACE)).toEqual([{ id: privateId }]);
+    expect(world.bodies.findLast((sent) => sent.path === "/team" && sent.agentId === privateId)?.body).toEqual({
+      team: null,
+    });
+  });
+
+  it("leaves a private Janet private if the destination removes the mover while the agent is being told", async () => {
+    world.onTeam = () => db().run("DELETE FROM dc_members WHERE user_id = 'sawyer'");
+    expect((await moveAgent(user("sawyer"), "a1", "household")).status).toBe(404);
+    expect(await db().get("SELECT workspace_id FROM dc_agents WHERE id = 'a1'")).toEqual({ workspace_id: WORKSPACE });
+    expect(world.bodies.map((sent) => sent.body)).toEqual([{ team: "Household" }, { team: null }]);
+    expect(world.household).toBeNull();
+  });
+
+  it("restores Household chat rules if an admin loses permission during a move out", async () => {
+    await agent("shared", "maya", "household");
+    world.onTeam = () => db().run("UPDATE dc_members SET role = 'member' WHERE user_id = 'jon'");
+    expect((await moveAgent(user("jon"), "shared", personalWorkspaceId("jon"))).status).toBe(403);
+    expect(await db().get("SELECT workspace_id FROM dc_agents WHERE id = 'shared'")).toEqual({
+      workspace_id: "household",
+    });
+    expect(world.bodies.map((sent) => sent.body)).toEqual([{ team: null }, { team: "Household" }]);
+    expect(world.household).toBe("1");
+  });
+
+  it("does not overwrite an intervening move or restore an obsolete team", async () => {
+    await db().run("INSERT INTO dc_workspaces VALUES ('tide', 'Tidewater', 'teal', 'maya', 1)");
+    world.onTeam = () => db().run("UPDATE dc_agents SET workspace_id = 'tide' WHERE id = 'a1'");
+    expect((await moveAgent(user("sawyer"), "a1", "household")).status).toBe(409);
+    expect(await db().get("SELECT workspace_id FROM dc_agents WHERE id = 'a1'")).toEqual({ workspace_id: "tide" });
+    expect(world.bodies.map((sent) => sent.body)).toEqual([{ team: "Household" }, { team: "Tidewater" }]);
+  });
+
+  it("restores the original team when the database cannot save the transfer", async () => {
+    await db().run(
+      "CREATE TRIGGER refuse BEFORE UPDATE OF workspace_id ON dc_agents BEGIN SELECT RAISE(ABORT, 'write failed'); END",
+    );
+    await expect(moveAgent(user("sawyer"), "a1", "household")).rejects.toThrow("write failed");
+    expect(await db().get("SELECT workspace_id FROM dc_agents WHERE id = 'a1'")).toEqual({ workspace_id: WORKSPACE });
+    expect(world.bodies.map((sent) => sent.body)).toEqual([{ team: "Household" }, { team: null }]);
+  });
+
+  it("checks access before malformed destinations and skips notifications for an unchanged workspace", async () => {
+    expect((await moveAgent(user("maya"), "a1", null)).status).toBe(404);
+    expect((await moveAgent(user("sawyer"), "a1", null)).status).toBe(400);
+    expect((await moveAgent(user("sawyer"), "a1", personalWorkspaceId("maya"))).status).toBe(404);
+    expect((await moveAgent(user("sawyer"), "a1", WORKSPACE)).status).toBe(200);
+    expect(world.calls).toEqual([]);
+  });
+
+  it("does not move into a personal workspace filled by legacy agents", async () => {
+    await agent("shared", "sawyer", "household");
+
+    for (let n = 2; n < MAX_AGENTS_PER_WORKSPACE; n++) await agent("private-" + n);
+    await db().run("UPDATE dc_agents SET workspace_id = NULL WHERE id = 'a1'");
+    expect((await moveAgent(user("sawyer"), "shared", WORKSPACE)).status).toBe(409);
+    expect(world.calls).toEqual([]);
   });
 
   it("does not rename or notify an agent when the team color is invalid", async () => {
