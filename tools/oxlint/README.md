@@ -1,8 +1,8 @@
 # Janet quality checks
 
 The fork uses the lint and formatting rules from Janet `dda56b3f6c4b6265831dc24c727f8cc93b300882`.
-The formatter is Oxfmt. `pnpm check` runs the existing workspace type checks. The separate strict
-checks also inspect code that predates the migration. They report violations until those are fixed.
+The formatter is Oxfmt. `pnpm check` checks the workspaces and the Exact protocol mount. The separate
+strict checks also inspect code that predates the migration. They report violations until those are fixed.
 
 ## Scope
 
@@ -43,6 +43,10 @@ Both return a failure while there are findings. No product code is rewritten.
 Use the Node and pnpm versions in [the root manifest](../../package.json). Use the pinned
 versions of Effect and its Vitest integration in [the catalog](../../pnpm-workspace.yaml).
 
+- `pnpm check:exact-protocol` type-checks the scripts, the protocol through Exact's symlink and a chat
+  consumer that needs no generated app declarations. It sends a decoded message through the mounted chat
+  reducer and checks its author and idle state. Local TypeScript resolves imports above the symlink, so
+  the root needs the same Effect version as the protocol. This does not run the Exact app or bundle Effect.
 - `pnpm format:check` checks formatting. `pnpm format` writes changes across the repository.
 - `pnpm lint` runs Oxlint. For a small change, pass the affected paths after the command.
 - `pnpm lint:tools` checks the policy code. `pnpm test:lint` exercises the rules and their scope.

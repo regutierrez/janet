@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2024", "DOM"], "types": ["node"] },
+  "include": ["*.ts", "../apps/do-exact/data/chat-kept.ts", "../apps/do-exact/protocol/index.ts"]
+}
