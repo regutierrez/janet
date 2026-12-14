@@ -34,6 +34,7 @@ import type { AppDatabase } from "@do-computer/runtime";
  */
 
 const MAX_TEAMS_PER_USER = 20;
+export const MAX_AGENTS_PER_WORKSPACE = 20;
 const MAX_MEMBERS = 50;
 const MAX_PENDING_INVITATIONS = 50;
 const MAX_NAME_CHARS = 60;
@@ -140,33 +141,32 @@ interface StoredAgent extends Schema.Schema.Type<typeof StoredAgent> {}
 
 const readStoredAgent = Schema.decodeUnknownEffect(StoredAgent);
 
-const storedAgent = Effect.fn("Workspaces.storedAgent")(function* (agentId: string) {
+export const storedAgent = Effect.fn("Workspaces.storedAgent")(function* (agentId: string) {
   const db = yield* WorkspaceDatabase;
 
   const record = yield* Effect.promise(() =>
     db.get("SELECT id, owner_id, workspace_id, created_at FROM dc_agents WHERE id = ?", agentId),
   );
 
-  if (record === undefined) return Option.none<StoredAgent>();
+  if (record === undefined) return Option.none<Omit<AgentAccess, "role">>();
+  const row: StoredAgent = yield* readStoredAgent(record).pipe(Effect.orDie);
 
-  return Option.some(yield* readStoredAgent(record).pipe(Effect.orDie));
+  return Option.some({
+    id: row.id,
+    ownerId: row.owner_id,
+    workspaceId: Option.getOrElse(row.workspace_id, () => personalWorkspaceId(row.owner_id)),
+    createdAt: row.created_at,
+  });
 });
 
 const accessFor = Effect.fn("Workspaces.agentAccess")(function* (userId: string, agentId: string) {
   const found = yield* storedAgent(agentId);
 
   if (Option.isNone(found)) return Option.none<AgentAccess>();
-  const row = found.value;
-  const workspaceId = Option.getOrElse(row.workspace_id, () => personalWorkspaceId(row.owner_id));
-  const membership = yield* workspaceRole(userId, workspaceId);
+  const agent = found.value;
+  const membership = yield* workspaceRole(userId, agent.workspaceId);
 
-  return Option.map(membership, (role) => ({
-    id: row.id,
-    ownerId: row.owner_id,
-    workspaceId,
-    createdAt: row.created_at,
-    role,
-  }));
+  return Option.map(membership, (role) => ({ ...agent, role }));
 });
 
 export function agentAccess(db: AppDatabase, userId: string, agentId: string) {
@@ -183,6 +183,93 @@ export const mayManageCredentials = (workspaceId: string, role: WorkspaceRole) =
   canManageCredentials({ id: workspaceId, role });
 
 export const PRIME_ADMIN_REQUIRED = "Only a Household admin can set up Janet Prime.";
+
+const checkPrimeWorkspace = (workspaceId: string, prime: boolean) =>
+  prime && workspaceId !== HOUSEHOLD_WORKSPACE_ID
+    ? Effect.fail(new Refusal({ status: 400, message: "Janet Prime belongs in Household." }))
+    : Effect.void;
+
+export const requireCreator = Effect.fn("Workspaces.requireCreator")(function* (
+  userId: string,
+  workspaceId: string,
+  prime: boolean,
+) {
+  const role = yield* workspaceRole(userId, workspaceId);
+
+  if (Option.isNone(role)) return yield* new Refusal({ status: 404, message: "Team not found" });
+
+  yield* checkPrimeWorkspace(workspaceId, prime);
+
+  if (prime && !mayConfigureAgent({ id: JANET_PRIME_ID, workspaceId, role: role.value })) {
+    return yield* new Refusal({ status: 403, message: PRIME_ADMIN_REQUIRED });
+  }
+
+  return yield* Effect.void;
+});
+
+export const reserveAgent = Effect.fn("Workspaces.reserveAgent")(function* (
+  ownerId: string,
+  workspaceId: string,
+  prime: boolean,
+  beside: Option.Option<string>,
+) {
+  const db = yield* WorkspaceDatabase;
+  const now = yield* Clock.currentTimeMillis;
+  const id = prime ? JANET_PRIME_ID : yield* (yield* SecureRandom.SecureRandom).uuidV4();
+  const personal = workspaceId === personalWorkspaceId(ownerId);
+
+  yield* checkPrimeWorkspace(workspaceId, prime);
+
+  const inserted = yield* Effect.promise(() =>
+    db.get<{ id: string }>(
+      `INSERT INTO dc_agents (id, owner_id, workspace_id, created_at)
+       SELECT ?, maker, destination, ?
+       FROM (SELECT ? AS maker, ? AS destination, ? AS caller, ? AS personal, ? AS prime)
+       WHERE (personal OR EXISTS (
+                SELECT 1 FROM dc_members WHERE workspace_id = destination AND user_id = maker
+                  AND (NOT prime OR role IN ('owner', 'admin'))
+              ))
+         AND (caller IS NULL OR EXISTS (
+                SELECT 1 FROM dc_agents WHERE id = caller AND
+                  (workspace_id = destination OR (personal AND workspace_id IS NULL AND owner_id = maker))
+              ))
+         AND (SELECT COUNT(*) FROM dc_agents WHERE workspace_id = destination
+               OR (personal AND workspace_id IS NULL AND owner_id = maker)) < ?
+       ON CONFLICT (id) DO NOTHING RETURNING id`,
+      id,
+      now,
+      ownerId,
+      workspaceId,
+      Option.getOrNull(beside),
+      Number(personal),
+      Number(prime),
+      MAX_AGENTS_PER_WORKSPACE,
+    ),
+  );
+
+  if (inserted !== undefined) return inserted.id;
+
+  yield* requireCreator(ownerId, workspaceId, prime);
+
+  if (prime && Option.isSome(yield* storedAgent(id))) {
+    return yield* new Refusal({ status: 409, message: "Janet Prime is already set up." });
+  }
+
+  if (Option.isSome(beside)) {
+    const caller = yield* storedAgent(beside.value);
+
+    if (Option.isNone(caller) || caller.value.workspaceId !== workspaceId) {
+      return yield* new Refusal({ status: 404, message: "This Janet is not in that workspace any more." });
+    }
+  }
+
+  return yield* new Refusal({
+    status: 409,
+    message: personal
+      ? `An account can have at most ${MAX_AGENTS_PER_WORKSPACE} Janets`
+      : `A team can have at most ${MAX_AGENTS_PER_WORKSPACE} Janets`,
+  });
+});
 
 /** The ids of every workspace the user is in, their own first. */
 export const visibleWorkspaceIds = Effect.fn("Workspaces.ids")(function* (userId: string) {
@@ -207,10 +294,9 @@ const audience = Effect.fn("Workspaces.audience")(function* (agentId: string) {
   const found = yield* storedAgent(agentId);
 
   if (Option.isNone(found)) return [];
-  const row = found.value;
+  const { workspaceId, ownerId } = found.value;
 
-  if (Option.isNone(row.workspace_id) || isPersonalWorkspace(row.workspace_id.value)) return [row.owner_id];
-  const workspaceId = row.workspace_id.value;
+  if (isPersonalWorkspace(workspaceId)) return [ownerId];
   const db = yield* WorkspaceDatabase;
 
   const members = yield* Effect.promise(() =>

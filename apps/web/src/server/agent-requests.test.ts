@@ -16,7 +16,9 @@ const world = vi.hoisted(() => ({
   destroyed: [] as string[],
   failDestroy: false,
   failInit: false,
+  onModels: async (): Promise<void> => {},
   invalidInit: false,
+  rejectName: false,
   household: null as string | null,
 }));
 
@@ -34,6 +36,8 @@ vi.mock("#platform", () => ({
         fetch: async (request: Request) => {
           const path = new URL(request.url).pathname;
           world.household = request.headers.get("x-janet-household");
+
+          if (request.method === "PATCH" && path === "/" && world.rejectName) throw new Error("offline");
           if (path === "/init" && world.failInit) return new Response(null, { status: 502 });
 
           world.calls.push(`${request.method} ${agentId} ${path}`);
@@ -60,7 +64,15 @@ vi.mock("#platform", () => ({
     },
     presence: { get: () => ({ fetch: async () => Response.json({ ok: true }) }) },
     // No workspace here is signed in to a model provider.
-    modelAccess: { get: () => ({ fetch: async () => Response.json({ models: [] }) }) },
+    modelAccess: {
+      get: () => ({
+        fetch: async () => {
+          await world.onModels();
+
+          return Response.json({ models: [] });
+        },
+      }),
+    },
     machines: {
       kinds: [],
       default: "just-bash",
@@ -105,8 +117,10 @@ beforeEach(async () => {
   world.calls.length = 0;
   world.bodies.length = 0;
   world.destroyed.length = 0;
+  world.onModels = async () => {};
   world.failInit = false;
   world.invalidInit = false;
+  world.rejectName = false;
   world.failDestroy = false;
   await migrateAppDatabase(db());
   // The accounts table is the sign-in library's, which these tests do without.
@@ -142,6 +156,66 @@ describe("Janet Prime", () => {
     expect(await db().all("SELECT id FROM dc_agents WHERE workspace_id = 'household'")).toEqual([
       { id: "janet-prime" },
     ]);
+  });
+
+  it("reserves the last Household slot only once across ordinary and Prime setup", async () => {
+    for (let n = 1; n < MAX_AGENTS_PER_WORKSPACE; n++) await agent("shared-" + n, "sawyer", "household");
+    const request = new Request("http://app/api/agents", { method: "POST", body: '{"workspaceId":"household"}' });
+    const answers = await Promise.all([create("jon"), createAgent(user("maya"), request)]);
+
+    expect(answers.map(({ status }) => status).sort((left, right) => left - right)).toEqual([201, 409]);
+    expect(await db().all("SELECT id FROM dc_agents WHERE workspace_id = 'household'")).toHaveLength(
+      MAX_AGENTS_PER_WORKSPACE,
+    );
+    expect(world.calls.filter((call) => call.endsWith(" /init"))).toHaveLength(1);
+  });
+
+  it("does not let an admin demoted during model lookup finish Prime setup", async () => {
+    world.onModels = () => db().run("UPDATE dc_members SET role = 'member' WHERE user_id = 'jon'");
+    expect((await create("jon")).status).toBe(403);
+    expect(await db().all("SELECT id FROM dc_agents WHERE workspace_id = 'household'")).toEqual([]);
+    expect(world.calls).toEqual([]);
+  });
+
+  it("does not create a shared Janet after its maker loses membership during model lookup", async () => {
+    world.onModels = () => db().run("DELETE FROM dc_members WHERE user_id = 'maya'");
+    const request = new Request("http://app/api/agents", { method: "POST", body: '{"workspaceId":"household"}' });
+
+    expect((await createAgent(user("maya"), request)).status).toBe(404);
+    expect(await db().all("SELECT id FROM dc_agents WHERE workspace_id = 'household'")).toEqual([]);
+    expect(world.calls).toEqual([]);
+  });
+
+  it("does not create a neighbor in the workspace its caller left during model lookup", async () => {
+    world.onModels = () => db().run("UPDATE dc_agents SET workspace_id = 'household' WHERE id = 'a1'");
+    expect(await createAgentBeside("a1", { name: "Scout" })).toHaveProperty("error");
+    expect(await db().all("SELECT id FROM dc_agents WHERE workspace_id = ?", WORKSPACE)).toEqual([{ id: "a2" }]);
+    expect(world.calls).toEqual([]);
+  });
+
+  it("uses the current member for a neighbor and falls back to the maker only while still a member", async () => {
+    await agent("shared", "sawyer", "household");
+
+    for (const [by, ownerId] of [
+      ["maya", "maya"],
+      ["departed", "sawyer"],
+    ] as const) {
+      const result = await createAgentBeside("shared", { name: "Scout-" + by, by });
+
+      if ("error" in result) throw new Error(result.error);
+      expect(await db().get("SELECT owner_id, workspace_id FROM dc_agents WHERE id = ?", result.id)).toEqual({
+        owner_id: ownerId,
+        workspace_id: "household",
+      });
+      expect(world.bodies.find((sent) => sent.agentId === result.id && sent.path === "/")?.body).toEqual({
+        name: result.name,
+      });
+    }
+
+    await db().run("DELETE FROM dc_members WHERE user_id = 'sawyer'");
+    expect(await createAgentBeside("shared", { name: "Extra", by: "departed" })).toEqual({
+      error: "Nobody this Janet works for is in its workspace any more.",
+    });
   });
 
   it("does not rename or notify an agent when the team color is invalid", async () => {
@@ -367,6 +441,41 @@ describe("an agent making another", () => {
       tagline: "Watches the news",
       soul: "You are brief.",
     });
+  });
+
+  it("reserves only the last private slot when two agents create neighbors together", async () => {
+    for (let n = 3; n < MAX_AGENTS_PER_WORKSPACE; n++) await agent("more-" + n);
+
+    const results = await Promise.all([
+      createAgentBeside("a1", { name: "Scout" }),
+      createAgentBeside("a2", { name: "Poppy" }),
+    ]);
+
+    expect(results.filter((made) => "error" in made)).toEqual([
+      { error: `The workspace already has ${MAX_AGENTS_PER_WORKSPACE} Janets, which is the most it can have.` },
+    ]);
+    expect(await db().all("SELECT id FROM dc_agents WHERE workspace_id = ?", WORKSPACE)).toHaveLength(
+      MAX_AGENTS_PER_WORKSPACE,
+    );
+    expect(world.calls.filter((call) => call.endsWith(" /init"))).toHaveLength(1);
+    expect(world.calls.filter((call) => call.startsWith("PATCH "))).toHaveLength(1);
+  });
+
+  it("counts older agents without a workspace toward their owner's private limit", async () => {
+    await db().run("UPDATE dc_agents SET workspace_id = NULL WHERE id = 'a1'");
+
+    for (let n = 2; n < MAX_AGENTS_PER_WORKSPACE; n++) await agent("older-" + n);
+    expect(await createAgentBeside("a1", { name: "Extra" })).toHaveProperty("error");
+    expect(world.calls).toEqual([]);
+  });
+
+  it("explains how to finish setup when the new agent cannot be reached for naming", async () => {
+    world.rejectName = true;
+    expect(await createAgentBeside("a1", { name: "Scout" })).toEqual({
+      error:
+        "The Janet was made but could not be given its name: it did not answer. The person can name it in the app.",
+    });
+    expect(await db().all("SELECT id FROM dc_agents WHERE workspace_id = ?", WORKSPACE)).toHaveLength(3);
   });
 
   it("keeps to the number of agents a workspace can have", async () => {

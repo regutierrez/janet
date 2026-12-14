@@ -1,4 +1,3 @@
-import * as Clock from "effect/Clock";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -19,12 +18,17 @@ import {
   HOUSEHOLD_WORKSPACE_ID,
   isJanetPrimeName,
   isPersonalWorkspace,
-  JANET_PRIME_ID,
   LIBRARY_PAGE_PARAM,
   personalWorkspaceId,
   readLimited,
 } from "@do-computer/protocol";
-import { APP_ORIGIN_HEADER, CALLER_HEADER, encodeCaller, LIBRARY_AGENT_HEADER } from "@do-computer/agent";
+import {
+  type AgentDirectory,
+  APP_ORIGIN_HEADER,
+  CALLER_HEADER,
+  encodeCaller,
+  LIBRARY_AGENT_HEADER,
+} from "@do-computer/agent";
 import type { ActorStub } from "@do-computer/runtime";
 import { getAuth, getSignedIn, getUser, type SessionUser } from "./auth.ts";
 import { giveOwnComputers, provideFor } from "./computers.ts";
@@ -34,18 +38,21 @@ import { shownAs } from "./site-pages.tsx";
 import {
   type AgentAccess,
   agentAccess,
+  MAX_AGENTS_PER_WORKSPACE,
   mayConfigureAgent,
   PRIME_ADMIN_REQUIRED,
   Refusal,
+  requireCreator,
+  reserveAgent,
+  storedAgent,
+  visibleWorkspaceIds,
   WorkspaceDatabase,
   workspaceRole,
-  roleIn,
-  visibleWorkspaceIds,
 } from "./teams.ts";
 import { creatureRoute } from "./wardrobe.ts";
 
 /** How many agents one workspace can hold: a person's own, or a team's. */
-export const MAX_AGENTS_PER_WORKSPACE = 20;
+export { MAX_AGENTS_PER_WORKSPACE };
 
 export const json = (value: unknown, status = 200) => Response.json(value, { status });
 export const fail = (status: number, error: string, code?: string) => json({ error, code } satisfies ApiError, status);
@@ -229,42 +236,18 @@ const initialize = Effect.fn("Agents.initialize")(function* (id: string, workspa
   return agent;
 });
 
-const provision = Effect.fn("Agents.provision")(function* (ownerId: string, workspaceId: string, prime: boolean) {
+const provision = Effect.fn("Agents.provision")(function* (
+  ownerId: string,
+  workspaceId: string,
+  prime: boolean,
+  beside: Option.Option<string> = Option.none(),
+) {
   const db = yield* WorkspaceDatabase;
-
-  const count = yield* Effect.promise(() =>
-    db.get<{ n: number }>("SELECT COUNT(*) AS n FROM dc_agents WHERE workspace_id = ?", workspaceId),
-  );
-
-  if (count === undefined) return yield* Effect.die(new Error("Missing workspace agent count"));
-
-  if (count.n >= MAX_AGENTS_PER_WORKSPACE) {
-    return yield* new Refusal({
-      status: 409,
-      message: isPersonalWorkspace(workspaceId)
-        ? `An account can have at most ${MAX_AGENTS_PER_WORKSPACE} Janets`
-        : `A team can have at most ${MAX_AGENTS_PER_WORKSPACE} Janets`,
-    });
-  }
-
-  const id = prime ? JANET_PRIME_ID : yield* (yield* SecureRandom.SecureRandom).uuidV4();
   const model = yield* Effect.promise(() => defaultModelFor(ownerId, workspaceId));
   const team = yield* Effect.promise(() => teamName(workspaceId));
   const body = yield* writeInit({ ownerId, team, model }).pipe(Effect.orDie);
-  const now = yield* Clock.currentTimeMillis;
 
-  const inserted = yield* Effect.promise(() =>
-    db.get<{ id: string }>(
-      `INSERT INTO dc_agents (id, owner_id, workspace_id, created_at) VALUES (?, ?, ?, ?)
-      ON CONFLICT (id) DO NOTHING RETURNING id`,
-      id,
-      ownerId,
-      workspaceId,
-      now,
-    ),
-  );
-
-  if (inserted === undefined) return yield* new Refusal({ status: 409, message: "Janet Prime is already set up." });
+  const id = yield* reserveAgent(ownerId, workspaceId, prime, beside);
 
   const agent = yield* initialize(id, workspaceId, body).pipe(
     Effect.onError(() => Effect.promise(() => db.run("DELETE FROM dc_agents WHERE id = ?", id))),
@@ -282,16 +265,9 @@ const create = Effect.fn("Agents.create")(function* (user: SessionUser, request:
   const text = yield* Effect.tryPromise({ try: () => request.text(), catch: invalid });
   const input = yield* readCreation(text === "" ? "{}" : text).pipe(Effect.mapError(invalid));
   const workspaceId = input.workspaceId ?? personalWorkspaceId(user.id);
-  const role = yield* workspaceRole(user.id, workspaceId);
-
-  if (Option.isNone(role)) return yield* new Refusal({ status: 404, message: "Team not found" });
   const prime = input.prime ?? false;
 
-  if (prime && workspaceId !== HOUSEHOLD_WORKSPACE_ID)
-    return yield* new Refusal({ status: 400, message: "Janet Prime belongs in Household." });
-
-  if (prime && !mayConfigureAgent({ id: JANET_PRIME_ID, workspaceId, role: role.value }))
-    return yield* new Refusal({ status: 403, message: PRIME_ADMIN_REQUIRED });
+  yield* requireCreator(user.id, workspaceId, prime);
   const agent = yield* provision(user.id, workspaceId, prime);
   const chat = yield* mainChatFor(agent.id, user);
 
@@ -319,58 +295,94 @@ export function makeAgent(ownerId: string, workspaceId: string) {
   );
 }
 
+type CreateBeside = NonNullable<AgentDirectory["create"]>;
+
+const writeIdentity = Schema.encodeEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      name: Schema.String,
+      tagline: Schema.OptionFromOptionalKey(Schema.String),
+      soul: Schema.OptionFromOptionalKey(Schema.String),
+    }),
+  ),
+);
+
+const readNamingFailure = Schema.decodeUnknownEffect(Schema.Struct({ error: Schema.String }));
+
+const namingFailed = (reason = "it did not answer") =>
+  new Refusal({
+    status: 502,
+    message: `The Janet was made but could not be given its name: ${reason}. The person can name it in the app.`,
+  });
+
+const createBeside = Effect.fn("Agents.createBeside")(function* (agentId: string, input: Parameters<CreateBeside>[1]) {
+  const found = yield* storedAgent(agentId);
+
+  if (Option.isNone(found))
+    return yield* new Refusal({ status: 404, message: "This Janet is not in a workspace any more." });
+  const { workspaceId, ownerId: maker } = found.value;
+
+  if (workspaceId === HOUSEHOLD_WORKSPACE_ID && isJanetPrimeName(input.name)) {
+    return yield* new Refusal({ status: 403, message: "Janet Prime is reserved for Household." });
+  }
+
+  const ownerId =
+    input.by !== undefined && input.by !== maker && Option.isSome(yield* workspaceRole(input.by, workspaceId))
+      ? input.by
+      : maker;
+
+  if (ownerId === maker && Option.isNone(yield* workspaceRole(ownerId, workspaceId))) {
+    return yield* new Refusal({ status: 404, message: "Nobody this Janet works for is in its workspace any more." });
+  }
+
+  const body = yield* writeIdentity({
+    name: input.name,
+    tagline: Option.fromUndefinedOr(input.tagline),
+    soul: Option.fromUndefinedOr(input.personality),
+  }).pipe(Effect.orDie);
+
+  const agent = yield* provision(ownerId, workspaceId, false, Option.some(agentId));
+
+  const named = yield* Effect.tryPromise({
+    try: () => callAgent(agent.id, "/", { method: "PATCH", headers: agentHeaders(workspaceId), body }),
+    catch: () => namingFailed(),
+  });
+
+  if (!named.ok) {
+    const reason = yield* Effect.tryPromise(() => named.json()).pipe(
+      Effect.flatMap(readNamingFailure),
+      Effect.map(({ error }) => error),
+      Effect.orElseSucceed(() => "it did not answer"),
+    );
+
+    return yield* namingFailed(reason);
+  }
+
+  yield* Effect.promise(() => announce(workspaceId));
+
+  return { id: agent.id, name: input.name };
+});
+
 /**
  * An agent makes another in its own workspace, as someone in it could from the app, within the
  * same limit. `by` is who it was working for: the new agent is made as theirs, where they are
  * still in the workspace, and otherwise as whoever made the first one's. It is given the name
  * and character it was asked to have, so it starts as someone and not as a blank.
  */
-export async function createAgentBeside(
-  agentId: string,
-  input: { name: string; tagline?: string; personality?: string; by?: string },
-): Promise<{ id: string; name: string } | { error: string }> {
-  const { db } = getPlatform();
-  const row = await db.get<AgentRow>(
-    "SELECT id, owner_id, workspace_id, created_at FROM dc_agents WHERE id = ?",
-    agentId,
+export const createAgentBeside: CreateBeside = (agentId, input) =>
+  createBeside(agentId, input).pipe(
+    Effect.provide(SecureRandom.layerWebCrypto),
+    Effect.provideService(WorkspaceDatabase, getPlatform().db),
+    Effect.catch(({ status, message }) =>
+      Effect.succeed({
+        error:
+          status === 409
+            ? `The workspace already has ${MAX_AGENTS_PER_WORKSPACE} Janets, which is the most it can have.`
+            : message,
+      }),
+    ),
+    Effect.runPromise,
   );
-  if (row === undefined) return { error: "This Janet is not in a workspace any more." };
-  const workspaceId = row.workspace_id ?? personalWorkspaceId(row.owner_id);
-  if (workspaceId === HOUSEHOLD_WORKSPACE_ID && isJanetPrimeName(input.name)) {
-    return { error: "Janet Prime is reserved for Household." };
-  }
-  const ownerId =
-    input.by !== undefined && (await roleIn(db, input.by, workspaceId)) !== undefined ? input.by : row.owner_id;
-  if ((await roleIn(db, ownerId, workspaceId)) === undefined) {
-    return { error: "Nobody this Janet works for is in its workspace any more." };
-  }
-  const made = await makeAgent(ownerId, workspaceId);
-  if ("error" in made) {
-    return {
-      error:
-        made.status === 409
-          ? `The workspace already has ${MAX_AGENTS_PER_WORKSPACE} Janets, which is the most it can have.`
-          : made.error,
-    };
-  }
-  const named = await callAgent(made.agent.id, "/", {
-    method: "PATCH",
-    headers: agentHeaders(workspaceId),
-    body: JSON.stringify({
-      name: input.name,
-      ...(input.tagline === undefined ? {} : { tagline: input.tagline }),
-      ...(input.personality === undefined ? {} : { soul: input.personality }),
-    }),
-  });
-  if (!named.ok) {
-    const { error } = (await named.json().catch(() => ({}))) as { error?: string };
-    return {
-      error: `The Janet was made but could not be given its name: ${error ?? "it did not answer"}. The person can name it in the app.`,
-    };
-  }
-  await announce(workspaceId);
-  return { id: made.agent.id, name: input.name };
-}
 
 /** A member can chat with Prime and answer a prompt once, but cannot change its settings. */
 function memberAction(method: string, route: string[], body: ArrayBuffer): boolean {
