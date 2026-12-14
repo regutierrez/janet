@@ -980,7 +980,7 @@ Since then, newest last:
       at an address on the server. OpenAI's two ways are both offered.
     - **What an agent can run on** is the deployment's models and those of the providers its
       workspace is signed in to (`workspaceModels` on the actor's options; `GET
-/api/models?workspaceId=`). A sign-in in a workspace takes the deployment's place for
+      /api/models?workspaceId=`). A sign-in in a workspace takes the deployment's place for
       that provider there: a workspace signed in to OpenRouter spends on its own account.
       A new agent starts on its maker's default where the workspace offers it, and otherwise
       on the workspace's: the deployment's, or the first suggested model of a sign-in where
@@ -1811,7 +1811,7 @@ Since then, newest last:
       code to try as one CommonJS file, and `require` it into that process over the
       inspector, where the driver has the app's permissions; and for the whole chain, a
       signed build of the branch from the Actions tab (`gh workflow run desktop.yml --ref
-<branch>`), run as a second copy from a folder of its own.
+      <branch>`), run as a second copy from a folder of its own.
 
 45. **The creatures' own shader was what reset the Mac's graphics card** (2026-10-10;
     `packages/mascot/src/orb-core.js`). The owner: "I'm still getting gpu crashes on my mac. Is
@@ -2401,7 +2401,7 @@ Since then, newest last:
       start, the health check, the settings file, and the user service, which came back after
       being killed. **The Cloudflare half has not been run from nothing.** Its order differs
       from the old README's: it deploys before it sets the secrets, so that `wrangler secret
-put` never has to ask whether to make a Worker. The first person to follow it on a new
+      put` never has to ask whether to make a Worker. The first person to follow it on a new
       account is its test.
 
 57. **A restyle of every page** (2026-10-11; `apps/web/src/styles.css`, `components/ui`,
@@ -3904,7 +3904,7 @@ Since then, newest last:
       at an address on the server. OpenAI's two ways are both offered.
     - **What an agent can run on** is the deployment's models and those of the providers its
       workspace is signed in to (`workspaceModels` on the actor's options; `GET
-/api/models?workspaceId=`). A sign-in in a workspace takes the deployment's place for
+      /api/models?workspaceId=`). A sign-in in a workspace takes the deployment's place for
       that provider there: a workspace signed in to OpenRouter spends on its own account.
       A new agent starts on its maker's default where the workspace offers it, and otherwise
       on the workspace's: the deployment's, or the first suggested model of a sign-in where
@@ -4735,7 +4735,7 @@ Since then, newest last:
       code to try as one CommonJS file, and `require` it into that process over the
       inspector, where the driver has the app's permissions; and for the whole chain, a
       signed build of the branch from the Actions tab (`gh workflow run desktop.yml --ref
-<branch>`), run as a second copy from a folder of its own.
+      <branch>`), run as a second copy from a folder of its own.
 
 45. **The creatures' own shader was what reset the Mac's graphics card** (2026-10-10;
     `packages/mascot/src/orb-core.js`). The owner: "I'm still getting gpu crashes on my mac. Is
@@ -5325,7 +5325,7 @@ Since then, newest last:
       start, the health check, the settings file, and the user service, which came back after
       being killed. **The Cloudflare half has not been run from nothing.** Its order differs
       from the old README's: it deploys before it sets the secrets, so that `wrangler secret
-put` never has to ask whether to make a Worker. The first person to follow it on a new
+      put` never has to ask whether to make a Worker. The first person to follow it on a new
       account is its test.
 
 57. **A restyle of every page** (2026-10-11; `apps/web/src/styles.css`, `components/ui`,
@@ -5817,7 +5817,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       and the menu looked at in both themes and at a phone's width. **Not checked:** the side
       chat's box, which gets the same button and was only type-checked; a team, with another
       person's page open on the same agent; a real model. The phone app has no such button.
- in it was dropped by the shell, a fragment such as `} agents.` at the end
+      in it was dropped by the shell, a fragment such as `} agents.` at the end
       of a template string was taken for an id, and the head of `` `agent.${id}.slack` `` is an
       address and not a word. Words handed to a plural helper (`count(n, "agent", "agents")`)
       are ids to such a script and were changed by hand.
@@ -5837,7 +5837,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       (`apps/web/public/landing/automations.jpg`, `phone-automations.jpg`), still reads
       "Things your agent does on its own". Those six pictures are of the app before its
       restyle and want taking again together, with a real model.
-71. **Something from the library can be pinned under an agent's face** (2026-10-13;
+70. **Something from the library can be pinned under an agent's face** (2026-10-13;
     `packages/protocol/src/pins.ts`, `packages/agent/src/pins.ts`,
     `apps/web/src/components/pins/shelf.tsx`, `chat/pin-card.tsx`, `lib/pins.ts`). The owner
     asked for a way for "the agent or myself" to pin shared library files, such as "a dashboard
@@ -5880,7 +5880,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       themes with the echo model. **Not checked:** a real model deciding to pin, a team with
       two people looking at one agent, Workers, Safari.
 
-72. **A person's own Chrome asks them once** (2026-10-13;
+71. **A person's own Chrome asks them once** (2026-10-13;
     `packages/computers/src/browser/relay.ts`, `index.ts`). The owner, of the browser tool on
     their own Chromium, switched on at `chrome://inspect/#remote-debugging`: "every time the
     agent uses the tool I get another permission prompt to allow it to control the browser. I
@@ -5913,7 +5913,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       pretended Chrome, and the live suite (`DC_BROWSER_LIVE=1`) goes through it for the Chrome
       with a port. **Not checked:** Google Chrome itself, macOS, the desktop app, a real model,
       and fifteen idle minutes waited out.
-73. **Every page of the library is in the app's look, from one table of its colors**
+72. **Every page of the library is in the app's look, from one table of its colors**
     (2026-10-13; `packages/protocol/src/theme.ts` and `visual.ts`,
     `packages/agent/src/library-store.ts` and `visuals.ts`, `apps/web/src/theme-tokens.css`,
     `apps/web/src/lib/visual-theme.ts`, `apps/web/src/server/theme-fonts.ts`,
@@ -5981,7 +5981,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       document there follows the device and has the teal accent, not the agent's), a real
       model writing a page from the guide.
 
-74. **On a phone a copied picture is pasted into the message box, and the microphone stays
+73. **On a phone a copied picture is pasted into the message box, and the microphone stays
     while a Dood works** (2026-10-13; `apps/mobile/src/chat/paste.tsx`, `composer.tsx`,
     `attachments.tsx`). The owner asked for both: "I should be able to paste images into the
     text box", and "When a thread is working, I can no longer use speech-to-text. I should
@@ -6044,7 +6044,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       with and without Stop, a level and a model chosen and kept, and a recording of the box
       opening and shutting read frame by frame. **Not checked:** a phone, Android, and the
       listening bars in the new box anywhere but the browser build.
-75. **A side chat always carries the main chat, and the provider's cache is kept for an hour**
+74. **A side chat always carries the main chat, and the provider's cache is kept for an hour**
     (2026-10-13; `packages/agent/src/branch.ts`, `#branchChat` in `actor.ts`;
     `PLAN-forked-chats.md` is the plan, and this is its first step). The owner found a Dood
     "often is lost" away from its main chat. A side chat was a fork of the main chat only while
@@ -6107,7 +6107,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       (step 2), a side chat's work written back into the main chat (step 3), and a background
       memory, which the owner put off.
 
-76. **A reply's Markdown is drawn richly: tables, code in its colors, diagrams, notes**
+75. **A reply's Markdown is drawn richly: tables, code in its colors, diagrams, notes**
     (2026-10-13; `apps/web/src/components/markdown/`, `components/chat/markdown.tsx`,
     `components/picture-viewer.tsx`, `packages/agent/src/visuals.ts`; the plan is
     `PLAN-rich-embeds.md`, of which this is phase 1). The owner asked for what T3 Code's chat
@@ -6162,7 +6162,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       checked:** Safari, Workers, a real model writing any of it, the phone app (which has
       its own Markdown and none of this), a very long reply while it streams.
 
-77. **A film, a sound, a table and a PDF are shown as what they are** (2026-10-13;
+76. **A film, a sound, a table and a PDF are shown as what they are** (2026-10-13;
     `packages/protocol/src/embed.ts`, `packages/runtime` (`BlobStore.get` with a range),
     `packages/agent/src/library-store.ts`, `apps/web/src/components/embed/`,
     `components/file-card.tsx`, `components/library/viewer.tsx`, `lib/shown-hosts.ts`; phase 2
@@ -6222,7 +6222,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       person attaches is still only named in their message, since a message carries its
       attachments as names in its text.
 
-78. **A page in a chat has the app's controls, and can speak to the chat** (2026-10-13;
+77. **A page in a chat has the app's controls, and can speak to the chat** (2026-10-13;
     `packages/protocol/src/theme.ts` and `visual.ts`, `packages/agent/src/visuals.ts`,
     `apps/web/src/components/chat/visual.tsx`, `lib/visual-heights.ts`; phase 3 of
     `PLAN-rich-embeds.md`). The owner asked for "interactive HTML widgets that are styled
@@ -6272,7 +6272,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       **Not checked:** Safari, Workers, the phone app (its web view has no chat to speak
       to: `dc` does nothing there), a real model writing a widget.
 
-79. **The agent looks at a page in a browser before it shows it** (2026-10-13;
+78. **The agent looks at a page in a browser before it shows it** (2026-10-13;
     `packages/runtime/src/preview.ts`, `cloudflare/preview.ts`, `node/preview.ts`,
     `packages/protocol/src/visual.ts` (`visualPreviewDocument`), `packages/agent/src/visuals.ts`
     (`visual_preview`), `apps/web/wrangler.jsonc`; phase 4 of `PLAN-rich-embeds.md`). T3 Code
@@ -6329,7 +6329,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       at once share a browser on the real service; the pictures a page loads from the
       library, which are not loaded in a look; a real model using what it is told.
 
-80. **On the phone a reply's pictures, sounds and tables are shown, and a page can speak to
+79. **On the phone a reply's pictures, sounds and tables are shown, and a page can speak to
     the chat** (2026-10-13; `apps/mobile/src/chat/parts/named.tsx`, `sound.tsx`, `rows.tsx`,
     `shown-hosts.ts`, `logic.ts`, `visual-frame.native.tsx` and `visual-frame.tsx`,
     `apps/mobile/src/ui/markdown.tsx`, `packages/protocol/src/delimited.ts`; phase 6 of
@@ -6377,7 +6377,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       Android; the ringer switch; a host's yes surviving the app being closed (it is kept
       through the app's own store, which was not looked at there).
 
-81. **A Dood signs in to a website with a saved login, and never sees the password**
+80. **A Dood signs in to a website with a saved login, and never sees the password**
     (2026-10-13; `packages/agent/src/vault.ts`, `sign-in.ts`, `approvals.ts`,
     `packages/computers/src/browser/sign-in.ts`, `apps/web/src/server/passwords.ts`,
     `apps/web/src/components/settings/passwords.tsx`). The owner asked for "a way for agents to
@@ -6445,7 +6445,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       before its daemon can do this at all; Cloudflare beyond the store's tests in workerd;
       the phone's form for a login on a phone: since item 95 it has its sites as the web's
       has, and has been run in the phone app's browser build, not in a simulator or on a phone.
-82. **A connector's own page for a tool is shown in the chat (MCP Apps)** (2026-10-13;
+81. **A connector's own page for a tool is shown in the chat (MCP Apps)** (2026-10-13;
     `packages/protocol/src/mcp-app.ts`, `packages/agent/src/connectors.ts` and `actor.ts`,
     `apps/web/src/lib/mcp-app-host.ts`, `components/chat/mcp-app.tsx`; phase 5 of
     `PLAN-rich-embeds.md`). MCP Apps is a standard (SEP-1865) by which a tool of an MCP
@@ -6496,7 +6496,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       another, words in the message box, large and back. **Not checked:** a real MCP server
       that has pages, or a page built with the standard's own SDK; Composio's Apps, which
       may have none; Workers; Safari.
-83. **The phone plays a film where it is** (2026-10-13; `apps/mobile/src/chat/parts/film.tsx`
+82. **The phone plays a film where it is** (2026-10-13; `apps/mobile/src/chat/parts/film.tsx`
     and `played.tsx`, `sound.tsx`, `named.tsx`, `file.tsx`, `logic.ts`,
     `apps/mobile/src/library/model.ts`, `apps/mobile/app/(app)/a/[agentId]/library/[fileId].tsx`;
     the last of phase 6 of `PLAN-rich-embeds.md`).
@@ -6533,7 +6533,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       phone; Android; a film on the library's screen and a sent film in the simulator (the
       browser build only); an address growing old on a phone; the ringer switch, which a
       simulator has not got; a long film, or one over a slow connection.
-84. **Someone who has a Dood signs in to the desktop app and is in the app at once; this
+83. **Someone who has a Dood signs in to the desktop app and is in the app at once; this
     computer goes to a workspace** (2026-10-13; `apps/web/src/components/shell/this-computer.tsx`,
     `scene.tsx`). The owner: "if you are logging into the desktop app again you should be able
     to skip the cutscene and be dropped right into the app. Also maybe you shouldn't pair your
@@ -6567,7 +6567,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
     - **Not checked:** a Mac or Windows; a real GitHub sign-in through the browser; a
       deployed Worker. No desktop release holds it: the change is all in the deployment's
       pages, so an installed app gets it when the deployment does.
-85. **The desktop app runs Do Computer itself, and Tailscale serves it to its owner's other
+84. **The desktop app runs Do Computer itself, and Tailscale serves it to its owner's other
     devices** (2026-10-13; `apps/desktop/src/local-server.ts`, `tailscale.ts`, `cookies.ts`,
     `pages/devices.*`, `apps/web/src/server/local-owner.ts`, `routes/local.sign-in.tsx`,
     `scripts/build-packed.mjs`). The owner asked what it would take "to let you run the desktop
@@ -6638,7 +6638,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       unseen; macOS and Windows, which only CI will have run; a packed app; a real model; an
       update of the app while its server holds data.
 
-86. **A Dood pays on a website with a saved card, whose number it never sees and whose
+85. **A Dood pays on a website with a saved card, whose number it never sees and whose
     security code is not kept** (2026-10-13; `packages/agent/src/vault-cards.ts`, `pay.ts`,
     `approvals.ts`, `packages/computers/src/browser/pay.ts`,
     `apps/web/src/components/settings/cards.tsx`). The second part of `PLAN-agent-secrets.md`,
@@ -6685,7 +6685,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       a release for its daemon to pay; the phone's code box on a phone (item 95 ran it in the
       phone app's browser build only).
 
-87. **The sections of a Dood's panel fold, and the panel scrolls as one** (2026-10-13;
+86. **The sections of a Dood's panel fold, and the panel scrolls as one** (2026-10-13;
     `apps/web/src/components/chat/panel-section.tsx`, `agent-panel.tsx`). The owner, of a
     panel with a pin, a thread from another Dood and four from Slack in it: "this panel is a
     little crammed when you have lots of stuff ... i wonder if these sections could be
@@ -6721,7 +6721,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
     - **Not checked:** the headings of a thread waiting for an OK or being answered, a
       command running, sub-agents and Here now by eye; Safari; a deployed Worker.
 
-88. **A Dood looks at a file of its library, with the tool it looks at a page with** (2026-10-14;
+87. **A Dood looks at a file of its library, with the tool it looks at a page with** (2026-10-14;
     `packages/agent/src/visuals.ts` (`look`), `packages/runtime/src/preview.ts`,
     `apps/web/src/server/agents.ts` (`viewLibraryFile`), `LibraryBackend.viewToken`). The owner
     asked: "Can we give the agent the ability to look at its own files visually that are in the
@@ -6795,7 +6795,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       its Chrome can reach, such as one behind a port mapping, where the tool will say the
       browser could not open the file.
 
-89. **A Dood is told which computer a message was written on** (2026-10-14;
+88. **A Dood is told which computer a message was written on** (2026-10-14;
     `packages/protocol/src/origin.ts`, `packages/agent/src/caller.ts`, `actor.ts`,
     `computers.ts`, `apps/desktop/src/page-bridge.ts`, `apps/web/src/lib/desktop.ts`,
     `apps/mobile/src/lib/origin.ts`). The owner: "can we make it so that we tell the agent
@@ -6837,7 +6837,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       the phone says it is a phone only from its next build. Until then the note has less in
       it and is not wrong.
 
-90. **A Dood is dragged to another place in the sidebar, and they stay as they were put**
+89. **A Dood is dragged to another place in the sidebar, and they stay as they were put**
     (2026-10-14; `apps/web/src/components/shell/agent-list.tsx`, `workspace-menu.tsx`,
     `apps/web/src/lib/atoms.ts`, `latest.ts`). The owner: "I would love to be able to reorder
     my agents in the sidebar".
@@ -6891,7 +6891,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
     - **Not built here:** the order on the server, and moving a row from the phone app. Both
       are item 95.
 
-91. **A Dood can be called out loud** (2026-10-14; `packages/protocol/src/calls.ts`,
+90. **A Dood can be called out loud** (2026-10-14; `packages/protocol/src/calls.ts`,
     `packages/agent/src/calls.ts`, `actor.ts`, `project.ts`,
     `apps/web/src/server/calls-directory.ts`, `apps/web/src/lib/call.ts`, `call-events.ts`,
     `call-said.ts`,
@@ -7012,7 +7012,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       The route a subscription's call takes is Codex's own and documented for nobody else. It
       stopped for everyone for two days in August 2026. See section 10 of the plan.
 
-92. **A deployment adds models that are not yet in pi's list** (2026-10-14;
+91. **A deployment adds models that are not yet in pi's list** (2026-10-14;
     `packages/agent/src/extra-models.ts`, `model-providers.ts`, `model-access.ts`, `models.ts`,
     `apps/web/src/server/passwords-directory.ts`). The owner asked whether a model pi does not
     list could be run on a Claude sign-in, named in the environment and not in the code.
@@ -7051,7 +7051,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       takes a request made as for the model one is treated as is only found by trying it: if
       it turns one down, name an older model after `=`.
 
-93. **A Dood searches for a connector's tools, and neither connectors nor their tools are
+92. **A Dood searches for a connector's tools, and neither connectors nor their tools are
     counted** (2026-10-16; `packages/agent/src/connectors.ts`, `actor.ts`, `models.ts`,
     `packages/protocol/src/activity.ts`, `apps/web/src/components/settings/connectors.tsx`).
     The owner asked whether tool search was on, and on hearing it was not: "remove the caps for
@@ -7084,7 +7084,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
     - **Not checked:** a real model deciding to search, and how well BM25 over names and
       descriptions finds the right tool on a real server with hundreds.
 
-94. **The desktop app's picture is a creature on its own color, and the tray is its owner's
+93. **The desktop app's picture is a creature on its own color, and the tray is its owner's
     too** (2026-10-16; `packages/mascot/src/portrait.js`, `scripts/icons.mjs`,
     `apps/web/src/lib/app-icon.ts`, `apps/desktop/src/page-bridge.ts` and `main.ts`). The
     owner found the island of item 49 "a little too maximalist" in the Dock ("I really think
@@ -7108,7 +7108,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       before, byte for byte; `apps/web/e2e/app-icon.spec.ts`. **Not checked:** the tray in a
       running app on a Mac, which is where its owner will see it.
 
-95. **The phone app's replies catch up with the web app's: code in its colors, notes, folding
+94. **The phone app's replies catch up with the web app's: code in its colors, notes, folding
     sections, diagrams, a connector's page, and the word that a message was delivered**
     (2026-10-16; `apps/mobile/src/ui/markdown.tsx`, `syntax.ts`, `chat/parts/diagram.tsx`,
     `app.tsx`, `visual.tsx`, `chat/transcript.tsx`, `library/page-view.tsx`,
@@ -7167,7 +7167,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
     - **Not built:** inline HTML other than `<details>` (`kbd`, `sub`, `sup`), a link to a
       heading in the same reply, a connector's page shown large, and a Markdown document of
       the library in its Dood's color (its links are still the app's teal).
-96. **The phone app shows a Dood's pins, and pins and unpins as the web does** (2026-10-16;
+95. **The phone app shows a Dood's pins, and pins and unpins as the web does** (2026-10-16;
     `apps/mobile/src/pins`, `apps/mobile/src/chat/parts/pin.tsx`, the library's list and
     viewer in `apps/mobile/app/(app)/a/[agentId]/library`, `packages/protocol/src/pins.ts`).
     Until now the native app had nothing of item 71: no pins, and nothing in a chat where the
@@ -7216,7 +7216,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       build. **Not checked:** anything on iOS itself (no Mac was at hand, so no simulator):
       the system's menus, the swipe, the web view drawing the first pin, SF Symbols `pin`,
       `pin.fill` and `pin.slash`; Android; a real model deciding to pin.
-97. **The phone keeps a workspace's saved logins and cards, and a card is added there**
+96. **The phone keeps a workspace's saved logins and cards, and a card is added there**
     (2026-10-16; `apps/mobile/app/(app)/settings/w/[workspaceId]/passwords.tsx` and
     `passwords/`, `apps/mobile/src/passwords`, `apps/mobile/src/chat/asks.tsx`,
     `packages/protocol/src/passwords-typed.ts`). The owner asked for the web's management of
@@ -7280,7 +7280,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       phone.
     - **Not built:** a form for a new card in a chat, which the web does not have either;
       changing a card, which the web does not allow.
-98. **The order a person put their Doods in is kept on the server, and a Dood is moved on the
+97. **The order a person put their Doods in is kept on the server, and a Dood is moved on the
     phone too** (2026-10-16; `apps/web/src/server/agent-order.ts`, `schema.ts`,
     `apps/web/src/lib/agent-order.ts`, `packages/protocol/src/order.ts`,
     `apps/mobile/src/ui/sortable.tsx`, `apps/mobile/src/lib/order.ts`,
@@ -7355,7 +7355,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       tests run on Node's). The browser loads the order with the list and not before it, so a
       page shows its Doods latest-first for as long as the order takes to come, which is one
       read of the database and is usually there before the list.
-99. **A Dood can be called from the phone app** (2026-10-16; `packages/client/src/call.ts`,
+98. **A Dood can be called from the phone app** (2026-10-16; `packages/client/src/call.ts`,
     `call-events.ts`, `call-said.ts`, `call-script.ts`, `apps/web/src/lib/call.ts`,
     `apps/mobile/src/call/`, `apps/mobile/app/(app)/a/[agentId]/call.tsx`,
     `apps/mobile/src/chat/screen.tsx`, `apps/web/e2e/mobile.spec.ts`). The owner asked for the
@@ -7415,56 +7415,56 @@ put` never has to ask whether to make a Worker. The first person to follow it on
       `react-native-webrtc` with its config plugin behind the same `OpenVoiceLine`, which needs
       a new build.
 
-100. **A request to the model is kept small enough to send, and one that keeps being cut off
-     ends its chat's run** (2026-10-17; `packages/agent/src/limits.ts`, `project.ts`,
-     `packages/protocol/src/chat-error.ts`, `apps/web/e2e/request-limits.spec.ts`). A request
-     is built in the agent's actor, which on Cloudflare is one Durable Object, in an isolate of
-     128 MB, for every chat and sub-agent of the agent. A conversation on the same harness that
-     had read 42 screenshots (some 31 MB as base64) was seen to take its isolate down each time
-     it built a request; the keep-alive wake-up took the run up from its checkpoint, which built
-     the same request again, for hours, and nothing noticed. Here that would take down every
-     chat of the agent with it.
-     - **The oldest pictures are left out, in steps.** A `beforeRequest` hook, installed after
-       every other extension so that what they add is counted, replaces the oldest pictures of
-       a request with a line saying one was there, once the pictures pass 8 MB of base64 or 80
-       of them, until they are under 3 MB and 40. What is left out depends only on the order
-       the pictures came in and only grows, so a request starts as the one before it did until
-       the next time the mark is crossed, and the prompt cache is spent only then. The newest
-       picture is never left out. The chat and its stored entries keep them all. Why those
-       numbers is in `IMAGE_LIMITS`: lower than for an actor that holds one conversation, since
-       several chats can be building a request at once.
-     - **A request started three times with no answer is not started a fourth.** Each start is
-       counted in the agent's own database (`dc_request_starts`), a row per generation task;
-       the row is cleared by any answer, a provider's error included, and dropped once its task
-       is no longer live. Past three, the hook writes an entry of kind `dc.cut-off` into that
-       chat, stops that chat's conversation, and throws: pi-durable only reports a hook that
-       throws and makes the request anyway, unless the run was stopped by then. The stop is
-       started and not waited for, since it waits for the request, which is waiting in the
-       hook; the hook waits for its own signal instead, ten seconds at most. Other chats go on.
-     - **The chat says why.** The entry is shown as a failed reply (`CUT_OFF_TEXT`, which
-       `describeChatError` knows as `cutOff`): "This run was ended: its request to the model
-       was cut off several times before it could be sent", that this happens when what the
-       chat holds is too large for the server, and Try again. The web and phone apps draw it
-       with the error row they already have. Whatever reads a chat's last reply, such as a
-       sub-agent's report, reads it as a failed one.
-     - **Checked:** `pnpm check`; `pnpm test`, with `packages/agent/test/limits.test.ts`: the
-       rule (steps, only growing, the newest kept, counts as well as sizes, 42 screenshots),
-       the messages it gives back, a count kept per task and pruned, and against the actor with
-       the faux provider: no try at all ends the run with the entry and never asks the model,
-       one try answers a tool call and three more messages, and small limits leave the oldest
-       pictures of a chat out of what the model is sent. `request-limits.spec.ts` runs the
-       built Node server with `DC_REQUEST_TRIES=0`, a setting for tests only, and checks the
-       row in the web app. The phone app's row was looked at in its browser build.
-     - **Not done:** `dropOldPictures` in `uses.ts` still keeps only the last four pictures of
-       the screen and browser tools. It runs before the new hook and moves its window with
-       every screenshot, which changes the start of the request and spends the prompt cache
-       each time. Doing that in steps too (keep up to eight, then come down to four) would keep
-       the cache; it changes what the model sees, so it was left for a change of its own. The
-       whole conversation is still read into memory before the hook runs, pictures and all:
-       the hook keeps the request's copies small, not that one. Nothing watches for a run that
-       makes no progress for other reasons.
+99. **A request to the model is kept small enough to send, and one that keeps being cut off
+    ends its chat's run** (2026-10-17; `packages/agent/src/limits.ts`, `project.ts`,
+    `packages/protocol/src/chat-error.ts`, `apps/web/e2e/request-limits.spec.ts`). A request
+    is built in the agent's actor, which on Cloudflare is one Durable Object, in an isolate of
+    128 MB, for every chat and sub-agent of the agent. A conversation on the same harness that
+    had read 42 screenshots (some 31 MB as base64) was seen to take its isolate down each time
+    it built a request; the keep-alive wake-up took the run up from its checkpoint, which built
+    the same request again, for hours, and nothing noticed. Here that would take down every
+    chat of the agent with it.
+    - **The oldest pictures are left out, in steps.** A `beforeRequest` hook, installed after
+      every other extension so that what they add is counted, replaces the oldest pictures of
+      a request with a line saying one was there, once the pictures pass 8 MB of base64 or 80
+      of them, until they are under 3 MB and 40. What is left out depends only on the order
+      the pictures came in and only grows, so a request starts as the one before it did until
+      the next time the mark is crossed, and the prompt cache is spent only then. The newest
+      picture is never left out. The chat and its stored entries keep them all. Why those
+      numbers is in `IMAGE_LIMITS`: lower than for an actor that holds one conversation, since
+      several chats can be building a request at once.
+    - **A request started three times with no answer is not started a fourth.** Each start is
+      counted in the agent's own database (`dc_request_starts`), a row per generation task;
+      the row is cleared by any answer, a provider's error included, and dropped once its task
+      is no longer live. Past three, the hook writes an entry of kind `dc.cut-off` into that
+      chat, stops that chat's conversation, and throws: pi-durable only reports a hook that
+      throws and makes the request anyway, unless the run was stopped by then. The stop is
+      started and not waited for, since it waits for the request, which is waiting in the
+      hook; the hook waits for its own signal instead, ten seconds at most. Other chats go on.
+    - **The chat says why.** The entry is shown as a failed reply (`CUT_OFF_TEXT`, which
+      `describeChatError` knows as `cutOff`): "This run was ended: its request to the model
+      was cut off several times before it could be sent", that this happens when what the
+      chat holds is too large for the server, and Try again. The web and phone apps draw it
+      with the error row they already have. Whatever reads a chat's last reply, such as a
+      sub-agent's report, reads it as a failed one.
+    - **Checked:** `pnpm check`; `pnpm test`, with `packages/agent/test/limits.test.ts`: the
+      rule (steps, only growing, the newest kept, counts as well as sizes, 42 screenshots),
+      the messages it gives back, a count kept per task and pruned, and against the actor with
+      the faux provider: no try at all ends the run with the entry and never asks the model,
+      one try answers a tool call and three more messages, and small limits leave the oldest
+      pictures of a chat out of what the model is sent. `request-limits.spec.ts` runs the
+      built Node server with `DC_REQUEST_TRIES=0`, a setting for tests only, and checks the
+      row in the web app. The phone app's row was looked at in its browser build.
+    - **Not done:** `dropOldPictures` in `uses.ts` still keeps only the last four pictures of
+      the screen and browser tools. It runs before the new hook and moves its window with
+      every screenshot, which changes the start of the request and spends the prompt cache
+      each time. Doing that in steps too (keep up to eight, then come down to four) would keep
+      the cache; it changes what the model sees, so it was left for a change of its own. The
+      whole conversation is still read into memory before the hook runs, pictures and all:
+      the hook keeps the request's copies small, not that one. Nothing watches for a run that
+      makes no progress for other reasons.
 
-101. **A quiet main chat is compacted while its prompt is still in the provider's cache, and
+100. **A quiet main chat is compacted while its prompt is still in the provider's cache, and
      pi-durable's own compactions are summarized from the cache too** (2026-10-18;
      `packages/agent/src/idle-compaction.ts`, `PLAN-main-bus.md` section 6, phase 1 of that
      plan). pi-durable compacts a chat only when a request would come near the model's window,
@@ -7550,7 +7550,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
        and not be read from the cache, as ordinary turns there can too. The faux provider counts
        what it newly caches twice in a request's input, which the tests work around.
 
-102. **A workspace has one wardrobe, which all its Doods wear from** (2026-10-23;
+101. **A workspace has one wardrobe, which all its Doods wear from** (2026-10-23;
      `apps/web/src/server/wardrobe.ts`, `dc_wardrobes`/`dc_wardrobe_items`). The owner asked for
      "the wardrobe to be shared between all of you doods", and after a mock-up chose: one
      wardrobe per workspace (a person's own, and each team's); one box every six hours for the
@@ -7595,7 +7595,7 @@ put` never has to ask whether to make a Worker. The first person to follow it on
        Dood page and teams browser tests, with a new one for a second Dood dressed from the
        first's find.
 
-103. **Leaner requests: tools loaded on demand, said once, and long output cut to its ends**
+102. **Leaner requests: tools loaded on demand, said once, and long output cut to its ends**
      (2026-10-23; `packages/agent/src/deferred.ts`, `output-cap.ts`). Every request carries the
      prompt and the tools, and every tool result stays in the chat, so both are paid many times
      over. The first request of a fresh Dood's main chat on Claude, with shared sites and web

@@ -173,4 +173,4 @@ export const LINE_PAGE = `<!doctype html>
   window.addEventListener("pagehide", close);
   say({ type: "ready" });
 })();
-</script></body></html>`
+</script></body></html>`;

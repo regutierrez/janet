@@ -1,54 +1,24 @@
-import {
-  canConfigureAgent,
-  householdMention,
-  type MessageImage,
-  randomId,
-} from "@do-computer/protocol"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { type Href, Stack, useFocusEffect, useRouter } from "expo-router"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import {
-  ActivityIndicator,
-  Linking,
-  Platform,
-  Pressable,
-  useWindowDimensions,
-  View,
-} from "react-native"
-import { LinearGradient } from "expo-linear-gradient"
-import { KeyboardStickyView } from "react-native-keyboard-controller"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { CallBar, useCallBarShown } from "@/call/call-bar"
-import { caller, callMood, useCaller, useCalls } from "@/call/caller"
-import { messageOrigin } from "@/lib/origin"
-import { sayWhere, useHere } from "@/lib/presence"
-import {
-  keys,
-  useAgentLive,
-  useAgentState,
-  useAgentSummary,
-  useMarkSeen,
-  useMe,
-  useWorkspaces,
-} from "@/lib/queries"
-import { radius, useAgentAccent, useTheme } from "@/lib/theme"
-import { useEarlierMessages, useLiveChat } from "@/lib/use-live-chat"
-import { useMood } from "@/lib/use-mood"
-import { useSession } from "@/lib/use-session"
-import { usePinnedMenu } from "@/pins/menu"
-import {
-  confirm,
-  errorText,
-  Glass,
-  haptic,
-  type HeaderItem,
-  HeaderItems,
-  type MenuItem,
-  tell,
-  Text,
-} from "@/ui"
-import { Avatar } from "@/ui/avatar"
-import { Asks } from "./asks"
+import { canConfigureAgent, householdMention, type MessageImage, randomId } from "@do-computer/protocol";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type Href, Stack, useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Linking, Platform, Pressable, useWindowDimensions, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { KeyboardStickyView } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CallBar, useCallBarShown } from "@/call/call-bar";
+import { caller, callMood, useCaller, useCalls } from "@/call/caller";
+import { messageOrigin } from "@/lib/origin";
+import { sayWhere, useHere } from "@/lib/presence";
+import { keys, useAgentLive, useAgentState, useAgentSummary, useMarkSeen, useMe, useWorkspaces } from "@/lib/queries";
+import { radius, useAgentAccent, useTheme } from "@/lib/theme";
+import { useEarlierMessages, useLiveChat } from "@/lib/use-live-chat";
+import { useMood } from "@/lib/use-mood";
+import { useSession } from "@/lib/use-session";
+import { usePinnedMenu } from "@/pins/menu";
+import { confirm, errorText, Glass, haptic, type HeaderItem, HeaderItems, type MenuItem, tell, Text } from "@/ui";
+import { Avatar } from "@/ui/avatar";
+import { Asks } from "./asks";
 import {
   GIVE_UP_MS,
   isAtWork,
@@ -63,18 +33,18 @@ import {
   threadWords,
   whoIs,
   withSending,
-} from "./chats"
-import { Composer } from "./composer"
-import { ReadOnlyFoot, TypingLine } from "./footers"
-import { ChatTitle } from "./header"
-import { Hello, useMarkHatched } from "./hello"
-import { Transcript } from "./transcript"
+} from "./chats";
+import { Composer } from "./composer";
+import { ReadOnlyFoot, TypingLine } from "./footers";
+import { ChatTitle } from "./header";
+import { Hello, useMarkHatched } from "./hello";
+import { Transcript } from "./transcript";
 
 /** The chat screen that last told the team where this phone is. */
-let placed: object | undefined
+let placed: object | undefined;
 
 /** How long after the last key the team is still told that the reader is writing. */
-const TYPING_MS = 4_000
+const TYPING_MS = 4_000;
 
 /**
  * One chat of an agent: its bar, the transcript kept live by its event stream, and floating
@@ -86,93 +56,84 @@ export function ChatScreen({
   chatId,
   main: opensAsMain = false,
 }: {
-  agentId: string
-  chatId: string
+  agentId: string;
+  chatId: string;
   /** It was opened as the agent's main chat, which is known before the list of its chats is in. */
-  main?: boolean
+  main?: boolean;
 }) {
-  const theme = useTheme()
-  const router = useRouter()
-  const insets = useSafeAreaInsets()
-  const window = useWindowDimensions()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const api = useMemo(() => client.agent(agentId), [client, agentId])
+  const theme = useTheme();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const api = useMemo(() => client.agent(agentId), [client, agentId]);
 
-  useAgentLive(agentId)
-  useMarkSeen(agentId)
-  const agent = useAgentSummary(agentId)
-  const { data: agentState } = useAgentState(agentId)
-  const accent = useAgentAccent(agent)
-  const name = agent?.name ?? "New Janet"
-  const mention = householdMention(agentId, agent)
+  useAgentLive(agentId);
+  useMarkSeen(agentId);
+  const agent = useAgentSummary(agentId);
+  const { data: agentState } = useAgentState(agentId);
+  const accent = useAgentAccent(agent);
+  const name = agent?.name ?? "New Janet";
+  const mention = householdMention(agentId, agent);
 
-  const live = useLiveChat(agentId, chatId)
-  const earlier = useEarlierMessages(agentId, chatId, live.state)
+  const live = useLiveChat(agentId, chatId);
+  const earlier = useEarlierMessages(agentId, chatId, live.state);
 
   // What kind of chat this is.
-  const chats = agentState?.chats
-  const chat = chats?.find((entry) => entry.id === chatId)
-  const main = mainChatOf(chats)
-  const isMain = opensAsMain || chat?.main === true
-  const aside = main !== undefined && isSideChat(chat) ? chat : undefined
-  const sub = chat?.kind === "subagent" ? chat : undefined
-  const parent = chats?.find((entry) => entry.id === sub?.parentId)
-  const thread = chat?.kind === "agent" && chat.peer !== undefined ? chat : undefined
-  const peerName = thread?.peer?.name ?? "the other Janet"
-  const slack = chat?.kind === "slack" ? chat : undefined
+  const chats = agentState?.chats;
+  const chat = chats?.find((entry) => entry.id === chatId);
+  const main = mainChatOf(chats);
+  const isMain = opensAsMain || chat?.main === true;
+  const aside = main !== undefined && isSideChat(chat) ? chat : undefined;
+  const sub = chat?.kind === "subagent" ? chat : undefined;
+  const parent = chats?.find((entry) => entry.id === sub?.parentId);
+  const thread = chat?.kind === "agent" && chat.peer !== undefined ? chat : undefined;
+  const peerName = thread?.peer?.name ?? "the other Janet";
+  const slack = chat?.kind === "slack" ? chat : undefined;
   // Whether this chat is the reader's to write in. An old side chat, from before a Janet was
   // talked to in its main chat alone, is kept to read.
-  const own =
-    sub === undefined && thread === undefined && slack === undefined && aside === undefined
-  const atWork = useMemo(
-    () => subagentsOf(chats, chatId).filter((entry) => isAtWork(entry.status)),
-    [chats, chatId],
-  )
-  const pinnedMenu = usePinnedMenu(agentId)
+  const own = sub === undefined && thread === undefined && slack === undefined && aside === undefined;
+  const atWork = useMemo(() => subagentsOf(chats, chatId).filter((entry) => isAtWork(entry.status)), [chats, chatId]);
+  const pinnedMenu = usePinnedMenu(agentId);
   /** Where a chat of this agent is: its main chat is the agent's own address. */
-  const hrefOf = (id: string): Href => (id === main?.id ? `/a/${agentId}` : `/a/${agentId}/c/${id}`)
+  const hrefOf = (id: string): Href => (id === main?.id ? `/a/${agentId}` : `/a/${agentId}/c/${id}`);
 
   /* ---------- sending ---------- */
 
-  const [sending, setSending] = useState<readonly Sending[]>([])
-  const [now, setNow] = useState(() => Date.now())
+  const [sending, setSending] = useState<readonly Sending[]>([]);
+  const [now, setNow] = useState(() => Date.now());
   const shown = useMemo(
     () => withSending(live.state, sending, now, mention === undefined),
     [live.state, sending, now, mention],
-  )
+  );
   useEffect(() => {
-    if (shown.left !== sending) setSending(shown.left)
-  }, [shown.left, sending])
+    if (shown.left !== sending) setSending(shown.left);
+  }, [shown.left, sending]);
   // One the server took and the chat never shows is looked at again once it is due to be given up on.
-  const accepted = sending.find((send) => send.acceptedAt !== undefined)?.acceptedAt
+  const accepted = sending.find((send) => send.acceptedAt !== undefined)?.acceptedAt;
   useEffect(() => {
-    if (accepted === undefined) return
-    const timer = setTimeout(
-      () => setNow(Date.now()),
-      Math.max(accepted + GIVE_UP_MS + 100 - Date.now(), 0),
-    )
-    return () => clearTimeout(timer)
-  }, [accepted])
-  const state = shown.state
+    if (accepted === undefined) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(accepted + GIVE_UP_MS + 100 - Date.now(), 0));
+    return () => clearTimeout(timer);
+  }, [accepted]);
+  const state = shown.state;
   // Which of the messages on screen the agent has not been given yet.
-  const waitingIds = shown.undelivered.join("\n")
+  const waitingIds = shown.undelivered.join("\n");
   const undelivered = useMemo<ReadonlySet<string>>(
     () => new Set(waitingIds === "" ? [] : waitingIds.split("\n")),
     [waitingIds],
-  )
+  );
 
-  const [sendError, setSendError] = useState<string>()
-  const latest = useRef(live.state)
-  latest.current = live.state
+  const [sendError, setSendError] = useState<string>();
+  const latest = useRef(live.state);
+  latest.current = live.state;
   const send = useCallback(
     async (text: string, images: MessageImage[] = []) => {
-      setSendError(undefined)
-      const id = randomId()
-      const known = new Set(
-        [...latest.current.messages, ...latest.current.queued].map((entry) => entry.id),
-      )
-      setSending((current) => [...current, { id, text, at: Date.now(), known }])
+      setSendError(undefined);
+      const id = randomId();
+      const known = new Set([...latest.current.messages, ...latest.current.queued].map((entry) => entry.id));
+      setSending((current) => [...current, { id, text, at: Date.now(), known }]);
       try {
         await api.send(chatId, {
           text,
@@ -180,106 +141,105 @@ export function ChatScreen({
           requestId: id,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           from: messageOrigin(),
-        })
-        setNow(Date.now())
+        });
+        setNow(Date.now());
         setSending((current) =>
           current.map((entry) => (entry.id === id ? { ...entry, acceptedAt: Date.now() } : entry)),
-        )
-        return true
+        );
+        return true;
       } catch (error) {
         // It did not go, so it is taken back out of the chat, and left in the box.
-        setSending((current) => current.filter((entry) => entry.id !== id))
+        setSending((current) => current.filter((entry) => entry.id !== id));
         setSendError(
           `That was not sent: ${error instanceof Error ? error.message : "something went wrong"}. Try again.`,
-        )
-        return false
+        );
+        return false;
       }
     },
     [api, chatId],
-  )
+  );
   // There is no running a reply again as such: asking again is what works.
   const retry = useCallback(
     () => void send(mention === undefined ? "Try again" : `${mention} Try again`),
     [send, mention],
-  )
-  const stop = useCallback(() => void api.abort(chatId).catch(() => {}), [api, chatId])
+  );
+  const stop = useCallback(() => void api.abort(chatId).catch(() => {}), [api, chatId]);
 
   /* ---------- the team: where this phone is, and who is writing ---------- */
 
-  const me = useMe().data?.user.id
-  const workspace = useWorkspaces().data?.workspaces.find((each) => each.id === agent?.workspaceId)
-  const canConfigure = canConfigureAgent(agentId, workspace)
-  const team = workspace?.kind === "team" ? workspace : undefined
-  const teamId = team?.id
-  const here = useHere()[teamId ?? ""] ?? []
+  const me = useMe().data?.user.id;
+  const workspace = useWorkspaces().data?.workspaces.find((each) => each.id === agent?.workspaceId);
+  const canConfigure = canConfigureAgent(agentId, workspace);
+  const team = workspace?.kind === "team" ? workspace : undefined;
+  const teamId = team?.id;
+  const here = useHere()[teamId ?? ""] ?? [];
   const typing = whoIs(
     here,
-    (place) =>
-      place.agentId === agentId && place.chatId === chatId && place.typing && place.userId !== me,
-  ).flatMap((id) => team?.members.find((member) => member.id === id) ?? [])
+    (place) => place.agentId === agentId && place.chatId === chatId && place.typing && place.userId !== me,
+  ).flatMap((id) => team?.members.find((member) => member.id === id) ?? []);
   // Said while this chat is the screen in front. Leaving for another chat, that one says where
   // the phone is; which of the two speaks last is not known, so only the latest may say "nowhere".
   useFocusEffect(
     useCallback(() => {
-      const mine = {}
-      placed = mine
-      sayWhere(teamId, { agentId, chatId, typing: false })
+      const mine = {};
+      placed = mine;
+      sayWhere(teamId, { agentId, chatId, typing: false });
       return () => {
-        if (placed !== mine) return
-        placed = undefined
-        sayWhere(teamId, { agentId: null, chatId: null })
-      }
+        if (placed !== mine) return;
+        placed = undefined;
+        sayWhere(teamId, { agentId: null, chatId: null });
+      };
     }, [teamId, agentId, chatId]),
-  )
-  const typingTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const wasTyping = useRef(false)
+  );
+  const typingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const wasTyping = useRef(false);
   const noteTyping = useCallback(
     (writing: boolean) => {
-      clearTimeout(typingTimer.current)
+      clearTimeout(typingTimer.current);
       // Said when it changes, and not at every key. It lapses when they pause.
-      if (writing !== wasTyping.current) sayWhere(teamId, { agentId, chatId, typing: writing })
-      wasTyping.current = writing
-      if (!writing) return
+      if (writing !== wasTyping.current) sayWhere(teamId, { agentId, chatId, typing: writing });
+      wasTyping.current = writing;
+      if (!writing) return;
       typingTimer.current = setTimeout(() => {
-        wasTyping.current = false
-        sayWhere(teamId, { agentId, chatId, typing: false })
-      }, TYPING_MS)
+        wasTyping.current = false;
+        sayWhere(teamId, { agentId, chatId, typing: false });
+      }, TYPING_MS);
     },
     [teamId, agentId, chatId],
-  )
-  useEffect(() => () => clearTimeout(typingTimer.current), [])
+  );
+  useEffect(() => () => clearTimeout(typingTimer.current), []);
 
   /* ---------- the creature, and what the model can take ---------- */
 
-  const [typed, setTyped] = useState(0)
-  const chatMood = useMood(agentId, state, typed)
+  const [typed, setTyped] = useState(0);
+  const chatMood = useMood(agentId, state, typed);
   // On a call, the creature talks and listens with it.
-  const { call } = useCaller()
-  const onCall = call?.agentId === agentId ? call : undefined
-  const mood = onCall === undefined ? chatMood : callMood(onCall.phase)
-  const calls = useCalls(agentId)
+  const { call } = useCaller();
+  const onCall = call?.agentId === agentId ? call : undefined;
+  const mood = onCall === undefined ? chatMood : callMood(onCall.phase);
+  const calls = useCalls(agentId);
   const { data: models } = useQuery({
     queryKey: keys.models(agent?.workspaceId),
     queryFn: () => client.models(agent?.workspaceId),
     staleTime: Number.POSITIVE_INFINITY,
     enabled: agent !== undefined,
-  })
-  const sees = models?.find((model) => model.id === agent?.model)?.images === true
+  });
+  const sees = models?.find((model) => model.id === agent?.model)?.images === true;
 
   // Someone who starts talking before the egg has opened has met their agent all the same.
-  const markHatched = useMarkHatched(agentId)
-  const talked = live.loaded && live.state.messages.length > 0
-  const unhatched = agent !== undefined && !agent.hatched
+  const markHatched = useMarkHatched(agentId);
+  const talked = live.loaded && live.state.messages.length > 0;
+  const unhatched = agent !== undefined && !agent.hatched;
   useEffect(() => {
-    if (talked && unhatched) void markHatched()
-  }, [talked, unhatched, markHatched])
+    if (talked && unhatched) void markHatched();
+  }, [talked, unhatched, markHatched]);
 
   /* ---------- the bar ---------- */
 
-  const welcoming = live.loaded && state.messages.length === 0 && !state.busy
+  const welcoming = live.loaded && state.messages.length === 0 && !state.busy;
   // The stream was turned away, which it will be again: there is no such chat to show.
-  const refused = live.status === "closed" && !live.loaded
-  const reconnecting = live.status === "reconnecting"
+  const refused = live.status === "closed" && !live.loaded;
+  const reconnecting = live.status === "reconnecting";
   const status = reconnecting
     ? "reconnecting…"
     : chatMood.state === "waiting"
@@ -288,7 +248,7 @@ export function ChatScreen({
         ? "On a call"
         : state.busy
           ? "Working"
-          : undefined
+          : undefined;
 
   // What is in the bar is made again only when what it shows changes: the bar is told of every
   // new one. The chats it reads are named piece by piece, as the objects are new at every fetch.
@@ -313,12 +273,10 @@ export function ChatScreen({
             />
           }
           title={sub.title}
-          subtitle={
-            reconnecting ? "reconnecting…" : `${subagentWords(sub.status)} · sub-agent of ${name}`
-          }
+          subtitle={reconnecting ? "reconnecting…" : `${subagentWords(sub.status)} · sub-agent of ${name}`}
           strong={sub.status === "waiting"}
         />
-      )
+      );
     }
     if (thread !== undefined) {
       return (
@@ -327,7 +285,7 @@ export function ChatScreen({
           subtitle={`${peerName} · ${threadWords(thread.status)}`}
           strong={thread.status === "waiting"}
         />
-      )
+      );
     }
     if (slack !== undefined) {
       return (
@@ -336,7 +294,7 @@ export function ChatScreen({
           subtitle={`${slackPlace(slack)} · ${threadWords(slack.status)}`}
           strong={slack.status === "waiting"}
         />
-      )
+      );
     }
     const face = (
       <Avatar
@@ -348,8 +306,8 @@ export function ChatScreen({
         hatched={agent?.hatched ?? true}
         still={welcoming}
       />
-    )
-    const toPage = canConfigure ? () => router.push(`/a/${agentId}/info`) : undefined
+    );
+    const toPage = canConfigure ? () => router.push(`/a/${agentId}/info`) : undefined;
     if (aside !== undefined) {
       return (
         <ChatTitle
@@ -359,7 +317,7 @@ export function ChatScreen({
           label={`${name}'s page`}
           onPress={toPage}
         />
-      )
+      );
     }
     if (!isMain) {
       return (
@@ -370,7 +328,7 @@ export function ChatScreen({
           label={`${name}'s page`}
           onPress={toPage}
         />
-      )
+      );
     }
     return (
       <ChatTitle
@@ -381,7 +339,7 @@ export function ChatScreen({
         label={`${name}'s page`}
         onPress={toPage}
       />
-    )
+    );
   }, [
     agentId,
     chatId,
@@ -404,8 +362,8 @@ export function ChatScreen({
     aside?.id,
     slack?.slack?.channel,
     slack?.slack?.direct,
-  ])
-  const chatTitle = chat?.title
+  ]);
+  const chatTitle = chat?.title;
   const options = useMemo(
     () => ({
       title: isMain ? name : (chatTitle ?? name),
@@ -413,47 +371,46 @@ export function ChatScreen({
       headerTitleAlign: "center" as const,
     }),
     [title, name, chatTitle, isMain],
-  )
+  );
 
-  const canStartFresh =
-    own && live.state.messages.length > 0 && !startsMidway(live.state.messages.at(-1))
+  const canStartFresh = own && live.state.messages.length > 0 && !startsMidway(live.state.messages.at(-1));
   const startFresh = async () => {
     const sure = await confirm({
       title: "Start fresh?",
       message: `${name} stops carrying this chat's earlier messages. Its memory is kept, and you can still read them.`,
       action: "Start fresh",
       destructive: false,
-    })
-    if (!sure) return
+    });
+    if (!sure) return;
     try {
-      await api.resetChat(chatId)
-      haptic.done()
+      await api.resetChat(chatId);
+      haptic.done();
     } catch (error) {
-      tell("That did not work", errorText(error))
+      tell("That did not work", errorText(error));
     }
-  }
+  };
 
   const toMain: MenuItem = {
     title: "Main chat",
     icon: "chats",
     onPress: () => router.dismissTo(`/a/${agentId}`),
-  }
+  };
   const fresh: MenuItem = {
     title: "Start fresh",
     icon: "refresh",
     disabled: !canStartFresh || live.state.busy,
     onPress: () => void startFresh(),
-  }
+  };
   const stopItem: HeaderItem = {
     text: "Stop",
     label: "Stop",
     hidden: !isAtWork(chat?.status),
     onPress: () => {
-      haptic.medium()
-      stop()
-      void queryClient.invalidateQueries({ queryKey: keys.agent(agentId) })
+      haptic.medium();
+      stop();
+      void queryClient.invalidateQueries({ queryKey: keys.agent(agentId) });
     },
-  }
+  };
   // A call is started where the web app has it: in a chat that is the reader's to write in,
   // with a Janet that has hatched, where the server says this person may call it.
   const callItem: HeaderItem = {
@@ -463,13 +420,13 @@ export function ChatScreen({
     // One call at a time: while one is on with another Janet, this one waits.
     disabled: call !== undefined && onCall === undefined,
     onPress: () => {
-      if (agent === undefined) return
-      haptic.medium()
-      if (call === undefined) void caller.start(agent, chatId)
-      router.push(`/a/${agentId}/call`)
+      if (agent === undefined) return;
+      haptic.medium();
+      if (call === undefined) void caller.start(agent, chatId);
+      router.push(`/a/${agentId}/call`);
     },
-  }
-  const slackUrl = slack?.slack?.url
+  };
+  const slackUrl = slack?.slack?.url;
   const items: HeaderItem[] =
     sub !== undefined || thread !== undefined
       ? [stopItem]
@@ -528,18 +485,14 @@ export function ChatScreen({
                     fresh,
                   ],
                 },
-              ]
+              ];
 
   /* ---------- the page ---------- */
 
-  const [foot, setFoot] = useState(0)
-  const callShown = useCallBarShown(agentId, chatId)
+  const [foot, setFoot] = useState(0);
+  const callShown = useCallBarShown(agentId, chatId);
   const empty = refused ? (
-    <Text
-      tone="ink2"
-      accessibilityRole="alert"
-      style={{ textAlign: "center", paddingHorizontal: 32 }}
-    >
+    <Text tone="ink2" accessibilityRole="alert" style={{ textAlign: "center", paddingHorizontal: 32 }}>
       This chat could not be opened. It may have been deleted.
     </Text>
   ) : !live.loaded ? (
@@ -547,11 +500,9 @@ export function ChatScreen({
     <ActivityIndicator color={theme.ink3} />
   ) : !own ? null : agent === undefined ? null : (
     <Hello agent={agent} mood={mood} accent={accent} onSay={(text) => void send(text)} />
-  )
+  );
 
-  const smallFace = (
-    <Avatar avatar={agent?.avatar} seed={agentId} outfit={agent?.outfit} size={28} still />
-  )
+  const smallFace = <Avatar avatar={agent?.avatar} seed={agentId} outfit={agent?.outfit} size={28} still />;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
@@ -622,11 +573,7 @@ export function ChatScreen({
               show through the glass as it passes under. */}
           <LinearGradient
             pointerEvents="none"
-            colors={[
-              theme.dark ? "rgba(11, 13, 13, 0)" : "rgba(255, 255, 255, 0)",
-              theme.page,
-              theme.page,
-            ]}
+            colors={[theme.dark ? "rgba(11, 13, 13, 0)" : "rgba(255, 255, 255, 0)", theme.page, theme.page]}
             locations={[0, 0.45, 1]}
             style={{ position: "absolute", left: 0, right: 0, top: -22, bottom: 0 }}
           />
@@ -671,11 +618,7 @@ export function ChatScreen({
           ) : slack !== undefined ? (
             <ReadOnlyFoot
               words="This conversation is in Slack. Reply there to carry it on."
-              action={
-                slackUrl
-                  ? { title: "Open in Slack", onPress: () => void Linking.openURL(slackUrl) }
-                  : undefined
-              }
+              action={slackUrl ? { title: "Open in Slack", onPress: () => void Linking.openURL(slackUrl) } : undefined}
             />
           ) : (
             <>
@@ -702,5 +645,5 @@ export function ChatScreen({
         </View>
       </KeyboardStickyView>
     </View>
-  )
+  );
 }

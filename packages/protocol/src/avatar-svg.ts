@@ -1,7 +1,7 @@
-import type { Avatar } from "./agent.ts"
-import { avatarLook } from "./avatars.ts"
+import type { Avatar } from "./agent.ts";
+import { avatarLook } from "./avatars.ts";
 
-const INK = "#1b2021"
+const INK = "#1b2021";
 
 /**
  * A still of an agent's creature as SVG markup: a plain blob in its color. The living one is
@@ -9,7 +9,7 @@ const INK = "#1b2021"
  * an image will do.
  */
 export function avatarSvg(avatar: Avatar | null | undefined, agentId: string): string {
-  const { color } = avatarLook(avatar, agentId)
+  const { color } = avatarLook(avatar, agentId);
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
     `<ellipse cx="32" cy="56" rx="15" ry="3" fill="${INK}" fill-opacity="0.18"/>` +
@@ -17,5 +17,5 @@ export function avatarSvg(avatar: Avatar | null | undefined, agentId: string): s
     `<g fill="#fff"><ellipse cx="25" cy="32" rx="4.2" ry="5"/><ellipse cx="39" cy="32" rx="4.2" ry="5"/></g>` +
     `<g fill="${INK}"><circle cx="25.6" cy="33" r="2.4"/><circle cx="39.6" cy="33" r="2.4"/></g>` +
     `</svg>`
-  )
+  );
 }

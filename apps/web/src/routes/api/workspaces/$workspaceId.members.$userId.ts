@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { withUser } from "@/server/agents"
-import { deleteMember, patchMember } from "@/server/workspaces"
+import { createFileRoute } from "@tanstack/react-router";
+import { withUser } from "@/server/agents";
+import { deleteMember, patchMember } from "@/server/workspaces";
 
 export const Route = createFileRoute("/api/workspaces/$workspaceId/members/$userId")({
   server: {
@@ -11,4 +11,4 @@ export const Route = createFileRoute("/api/workspaces/$workspaceId/members/$user
         withUser(request, (user) => deleteMember(user, params.workspaceId, params.userId)),
     },
   },
-})
+});

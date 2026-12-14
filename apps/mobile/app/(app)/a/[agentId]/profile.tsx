@@ -5,15 +5,15 @@ import {
   JANET_PRIME_ID,
   PAIRED_COMPUTER,
   randomId,
-} from "@do-computer/protocol"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams, useRouter } from "expo-router"
-import { useEffect, useState } from "react"
-import { ActivityIndicator, Pressable, View } from "react-native"
-import { useAgentPage, useMoveAgent, useSaveAgent } from "@/agent/agent"
-import { keys } from "@/lib/queries"
-import { useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
+} from "@do-computer/protocol";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { useAgentPage, useMoveAgent, useSaveAgent } from "@/agent/agent";
+import { keys } from "@/lib/queries";
+import { useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
 import {
   Button,
   Empty,
@@ -28,30 +28,30 @@ import {
   Section,
   tell,
   Text,
-} from "@/ui"
-import { Avatar } from "@/ui/avatar"
+} from "@/ui";
+import { Avatar } from "@/ui/avatar";
 
-type Form = { name: string; tagline: string; avatar: AvatarSpec; soul: string }
+type Form = { name: string; tagline: string; avatar: AvatarSpec; soul: string };
 
 const same = (a: Form, b: Form) =>
   a.name === b.name &&
   a.tagline === b.tagline &&
   a.soul === b.soul &&
   a.avatar.color === b.avatar.color &&
-  a.avatar.seed === b.avatar.seed
+  a.avatar.seed === b.avatar.seed;
 
 /**
  * Who the agent is: its name and tagline, how it looks, how it talks, and which workspace it is
  * in. Deleting it is at the foot, and asks for its name to be typed, as the web app does.
  */
 export default function AgentProfile() {
-  const { agentId, delete: deleting } = useLocalSearchParams<{ agentId: string; delete?: string }>()
-  const theme = useTheme()
-  const { state, query, workspace } = useAgentPage(agentId)
-  const prime = agentId === JANET_PRIME_ID
-  const { save, saving } = useSaveAgent(agentId)
-  const move = useMoveAgent(agentId, state?.agent.name ?? "This Janet")
-  const [form, setForm] = useState<Form>()
+  const { agentId, delete: deleting } = useLocalSearchParams<{ agentId: string; delete?: string }>();
+  const theme = useTheme();
+  const { state, query, workspace } = useAgentPage(agentId);
+  const prime = agentId === JANET_PRIME_ID;
+  const { save, saving } = useSaveAgent(agentId);
+  const move = useMoveAgent(agentId, state?.agent.name ?? "This Janet");
+  const [form, setForm] = useState<Form>();
 
   const saved: Form | undefined =
     state === undefined
@@ -61,13 +61,13 @@ export default function AgentProfile() {
           tagline: state.agent.tagline ?? "",
           avatar: state.agent.avatar ?? defaultAvatar(state.agent.id),
           soul: state.soul,
-        }
-  const dirty = form !== undefined && saved !== undefined && !same(form, saved)
+        };
+  const dirty = form !== undefined && saved !== undefined && !same(form, saved);
   // What is on the page follows the agent until something is changed here, as on the web.
-  const shown = dirty ? form : saved
+  const shown = dirty ? form : saved;
   useEffect(() => {
-    if (!dirty && form !== undefined) setForm(undefined)
-  }, [dirty, form])
+    if (!dirty && form !== undefined) setForm(undefined);
+  }, [dirty, form]);
 
   if (state === undefined || shown === undefined) {
     return (
@@ -79,20 +79,20 @@ export default function AgentProfile() {
           <ActivityIndicator style={{ marginTop: 80 }} />
         )}
       </Screen>
-    )
+    );
   }
 
-  const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm({ ...shown, [key]: value })
+  const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm({ ...shown, [key]: value });
   const submit = async () => {
     const next = await save({
       ...(!prime && shown.name.trim() ? { name: shown.name.trim() } : {}),
       tagline: shown.tagline,
       avatar: shown.avatar,
       soul: shown.soul,
-    })
-    if (next !== undefined) setForm(undefined)
-  }
-  const agentName = state.agent.name ?? "This Janet"
+    });
+    if (next !== undefined) setForm(undefined);
+  };
+  const agentName = state.agent.name ?? "This Janet";
 
   return (
     <Screen>
@@ -121,12 +121,7 @@ export default function AgentProfile() {
             onChangeText={(value) => set("name", value)}
           />
         )}
-        <Field
-          label="Tagline"
-          value={shown.tagline}
-          maxLength={120}
-          onChangeText={(value) => set("tagline", value)}
-        />
+        <Field label="Tagline" value={shown.tagline} maxLength={120} onChangeText={(value) => set("tagline", value)} />
       </Section>
 
       <Section
@@ -155,7 +150,7 @@ export default function AgentProfile() {
           }}
         >
           {AVATAR_COLORS.map((color) => {
-            const chosen = shown.avatar.color === color.id
+            const chosen = shown.avatar.color === color.id;
             return (
               <Pressable
                 key={color.id}
@@ -164,9 +159,9 @@ export default function AgentProfile() {
                 accessibilityState={{ selected: chosen, checked: chosen }}
                 hitSlop={4}
                 onPress={() => {
-                  if (chosen) return
-                  haptic.tap()
-                  set("avatar", { ...shown.avatar, color: color.id })
+                  if (chosen) return;
+                  haptic.tap();
+                  set("avatar", { ...shown.avatar, color: color.id });
                 }}
                 style={{
                   width: 34,
@@ -191,23 +186,20 @@ export default function AgentProfile() {
                   {chosen ? <Icon name="check" size={13} color="#fff" weight="bold" /> : null}
                 </View>
               </Pressable>
-            )
+            );
           })}
         </View>
         <Row
           title="Roll a new look"
           tone="tint"
           onPress={() => {
-            haptic.tap()
-            set("avatar", { ...shown.avatar, seed: randomId().slice(0, 12) })
+            haptic.tap();
+            set("avatar", { ...shown.avatar, seed: randomId().slice(0, 12) });
           }}
         />
       </Section>
 
-      <Section
-        title="Personality"
-        footer="How the Janet talks and behaves, written to it in the second person."
-      >
+      <Section title="Personality" footer="How the Janet talks and behaves, written to it in the second person.">
         <Field
           accessibilityLabel="Personality"
           multiline
@@ -266,66 +258,52 @@ export default function AgentProfile() {
       )}
 
       {/* A team's agent is everyone's, so deleting it is for the people who run the team. */}
-      {move.may ? (
-        <DeleteAgent agentId={agentId} name={state.agent.name} open={deleting === "1"} />
-      ) : null}
+      {move.may ? <DeleteAgent agentId={agentId} name={state.agent.name} open={deleting === "1"} /> : null}
     </Screen>
-  )
+  );
 }
 
 /**
  * Deleting the agent for good. Its name has to be typed first; a computer that only it could
  * use goes with it unless they say to keep it.
  */
-function DeleteAgent({
-  agentId,
-  name,
-  open: openAtFirst,
-}: {
-  agentId: string
-  name: string | null
-  open: boolean
-}) {
-  const router = useRouter()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const [open, setOpen] = useState(openAtFirst)
-  const [typed, setTyped] = useState("")
-  const [withComputers, setWithComputers] = useState(true)
-  const [removing, setRemoving] = useState(false)
-  const expected = name ?? "delete"
-  const computers = useQuery({ queryKey: keys.computers, queryFn: () => client.listComputers() })
+function DeleteAgent({ agentId, name, open: openAtFirst }: { agentId: string; name: string | null; open: boolean }) {
+  const router = useRouter();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(openAtFirst);
+  const [typed, setTyped] = useState("");
+  const [withComputers, setWithComputers] = useState(true);
+  const [removing, setRemoving] = useState(false);
+  const expected = name ?? "delete";
+  const computers = useQuery({ queryKey: keys.computers, queryFn: () => client.listComputers() });
   const alone = (computers.data ?? []).filter(
     (computer) =>
       computer.kind !== PAIRED_COMPUTER &&
       computer.access === "chosen" &&
       computer.agentIds.length === 1 &&
       computer.agentIds[0] === agentId,
-  )
-  const names = alone.map((computer) => computer.name)
-  const listed =
-    names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
+  );
+  const names = alone.map((computer) => computer.name);
+  const listed = names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
   const remove = async () => {
-    setRemoving(true)
+    setRemoving(true);
     try {
-      await client.deleteAgent(
-        agentId,
-        alone.length > 0 && !withComputers ? { keepComputers: true } : {},
-      )
-      haptic.done()
-      void queryClient.invalidateQueries({ queryKey: keys.computers })
-      await queryClient.invalidateQueries({ queryKey: keys.agents, exact: true })
+      await client.deleteAgent(agentId, alone.length > 0 && !withComputers ? { keepComputers: true } : {});
+      haptic.done();
+      void queryClient.invalidateQueries({ queryKey: keys.computers });
+      await queryClient.invalidateQueries({ queryKey: keys.agents, exact: true });
       // Back to the list of agents first, so that no page of this one asks after it again.
-      if (router.canDismiss()) router.dismissAll()
-      else router.replace("/")
-      queryClient.removeQueries({ queryKey: keys.of(agentId) })
+      if (router.canDismiss()) router.dismissAll();
+      else router.replace("/");
+      queryClient.removeQueries({ queryKey: keys.of(agentId) });
     } catch (error) {
-      haptic.fail()
-      tell("It could not be deleted", errorText(error))
-      setRemoving(false)
+      haptic.fail();
+      tell("It could not be deleted", errorText(error));
+      setRemoving(false);
     }
-  }
+  };
 
   return (
     <Section
@@ -377,8 +355,8 @@ function DeleteAgent({
             disabled={removing}
             style={{ flex: 1 }}
             onPress={() => {
-              setOpen(false)
-              setTyped("")
+              setOpen(false);
+              setTyped("");
             }}
           />
           <Button
@@ -393,5 +371,5 @@ function DeleteAgent({
         </View>
       ) : null}
     </Section>
-  )
+  );
 }

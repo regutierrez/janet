@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { fail, json, withUser } from "@/server/agents"
-import { isDeploymentAdmin } from "@/server/model-access"
-import { listWaiting } from "@/server/waitlist"
+import { createFileRoute } from "@tanstack/react-router";
+import { fail, json, withUser } from "@/server/agents";
+import { isDeploymentAdmin } from "@/server/model-access";
+import { listWaiting } from "@/server/waitlist";
 
 /** `GET /api/waitlist`: who is waiting to be let in, for those who run the deployment. */
 export const Route = createFileRoute("/api/waitlist/")({
@@ -13,4 +13,4 @@ export const Route = createFileRoute("/api/waitlist/")({
         ),
     },
   },
-})
+});

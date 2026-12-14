@@ -9,4 +9,4 @@ export const ISLAND = {
   egg: 0.25,
   /** An egg in its own picture: how far down the ground is, and how much of it the egg is tall. */
   stance: { ground: 0.96, egg: 0.6072 },
-} as const
+} as const;

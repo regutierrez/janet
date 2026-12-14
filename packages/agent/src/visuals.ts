@@ -23,32 +23,32 @@ import {
   visualFileName,
   visualProblems,
   visualThemeFragment,
-} from "@do-computer/protocol"
+} from "@do-computer/protocol";
 import {
   type PagePreview,
   type PagePreviewer,
   PREVIEW_WINDOW_HEIGHT,
   PreviewError,
   type PreviewRequest,
-} from "@do-computer/runtime"
-import { Type } from "typebox"
-import { defineExtension, defineTool, type Extension, section } from "@earendil-works/pi-durable"
-import { LIBRARY_FOLDER, type LibraryBackend, LibraryError } from "./library-store.ts"
+} from "@do-computer/runtime";
+import { Type } from "typebox";
+import { defineExtension, defineTool, type Extension, section } from "@earendil-works/pi-durable";
+import { LIBRARY_FOLDER, type LibraryBackend, LibraryError } from "./library-store.ts";
 
 export type VisualsOptions = {
   /** Where the library is kept right now: with the agent, or with its workspace. */
-  readonly backend: () => Promise<LibraryBackend>
+  readonly backend: () => Promise<LibraryBackend>;
   /** The agent, which the visuals it draws are put down to where the library is shared. */
-  readonly agentId?: string
+  readonly agentId?: string;
   /**
    * A browser that draws a page for the agent to look at: one it is about to show, before the
    * person sees it, or a file of the library. Without one the agent draws without looking.
    */
-  readonly previewer?: PagePreviewer
+  readonly previewer?: PagePreviewer;
   /** Whether the agent's model takes pictures. One that does not is told of the page in words. */
-  readonly sees?: () => Promise<boolean>
+  readonly sees?: () => Promise<boolean>;
   /** The app's address, which a page being looked at loads the app's typefaces from. */
-  readonly appUrl?: () => string | undefined
+  readonly appUrl?: () => string | undefined;
   /**
    * Where the app serves the library's files as what they are, each with the files beside it:
    * the address a person's own browser is given, ending in a slash, which a file's path in
@@ -56,64 +56,61 @@ export type VisualsOptions = {
    * said to the agent. Undefined where the app's own address is not known, and the agent can
    * then look only at a page it is about to draw.
    */
-  readonly viewRoot?: () => Promise<string | undefined>
+  readonly viewRoot?: () => Promise<string | undefined>;
   /** The agent's own color, which a page in the app's look takes its accent from. */
-  readonly color?: () => Promise<string | undefined>
-}
+  readonly color?: () => Promise<string | undefined>;
+};
 
 /**
  * The tool an agent looks at something with, in a browser: a page it is about to draw, or a
  * file of the library.
  */
-export const LOOK_TOOL = "look"
+export const LOOK_TOOL = "look";
 /** How long a look at a page may take before the agent is told to go on without it. */
-const PREVIEW_MS = 20_000
+const PREVIEW_MS = 20_000;
 /** How many pages an agent may look at in an hour: each is some seconds of a browser. */
-const PREVIEWS_AN_HOUR = 60
+const PREVIEWS_AN_HOUR = 60;
 /** How many pages' measured heights are kept, for the ones that are then drawn. */
-const MEASURED_KEPT = 8
+const MEASURED_KEPT = 8;
 /** How wide a file of the library is looked at unless the agent says: a window on a computer. */
-const LOOK_WIDTH = 1120
+const LOOK_WIDTH = 1120;
 /**
  * About how many pixels one picture holds. A model is given a larger picture made
  * smaller, and the words in it are then too small to read, so a wide page is pictured less far
  * down than a narrow one, and the agent looks further down for the rest.
  */
-const LOOK_PIXELS = 1_500_000
+const LOOK_PIXELS = 1_500_000;
 /** The largest text the app lays out as a page to read. A larger one is only handed over. */
-const MAX_LAID_OUT_BYTES = 1024 * 1024
+const MAX_LAID_OUT_BYTES = 1024 * 1024;
 /** How each kind of file that is not a picture is drawn, as the agent is told it. */
 const LOOKED_AT_AS = {
   page: "as the app shows the page",
   markdown: "laid out as a document to read",
   table: "as its table",
   text: "as its text",
-} as const
+} as const;
 /** What the page a picture is drawn in says of it on its console: how large it is, or that it is none. */
-const PICTURE_SAYS = "dc-picture:"
+const PICTURE_SAYS = "dc-picture:";
 
 /** The file meant by what the agent wrote: its id, its place in the library, or its name. */
 function fileMeant(files: readonly LibraryFile[], wanted: string): LibraryFile | undefined {
-  const lower = wanted.toLowerCase()
+  const lower = wanted.toLowerCase();
   // A place as it is in the library, and as it is on a machine, where the library is a folder.
   const places = [
     wanted.replace(new RegExp(`^(?:~/|\\./|/)?${LIBRARY_FOLDER}/`), "").replace(/^\.?\//, ""),
     ...(wanted.includes(`/${LIBRARY_FOLDER}/`)
       ? [wanted.slice(wanted.indexOf(`/${LIBRARY_FOLDER}/`) + LIBRARY_FOLDER.length + 2)]
       : []),
-  ].map((place) => place.replace(/\/+$/, "").toLowerCase())
+  ].map((place) => place.replace(/\/+$/, "").toLowerCase());
   for (const place of places) {
     const at =
       files.find((file) => file.path.toLowerCase() === place) ??
       // A folder is its front page, as it is wherever the library is served.
-      files.find((file) => file.path.toLowerCase() === `${place}/index.html`)
-    if (at !== undefined) return at
+      files.find((file) => file.path.toLowerCase() === `${place}/index.html`);
+    if (at !== undefined) return at;
   }
   // `list` is newest first, so a name used twice means the latest one.
-  return (
-    files.find((file) => file.id === wanted) ??
-    files.find((file) => file.name.toLowerCase() === lower)
-  )
+  return files.find((file) => file.id === wanted) ?? files.find((file) => file.name.toLowerCase() === lower);
 }
 
 /**
@@ -122,12 +119,12 @@ function fileMeant(files: readonly LibraryFile[], wanted: string): LibraryFile |
  * its console how large the picture is, or that there was none to draw.
  */
 function pictureDocument(address: string, appearance: "light" | "dark"): string {
-  const canvas = THEME_TOKENS.find((token) => token.name === "--canvas")!
-  const background = appearance === "dark" ? (canvas.dark ?? canvas.light) : canvas.light
+  const canvas = THEME_TOKENS.find((token) => token.name === "--canvas")!;
+  const background = appearance === "dark" ? (canvas.dark ?? canvas.light) : canvas.light;
   const src = address.replace(
     /[&<>"]/g,
     (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]!,
-  )
+  );
   return (
     `<!doctype html><html><head><meta charset="utf-8"><style>` +
     `html,body{margin:0;background:${background}}img{display:block;margin:0 auto;max-width:100%}` +
@@ -136,7 +133,7 @@ function pictureDocument(address: string, appearance: "light" | "dark"): string 
     `window.dcReady=new Promise(function(done){function end(){` +
     `console.info(${JSON.stringify(PICTURE_SAYS)}+(i.naturalWidth>0?i.naturalWidth+"x"+i.naturalHeight:"none"));done()}` +
     `if(i.complete)end();else{i.addEventListener("load",end);i.addEventListener("error",end)}})})()</script></body></html>`
-  )
+  );
 }
 
 /**
@@ -145,47 +142,43 @@ function pictureDocument(address: string, appearance: "light" | "dark"): string 
  * and shared like any other, and the chat shows it as the page itself. It needs no computer.
  */
 export function visuals(options: VisualsOptions): Extension {
-  const fail = (text: string) => ({ isError: true, output: [{ type: "text" as const, text }] })
+  const fail = (text: string) => ({ isError: true, output: [{ type: "text" as const, text }] });
   const stopped = (stops: readonly string[]) =>
     `The page was not shown, because it would not work in the chat:\n${stops
       .map((stop) => `- ${stop}`)
-      .join("\n")}\nFix that and draw it again.`
+      .join("\n")}\nFix that and draw it again.`;
   // How tall each page that was looked at is, by what it says: one drawn as it was looked at
   // is then given its room in the chat before it has loaded.
-  const measured = new Map<string, VisualHeights>()
+  const measured = new Map<string, VisualHeights>();
   // When each look of the last hour was taken.
-  let looks: number[] = []
+  let looks: number[] = [];
   /** Count a look, or answer false where the hour has had as many as it may. */
   const mayLook = () => {
-    const now = Date.now()
-    looks = looks.filter((at) => now - at < 60 * 60 * 1000)
-    if (looks.length >= PREVIEWS_AN_HOUR) return false
-    looks.push(now)
-    return true
-  }
-  const previewer = options.previewer
+    const now = Date.now();
+    looks = looks.filter((at) => now - at < 60 * 60 * 1000);
+    if (looks.length >= PREVIEWS_AN_HOUR) return false;
+    looks.push(now);
+    return true;
+  };
+  const previewer = options.previewer;
   /** Have the browser draw something, and give up on it when it takes too long. */
   const drawn = async (browser: PagePreviewer, request: PreviewRequest): Promise<PagePreview> => {
-    let timer: ReturnType<typeof setTimeout> | undefined
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       return await Promise.race([
         browser.preview(request),
         new Promise<never>((_, late) => {
-          timer = setTimeout(
-            () => late(new PreviewError("The browser took too long to draw it.")),
-            PREVIEW_MS,
-          )
+          timer = setTimeout(() => late(new PreviewError("The browser took too long to draw it.")), PREVIEW_MS);
         }),
-      ])
+      ]);
     } finally {
-      clearTimeout(timer)
+      clearTimeout(timer);
     }
-  }
-  const consoleOf = (lines: PagePreview["console"]) =>
-    lines.map((line) => `[${line.level}] ${line.text}`).join("\n")
+  };
+  const consoleOf = (lines: PagePreview["console"]) => lines.map((line) => `[${line.level}] ${line.text}`).join("\n");
   /** What a look answers with: the words, and the picture for a model that takes one. */
   const answer = async (words: readonly string[], seen: PagePreview) => {
-    const sees = (await options.sees?.()) ?? true
+    const sees = (await options.sees?.()) ?? true;
     return {
       output: [
         {
@@ -196,40 +189,40 @@ export function visuals(options: VisualsOptions): Extension {
         },
         ...(sees ? [{ type: "image" as const, data: seen.picture, mimeType: seen.mimeType }] : []),
       ],
-    }
-  }
+    };
+  };
   /** Which part of something `tall` the picture is of, or undefined where it is all of it. */
   const partPictured = (seen: PagePreview, tall: number) => {
-    const top = seen.top ?? 0
-    const until = top + seen.pictured
-    if (top === 0 && until >= tall) return undefined
-    const rest = until < tall ? ` Look again with \`top\` at ${until} for what is below.` : ""
-    return `the picture is of ${top}px to ${until}px down.${rest}`
-  }
+    const top = seen.top ?? 0;
+    const until = top + seen.pictured;
+    if (top === 0 && until >= tall) return undefined;
+    const rest = until < tall ? ` Look again with \`top\` at ${until} for what is below.` : "";
+    return `the picture is of ${top}px to ${until}px down.${rest}`;
+  };
   /** What the agent may say of how to look, whatever it looks at. */
-  type Looked = { width?: number; top?: number; appearance?: "dark" | "light" }
+  type Looked = { width?: number; top?: number; appearance?: "dark" | "light" };
   /** What a look asks of the browser whatever it is at: how wide, how far down, how much. */
   const framed = (args: Looked, usual: number) => {
-    const width = Math.round(Math.min(1600, Math.max(240, args.width ?? usual)))
+    const width = Math.round(Math.min(1600, Math.max(240, args.width ?? usual)));
     return {
       width,
       appearance: args.appearance ?? ("dark" as const),
       most: Math.max(PREVIEW_WINDOW_HEIGHT, Math.round(LOOK_PIXELS / width)),
       ...(args.top === undefined ? {} : { top: args.top }),
-    }
-  }
+    };
+  };
 
   /** Look at a page the agent is about to draw, as the chat will draw it. */
   const lookAtPage = async (browser: PagePreviewer, html: string, args: Looked) => {
     if (new TextEncoder().encode(html).length > MAX_VISUAL_BYTES) {
-      return fail(`A visual can be up to ${MAX_VISUAL_BYTES / 1024} KB. Draw less data.`)
+      return fail(`A visual can be up to ${MAX_VISUAL_BYTES / 1024} KB. Draw less data.`);
     }
-    const problems = visualProblems(html)
-    if (problems.stops.length > 0) return fail(stopped(problems.stops))
+    const problems = visualProblems(html);
+    if (problems.stops.length > 0) return fail(stopped(problems.stops));
     if (!mayLook()) {
-      return fail("That is a great many pages looked at in an hour. Draw this one as it is.")
+      return fail("That is a great many pages looked at in an hour. Draw this one as it is.");
     }
-    const frame = framed(args, VISUAL_COMPUTER_WIDTH)
+    const frame = framed(args, VISUAL_COMPUTER_WIDTH);
     try {
       const seen = await drawn(browser, {
         html: visualPreviewDocument(html, {
@@ -238,13 +231,13 @@ export function visuals(options: VisualsOptions): Extension {
         }),
         ...frame,
         widths: VISUAL_MEASURED_WIDTHS,
-      })
-      measured.delete(html)
-      measured.set(html, seen.heights)
-      while (measured.size > MEASURED_KEPT) measured.delete(measured.keys().next().value!)
-      const at = (wide: number) => seen.heights.find(([width]) => width === wide)?.[1]
-      const tall = at(frame.width) ?? seen.pictured
-      const part = partPictured(seen, tall)
+      });
+      measured.delete(html);
+      measured.set(html, seen.heights);
+      while (measured.size > MEASURED_KEPT) measured.delete(measured.keys().next().value!);
+      const at = (wide: number) => seen.heights.find(([width]) => width === wide)?.[1];
+      const tall = at(frame.width) ?? seen.pictured;
+      const part = partPictured(seen, tall);
       return answer(
         [
           `At ${frame.width}px wide the page is ${tall}px tall${part === undefined ? "." : `, and ${part}`}`,
@@ -254,29 +247,27 @@ export function visuals(options: VisualsOptions): Extension {
             : `Its console:\n${consoleOf(seen.console)}`,
           ...(problems.notes.length === 0
             ? []
-            : [
-                `To fix before you draw it:\n${problems.notes.map((note) => `- ${note}`).join("\n")}`,
-              ]),
+            : [`To fix before you draw it:\n${problems.notes.map((note) => `- ${note}`).join("\n")}`]),
         ],
         seen,
-      )
+      );
     } catch (error) {
       if (error instanceof PreviewError) {
-        return fail(`The page could not be looked at: ${error.message} Draw it without looking.`)
+        return fail(`The page could not be looked at: ${error.message} Draw it without looking.`);
       }
-      throw error
+      throw error;
     }
-  }
+  };
 
   /** Look at a file of the library, as the app serves it to the person. */
   const lookAtFile = async (browser: PagePreviewer, wanted: string, args: Looked) => {
-    const file = fileMeant(await (await options.backend()).list(), wanted)
+    const file = fileMeant(await (await options.backend()).list(), wanted);
     if (file === undefined) {
       return fail(
         `There is no "${wanted}" in the library. The \`library\` tool's list action shows what is there; a file on a machine is in the library once it is under ~/${LIBRARY_FOLDER}.`,
-      )
+      );
     }
-    const kind = embedKind(file.name, file.contentType)
+    const kind = embedKind(file.name, file.contentType);
     if (kind === "pdf" || kind === "video" || kind === "audio" || kind === "other") {
       const what =
         kind === "pdf"
@@ -285,31 +276,31 @@ export function visuals(options: VisualsOptions): Extension {
             ? "a film"
             : kind === "audio"
               ? "a sound file"
-              : "not something that is drawn"
+              : "not something that is drawn";
       return fail(
         `${file.path} is ${what}, which cannot be looked at this way: only a page, a document, a table, text and a picture can.`,
-      )
+      );
     }
     if (kind !== "page" && kind !== "image" && file.size > MAX_LAID_OUT_BYTES) {
       return fail(
         `${file.path} is ${Math.round(file.size / 1024)} KB of text, and the app lays out up to ${MAX_LAID_OUT_BYTES / 1024} KB as a page: the person is handed it as a file. Read it with your own tools.`,
-      )
+      );
     }
-    const root = await options.viewRoot?.()
+    const root = await options.viewRoot?.();
     if (root === undefined) {
       return fail(
         "The address people reach the app at is not known here, so the browser cannot be sent to the library.",
-      )
+      );
     }
-    const address = `${root}${file.path.split("/").map(encodeURIComponent).join("/")}`
+    const address = `${root}${file.path.split("/").map(encodeURIComponent).join("/")}`;
     // Where the library is served is the permission to read it: it is left out of whatever
     // the page or the browser says, which the agent may go on to repeat.
-    const unsaid = (text: string) => text.replaceAll(root, "")
+    const unsaid = (text: string) => text.replaceAll(root, "");
     if (!mayLook()) {
-      return fail("That is a great many pages looked at in an hour. Go on without looking.")
+      return fail("That is a great many pages looked at in an hour. Go on without looking.");
     }
-    const frame = framed(args, LOOK_WIDTH)
-    const color = await options.color?.()
+    const frame = framed(args, LOOK_WIDTH);
+    const color = await options.color?.();
     // A picture is drawn by itself. A page is told its colors on its address, as the app
     // tells one it shows, and what is neither is asked for as the page the app makes of it.
     const what =
@@ -320,31 +311,27 @@ export function visuals(options: VisualsOptions): Extension {
               kind === "page"
                 ? `${address}${visualThemeFragment({ appearance: frame.appearance, ...(color === undefined ? {} : { color }) })}`
                 : `${address}?${LIBRARY_PAGE_PARAM}`,
-          }
+          };
     try {
-      const seen = await drawn(browser, { ...what, ...frame, widths: [] })
-      const picture = seen.console.find((line) => line.text.startsWith(PICTURE_SAYS))
+      const seen = await drawn(browser, { ...what, ...frame, widths: [] });
+      const picture = seen.console.find((line) => line.text.startsWith(PICTURE_SAYS));
       const lines = seen.console
         .filter((line) => line !== picture)
-        .map((line) => ({ ...line, text: unsaid(line.text) }))
+        .map((line) => ({ ...line, text: unsaid(line.text) }));
       if (kind === "image" && picture?.text === `${PICTURE_SAYS}none`) {
         return fail(
           `${file.path} could not be drawn as a picture: the browser could not load it, or it is not one it knows.`,
-        )
+        );
       }
-      const tall = seen.heights.find(([wide]) => wide === frame.width)?.[1] ?? seen.pictured
-      const shown = partPictured(seen, tall) ?? "all of it is in the picture."
+      const tall = seen.heights.find(([wide]) => wide === frame.width)?.[1] ?? seen.pictured;
+      const shown = partPictured(seen, tall) ?? "all of it is in the picture.";
       if (kind === "image") {
         const size =
-          picture === undefined
-            ? ""
-            : ` of ${picture.text.slice(PICTURE_SAYS.length).replace("x", " by ")} pixels`
+          picture === undefined ? "" : ` of ${picture.text.slice(PICTURE_SAYS.length).replace("x", " by ")} pixels`;
         return answer(
-          [
-            `${file.path} is a picture${size}. In a window ${frame.width}px wide it is ${tall}px tall, and ${shown}`,
-          ],
+          [`${file.path} is a picture${size}. In a window ${frame.width}px wide it is ${tall}px tall, and ${shown}`],
           seen,
-        )
+        );
       }
       return answer(
         [
@@ -358,14 +345,14 @@ export function visuals(options: VisualsOptions): Extension {
               ]),
         ],
         seen,
-      )
+      );
     } catch (error) {
       if (error instanceof PreviewError) {
-        return fail(`${file.path} could not be looked at: ${unsaid(error.message)}`)
+        return fail(`${file.path} could not be looked at: ${unsaid(error.message)}`);
       }
-      throw error
+      throw error;
     }
-  }
+  };
 
   const look =
     previewer === undefined
@@ -412,20 +399,18 @@ export function visuals(options: VisualsOptions): Extension {
           }),
           execute: async (args) => {
             // A model may send the one it does not mean as nothing at all.
-            const html = args.html === undefined || args.html.trim() === "" ? undefined : args.html
-            const file = args.file?.trim() || undefined
+            const html = args.html === undefined || args.html.trim() === "" ? undefined : args.html;
+            const file = args.file?.trim() || undefined;
             if (html !== undefined && file !== undefined) {
-              return fail(
-                "Give `html` or `file`, not both: a page you are about to draw, or a file of the library.",
-              )
+              return fail("Give `html` or `file`, not both: a page you are about to draw, or a file of the library.");
             }
-            if (html !== undefined) return lookAtPage(previewer, html, args)
-            if (file !== undefined) return lookAtFile(previewer, file, args)
+            if (html !== undefined) return lookAtPage(previewer, html, args);
+            if (file !== undefined) return lookAtFile(previewer, file, args);
             return fail(
               "There is nothing to look at: give `html`, a page you are about to draw, or `file`, a file of the library.",
-            )
+            );
           },
-        })
+        });
   const tool = defineTool({
     name: VISUAL_TOOL,
     // Described to the model only once it loads it (`deferred.ts`).
@@ -438,18 +423,18 @@ export function visuals(options: VisualsOptions): Extension {
       html: Type.String({ description: "The complete HTML document" }),
     }),
     execute: async (args, api) => {
-      const title = args.title.replace(/\s+/g, " ").trim().slice(0, MAX_VISUAL_TITLE)
-      if (title === "") return fail("A visual needs a title.")
-      if (args.html.trim() === "") return fail("A visual needs a page: `html` was empty.")
+      const title = args.title.replace(/\s+/g, " ").trim().slice(0, MAX_VISUAL_TITLE);
+      if (title === "") return fail("A visual needs a title.");
+      if (args.html.trim() === "") return fail("A visual needs a page: `html` was empty.");
       // What would break the page where it is shown is said before it is shown, so that the
       // person never sees the broken one.
-      const problems = visualProblems(args.html)
-      if (problems.stops.length > 0) return fail(stopped(problems.stops))
-      const bytes = new TextEncoder().encode(prepareVisual(args.html))
+      const problems = visualProblems(args.html);
+      if (problems.stops.length > 0) return fail(stopped(problems.stops));
+      const bytes = new TextEncoder().encode(prepareVisual(args.html));
       if (bytes.length > MAX_VISUAL_BYTES) {
         return fail(
           `That page is ${Math.round(bytes.length / 1024)} KB; a visual can be up to ${MAX_VISUAL_BYTES / 1024} KB. Draw less data.`,
-        )
+        );
       }
       try {
         const file = await (
@@ -462,7 +447,7 @@ export function visuals(options: VisualsOptions): Extension {
           chatId: String(api.conversationId),
           ...(options.agentId === undefined ? {} : { agentId: options.agentId }),
           contentType: "text/html",
-        })
+        });
         return {
           output: [
             {
@@ -482,13 +467,13 @@ export function visuals(options: VisualsOptions): Extension {
             measured.get(args.html) === undefined
               ? file
               : { ...file, heights: measured.get(args.html)!.map(([wide, tall]) => [wide, tall]) },
-        }
+        };
       } catch (error) {
-        if (error instanceof LibraryError) return fail(error.message)
-        throw error
+        if (error instanceof LibraryError) return fail(error.message);
+        throw error;
       }
     },
-  })
+  });
   return defineExtension({
     name: "dc.visuals",
     tools: look === undefined ? [tool] : [look, tool],
@@ -522,8 +507,8 @@ export function visuals(options: VisualsOptions): Extension {
             ].join("\n"),
       ),
     ],
-  })
+  });
 }
 
 /** The tools that make or show a page. */
-const PAGE_TOOLS = new Set([VISUAL_TOOL, LOOK_TOOL, PIN_TOOL, SHARE_TOOL])
+const PAGE_TOOLS = new Set([VISUAL_TOOL, LOOK_TOOL, PIN_TOOL, SHARE_TOOL]);

@@ -1,26 +1,26 @@
-import type { LibraryFile, SiteSummary, ToolPart } from "@do-computer/protocol"
-import { useQuery } from "@tanstack/react-query"
-import { Image } from "expo-image"
-import { useRouter } from "expo-router"
-import { memo, useState } from "react"
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native"
-import { formatBytes, openLibraryFile } from "@/lib/files"
-import { keys } from "@/lib/queries"
-import { authHeaders } from "@/lib/session"
-import { radius, useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { errorText, haptic, tell, Text } from "@/ui"
-import { fileIcon, isPreviewable, isViewable, shownAs, siteOfFile } from "./logic"
-import { LibraryEmbed, useListing } from "./named"
-import { Card, ChipIcon, RoundButton, useChatScope } from "./shared"
+import type { LibraryFile, SiteSummary, ToolPart } from "@do-computer/protocol";
+import { useQuery } from "@tanstack/react-query";
+import { Image } from "expo-image";
+import { useRouter } from "expo-router";
+import { memo, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { formatBytes, openLibraryFile } from "@/lib/files";
+import { keys } from "@/lib/queries";
+import { authHeaders } from "@/lib/session";
+import { radius, useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { errorText, haptic, tell, Text } from "@/ui";
+import { fileIcon, isPreviewable, isViewable, shownAs, siteOfFile } from "./logic";
+import { LibraryEmbed, useListing } from "./named";
+import { Card, ChipIcon, RoundButton, useChatScope } from "./shared";
 
 /** What of an agent's library is shared with a link. The event socket keeps it current. */
 export function useSites(agentId: string): SiteSummary[] | undefined {
-  const { client } = useSession()
+  const { client } = useSession();
   return useQuery({
     queryKey: keys.sites(agentId),
     queryFn: () => client.agent(agentId).sites(),
-  }).data
+  }).data;
 }
 
 /**
@@ -29,37 +29,37 @@ export function useSites(agentId: string): SiteSummary[] | undefined {
  * something that can be shown there, and a download and a share either way.
  */
 export const SentFile = memo(function SentFile({ part }: { part: ToolPart }) {
-  const file = part.details as unknown as LibraryFile
-  const { agentId } = useChatScope()
-  const session = useSession()
-  const router = useRouter()
-  const theme = useTheme()
-  const [busy, setBusy] = useState(false)
+  const file = part.details as unknown as LibraryFile;
+  const { agentId } = useChatScope();
+  const session = useSession();
+  const router = useRouter();
+  const theme = useTheme();
+  const [busy, setBusy] = useState(false);
   // The picture's own shape, once it has loaded; until then a shape most pictures are near.
-  const [ratio, setRatio] = useState(4 / 3)
-  const viewable = isViewable(file)
+  const [ratio, setRatio] = useState(4 / 3);
+  const viewable = isViewable(file);
   // Shared with a link, or the way to share it. One from before files had a place has none.
-  const site = siteOfFile(useSites(agentId), file.path ?? "")
+  const site = siteOfFile(useSites(agentId), file.path ?? "");
   // A film, a sound and a table are served where the library's files are viewed, which the
   // library says, and as the file is now: it may have been changed, moved, or deleted since it
   // was sent.
-  const as = shownAs(file)
-  const listing = useListing(file.path !== undefined && as !== undefined && as !== "picture")
-  const now = listing?.files.find((entry) => entry.id === file.id)
+  const as = shownAs(file);
+  const listing = useListing(file.path !== undefined && as !== undefined && as !== "picture");
+  const now = listing?.files.find((entry) => entry.id === file.id);
 
   /** Hand it to the share sheet, where it can be saved or opened in another app. */
   const download = () => {
-    if (busy) return
-    setBusy(true)
+    if (busy) return;
+    setBusy(true);
     openLibraryFile(session, agentId, file)
       .catch((error: unknown) => tell("It could not be downloaded", errorText(error)))
-      .finally(() => setBusy(false))
-  }
+      .finally(() => setBusy(false));
+  };
   const open = () => {
-    haptic.tap()
-    if (viewable) router.push(`/a/${agentId}/library/${file.id}`)
-    else download()
-  }
+    haptic.tap();
+    if (viewable) router.push(`/a/${agentId}/library/${file.id}`);
+    else download();
+  };
 
   return (
     <View style={{ gap: 8, alignSelf: "flex-start", maxWidth: "100%" }}>
@@ -79,8 +79,8 @@ export const SentFile = memo(function SentFile({ part }: { part: ToolPart }) {
             contentFit="cover"
             transition={150}
             onLoad={(event) => {
-              const { width, height } = event.source
-              if (width > 0 && height > 0) setRatio(Math.min(3, Math.max(0.6, width / height)))
+              const { width, height } = event.source;
+              if (width > 0 && height > 0) setRatio(Math.min(3, Math.max(0.6, width / height)));
             }}
             style={{
               width: Math.min(320 * ratio, 320),
@@ -94,9 +94,7 @@ export const SentFile = memo(function SentFile({ part }: { part: ToolPart }) {
           />
         </Pressable>
       ) : null}
-      {listing === undefined || now === undefined ? null : (
-        <LibraryEmbed file={now} view={listing.view} />
-      )}
+      {listing === undefined || now === undefined ? null : <LibraryEmbed file={now} view={listing.view} />}
       <Card style={{ flexDirection: "row", alignItems: "center", paddingRight: 10, gap: 8 }}>
         <Pressable
           accessibilityRole="button"
@@ -138,5 +136,5 @@ export const SentFile = memo(function SentFile({ part }: { part: ToolPart }) {
         )}
       </Card>
     </View>
-  )
-})
+  );
+});

@@ -1,8 +1,8 @@
-import { MAX_LOGIN_SITES, withSite } from "@do-computer/protocol"
-import { useRef, useState } from "react"
-import { Pressable, TextInput, type TextInputProps, View } from "react-native"
-import { mono, useTheme } from "@/lib/theme"
-import { Field, Icon, Row, Section, Text } from "@/ui"
+import { MAX_LOGIN_SITES, withSite } from "@do-computer/protocol";
+import { useRef, useState } from "react";
+import { Pressable, TextInput, type TextInputProps, View } from "react-native";
+import { mono, useTheme } from "@/lib/theme";
+import { Field, Icon, Row, Section, Text } from "@/ui";
 
 /**
  * A row a password is typed in: hidden as it goes in, with an eye to look at it while it is
@@ -18,16 +18,16 @@ export function PasswordField({
   autoFocus = false,
   testID,
 }: {
-  label: string
-  value: string
-  onChangeText: (text: string) => void
-  editable?: boolean
-  autoFocus?: boolean
-  testID?: string
+  label: string;
+  value: string;
+  onChangeText: (text: string) => void;
+  editable?: boolean;
+  autoFocus?: boolean;
+  testID?: string;
 }) {
-  const theme = useTheme()
-  const input = useRef<TextInput>(null)
-  const [visible, setVisible] = useState(false)
+  const theme = useTheme();
+  const input = useRef<TextInput>(null);
+  const [visible, setVisible] = useState(false);
   return (
     <Pressable
       accessible={false}
@@ -87,7 +87,7 @@ export function PasswordField({
         <Icon name="eye" size={18} color={theme.ink2} />
       </Pressable>
     </Pressable>
-  )
+  );
 }
 
 /**
@@ -102,23 +102,23 @@ export function useSiteAdder({
   onTyped,
   onProblem,
 }: {
-  sites: readonly string[]
-  typed: string
-  onSites: (sites: string[]) => void
-  onTyped: (typed: string) => void
-  onProblem: (problem: string | undefined) => void
+  sites: readonly string[];
+  typed: string;
+  onSites: (sites: string[]) => void;
+  onTyped: (typed: string) => void;
+  onProblem: (problem: string | undefined) => void;
 }) {
   return (loud: boolean) => {
-    if (typed.trim() === "") return
-    const added = withSite(sites, typed)
+    if (typed.trim() === "") return;
+    const added = withSite(sites, typed);
     if ("problem" in added) {
-      if (loud) onProblem(added.problem)
-      return
+      if (loud) onProblem(added.problem);
+      return;
     }
-    onProblem(undefined)
-    onSites(added.sites)
-    onTyped("")
-  }
+    onProblem(undefined);
+    onSites(added.sites);
+    onTyped("");
+  };
 }
 
 /** What a box for a site is, wherever one is typed: an address, with nothing changed in it. */
@@ -133,7 +133,7 @@ export const SITE_INPUT: TextInputProps = {
   spellCheck: false,
   returnKeyType: "done",
   submitBehavior: "submit",
-}
+};
 
 /**
  * The sites a login is used on, a row each, with a row to type another in. What is typed for
@@ -149,17 +149,17 @@ export function SitesSection({
   onTyped,
   onProblem,
 }: {
-  sites: readonly string[]
-  typed: string
-  fixed?: string
-  editable: boolean
-  onSites: (sites: string[]) => void
-  onTyped: (typed: string) => void
-  onProblem: (problem: string | undefined) => void
+  sites: readonly string[];
+  typed: string;
+  fixed?: string;
+  editable: boolean;
+  onSites: (sites: string[]) => void;
+  onTyped: (typed: string) => void;
+  onProblem: (problem: string | undefined) => void;
 }) {
-  const theme = useTheme()
-  const add = useSiteAdder({ sites, typed, onSites, onTyped, onProblem })
-  const full = sites.length >= MAX_LOGIN_SITES
+  const theme = useTheme();
+  const add = useSiteAdder({ sites, typed, onSites, onTyped, onProblem });
+  const full = sites.length >= MAX_LOGIN_SITES;
   return (
     <View accessibilityLabel="Used only on" accessibilityRole="list">
       <Section
@@ -182,8 +182,8 @@ export function SitesSection({
                   disabled={!editable}
                   hitSlop={8}
                   onPress={() => {
-                    onProblem(undefined)
-                    onSites(sites.filter((each) => each !== site))
+                    onProblem(undefined);
+                    onSites(sites.filter((each) => each !== site));
                   }}
                   style={{
                     width: 22,
@@ -194,9 +194,7 @@ export function SitesSection({
                     justifyContent: "center",
                   }}
                 >
-                  <View
-                    style={{ width: 10, height: 2, borderRadius: 1, backgroundColor: "#fff" }}
-                  />
+                  <View style={{ width: 10, height: 2, borderRadius: 1, backgroundColor: "#fff" }} />
                 </Pressable>
               )
             }
@@ -209,8 +207,8 @@ export function SitesSection({
             editable={editable}
             value={typed}
             onChangeText={(text) => {
-              onProblem(undefined)
-              onTyped(text)
+              onProblem(undefined);
+              onTyped(text);
             }}
             onSubmitEditing={() => add(true)}
             onBlur={() => add(false)}
@@ -219,5 +217,5 @@ export function SitesSection({
         )}
       </Section>
     </View>
-  )
+  );
 }

@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { DoodCard } from "@/components/dood/card"
-import { cardHead, originHere } from "@/components/dood/head"
+import { createFileRoute } from "@tanstack/react-router";
+import { DoodCard } from "@/components/dood/card";
+import { cardHead, originHere } from "@/components/dood/head";
 
 /**
  * Where a Janet is hatched by anyone, with no account: opened by itself, or played inside a post
@@ -19,8 +19,8 @@ export const Route = createFileRoute("/hatch")({
       image: "/dood/hatch.jpg",
     }),
   component: HatchPage,
-})
+});
 
 function HatchPage() {
-  return <DoodCard origin={Route.useLoaderData().origin} />
+  return <DoodCard origin={Route.useLoaderData().origin} />;
 }

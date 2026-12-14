@@ -5,7 +5,7 @@ import {
   type CallLine,
   type CallsState,
   type NoticePart,
-} from "@do-computer/protocol"
+} from "@do-computer/protocol";
 import {
   ChatsIcon,
   CheckIcon,
@@ -15,15 +15,15 @@ import {
   PhoneDisconnectIcon,
   PhoneIcon,
   WaveformIcon,
-} from "@phosphor-icons/react"
-import { useQuery } from "@tanstack/react-query"
-import { Link, useNavigate } from "@tanstack/react-router"
-import { useAtom, useAtomValue, useSetAtom } from "jotai"
-import { type CSSProperties, type ReactNode, useContext, useEffect, useState } from "react"
-import { AgentFace } from "@/components/agent-avatar"
-import { useAgentsById } from "@/components/computer-requests"
-import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
+} from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { type CSSProperties, type ReactNode, useContext, useEffect, useState } from "react";
+import { AgentFace } from "@/components/agent-avatar";
+import { useAgentsById } from "@/components/computer-requests";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   callAtom,
   callClock,
@@ -35,13 +35,13 @@ import {
   endCall,
   setCallMuted,
   startCall,
-} from "@/lib/call"
-import { isSideChat } from "@/lib/chats"
-import { client } from "@/lib/client"
-import { agentQuery, callsKey } from "@/lib/collections"
-import { besideWidthAtom } from "@/lib/columns"
-import { cn } from "@/lib/utils"
-import { AgentIdContext } from "../chat/sent-file.tsx"
+} from "@/lib/call";
+import { isSideChat } from "@/lib/chats";
+import { client } from "@/lib/client";
+import { agentQuery, callsKey } from "@/lib/collections";
+import { besideWidthAtom } from "@/lib/columns";
+import { cn } from "@/lib/utils";
+import { AgentIdContext } from "../chat/sent-file.tsx";
 
 /** Whether whoever is signed in can call an agent, and in which voice. Undefined until it is known. */
 export function useCalls(agentId: string): CallsState | undefined {
@@ -49,47 +49,42 @@ export function useCalls(agentId: string): CallsState | undefined {
     queryKey: callsKey(agentId),
     queryFn: () => client.agent(agentId).calls(),
     staleTime: 60_000,
-  }).data
+  }).data;
 }
 
 /** How long the call has lasted, as a clock that ticks. */
 function useCallClock(startedAt: number | undefined): string {
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (startedAt === undefined) return
-    setNow(Date.now())
-    const timer = setInterval(() => setNow(Date.now()), 1_000)
-    return () => clearInterval(timer)
-  }, [startedAt])
-  return callClock(startedAt, now)
+    if (startedAt === undefined) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1_000);
+    return () => clearInterval(timer);
+  }, [startedAt]);
+  return callClock(startedAt, now);
 }
 
 /** What is going on, in a word or two. */
 function phaseWords(call: CallView): string {
-  if (call.phase === "starting") return "Waiting for your microphone"
-  if (call.phase === "connecting") return "Connecting…"
-  if (call.phase === "speaking") return "Talking"
-  if (call.phase === "working") return "Working on it"
-  return call.muted ? "You’re muted" : "Listening"
+  if (call.phase === "starting") return "Waiting for your microphone";
+  if (call.phase === "connecting") return "Connecting…";
+  if (call.phase === "speaking") return "Talking";
+  if (call.phase === "working") return "Working on it";
+  return call.muted ? "You’re muted" : "Listening";
 }
 
-const clockTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" })
+const clockTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
 /** The dot that says a call is live. */
 function LiveDot({ className }: { className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn("call-live size-2 shrink-0 rounded-full bg-emerald-500", className)}
-    />
-  )
+  return <span aria-hidden className={cn("call-live size-2 shrink-0 rounded-full bg-emerald-500", className)} />;
 }
 
 /** Calls a Janet: the button under its name in its panel. Nothing where it cannot be called. */
 export function CallButton({ agent, chatId }: { agent: AgentSummary; chatId: string }) {
-  const calls = useCalls(agent.id)
-  const call = useAtomValue(callAtom)
-  if (calls?.available !== true) return null
+  const calls = useCalls(agent.id);
+  const call = useAtomValue(callAtom);
+  if (calls?.available !== true) return null;
   return (
     <Button
       variant="secondary"
@@ -102,7 +97,7 @@ export function CallButton({ agent, chatId }: { agent: AgentSummary; chatId: str
       <PhoneIcon weight="fill" data-icon="inline-start" />
       Call
     </Button>
-  )
+  );
 }
 
 /**
@@ -110,19 +105,19 @@ export function CallButton({ agent, chatId }: { agent: AgentSummary; chatId: str
  * all, whether a call with it is on, and whether one is on with anyone, which is one at a time.
  */
 export function useCallButton(agent: AgentSummary): {
-  available: boolean
-  on: boolean
-  busy: boolean
-  start: (chatId: string) => void
+  available: boolean;
+  on: boolean;
+  busy: boolean;
+  start: (chatId: string) => void;
 } {
-  const calls = useCalls(agent.id)
-  const call = useAtomValue(callAtom)
+  const calls = useCalls(agent.id);
+  const call = useAtomValue(callAtom);
   return {
     available: calls?.available === true,
     on: call?.agentId === agent.id,
     busy: call !== undefined,
     start: (chatId) => void startCall(agent, chatId),
-  }
+  };
 }
 
 /**
@@ -130,9 +125,9 @@ export function useCallButton(agent: AgentSummary): {
  * something to send. Nothing where the Janet cannot be called.
  */
 export function CallComposerButton({ agent, chatId }: { agent: AgentSummary; chatId: string }) {
-  const call = useCallButton(agent)
-  if (!call.available || !agent.hatched) return null
-  const name = agent.name ?? "your Janet"
+  const call = useCallButton(agent);
+  if (!call.available || !agent.hatched) return null;
+  const name = agent.name ?? "your Janet";
   return (
     <Button
       type="button"
@@ -148,7 +143,7 @@ export function CallComposerButton({ agent, chatId }: { agent: AgentSummary; cha
     >
       <WaveformIcon weight="bold" className="size-[1.125rem]" />
     </Button>
-  )
+  );
 }
 
 /** A round button of a call, with what it does under it. */
@@ -160,14 +155,14 @@ function Control({
   dark = false,
   children,
 }: {
-  label: string
+  label: string;
   /** Pressed in: the microphone is muted. */
-  on?: boolean
-  hangUp?: boolean
-  onClick: () => void
+  on?: boolean;
+  hangUp?: boolean;
+  onClick: () => void;
   /** On the call's own dark surface. */
-  dark?: boolean
-  children: ReactNode
+  dark?: boolean;
+  children: ReactNode;
 }) {
   return (
     <button
@@ -192,7 +187,7 @@ function Control({
       </span>
       <span className={dark ? "text-white/70" : undefined}>{label}</span>
     </button>
-  )
+  );
 }
 
 /**
@@ -200,16 +195,16 @@ function Control({
  * creature talks and listens, rings around it show who is speaking, and what is said is under it.
  */
 export function CallFace({ call, face }: { call: CallView; face: ReactNode }) {
-  const clock = useCallClock(call.startedAt)
-  const [words, setWords] = useAtom(callWordsAtom)
-  const setShown = useSetAtom(callShownAtom)
+  const clock = useCallClock(call.startedAt);
+  const [words, setWords] = useAtom(callWordsAtom);
+  const setShown = useSetAtom(callShownAtom);
   // While the call is shown here, nothing else has to show it.
   useEffect(() => {
-    setShown(true)
-    return () => setShown(false)
-  }, [setShown])
-  const you = call.you.trim() || call.lines.findLast((line) => line.who === "you")?.text
-  const dood = call.dood.trim() || call.lines.findLast((line) => line.who === "dood")?.text
+    setShown(true);
+    return () => setShown(false);
+  }, [setShown]);
+  const you = call.you.trim() || call.lines.findLast((line) => line.who === "you")?.text;
+  const dood = call.dood.trim() || call.lines.findLast((line) => line.who === "dood")?.text;
   return (
     <div data-call={call.phase} className="flex w-full flex-col items-center">
       <p className="-mt-6 mb-2 flex items-center gap-2 self-start text-sm font-medium text-emerald-700 dark:text-emerald-400">
@@ -254,19 +249,13 @@ export function CallFace({ call, face }: { call: CallView; face: ReactNode }) {
               (call.startedAt === undefined ? (
                 <span className="text-muted-foreground">Calling {call.agentName}…</span>
               ) : (
-                <span className="text-muted-foreground">
-                  Go ahead. {call.agentName} is listening.
-                </span>
+                <span className="text-muted-foreground">Go ahead. {call.agentName} is listening.</span>
               ))}
           </p>
         </div>
       ) : null}
       <div className="mt-4 flex items-start justify-center gap-2">
-        <Control
-          label={call.muted ? "Unmute" : "Mute"}
-          on={call.muted}
-          onClick={() => setCallMuted(!call.muted)}
-        >
+        <Control label={call.muted ? "Unmute" : "Mute"} on={call.muted} onClick={() => setCallMuted(!call.muted)}>
           {call.muted ? <MicrophoneSlashIcon weight="fill" /> : <MicrophoneIcon />}
         </Control>
         <Control label="End" hangUp onClick={() => void endCall()}>
@@ -277,7 +266,7 @@ export function CallFace({ call, face }: { call: CallView; face: ReactNode }) {
         </Control>
       </div>
     </div>
-  )
+  );
 }
 
 /**
@@ -285,19 +274,19 @@ export function CallFace({ call, face }: { call: CallView; face: ReactNode }) {
  * page. The call belongs to the app and not to the page it was started on.
  */
 export function CallCard() {
-  const call = useAtomValue(callAtom)
-  const shown = useAtomValue(callShownAtom)
-  const agents = useAgentsById()
-  const clock = useCallClock(call?.startedAt)
-  const words = useAtomValue(callWordsAtom)
-  const [problem, setProblem] = useAtom(callProblemAtom)
+  const call = useAtomValue(callAtom);
+  const shown = useAtomValue(callShownAtom);
+  const agents = useAgentsById();
+  const clock = useCallClock(call?.startedAt);
+  const words = useAtomValue(callWordsAtom);
+  const [problem, setProblem] = useAtom(callProblemAtom);
   // A document beside the chat has that corner: the card sits to its left, so that it is not
   // over the top of it.
-  const beside = useAtomValue(besideWidthAtom)
-  const clear: CSSProperties = beside === 0 ? {} : { right: beside + 10 }
+  const beside = useAtomValue(besideWidthAtom);
+  const clear: CSSProperties = beside === 0 ? {} : { right: beside + 10 };
   if (call === undefined) {
     // A call that could not be started, or that ended by itself, says why, wherever the person is.
-    if (problem === undefined) return null
+    if (problem === undefined) return null;
     return (
       <section
         role="alert"
@@ -307,32 +296,25 @@ export function CallCard() {
       >
         <PhoneDisconnectIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <p className="min-w-0 flex-1 leading-snug wrap-anywhere">{problem.text}</p>
-        <Button
-          variant="outline"
-          size="xs"
-          className="font-normal"
-          onClick={() => setProblem(undefined)}
-        >
+        <Button variant="outline" size="xs" className="font-normal" onClick={() => setProblem(undefined)}>
           OK
         </Button>
       </section>
-    )
+    );
   }
-  if (shown) return null
-  const agent = agents.get(call.agentId)
-  const color = agent === undefined ? undefined : avatarLook(agent.avatar, agent.id).color
+  if (shown) return null;
+  const agent = agents.get(call.agentId);
+  const color = agent === undefined ? undefined : avatarLook(agent.avatar, agent.id).color;
   const said =
     call.dood.trim() ||
     call.lines.findLast((line) => line.who === "dood")?.text ||
-    (call.startedAt === undefined ? `Calling ${call.agentName}…` : "Go ahead.")
+    (call.startedAt === undefined ? `Calling ${call.agentName}…` : "Go ahead.");
   return (
     <section
       aria-label={`Call with ${call.agentName}`}
       data-call={call.phase}
       // Its Janet's color, whichever Janet's page is open.
-      style={
-        { ...clear, ...(color === undefined ? {} : { "--agent-color": color }) } as CSSProperties
-      }
+      style={{ ...clear, ...(color === undefined ? {} : { "--agent-color": color }) } as CSSProperties}
       // Under the strip, where it is clear of the box messages are typed in.
       className="fixed top-[4.25rem] right-4 z-40 w-72 rounded-2xl bg-[oklch(from_var(--agent-color)_0.26_0.045_h)] p-3 text-white shadow-float ring-1 ring-white/10"
     >
@@ -344,15 +326,10 @@ export function CallCard() {
           title={`Back to ${call.agentName}`}
           className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-white/40"
         >
-          {agent === undefined ? null : (
-            <AgentFace agent={agent} className="size-12 shrink-0" quiet />
-          )}
+          {agent === undefined ? null : <AgentFace agent={agent} className="size-12 shrink-0" quiet />}
           <span className="min-w-0 flex-1 leading-tight">
             <span className="block truncate text-[0.9375rem] font-medium">{call.agentName}</span>
-            <span
-              role="status"
-              className="block truncate text-[0.8125rem] text-white/65 tabular-nums"
-            >
+            <span role="status" className="block truncate text-[0.8125rem] text-white/65 tabular-nums">
               {call.startedAt === undefined ? "" : `${clock} · `}
               {phaseWords(call)}
             </span>
@@ -360,9 +337,7 @@ export function CallCard() {
         </Link>
       </div>
       {words ? (
-        <p className="mt-2 line-clamp-2 min-h-10 px-0.5 text-[0.8125rem] leading-snug text-white/85">
-          {said}
-        </p>
+        <p className="mt-2 line-clamp-2 min-h-10 px-0.5 text-[0.8125rem] leading-snug text-white/85">{said}</p>
       ) : null}
       <div className="mt-2.5 flex gap-2">
         <button
@@ -391,7 +366,7 @@ export function CallCard() {
         </button>
       </div>
     </section>
-  )
+  );
 }
 
 /**
@@ -399,23 +374,17 @@ export function CallCard() {
  * no such chat: on every call since, the work was done in the main chat and its sub-agents.
  */
 function useCallChat(agentId: string | undefined, chatId: string | undefined) {
-  const { data } = useQuery({ ...agentQuery(agentId ?? ""), enabled: agentId !== undefined })
-  const navigate = useNavigate()
-  if (agentId === undefined || chatId === undefined) return undefined
-  const chat = data?.chats.find((one) => one.id === chatId)
+  const { data } = useQuery({ ...agentQuery(agentId ?? ""), enabled: agentId !== undefined });
+  const navigate = useNavigate();
+  if (agentId === undefined || chatId === undefined) return undefined;
+  const chat = data?.chats.find((one) => one.id === chatId);
   return isSideChat(chat)
     ? () => void navigate({ to: "/a/$agentId/c/$chatId", params: { agentId, chatId } })
-    : undefined
+    : undefined;
 }
 
 /** What was said, as rows: who, and their words. */
-function Said({
-  lines,
-  name,
-}: {
-  lines: readonly (CallLine & { going?: boolean })[]
-  name: string
-}) {
+function Said({ lines, name }: { lines: readonly (CallLine & { going?: boolean })[]; name: string }) {
   return (
     <ul className="flex flex-col gap-1.5 text-sm leading-normal">
       {lines.map((line, index) => (
@@ -435,7 +404,7 @@ function Said({
         </li>
       ))}
     </ul>
-  )
+  );
 }
 
 /**
@@ -444,17 +413,13 @@ function Said({
  * held, and what takes longer goes to a sub-agent, as any work does.
  */
 export function LiveCall({ call }: { call: CallView }) {
-  const clock = useCallClock(call.startedAt)
+  const clock = useCallClock(call.startedAt);
   const lines: (CallLine & { going?: boolean })[] = [
     ...call.lines.slice(-8),
-    ...(call.you.trim() === ""
-      ? []
-      : [{ who: "you" as const, text: call.you.trim(), going: true }]),
-    ...(call.dood.trim() === ""
-      ? []
-      : [{ who: "dood" as const, text: call.dood.trim(), going: true }]),
-  ]
-  const working = call.works.filter((work) => !work.done)
+    ...(call.you.trim() === "" ? [] : [{ who: "you" as const, text: call.you.trim(), going: true }]),
+    ...(call.dood.trim() === "" ? [] : [{ who: "dood" as const, text: call.dood.trim(), going: true }]),
+  ];
+  const working = call.works.filter((work) => !work.done);
   return (
     <section
       aria-label="The call"
@@ -463,14 +428,10 @@ export function LiveCall({ call }: { call: CallView }) {
       <header className="flex items-center gap-2.5 px-4 py-2.5 text-sm">
         <LiveDot />
         <span className="font-medium">
-          {call.startedAt === undefined
-            ? `Calling ${call.agentName}…`
-            : `On a call with ${call.agentName}`}
+          {call.startedAt === undefined ? `Calling ${call.agentName}…` : `On a call with ${call.agentName}`}
         </span>
         {call.startedAt === undefined ? null : (
-          <span className="ml-auto text-[0.8125rem] text-muted-foreground tabular-nums">
-            {clock}
-          </span>
+          <span className="ml-auto text-[0.8125rem] text-muted-foreground tabular-nums">{clock}</span>
         )}
       </header>
       {lines.length === 0 && working.length === 0 ? null : (
@@ -489,18 +450,18 @@ export function LiveCall({ call }: { call: CallView }) {
         </div>
       )}
     </section>
-  )
+  );
 }
 
 /** A call that was held in the chat, once it is over: how long, what came of it, what was said. */
 export function CallRecord({ part, at }: { part: NoticePart; at?: number | undefined }) {
-  const [open, setOpen] = useState(false)
-  const agentId = useContext(AgentIdContext)
-  const agents = useAgentsById()
-  const name = (agentId === undefined ? undefined : agents.get(agentId)?.name) ?? "Your Janet"
-  const call = part.call
-  const openWork = useCallChat(agentId, call?.chatId)
-  if (call === undefined) return null
+  const [open, setOpen] = useState(false);
+  const agentId = useContext(AgentIdContext);
+  const agents = useAgentsById();
+  const name = (agentId === undefined ? undefined : agents.get(agentId)?.name) ?? "Your Janet";
+  const call = part.call;
+  const openWork = useCallChat(agentId, call?.chatId);
+  if (call === undefined) return null;
   return (
     <section aria-label="A call" className="overflow-hidden rounded-2xl bg-card shadow-raised">
       <header className="flex items-center gap-2.5 px-4 py-2.5 text-sm">
@@ -554,7 +515,7 @@ export function CallRecord({ part, at }: { part: NoticePart; at?: number | undef
         )}
       </footer>
     </section>
-  )
+  );
 }
 
 /**
@@ -566,25 +527,25 @@ export function CallInChat({
   chatId,
   recorded,
 }: {
-  agentId: string
-  chatId: string
+  agentId: string;
+  chatId: string;
   /** The ids of the calls whose records the chat already has. */
-  recorded: ReadonlySet<string>
+  recorded: ReadonlySet<string>;
 }) {
-  const call = useAtomValue(callAtom)
-  const [wrapUp, setWrapUp] = useAtom(callWrapUpAtom)
-  const mine = wrapUp?.agentId === agentId && wrapUp.chatId === chatId ? wrapUp : undefined
-  const written = mine !== undefined && recorded.has(mine.callId)
+  const call = useAtomValue(callAtom);
+  const [wrapUp, setWrapUp] = useAtom(callWrapUpAtom);
+  const mine = wrapUp?.agentId === agentId && wrapUp.chatId === chatId ? wrapUp : undefined;
+  const written = mine !== undefined && recorded.has(mine.callId);
   // Its record is in the chat: the line that stood in for it has done its work.
   useEffect(() => {
-    if (written) setWrapUp(undefined)
-  }, [written, setWrapUp])
-  if (call?.agentId === agentId && call.chatId === chatId) return <LiveCall call={call} />
-  if (mine === undefined || written) return null
+    if (written) setWrapUp(undefined);
+  }, [written, setWrapUp]);
+  if (call?.agentId === agentId && call.chatId === chatId) return <LiveCall call={call} />;
+  if (mine === undefined || written) return null;
   return (
     <p role="status" className="flex items-center gap-2 px-1 text-sm text-muted-foreground">
       <Spinner className="size-3.5" />
       The call is over. Writing it up…
     </p>
-  )
+  );
 }

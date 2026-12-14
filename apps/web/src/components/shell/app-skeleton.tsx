@@ -1,11 +1,7 @@
-import { useLocation } from "@tanstack/react-router"
-import {
-  AgentRowsPlaceholder,
-  ComposerPlaceholder,
-  TranscriptPlaceholder,
-} from "@/components/placeholders"
-import { Skeleton } from "@/components/ui/skeleton"
-import { cn } from "@/lib/utils"
+import { useLocation } from "@tanstack/react-router";
+import { AgentRowsPlaceholder, ComposerPlaceholder, TranscriptPlaceholder } from "@/components/placeholders";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 /**
  * Runs before first paint, like the theme's script. It says on the document how the sidebar and
@@ -13,24 +9,15 @@ import { cn } from "@/lib/utils"
  * has them where the app will put them. Keep the keys in step with `lib/atoms.ts` and
  * `lib/columns.ts`.
  */
-export const FRAME_INIT_SCRIPT = `try{var d=document.documentElement,s=localStorage,w=parseFloat(s.getItem("dc-sidebar-width")),p=parseFloat(s.getItem("dc-agent-panel-width"));d.dataset.sidebar=s.getItem("dc-chat-list")||"";d.dataset.panel=s.getItem("dc-agent-panel")||"";if(w)d.style.setProperty("--kept-sidebar",w+"px");if(p)d.style.setProperty("--kept-panel",p+"px")}catch(e){}`
+export const FRAME_INIT_SCRIPT = `try{var d=document.documentElement,s=localStorage,w=parseFloat(s.getItem("dc-sidebar-width")),p=parseFloat(s.getItem("dc-agent-panel-width"));d.dataset.sidebar=s.getItem("dc-chat-list")||"";d.dataset.panel=s.getItem("dc-agent-panel")||"";if(w)d.style.setProperty("--kept-sidebar",w+"px");if(p)d.style.setProperty("--kept-panel",p+"px")}catch(e){}`;
 
 /** The panel's place beside a page, before it is known whose panel it is. */
-export function AgentPanelPlaceholder({
-  width,
-  className,
-}: {
-  width: string | number
-  className?: string
-}) {
+export function AgentPanelPlaceholder({ width, className }: { width: string | number; className?: string }) {
   return (
     <aside
       data-loading
       aria-busy="true"
-      className={cn(
-        "relative flex shrink-0 flex-col overflow-hidden border-l border-hairline bg-rail/50",
-        className,
-      )}
+      className={cn("relative flex shrink-0 flex-col overflow-hidden border-l border-hairline bg-rail/50", className)}
       style={{ width }}
     >
       <div className="flex flex-col items-center gap-1 px-6 pt-10 pb-5">
@@ -45,7 +32,7 @@ export function AgentPanelPlaceholder({
         </div>
       </div>
     </aside>
-  )
+  );
 }
 
 /** The user's own face and name at the foot of the sidebar, or the face alone. */
@@ -57,7 +44,7 @@ function AccountPlaceholder({ named = false }: { named?: boolean }) {
         {named ? <Skeleton className="h-3 w-16 rounded-full" /> : null}
       </div>
     </div>
-  )
+  );
 }
 
 /**
@@ -68,15 +55,10 @@ function AccountPlaceholder({ named = false }: { named?: boolean }) {
  * Janet's name floating over its chat.
  */
 export function AppSkeleton() {
-  const page = useLocation({ select: (location) => location.pathname.split("/").at(-1) })
-  const chat = page !== "library" && page !== "automations" && page !== "pair"
+  const page = useLocation({ select: (location) => location.pathname.split("/").at(-1) });
+  const chat = page !== "library" && page !== "automations" && page !== "pair";
   return (
-    <div
-      data-loading
-      aria-busy="true"
-      aria-label="Loading"
-      className="flex h-full min-h-0 bg-frame"
-    >
+    <div data-loading aria-busy="true" aria-label="Loading" className="flex h-full min-h-0 bg-frame">
       {/* Opened out. In a window with no title bar, all that is over the list is its buttons. */}
       <aside
         className="hidden shrink-0 flex-col inset:pl-2.5 md:[[data-sidebar=open]_&]:flex"
@@ -113,18 +95,13 @@ export function AppSkeleton() {
         <div className="relative flex min-h-0 flex-1">
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex min-h-0 flex-1 flex-col justify-end overflow-hidden">
-              {chat ? (
-                <TranscriptPlaceholder now className="mx-auto w-full max-w-[45rem] px-4 pb-6" />
-              ) : null}
+              {chat ? <TranscriptPlaceholder now className="mx-auto w-full max-w-[45rem] px-4 pb-6" /> : null}
             </div>
             {chat ? <ComposerPlaceholder /> : null}
           </div>
-          <AgentPanelPlaceholder
-            width="var(--kept-panel, 320px)"
-            className="hidden xl:[[data-panel=open]_&]:flex"
-          />
+          <AgentPanelPlaceholder width="var(--kept-panel, 320px)" className="hidden xl:[[data-panel=open]_&]:flex" />
         </div>
       </main>
     </div>
-  )
+  );
 }

@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { useEffect, useRef, useState } from "react"
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Where another device of the owner's is signed in to a server the desktop app runs. The app
@@ -10,40 +10,40 @@ export const Route = createFileRoute("/local/sign-in")({
   ssr: false,
   head: () => ({ meta: [{ title: "Sign in · Janet" }] }),
   component: LocalSignInPage,
-})
+});
 
-const AGAIN = "Show a new code in the Janet app on your computer, under Other Devices."
+const AGAIN = "Show a new code in the Janet app on your computer, under Other Devices.";
 
 /** The token the link carries, if it is one the app could have made. */
 function tokenOf(hash: string): string | undefined {
-  const token = hash.replace(/^#/, "")
-  return /^[A-Za-z0-9_-]{16,256}$/.test(token) ? token : undefined
+  const token = hash.replace(/^#/, "");
+  return /^[A-Za-z0-9_-]{16,256}$/.test(token) ? token : undefined;
 }
 
 function LocalSignInPage() {
-  const [problem, setProblem] = useState<string>()
-  const asked = useRef(false)
+  const [problem, setProblem] = useState<string>();
+  const asked = useRef(false);
 
   useEffect(() => {
     // Once: a token is good for one sign-in, and a second try with it would say it was used.
-    if (asked.current) return
-    asked.current = true
-    const token = tokenOf(location.hash)
+    if (asked.current) return;
+    asked.current = true;
+    const token = tokenOf(location.hash);
     // It is not left in the address for whoever looks at this device's history.
-    history.replaceState(null, "", location.pathname)
-    if (token === undefined) return setProblem(`This link is not complete. ${AGAIN}`)
+    history.replaceState(null, "", location.pathname);
+    if (token === undefined) return setProblem(`This link is not complete. ${AGAIN}`);
     void fetch("/api/auth/desktop/session", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ token }),
     }).then(
       (response) => {
-        if (response.ok) return location.replace("/")
-        setProblem(`That code has run out or was used already. ${AGAIN}`)
+        if (response.ok) return location.replace("/");
+        setProblem(`That code has run out or was used already. ${AGAIN}`);
       },
       () => setProblem("This device could not be signed in. Check its connection and try again."),
-    )
-  }, [])
+    );
+  }, []);
 
   return (
     <main className="flex h-dvh items-center justify-center overflow-y-auto bg-frame p-4 sm:p-6">
@@ -59,5 +59,5 @@ function LocalSignInPage() {
         )}
       </div>
     </main>
-  )
+  );
 }

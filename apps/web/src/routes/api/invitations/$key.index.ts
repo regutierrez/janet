@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { withUser } from "@/server/agents"
-import { getSignedIn } from "@/server/auth"
-import { declineInvite, getInvitation } from "@/server/workspaces"
+import { createFileRoute } from "@tanstack/react-router";
+import { withUser } from "@/server/agents";
+import { getSignedIn } from "@/server/auth";
+import { declineInvite, getInvitation } from "@/server/workspaces";
 
 export const Route = createFileRoute("/api/invitations/$key/")({
   server: {
@@ -11,4 +11,4 @@ export const Route = createFileRoute("/api/invitations/$key/")({
       DELETE: ({ request, params }) => withUser(request, (user) => declineInvite(user, params.key)),
     },
   },
-})
+});

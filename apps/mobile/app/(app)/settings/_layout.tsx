@@ -1,18 +1,18 @@
-import { Stack } from "expo-router"
-import { Platform } from "react-native"
-import { useTheme } from "@/lib/theme"
+import { Stack } from "expo-router";
+import { Platform } from "react-native";
+import { useTheme } from "@/lib/theme";
 // Importing this applies the look that was chosen under General, if one was.
-import "@/settings/appearance"
+import "@/settings/appearance";
 
 /** Whatever page of the sheet is opened by its address, Settings itself is under it. */
-export const unstable_settings = { anchor: "index" }
+export const unstable_settings = { anchor: "index" };
 
 /**
  * The settings sheet: a stack of its own inside the modal, so that going into General or a
  * workspace moves within the sheet. Its bars are set as the app's own are.
  */
 export default function SettingsLayout() {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
     <Stack
       screenOptions={{
@@ -32,5 +32,5 @@ export default function SettingsLayout() {
       <Stack.Screen name="default-computer" options={{ title: "Computer" }} />
       <Stack.Screen name="waitlist" options={{ title: "Waiting list" }} />
     </Stack>
-  )
+  );
 }

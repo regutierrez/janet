@@ -1,7 +1,7 @@
-import { Text as NativeText, type TextProps } from "react-native"
-import { type Theme, type TypeStyle, type, useTheme } from "@/lib/theme"
+import { Text as NativeText, type TextProps } from "react-native";
+import { type Theme, type TypeStyle, type, useTheme } from "@/lib/theme";
 
-type Tone = "ink" | "ink2" | "ink3" | "tint" | "red" | "green" | "amber" | "onTint"
+type Tone = "ink" | "ink2" | "ink3" | "tint" | "red" | "green" | "amber" | "onTint";
 
 /**
  * Words in one of iOS's text styles. `tone` is one of the theme's colors by name; a `color` of
@@ -15,12 +15,12 @@ export function Text({
   style,
   ...props
 }: TextProps & {
-  variant?: TypeStyle
-  tone?: Tone
-  color?: string
-  weight?: "400" | "500" | "600" | "700"
+  variant?: TypeStyle;
+  tone?: Tone;
+  color?: string;
+  weight?: "400" | "500" | "600" | "700";
 }) {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
     <NativeText
       {...props}
@@ -31,5 +31,5 @@ export function Text({
         style,
       ]}
     />
-  )
+  );
 }

@@ -1,4 +1,4 @@
-const MAX_PREVIEW_CHARS = 140
+const MAX_PREVIEW_CHARS = 140;
 
 /** Text with its markdown marks taken off and its whitespace run together. */
 function plain(text: string): string {
@@ -12,7 +12,7 @@ function plain(text: string): string {
       .replace(/[*`~]|(?<![A-Za-z0-9])_|_(?![A-Za-z0-9])/g, "")
       .replace(/\s+/g, " ")
       .trim()
-  )
+  );
 }
 
 /**
@@ -20,9 +20,6 @@ function plain(text: string): string {
  * marks dropped, cut short. Something that was nothing but code is shown as the code.
  */
 export function preview(text: string): string {
-  const flat =
-    plain(text.replace(/```[\s\S]*?(```|$)/g, " ")) || plain(text.replace(/```\S*/g, " "))
-  return flat.length > MAX_PREVIEW_CHARS
-    ? `${flat.slice(0, MAX_PREVIEW_CHARS - 1).trimEnd()}…`
-    : flat
+  const flat = plain(text.replace(/```[\s\S]*?(```|$)/g, " ")) || plain(text.replace(/```\S*/g, " "));
+  return flat.length > MAX_PREVIEW_CHARS ? `${flat.slice(0, MAX_PREVIEW_CHARS - 1).trimEnd()}…` : flat;
 }

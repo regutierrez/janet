@@ -5,8 +5,8 @@ import type {
   ModelProvider,
   WorkspaceRole,
   WorkspaceSummary,
-} from "@do-computer/protocol"
-import { canManageCredentials, personalWorkspaceId } from "@do-computer/protocol"
+} from "@do-computer/protocol";
+import { canManageCredentials, personalWorkspaceId } from "@do-computer/protocol";
 import {
   ArrowSquareOutIcon,
   CaretDownIcon,
@@ -15,45 +15,35 @@ import {
   CopyIcon,
   CpuIcon,
   KeyIcon,
-} from "@phosphor-icons/react"
-import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query"
-import { type ReactNode, useEffect, useState } from "react"
-import { useConfirm } from "@/components/confirm"
-import { Loads } from "@/components/loads"
-import { CardsPlaceholder } from "@/components/placeholders"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Spinner } from "@/components/ui/spinner"
-import { client } from "@/lib/client"
-import { modelProvidersKey, modelsKey, workspaceModelsKey } from "@/lib/collections"
-import { queryClient } from "@/lib/query"
-import { useSettings } from "@/lib/settings"
+} from "@phosphor-icons/react";
+import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { type ReactNode, useEffect, useState } from "react";
+import { useConfirm } from "@/components/confirm";
+import { Loads } from "@/components/loads";
+import { CardsPlaceholder } from "@/components/placeholders";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
+import { client } from "@/lib/client";
+import { modelProvidersKey, modelsKey, workspaceModelsKey } from "@/lib/collections";
+import { queryClient } from "@/lib/query";
+import { useSettings } from "@/lib/settings";
 
-const good = "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-const heading = "pb-2.5 text-[0.8125rem] font-medium text-muted-foreground"
+const good = "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
+const heading = "pb-2.5 text-[0.8125rem] font-medium text-muted-foreground";
 
 /**
  * What a way of signing in is called on a button. pi names them for a list in a terminal,
  * "Anthropic (Claude Pro/Max)", where the provider is already said beside the button here.
  */
 export function short(method: ModelLoginMethod): string {
-  const inside = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(method.label)
+  const inside = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(method.label);
   const name =
-    inside === null
-      ? method.label.replace(/ OAuth$/, "")
-      : inside[2] === "subscription"
-        ? inside[1]!
-        : inside[2]!
-  return name.replace(/ subscription$/, "").replace("/", " or ")
+    inside === null ? method.label.replace(/ OAuth$/, "") : inside[2] === "subscription" ? inside[1]! : inside[2]!;
+  return name.replace(/ subscription$/, "").replace("/", " or ");
 }
 
 /**
@@ -61,9 +51,9 @@ export function short(method: ModelLoginMethod): string {
  * itself, whose sign-ins are for everyone's.
  */
 export type Scope = Pick<WorkspaceSummary, "id" | "name"> & {
-  kind: WorkspaceSummary["kind"] | "deployment"
-  role: WorkspaceRole
-}
+  kind: WorkspaceSummary["kind"] | "deployment";
+  role: WorkspaceRole;
+};
 
 /** The name the deployment's own sign-ins are kept under, where a workspace's id would be. */
 const DEPLOYMENT: Scope = {
@@ -71,20 +61,16 @@ const DEPLOYMENT: Scope = {
   name: "This server",
   kind: "deployment",
   role: "owner",
-}
+};
 
 /** Whose agents these are, in a sentence: a team's by its name, one's own as "your". */
 const whose = (workspace: Scope) =>
-  workspace.kind === "deployment"
-    ? "everyone's"
-    : workspace.kind === "team"
-      ? `${workspace.name}'s`
-      : "your"
+  workspace.kind === "deployment" ? "everyone's" : workspace.kind === "team" ? `${workspace.name}'s` : "your";
 
 const day = (at: number) =>
   new Date(at).toDateString() === new Date().toDateString()
     ? "today"
-    : `on ${new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`
+    : `on ${new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
 
 /** A provider's mark, where a face would be: its first letter. */
 function Mark({ children }: { children: ReactNode }) {
@@ -95,7 +81,7 @@ function Mark({ children }: { children: ReactNode }) {
     >
       {children}
     </span>
-  )
+  );
 }
 
 /** One step of a sign-in that has two: its number, what to do, and what it needs. */
@@ -113,7 +99,7 @@ function Step({ number, title, children }: { number: number; title: string; chil
         {children}
       </div>
     </li>
-  )
+  );
 }
 
 /** A provider's own choices, said the way they turn out from a page. Others keep pi's words. */
@@ -126,7 +112,7 @@ const WAYS: Record<string, { label: string; description: string }> = {
     label: "With a code",
     description: "Enter a short code on its page. Nothing to paste back.",
   },
-}
+};
 
 /** What is pasted back from a provider's page, where a sign-in asks for that: by its name. */
 const pasted = (prompt: ModelLoginPrompt) =>
@@ -134,7 +120,7 @@ const pasted = (prompt: ModelLoginPrompt) =>
     ? undefined
     : /localhost|127\.0\.0\.1/.test(prompt.placeholder ?? "")
       ? "The address you end up at"
-      : "The code it shows"
+      : "The code it shows";
 
 /** What a sign-in asks to be typed: a key, or what the provider's page ended with. */
 function Typed({
@@ -144,18 +130,18 @@ function Typed({
   value,
   onChange,
 }: {
-  prompt: ModelLoginPrompt
-  provider: ModelProvider
+  prompt: ModelLoginPrompt;
+  provider: ModelProvider;
   /** What the window is called. A field that would only say the same again says "Key". */
-  title: string
-  value: string
-  onChange: (value: string) => void
+  title: string;
+  value: string;
+  onChange: (value: string) => void;
 }) {
   // A page that ends at an address on the person's own machine, which does not load from here.
-  const address = /localhost|127\.0\.0\.1/.test(prompt.placeholder ?? "")
-  const secret = prompt.type === "secret"
-  const asked = prompt.message.replace(/^Enter /, "").replace(/:$/, "")
-  const label = asked === title ? "Key" : asked
+  const address = /localhost|127\.0\.0\.1/.test(prompt.placeholder ?? "");
+  const secret = prompt.type === "secret";
+  const asked = prompt.message.replace(/^Enter /, "").replace(/:$/, "");
+  const label = asked === title ? "Key" : asked;
   return (
     <div className="flex flex-col gap-1.5">
       {/* What a provider's page ends with is named by the step it is in. */}
@@ -187,7 +173,7 @@ function Typed({
             : `${provider.name}'s page shows it once you have signed in.`}
       </p>
     </div>
-  )
+  );
 }
 
 /**
@@ -202,98 +188,97 @@ export function ModelSignIn({
   method,
   onClose,
 }: {
-  workspace: Scope
-  provider: ModelProvider
-  method: ModelLoginMethod
-  onClose: () => void
+  workspace: Scope;
+  provider: ModelProvider;
+  method: ModelLoginMethod;
+  onClose: () => void;
 }) {
-  const [login, setLogin] = useState<ModelLogin>()
-  const [failure, setFailure] = useState<string>()
-  const [value, setValue] = useState("")
-  const [copied, setCopied] = useState(false)
+  const [login, setLogin] = useState<ModelLogin>();
+  const [failure, setFailure] = useState<string>();
+  const [value, setValue] = useState("");
+  const [copied, setCopied] = useState(false);
   /** Goes up to start the sign-in over. */
-  const [attempt, setAttempt] = useState(0)
+  const [attempt, setAttempt] = useState(0);
   /** Whether a choice of how was made, which starting over undoes. */
-  const [chose, setChose] = useState(false)
+  const [chose, setChose] = useState(false);
 
   // Start it, then follow it: each answer from the server is held until there is something new.
   useEffect(() => {
-    const api = client.workspace(workspace.id)
-    let gone = false
-    let current: ModelLogin | undefined
-    setLogin(undefined)
-    setFailure(undefined)
-    setValue("")
-    setChose(false)
+    const api = client.workspace(workspace.id);
+    let gone = false;
+    let current: ModelLogin | undefined;
+    setLogin(undefined);
+    setFailure(undefined);
+    setValue("");
+    setChose(false);
     void (async () => {
       try {
-        current = await api.startModelLogin({ providerId: provider.id, type: method.type })
+        current = await api.startModelLogin({ providerId: provider.id, type: method.type });
         // Left while it was starting: it is stopped now that there is something to stop.
-        if (gone) void api.cancelModelLogin(current.id).catch(() => {})
+        if (gone) void api.cancelModelLogin(current.id).catch(() => {});
         while (!gone) {
-          const next = current
-          setLogin((shown) => (shown === undefined || next.rev >= shown.rev ? next : shown))
-          if (current.status !== "waiting") return
-          current = await api.modelLogin(current.id, { rev: current.rev, waitMs: 20_000 })
+          const next = current;
+          setLogin((shown) => (shown === undefined || next.rev >= shown.rev ? next : shown));
+          if (current.status !== "waiting") return;
+          current = await api.modelLogin(current.id, { rev: current.rev, waitMs: 20_000 });
         }
       } catch (error) {
-        if (!gone) setFailure(error instanceof Error ? error.message : String(error))
+        if (!gone) setFailure(error instanceof Error ? error.message : String(error));
       }
-    })()
+    })();
     return () => {
-      gone = true
+      gone = true;
       // Left before it was done: the server need not go on waiting for it.
-      if (current?.status === "waiting") void api.cancelModelLogin(current.id).catch(() => {})
-    }
-  }, [workspace.id, provider.id, method.type, attempt])
+      if (current?.status === "waiting") void api.cancelModelLogin(current.id).catch(() => {});
+    };
+  }, [workspace.id, provider.id, method.type, attempt]);
 
   const answer = useMutation({
     mutationFn: (input: { promptId: string; value: string }) =>
       client.workspace(workspace.id).answerModelLogin(login!.id, input),
     onSuccess: (next) => {
-      setValue("")
-      setLogin((shown) => (shown === undefined || next.rev >= shown.rev ? next : shown))
+      setValue("");
+      setLogin((shown) => (shown === undefined || next.rev >= shown.rev ? next : shown));
     },
-  })
+  });
 
-  const done = login?.status === "done"
+  const done = login?.status === "done";
   useEffect(() => {
-    if (!done) return
+    if (!done) return;
     // What the workspace's agents can run on has changed with it.
-    void queryClient.invalidateQueries({ queryKey: modelProvidersKey(workspace.id) })
-    void queryClient.invalidateQueries({ queryKey: modelsKey })
-    onClose()
-  }, [done, workspace.id, onClose])
+    void queryClient.invalidateQueries({ queryKey: modelProvidersKey(workspace.id) });
+    void queryClient.invalidateQueries({ queryKey: modelsKey });
+    onClose();
+  }, [done, workspace.id, onClose]);
 
-  const way = short(method)
-  const key = method.type === "api_key"
-  const title = key ? method.label : `Sign in with ${way}`
+  const way = short(method);
+  const key = method.type === "api_key";
+  const title = key ? method.label : `Sign in with ${way}`;
   const description = key
     ? `Paid for by the token, on your account with ${provider.name}.`
     : method.subscription
       ? `Use a ${way} subscription for ${whose(workspace)} Janets.`
-      : `Use your own ${provider.name} account for ${whose(workspace)} Janets.`
+      : `Use your own ${provider.name} account for ${whose(workspace)} Janets.`;
   const shared =
     workspace.kind === "deployment"
       ? "Everyone on this server can then set Janets to these models, and what the Janets use counts against your account there."
       : workspace.kind === "team"
         ? `Everyone in ${workspace.name} can then set Janets to these models, and what the Janets use counts against your account there.`
-        : "Your Janets can then be set to these models, and what they use counts against your account there."
-  const prompt = login?.prompt ?? null
-  const problem =
-    failure ?? (login?.status === "failed" ? (login.error ?? "It failed.") : undefined)
+        : "Your Janets can then be set to these models, and what they use counts against your account there.";
+  const prompt = login?.prompt ?? null;
+  const problem = failure ?? (login?.status === "failed" ? (login.error ?? "It failed.") : undefined);
   const again = (
     <Button type="button" variant="ghost" onClick={() => setAttempt((count) => count + 1)}>
       Choose another way
     </Button>
-  )
+  );
   const cancel = (
     <Button type="button" variant="outline" onClick={onClose}>
       Cancel
     </Button>
-  )
+  );
 
-  let body: ReactNode
+  let body: ReactNode;
   if (problem !== undefined) {
     body = (
       <>
@@ -307,14 +292,14 @@ export function ModelSignIn({
           </Button>
         </div>
       </>
-    )
+    );
   } else if (login === undefined) {
     body = (
       <p className="flex items-center gap-2 text-muted-foreground">
         <Spinner />
         Starting…
       </p>
-    )
+    );
   } else if (prompt?.type === "select") {
     body = (
       <>
@@ -323,7 +308,7 @@ export function ModelSignIn({
             const words = WAYS[option.id] ?? {
               label: option.label,
               description: option.description,
-            }
+            };
             return (
               <button
                 key={option.id}
@@ -331,8 +316,8 @@ export function ModelSignIn({
                 disabled={answer.isPending}
                 className="rounded-xl border px-3.5 py-3 text-left outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
                 onClick={() => {
-                  setChose(true)
-                  answer.mutate({ promptId: prompt.id, value: option.id })
+                  setChose(true);
+                  answer.mutate({ promptId: prompt.id, value: option.id });
                 }}
               >
                 <span className="block font-medium">{words.label}</span>
@@ -340,12 +325,12 @@ export function ModelSignIn({
                   <span className="block text-sm text-muted-foreground">{words.description}</span>
                 )}
               </button>
-            )
+            );
           })}
         </div>
         <div className="flex justify-end">{cancel}</div>
       </>
-    )
+    );
   } else {
     const open =
       login.authUrl === null ? null : (
@@ -357,23 +342,17 @@ export function ModelSignIn({
           Open the sign-in page
           <ArrowSquareOutIcon data-icon="inline-end" />
         </Button>
-      )
+      );
     const typed =
       prompt === null ? null : (
-        <Typed
-          prompt={prompt}
-          provider={provider}
-          title={title}
-          value={value}
-          onChange={setValue}
-        />
-      )
+        <Typed prompt={prompt} provider={provider} title={title} value={value} onChange={setValue} />
+      );
     body = (
       <form
         className="flex flex-col gap-5"
         onSubmit={(event) => {
-          event.preventDefault()
-          if (prompt !== null) answer.mutate({ promptId: prompt.id, value })
+          event.preventDefault();
+          if (prompt !== null) answer.mutate({ promptId: prompt.id, value });
         }}
       >
         {open !== null && typed !== null ? (
@@ -384,10 +363,7 @@ export function ModelSignIn({
               </p>
               {open}
             </Step>
-            <Step
-              number={2}
-              title={`Paste ${(pasted(prompt!) ?? "what it ends with").toLowerCase()}`}
-            >
+            <Step number={2} title={`Paste ${(pasted(prompt!) ?? "what it ends with").toLowerCase()}`}>
               {typed}
             </Step>
           </ol>
@@ -408,9 +384,7 @@ export function ModelSignIn({
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
-                render={
-                  <a href={login.deviceCode.verificationUri} target="_blank" rel="noreferrer" />
-                }
+                render={<a href={login.deviceCode.verificationUri} target="_blank" rel="noreferrer" />}
               >
                 Open the page to enter it
                 <ArrowSquareOutIcon data-icon="inline-end" />
@@ -419,15 +393,11 @@ export function ModelSignIn({
                 type="button"
                 variant="ghost"
                 onClick={() => {
-                  void navigator.clipboard?.writeText(login.deviceCode!.userCode)
-                  setCopied(true)
+                  void navigator.clipboard?.writeText(login.deviceCode!.userCode);
+                  setCopied(true);
                 }}
               >
-                {copied ? (
-                  <CheckIcon data-icon="inline-start" />
-                ) : (
-                  <CopyIcon data-icon="inline-start" />
-                )}
+                {copied ? <CheckIcon data-icon="inline-start" /> : <CopyIcon data-icon="inline-start" />}
                 {copied ? "Copied" : "Copy the code"}
               </Button>
             </div>
@@ -470,7 +440,7 @@ export function ModelSignIn({
           )}
         </div>
       </form>
-    )
+    );
   }
 
   return (
@@ -483,19 +453,18 @@ export function ModelSignIn({
         {body}
       </DialogContent>
     </Dialog>
-  )
+  );
 }
 
 /** What a provider offers, in a few words, for one the workspace is not signed in to. */
 function offer(provider: ModelProvider, deployment: boolean): string {
-  if (deployment) return "Already here. Sign in to use your own account."
-  const account = provider.methods.find((method) => method.type === "oauth")
-  const key = provider.methods.some((method) => method.type === "api_key")
-  const first =
-    account === undefined ? undefined : account.subscription ? "A subscription" : "An account"
+  if (deployment) return "Already here. Sign in to use your own account.";
+  const account = provider.methods.find((method) => method.type === "oauth");
+  const key = provider.methods.some((method) => method.type === "api_key");
+  const first = account === undefined ? undefined : account.subscription ? "A subscription" : "An account";
   return `${[first, key ? (first === undefined ? "A key" : "a key") : undefined]
     .filter((part) => part !== undefined)
-    .join(" or ")}.`
+    .join(" or ")}.`;
 }
 
 function ProviderRow({
@@ -507,19 +476,19 @@ function ProviderRow({
   onSignOut,
   busy,
 }: {
-  provider: ModelProvider
-  workspace: Scope
-  meId: string
+  provider: ModelProvider;
+  workspace: Scope;
+  meId: string;
   /** Whether the deployment already offers this provider's models, on its own key. */
-  deployment: boolean
-  onSignIn: (method: ModelLoginMethod) => void
-  onSignOut: () => void
-  busy: boolean
+  deployment: boolean;
+  onSignIn: (method: ModelLoginMethod) => void;
+  onSignOut: () => void;
+  busy: boolean;
 }) {
-  const { signedIn } = provider
-  const method = provider.methods.find((entry) => entry.type === signedIn?.type)
+  const { signedIn } = provider;
+  const method = provider.methods.find((entry) => entry.type === signedIn?.type);
   // Whoever signed in can sign out, since it is theirs, and so can an admin of the team.
-  const maySignOut = workspace.role !== "member" || signedIn?.byId === meId
+  const maySignOut = workspace.role !== "member" || signedIn?.byId === meId;
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3.5">
       <Mark>{provider.name[0]}</Mark>
@@ -549,13 +518,7 @@ function ProviderRow({
       <div className="flex flex-wrap items-center gap-1.5">
         {signedIn !== null ? (
           maySignOut ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-destructive"
-              disabled={busy}
-              onClick={onSignOut}
-            >
+            <Button size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={onSignOut}>
               Sign out
             </Button>
           ) : null
@@ -582,7 +545,7 @@ function ProviderRow({
         )}
       </div>
     </li>
-  )
+  );
 }
 
 /**
@@ -594,36 +557,33 @@ export function ModelProviderList({
   meId,
   through = [],
 }: {
-  workspace: Scope
-  meId: string
+  workspace: Scope;
+  meId: string;
   /** The providers the deployment already offers models of, on its own account, by name. */
-  through?: readonly string[]
+  through?: readonly string[];
 }) {
   const { data: providers } = useSuspenseQuery({
     queryKey: modelProvidersKey(workspace.id),
     queryFn: () => client.workspace(workspace.id).modelProviders(),
-  })
-  const [more, setMore] = useState(false)
+  });
+  const [more, setMore] = useState(false);
   const [signingIn, setSigningIn] = useState<{
-    provider: ModelProvider
-    method: ModelLoginMethod
-  }>()
-  const [confirm, confirming] = useConfirm()
+    provider: ModelProvider;
+    method: ModelLoginMethod;
+  }>();
+  const [confirm, confirming] = useConfirm();
   const signOut = useMutation({
-    mutationFn: (providerId: string) =>
-      client.workspace(workspace.id).signOutOfModelProvider(providerId),
+    mutationFn: (providerId: string) => client.workspace(workspace.id).signOutOfModelProvider(providerId),
     onSuccess: (next) => {
-      queryClient.setQueryData(modelProvidersKey(workspace.id), next)
-      void queryClient.invalidateQueries({ queryKey: modelsKey })
+      queryClient.setQueryData(modelProvidersKey(workspace.id), next);
+      void queryClient.invalidateQueries({ queryKey: modelsKey });
     },
-  })
-  const server = workspace.kind === "deployment"
+  });
+  const server = workspace.kind === "deployment";
   // With none set apart, as where there are only a few, all of them are shown.
-  const any = providers.some((provider) => provider.featured)
-  const first = providers.filter(
-    (provider) => !any || provider.featured || provider.signedIn !== null,
-  )
-  const rest = providers.filter((provider) => !first.includes(provider))
+  const any = providers.some((provider) => provider.featured);
+  const first = providers.filter((provider) => !any || provider.featured || provider.signedIn !== null);
+  const rest = providers.filter((provider) => !first.includes(provider));
   const row = (provider: ModelProvider) => (
     <ProviderRow
       key={provider.id}
@@ -641,11 +601,11 @@ export function ModelProviderList({
             : "A Janet set to one of its models stops answering until it is set to another.",
           action: "Sign out",
           destructive: true,
-        })
-        if (agreed) signOut.mutate(provider.id)
+        });
+        if (agreed) signOut.mutate(provider.id);
       }}
     />
-  )
+  );
   return (
     <>
       <ul className="divide-y rounded-2xl border">
@@ -680,20 +640,20 @@ export function ModelProviderList({
       )}
       {confirming}
     </>
-  )
+  );
 }
 
 function Section({ workspace, meId }: { workspace: Scope; meId: string }) {
-  const server = workspace.kind === "deployment"
+  const server = workspace.kind === "deployment";
   const { data: models } = useQuery({
     queryKey: workspaceModelsKey(workspace.id),
     // The deployment's own are among what anyone can choose, wherever they are.
     queryFn: () => client.models(server ? undefined : workspace.id),
     staleTime: Number.POSITIVE_INFINITY,
-  })
+  });
   // The deployment's own models: the ones nobody signed in for.
-  const own = (models ?? []).filter((model) => model.signIn === undefined)
-  const through = [...new Set(own.map((model) => model.provider).filter(Boolean))] as string[]
+  const own = (models ?? []).filter((model) => model.signIn === undefined);
+  const through = [...new Set(own.map((model) => model.provider).filter(Boolean))] as string[];
   return (
     <>
       {models === undefined ? null : (
@@ -726,7 +686,7 @@ function Section({ workspace, meId }: { workspace: Scope; meId: string }) {
         </p>
       </section>
     </>
-  )
+  );
 }
 
 /**
@@ -734,7 +694,7 @@ function Section({ workspace, meId }: { workspace: Scope; meId: string }) {
  * the workspace is signed in to, with a subscription someone in it has or with a key.
  */
 export function ModelsSettings({ workspace, meId }: { workspace: WorkspaceSummary; meId: string }) {
-  const manage = canManageCredentials(workspace)
+  const manage = canManageCredentials(workspace);
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -751,7 +711,7 @@ export function ModelsSettings({ workspace, meId }: { workspace: WorkspaceSummar
         </Loads>
       ) : null}
     </div>
-  )
+  );
 }
 
 /**
@@ -760,22 +720,19 @@ export function ModelsSettings({ workspace, meId }: { workspace: WorkspaceSummar
  * goes instead, since the two look alike and this one shares an account with everyone.
  */
 export function ServerModelsSettings({ meId }: { meId: string }) {
-  const { open } = useSettings()
+  const { open } = useSettings();
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h2 className="text-lg font-semibold tracking-tight">Global models</h2>
         <p className="text-sm text-muted-foreground">
-          What everyone's Janets can run on without signing in to anything. A subscription or a key
-          signed in here is shared with every workspace on this server. For your own Janets only,
-          sign in under{" "}
+          What everyone's Janets can run on without signing in to anything. A subscription or a key signed in here is
+          shared with every workspace on this server. For your own Janets only, sign in under{" "}
           <Button
             type="button"
             variant="link"
             className="h-auto p-0 align-baseline text-foreground underline"
-            onClick={() =>
-              open({ at: "workspace", workspaceId: personalWorkspaceId(meId), section: "models" })
-            }
+            onClick={() => open({ at: "workspace", workspaceId: personalWorkspaceId(meId), section: "models" })}
           >
             Models
           </Button>{" "}
@@ -786,5 +743,5 @@ export function ServerModelsSettings({ meId }: { meId: string }) {
         <Section workspace={DEPLOYMENT} meId={meId} />
       </Loads>
     </div>
-  )
+  );
 }

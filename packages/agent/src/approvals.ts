@@ -4,9 +4,9 @@ import type {
   ApprovalRule,
   ApprovalsState,
   ApprovalSubject,
-} from "@do-computer/protocol"
-import type { Context } from "@earendil-works/chord/context"
-import type { ToolCall } from "@earendil-works/pi-ai"
+} from "@do-computer/protocol";
+import type { Context } from "@earendil-works/chord/context";
+import type { ToolCall } from "@earendil-works/pi-ai";
 import {
   type Conversation,
   type ConversationId,
@@ -16,58 +16,51 @@ import {
   type Harness,
   hook,
   ToolTask,
-} from "@earendil-works/pi-durable"
-import {
-  APPROVAL_ENTRY,
-  ASKED_THROUGH_MAIN,
-  askingThrough,
-  busOn,
-  eventText,
-  taskLine,
-} from "./bus.ts"
-import { type Caller, sentMeta } from "./caller.ts"
-import { ChatsDoc } from "./docs.ts"
-import { ComputersDoc } from "./computers.ts"
-import { own } from "./own.ts"
-import { formatTime } from "./schedule.ts"
+} from "@earendil-works/pi-durable";
+import { APPROVAL_ENTRY, ASKED_THROUGH_MAIN, askingThrough, busOn, eventText, taskLine } from "./bus.ts";
+import { type Caller, sentMeta } from "./caller.ts";
+import { ChatsDoc } from "./docs.ts";
+import { ComputersDoc } from "./computers.ts";
+import { own } from "./own.ts";
+import { formatTime } from "./schedule.ts";
 
 /** How long an "allow once" waits for the agent to use it. */
-const GRANT_TTL_MS = 15 * 60_000
+const GRANT_TTL_MS = 15 * 60_000;
 /** Answered requests kept for the record. */
-const MAX_RESOLVED = 50
-const MAX_DETAIL = 600
+const MAX_RESOLVED = 50;
+const MAX_DETAIL = 600;
 
 type StoredRequest = {
-  chatId: string
+  chatId: string;
   /** The tool call that raised it, so a retried call does not ask twice. */
-  callKey: string
-  subjects: string[]
-  title: string
-  detail: string
-  status: "pending" | "approved" | "denied"
-  createdAt: number
-  resolvedAt: number | null
+  callKey: string;
+  subjects: string[];
+  title: string;
+  detail: string;
+  status: "pending" | "approved" | "denied";
+  createdAt: number;
+  resolvedAt: number | null;
   /** One of its subjects is asked about every time, so "always" is not an answer. */
-  onceOnly?: true
+  onceOnly?: true;
   /** What exactly was asked about, where a yes is for that and nothing like it. */
-  binding?: string
+  binding?: string;
   /** What whoever says yes has to type as they do. What they type is not kept here. */
-  wants?: { label: string }
-}
+  wants?: { label: string };
+};
 
 /**
  * A pass for one use. With a `binding` it is for that one thing alone: a yes to signing in to
  * one site is not a yes to the next. `subjects` of `*` stands for whatever the call asks about,
  * and only ever goes with a binding.
  */
-type Grant = { chatId: string; subjects: string[]; expiresAt: number; binding?: string }
+type Grant = { chatId: string; subjects: string[]; expiresAt: number; binding?: string };
 
 type State = {
-  rules: Record<string, ApprovalRule>
-  requests: Record<string, StoredRequest>
+  rules: Record<string, ApprovalRule>;
+  requests: Record<string, StoredRequest>;
   /** Passes for one use each, from "allow once". */
-  grants: Record<string, Grant>
-}
+  grants: Record<string, Grant>;
+};
 
 /** The agent's approval rules, what it has asked for, and what it has been let through once. */
 export const ApprovalsDoc = defineDoc<State>({
@@ -76,25 +69,25 @@ export const ApprovalsDoc = defineDoc<State>({
   scope: "session",
   checkpointWhen: () => false,
   initial: () => ({ rules: {}, requests: {}, grants: {} }),
-})
+});
 
 export class ApprovalError extends Error {}
 
 type Ability = {
-  id: string
-  label: string
-  hint?: string
-  tools: string[]
+  id: string;
+  label: string;
+  hint?: string;
+  tools: string[];
   /** The actions of those tools it covers. Absent: all of them. */
-  actions?: string[]
+  actions?: string[];
   /**
    * Asked about until someone says otherwise, where everything else is allowed until someone
    * says otherwise: it spends money, or gives the agent more reach than it had.
    */
-  ask?: true
+  ask?: true;
   /** Asked about every time, whatever anyone said: it cannot be undone. No rule can be set. */
-  locked?: true
-}
+  locked?: true;
+};
 
 /**
  * What a rule can be set for among the agent's own abilities, and the tools each one is made of.
@@ -102,9 +95,9 @@ type Ability = {
  * to the same rule, or the rule would only stop the agent that did not think of the other tool.
  */
 /** Signing in on a website with a login the workspace saved. */
-export const SIGN_IN_ABILITY = "tool:sign_in"
+export const SIGN_IN_ABILITY = "tool:sign_in";
 /** Paying on a website with a card the workspace saved. */
-export const PAY_ABILITY = "tool:pay"
+export const PAY_ABILITY = "tool:pay";
 
 const ABILITIES: readonly Ability[] = [
   {
@@ -220,24 +213,24 @@ const ABILITIES: readonly Ability[] = [
     actions: ["create"],
     ask: true,
   },
-]
+];
 
-const abilityOf = (id: string) => ABILITIES.find((ability) => ability.id === id)
+const abilityOf = (id: string) => ABILITIES.find((ability) => ability.id === id);
 
 /**
  * What asks first because it wants someone's yes, and not because it changes the app: a
  * sub-agent asking through the main chat can ask for these. Paying is not among
  * them: whoever says yes types the card's code, in a conversation with them.
  */
-const SOMEONES_YES: ReadonlySet<string> = new Set([SIGN_IN_ABILITY, "tool:share_public"])
+const SOMEONES_YES: ReadonlySet<string> = new Set([SIGN_IN_ABILITY, "tool:share_public"]);
 
 /** The rule for a subject that nobody has set one for. */
 const defaultRule = (subject: string): ApprovalRule =>
-  abilityOf(subject)?.ask === true || abilityOf(subject)?.locked === true ? "ask" : "allow"
+  abilityOf(subject)?.ask === true || abilityOf(subject)?.locked === true ? "ask" : "allow";
 
 /** The rule a subject answers to: the one set for it, or its default. One that is locked asks. */
 const ruleOf = (rules: Readonly<Record<string, ApprovalRule>>, subject: string): ApprovalRule =>
-  abilityOf(subject)?.locked === true ? "ask" : (own(rules, subject) ?? defaultRule(subject))
+  abilityOf(subject)?.locked === true ? "ask" : (own(rules, subject) ?? defaultRule(subject));
 
 /** What each built-in tool does, for naming a request. */
 const TOOL_TITLES: Record<string, string> = {
@@ -264,113 +257,111 @@ const TOOL_TITLES: Record<string, string> = {
   settings: "See its settings",
   agents: "Work with the other Janets",
   slack: "Read Slack",
-}
+};
 
-const actionOf = (call: ToolCall) => (call.arguments as { action?: unknown }).action
+const actionOf = (call: ToolCall) => (call.arguments as { action?: unknown }).action;
 
 /** Whether a call gives an automation a command to run first, each time its time comes. */
 const setsCheck = (call: ToolCall) => {
-  const check = (call.arguments as { check?: unknown }).check
-  return call.name === "schedule" && typeof check === "string" && check.trim() !== ""
-}
+  const check = (call.arguments as { check?: unknown }).check;
+  return call.name === "schedule" && typeof check === "string" && check.trim() !== "";
+};
 
 /** The abilities a call exercises: its own, and any it could stand in for. */
 function abilitiesOf(call: ToolCall): string[] {
-  const action = actionOf(call)
+  const action = actionOf(call);
   const ids = ABILITIES.filter(
     (ability) =>
       ability.tools.includes(call.name) &&
-      (ability.actions === undefined ||
-        (typeof action === "string" && ability.actions.includes(action))),
-  ).map((ability) => ability.id)
-  const copiesFile = call.name === "library" && action === "get"
+      (ability.actions === undefined || (typeof action === "string" && ability.actions.includes(action))),
+  ).map((ability) => ability.id);
+  const copiesFile = call.name === "library" && action === "get";
   // A check is a command the agent leaves to be run when nobody is there.
-  if (setsCheck(call)) ids.push("tool:bash")
+  if (setsCheck(call)) ids.push("tool:bash");
   // A command can write any file, and so can a copy out of the library.
-  if (call.name === "bash" || copiesFile || setsCheck(call)) ids.push("tool:files")
+  if (call.name === "bash" || copiesFile || setsCheck(call)) ids.push("tool:files");
   // A tool with no ability of its own can still be given a rule by name.
-  return ids.length > 0 ? ids : [`tool:${call.name}`]
+  return ids.length > 0 ? ids : [`tool:${call.name}`];
 }
 
-const word = (value: unknown) =>
-  typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, 200) : ""
+const word = (value: unknown) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, 200) : "");
 
 /**
  * What a call that changes the app is asking to do, in words a person can say yes or no to.
  * Undefined for the rest, which are named after their tool and shown by their arguments.
  */
 function asked(call: ToolCall): { title: string; detail: string } | undefined {
-  const args = call.arguments as Record<string, unknown>
-  const action = actionOf(call)
-  const name = word(args.name)
+  const args = call.arguments as Record<string, unknown>;
+  const action = actionOf(call);
+  const name = word(args.name);
   if (call.name === "computers" && action === "add") {
-    const kind = word(args.kind)
+    const kind = word(args.kind);
     return {
       title: "Add a machine to the workspace",
       detail: [name || "computer", kind === "" ? "" : `(${kind})`].filter(Boolean).join(" "),
-    }
+    };
   }
   if (call.name === "computers" && action === "remove") {
     return {
       title: `Delete the machine ${name || "it named"}, with everything on it`,
       detail: "",
-    }
+    };
   }
   if (call.name === "slack" && action === "post") {
     return {
       title: "Write in Slack",
       detail: [word(args.channel), word(args.text)].filter(Boolean).join(": "),
-    }
+    };
   }
   if (call.name === "connectors" && typeof action === "string") {
-    const url = word(args.url)
+    const url = word(args.url);
     if (action === "add") {
-      return { title: "Add a connector", detail: [name, url].filter(Boolean).join(": ") }
+      return { title: "Add a connector", detail: [name, url].filter(Boolean).join(": ") };
     }
     if (action === "add_apps") {
       return {
         title: "Add a connector",
         detail: "Apps: your accounts on other services, through Composio",
-      }
+      };
     }
     const verb: Record<string, string> = {
       reconnect: "Reconnect the connector",
       enable: "Turn on the connector",
       disable: "Turn off the connector",
       remove: "Remove the connector",
-    }
-    return verb[action] === undefined ? undefined : { title: `${verb[action]} ${name}`, detail: "" }
+    };
+    return verb[action] === undefined ? undefined : { title: `${verb[action]} ${name}`, detail: "" };
   }
   if (call.name === "settings" && action === "set") {
     const changes = ["model", "thinking", "timezone"].flatMap((key) =>
       word(args[key]) === "" ? [] : [`${key.replace("_", " ")}: ${word(args[key])}`],
-    )
-    return { title: "Change its settings", detail: changes.join("\n") }
+    );
+    return { title: "Change its settings", detail: changes.join("\n") };
   }
   if (call.name === "share" && typeof action === "string") {
-    const site = word(args.site)
+    const site = word(args.site);
     if (action === "public") {
       return {
         title: "Make something shared public",
         detail: [site, "Anyone who has the link could open it."].filter(Boolean).join("\n"),
-      }
+      };
     }
     if (action === "publish") {
       return {
         title: "Share something with the workspace",
         detail: [word(args.title), word(args.path)].filter(Boolean).join(": "),
-      }
+      };
     }
-    if (action === "private") return { title: "Make something shared private again", detail: site }
-    if (action === "stop") return { title: "Stop sharing something", detail: site }
+    if (action === "private") return { title: "Make something shared private again", detail: site };
+    if (action === "stop") return { title: "Stop sharing something", detail: site };
   }
   if (call.name === "agents" && action === "create") {
     return {
       title: "Make a new Janet",
       detail: [name, word(args.tagline)].filter(Boolean).join(": "),
-    }
+    };
   }
-  return undefined
+  return undefined;
 }
 
 /** The tools that always run on a computer, whether or not the call names one. */
@@ -385,49 +376,46 @@ const COMPUTER_TOOLS = new Set([
   "browser",
   "sign_in",
   "pay",
-])
+]);
 const usesComputer = (call: ToolCall) =>
   COMPUTER_TOOLS.has(call.name) ||
   setsCheck(call) ||
-  (call.name === "library" && (call.arguments as { action?: unknown }).action === "get")
+  (call.name === "library" && (call.arguments as { action?: unknown }).action === "get");
 
-const RULES: readonly ApprovalRule[] = ["allow", "ask", "deny"]
+const RULES: readonly ApprovalRule[] = ["allow", "ask", "deny"];
 const strictest = (rules: readonly ApprovalRule[]): ApprovalRule =>
-  rules.includes("deny") ? "deny" : rules.includes("ask") ? "ask" : "allow"
+  rules.includes("deny") ? "deny" : rules.includes("ask") ? "ask" : "allow";
 
 /** The part of a call's arguments a person would want to see before saying yes. */
 function describe(args: Record<string, unknown>): string {
-  const { computer: _computer, ...rest } = args
-  const lead = ["command", "path", "prompt", "content"].find((key) => typeof rest[key] === "string")
+  const { computer: _computer, ...rest } = args;
+  const lead = ["command", "path", "prompt", "content"].find((key) => typeof rest[key] === "string");
   const text =
     lead !== undefined && Object.keys(rest).length <= 2
       ? String(rest[lead])
       : Object.keys(rest).length === 0
         ? ""
-        : JSON.stringify(rest, null, 1)
-  return text.length > MAX_DETAIL ? `${text.slice(0, MAX_DETAIL)}…` : text
+        : JSON.stringify(rest, null, 1);
+  return text.length > MAX_DETAIL ? `${text.slice(0, MAX_DETAIL)}…` : text;
 }
 
 /** What a call asks to do, in words, and what exactly a yes to it is a yes to. */
 export type Described =
   | {
-      title: string
-      detail: string
-      binding: string
+      title: string;
+      detail: string;
+      binding: string;
       /** Something to be typed by whoever says yes, such as a card's security code. */
-      wants?: { label: string }
+      wants?: { label: string };
     }
-  | { pass: true }
+  | { pass: true };
 
 export type ApprovalsOptions = {
-  readonly now: () => number
+  readonly now: () => number;
   /** The connector a tool belongs to, if it is a connector's tool. */
-  readonly connectorOf: (
-    toolName: string,
-    context: Context,
-  ) => Promise<{ id: string; name: string } | undefined>
+  readonly connectorOf: (toolName: string, context: Context) => Promise<{ id: string; name: string } | undefined>;
   /** The connectors and what they are called, for listing subjects. */
-  readonly connectors: (context: Context) => Promise<{ id: string; name: string }[]>
+  readonly connectors: (context: Context) => Promise<{ id: string; name: string }[]>;
   /**
    * The computer a call would run on: the one it names, or the one it means by naming none.
    * Undefined where there is no such computer.
@@ -435,31 +423,27 @@ export type ApprovalsOptions = {
   readonly computerOf?: (
     name: string | undefined,
     context: Context,
-  ) => Promise<{ id: string; name: string } | undefined>
+  ) => Promise<{ id: string; name: string } | undefined>;
   /**
    * What a call is asking to do, where that cannot be read off its arguments and has to be
    * looked up: signing in says which login and on which site, as the browser has it. Resolves
    * with `pass` for a call that will come to nothing by itself, which is then not asked about,
    * and with undefined for a call it has nothing to say of.
    */
-  readonly describe?: (
-    call: ToolCall,
-    chatId: string,
-    context: Context,
-  ) => Promise<Described | undefined>
+  readonly describe?: (call: ToolCall, chatId: string, context: Context) => Promise<Described | undefined>;
   /**
    * Take what someone typed as they said yes to a request that wanted it, for the one use it
    * was asked for. Resolves with what is wrong with it, where something is. It is handed on
    * and kept nowhere here.
    */
-  readonly onTyped?: (binding: string, typed: string) => string | undefined
+  readonly onTyped?: (binding: string, typed: string) => string | undefined;
   /** Whether the agent has an ability at all. One it has not is not listed for a rule. */
-  readonly has?: (ability: string, context: Context) => Promise<boolean>
+  readonly has?: (ability: string, context: Context) => Promise<boolean>;
   /** Called when the agent has asked for something, to tell the user wherever they are. */
-  readonly onRequest?: (request: ApprovalRequest) => void
+  readonly onRequest?: (request: ApprovalRequest) => void;
   /** Called when something it asked for waits on nobody any more: answered, or taken back. */
-  readonly onSettled?: () => void
-}
+  readonly onSettled?: () => void;
+};
 
 /** What a sub-agent, a scheduled run or a conversation between agents is called, for the agent. */
 const KIND_WORDS: Record<string, string> = {
@@ -467,7 +451,7 @@ const KIND_WORDS: Record<string, string> = {
   subagent: "A sub-agent",
   agent: "A conversation with another agent",
   slack: "A conversation in Slack",
-}
+};
 
 /**
  * Limits on what the agent does without asking. A rule can be set for a tool, for a connector,
@@ -480,139 +464,120 @@ const KIND_WORDS: Record<string, string> = {
  * approval lets the agent's next attempt through.
  */
 export class Approvals {
-  readonly #options: ApprovalsOptions
-  readonly extension: Extension
-  #harness: Harness | undefined
+  readonly #options: ApprovalsOptions;
+  readonly extension: Extension;
+  #harness: Harness | undefined;
 
   constructor(options: ApprovalsOptions) {
-    this.#options = options
+    this.#options = options;
     this.extension = defineExtension({
       name: "dc.approvals",
       hooks: [
         hook(ToolTask, {
-          beforeTool: (call, api, context) =>
-            this.#check(call, String(api.conversationId), context),
+          beforeTool: (call, api, context) => this.#check(call, String(api.conversationId), context),
         }),
       ],
-    })
+    });
   }
 
   attach(harness: Harness): void {
-    this.#harness = harness
+    this.#harness = harness;
   }
 
   #require(): Harness {
-    if (this.#harness === undefined) throw new Error("Approvals are not attached to a harness")
-    return this.#harness
+    if (this.#harness === undefined) throw new Error("Approvals are not attached to a harness");
+    return this.#harness;
   }
 
   /** What a call touches, as subjects rules can be set for, and what to call it when asking. */
-  async #subjects(
-    call: ToolCall,
-    context: Context,
-  ): Promise<{ subjects: ApprovalSubject[]; title: string }> {
-    const subjects: ApprovalSubject[] = []
-    let title = asked(call)?.title ?? TOOL_TITLES[call.name] ?? `Use ${call.name}`
-    const connector = await this.#options.connectorOf(call.name, context)
+  async #subjects(call: ToolCall, context: Context): Promise<{ subjects: ApprovalSubject[]; title: string }> {
+    const subjects: ApprovalSubject[] = [];
+    let title = asked(call)?.title ?? TOOL_TITLES[call.name] ?? `Use ${call.name}`;
+    const connector = await this.#options.connectorOf(call.name, context);
     if (connector !== undefined) {
       subjects.push({
         id: `connector:${connector.id}`,
         label: `Use ${connector.name}`,
         kind: "connector",
-      })
-      title = `Use ${connector.name}`
+      });
+      title = `Use ${connector.name}`;
     } else {
       for (const id of abilitiesOf(call)) {
-        subjects.push({ id, label: abilityOf(id)?.label ?? `Use ${call.name}`, kind: "tool" })
+        subjects.push({ id, label: abilityOf(id)?.label ?? `Use ${call.name}`, kind: "tool" });
       }
     }
-    const target = (call.arguments as { computer?: unknown }).computer
-    const named = typeof target === "string" && target.trim() !== ""
+    const target = (call.arguments as { computer?: unknown }).computer;
+    const named = typeof target === "string" && target.trim() !== "";
     // A call that names no computer still runs on one, where it is a tool that works on them.
     if (named || usesComputer(call)) {
-      const match = await this.#options.computerOf?.(
-        named ? (target as string) : undefined,
-        context,
-      )
+      const match = await this.#options.computerOf?.(named ? (target as string) : undefined, context);
       // An unknown name fails in the tool itself; there is nothing to protect.
       if (match !== undefined) {
         subjects.push({
           id: `computer:${match.id}`,
           label: `Work on ${match.name}`,
           kind: "computer",
-        })
+        });
         // Said where the call says it: a call that names none means the one machine there is.
-        if (named) title = `${title} on ${match.name}`
+        if (named) title = `${title} on ${match.name}`;
       }
     }
-    return { subjects, title }
+    return { subjects, title };
   }
 
-  async #check(
-    call: ToolCall,
-    chatId: string,
-    context: Context,
-  ): Promise<{ block: string } | undefined> {
-    const harness = this.#require()
-    const state = await harness.snapshot(ApprovalsDoc, context)
-    const rules = state?.rules ?? {}
+  async #check(call: ToolCall, chatId: string, context: Context): Promise<{ block: string } | undefined> {
+    const harness = this.#require();
+    const state = await harness.snapshot(ApprovalsDoc, context);
+    const rules = state?.rules ?? {};
     // No rules, and nothing that asks unless told otherwise: nothing to look up, which is nearly
     // every call on a default agent.
-    if (
-      Object.keys(rules).length === 0 &&
-      abilitiesOf(call).every((id) => defaultRule(id) === "allow")
-    ) {
-      return undefined
+    if (Object.keys(rules).length === 0 && abilitiesOf(call).every((id) => defaultRule(id) === "allow")) {
+      return undefined;
     }
-    const { subjects, title: what } = await this.#subjects(call, context)
-    const holds = (subject: ApprovalSubject): ApprovalRule => ruleOf(rules, subject.id)
-    const governed = subjects.filter((subject) => holds(subject) !== "allow")
-    const decision = strictest(governed.map(holds))
-    if (decision === "allow") return undefined
+    const { subjects, title: what } = await this.#subjects(call, context);
+    const holds = (subject: ApprovalSubject): ApprovalRule => ruleOf(rules, subject.id);
+    const governed = subjects.filter((subject) => holds(subject) !== "allow");
+    const decision = strictest(governed.map(holds));
+    if (decision === "allow") return undefined;
     if (decision === "deny") {
       return {
         block: `The user has switched this off (${what}). Do not look for another way to do the same thing. If it matters, tell them it is switched off in your Permissions.`,
-      }
+      };
     }
 
-    const described = await this.#options.describe?.(call, chatId, context)
+    const described = await this.#options.describe?.(call, chatId, context);
     // It will do nothing that needs a yes, and says why itself.
-    if (described !== undefined && "pass" in described) return undefined
-    const title = described?.title ?? what
-    const binding = described?.binding
+    if (described !== undefined && "pass" in described) return undefined;
+    const title = described?.title ?? what;
+    const binding = described?.binding;
 
     // What changes the app is for a person to ask for, and there is nobody in these to ask. A
     // sub-agent, which asks through the main chat, can still ask for someone's yes.
-    const chats = (await harness.snapshot(ChatsDoc, context))?.chats ?? {}
-    const kind = own(chats, chatId)?.kind
-    const through = askingThrough(chats, chatId) !== undefined
+    const chats = (await harness.snapshot(ChatsDoc, context))?.chats ?? {};
+    const kind = own(chats, chatId)?.kind;
+    const through = askingThrough(chats, chatId) !== undefined;
     if (
       kind !== undefined &&
       kind !== "chat" &&
-      governed.some(
-        (subject) =>
-          defaultRule(subject.id) === "ask" && !(through && SOMEONES_YES.has(subject.id)),
-      )
+      governed.some((subject) => defaultRule(subject.id) === "ask" && !(through && SOMEONES_YES.has(subject.id)))
     ) {
       // A saved login changes nothing in the app: what it wants is someone's yes.
-      const why = governed.some(
-        (subject) => subject.id === SIGN_IN_ABILITY || subject.id === PAY_ABILITY,
-      )
+      const why = governed.some((subject) => subject.id === SIGN_IN_ABILITY || subject.id === PAY_ABILITY)
         ? "someone has to say that it may, and only a conversation with the user can ask them. It can be done from here once they have said, in your Permissions, that you need not ask"
-        : "it changes the app, and only a conversation with the user can ask for that"
+        : "it changes the app, and only a conversation with the user can ask for that";
       return {
         block: `${KIND_WORDS[kind] ?? "This conversation"} cannot do this (${title}): ${why}. Say in your answer what you would have done.`,
-      }
+      };
     }
-    const asking = governed.map((subject) => subject.id).sort()
-    const onceOnly = asking.some((subject) => abilityOf(subject)?.locked === true)
+    const asking = governed.map((subject) => subject.id).sort();
+    const onceOnly = asking.some((subject) => abilityOf(subject)?.locked === true);
     // Two calls that look the same may ask for different things, where what is asked is looked up.
-    const callKey = `${call.name}:${binding ?? JSON.stringify(call.arguments)}`
-    const now = this.#options.now()
+    const callKey = `${call.name}:${binding ?? JSON.stringify(call.arguments)}`;
+    const now = this.#options.now();
     const outcome = await harness.commit(async (tx) => {
-      const doc = await tx.doc(ApprovalsDoc)
+      const doc = await tx.doc(ApprovalsDoc);
       for (const [id, grant] of Object.entries(doc.grants)) {
-        if (grant.expiresAt <= now) delete doc.grants[id]
+        if (grant.expiresAt <= now) delete doc.grants[id];
       }
       // A pass from "allow once" covers this call if it covers everything this call asks about.
       const pass = Object.entries(doc.grants).find(
@@ -621,46 +586,42 @@ export class Approvals {
           grant.binding === binding &&
           ((binding !== undefined && grant.subjects.includes("*")) ||
             asking.every((subject) => grant.subjects.includes(subject))),
-      )
+      );
       if (pass !== undefined) {
-        delete doc.grants[pass[0]]
-        return { allowed: true as const }
+        delete doc.grants[pass[0]];
+        return { allowed: true as const };
       }
       // The same call again, by a retry or an impatient model, is the same question.
       const existing = Object.entries(doc.requests).find(
-        ([, request]) =>
-          request.status === "pending" && request.chatId === chatId && request.callKey === callKey,
-      )
-      if (existing !== undefined) return { allowed: false as const, id: existing[0], isNew: false }
-      const id = `a${crypto.randomUUID().slice(0, 8)}`
+        ([, request]) => request.status === "pending" && request.chatId === chatId && request.callKey === callKey,
+      );
+      if (existing !== undefined) return { allowed: false as const, id: existing[0], isNew: false };
+      const id = `a${crypto.randomUUID().slice(0, 8)}`;
       doc.requests[id] = {
         chatId,
         callKey,
         subjects: asking,
         title,
-        detail:
-          described?.detail ??
-          asked(call)?.detail ??
-          describe(call.arguments as Record<string, unknown>),
+        detail: described?.detail ?? asked(call)?.detail ?? describe(call.arguments as Record<string, unknown>),
         status: "pending",
         createdAt: now,
         resolvedAt: null,
         ...(onceOnly ? { onceOnly: true as const } : {}),
         ...(binding === undefined ? {} : { binding }),
         ...(described?.wants === undefined ? {} : { wants: described.wants }),
-      }
-      return { allowed: false as const, id, isNew: true }
-    }, context)
-    if (outcome.allowed) return undefined
+      };
+      return { allowed: false as const, id, isNew: true };
+    }, context);
+    if (outcome.allowed) return undefined;
     if (outcome.isNew) {
-      const request = (await this.pending(context)).find((entry) => entry.id === outcome.id)
-      if (request !== undefined) this.#options.onRequest?.(request)
+      const request = (await this.pending(context)).find((entry) => entry.id === outcome.id);
+      if (request !== undefined) this.#options.onRequest?.(request);
     }
     return {
       block: through
         ? `This needs the user's approval first (${title}), and they have now been asked. ${ASKED_THROUGH_MAIN}`
         : `This needs the user's approval first (${title}), and they have now been asked. Stop here: do not try it again and do not look for another way to do the same thing. Tell the user in a sentence what you want to do and why, then wait. You will be told when they have answered.`,
-    }
+    };
   }
 
   /**
@@ -669,34 +630,34 @@ export class Approvals {
    * need not then be asked whether it may be used on that site.
    */
   async allowOnce(chatId: string, binding: string, context: Context): Promise<void> {
-    const now = this.#options.now()
+    const now = this.#options.now();
     await this.#require().commit(async (tx) => {
-      const doc = await tx.doc(ApprovalsDoc)
+      const doc = await tx.doc(ApprovalsDoc);
       doc.grants[`g${crypto.randomUUID().slice(0, 8)}`] = {
         chatId,
         subjects: ["*"],
         expiresAt: now + GRANT_TTL_MS,
         binding,
-      }
-    }, context)
+      };
+    }, context);
   }
 
   /** The rule one subject answers to: the one set for it, or its default. */
   async ruleFor(subject: string, context: Context): Promise<ApprovalRule> {
-    const state = await this.#require().snapshot(ApprovalsDoc, context)
-    return ruleOf(state?.rules ?? {}, subject)
+    const state = await this.#require().snapshot(ApprovalsDoc, context);
+    return ruleOf(state?.rules ?? {}, subject);
   }
 
   /** Whether anything it asked for is still waiting on someone's answer. */
   async asking(context: Context): Promise<boolean> {
-    const state = await this.#require().snapshot(ApprovalsDoc, context)
-    return Object.values(state?.requests ?? {}).some((request) => request.status === "pending")
+    const state = await this.#require().snapshot(ApprovalsDoc, context);
+    return Object.values(state?.requests ?? {}).some((request) => request.status === "pending");
   }
 
   async pending(context: Context): Promise<ApprovalRequest[]> {
-    const harness = this.#require()
-    const state = await harness.snapshot(ApprovalsDoc, context)
-    const chats = (await harness.snapshot(ChatsDoc, context))?.chats ?? {}
+    const harness = this.#require();
+    const state = await harness.snapshot(ApprovalsDoc, context);
+    const chats = (await harness.snapshot(ChatsDoc, context))?.chats ?? {};
     return Object.entries(state?.requests ?? {})
       .filter(([, request]) => request.status === "pending")
       .map(([id, request]) => ({
@@ -713,34 +674,34 @@ export class Approvals {
         ...(request.onceOnly === true ? { onceOnly: true } : {}),
         ...(request.wants === undefined ? {} : { wants: request.wants }),
       }))
-      .sort((a, b) => a.createdAt - b.createdAt)
+      .sort((a, b) => a.createdAt - b.createdAt);
   }
 
   /** Take back what a chat asked for and was not answered, when its work has been stopped. */
   async withdraw(chatId: string, context: Context): Promise<void> {
-    const now = this.#options.now()
+    const now = this.#options.now();
     const withdrawn = await this.#require().commit(async (tx) => {
-      const doc = await tx.doc(ApprovalsDoc)
-      let any = false
+      const doc = await tx.doc(ApprovalsDoc);
+      let any = false;
       for (const request of Object.values(doc.requests)) {
-        if (request.chatId !== chatId || request.status !== "pending") continue
-        request.status = "denied"
-        request.resolvedAt = now
-        any = true
+        if (request.chatId !== chatId || request.status !== "pending") continue;
+        request.status = "denied";
+        request.resolvedAt = now;
+        any = true;
       }
-      return any
-    }, context)
-    if (withdrawn) this.#options.onSettled?.()
+      return any;
+    }, context);
+    if (withdrawn) this.#options.onSettled?.();
   }
 
   /** Everything a rule can be set for right now, with the rules that are set. */
   async state(context: Context): Promise<ApprovalsState> {
-    const harness = this.#require()
-    const state = await harness.snapshot(ApprovalsDoc, context)
-    const computers = (await harness.snapshot(ComputersDoc, context))?.computers ?? {}
-    const lacking = new Set<string>()
+    const harness = this.#require();
+    const state = await harness.snapshot(ApprovalsDoc, context);
+    const computers = (await harness.snapshot(ComputersDoc, context))?.computers ?? {};
+    const lacking = new Set<string>();
     for (const { id } of ABILITIES) {
-      if ((await this.#options.has?.(id, context)) === false) lacking.add(id)
+      if ((await this.#options.has?.(id, context)) === false) lacking.add(id);
     }
     const subjects: ApprovalSubject[] = [
       // One that is asked about every time has no rule to set.
@@ -762,37 +723,37 @@ export class Approvals {
         label: `Work on ${computer.name}`,
         kind: "computer",
       })),
-    ]
+    ];
     // What is said here is what holds: the rules that were set, and the defaults that ask.
-    const rules: Record<string, ApprovalRule> = {}
+    const rules: Record<string, ApprovalRule> = {};
     for (const id of new Set([...Object.keys(state?.rules ?? {}), ...subjects.map((s) => s.id)])) {
-      const rule = ruleOf(state?.rules ?? {}, id)
-      if (rule !== "allow" && !lacking.has(id)) rules[id] = rule
+      const rule = ruleOf(state?.rules ?? {}, id);
+      if (rule !== "allow" && !lacking.has(id)) rules[id] = rule;
     }
-    return { rules, subjects, pending: await this.pending(context) }
+    return { rules, subjects, pending: await this.pending(context) };
   }
 
   /** Set rules by subject id. A rule that is the subject's default is not kept. */
   async setRules(change: Record<string, unknown>, context: Context): Promise<ApprovalsState> {
     for (const [subject, rule] of Object.entries(change)) {
       if (!/^(tool|connector|computer):[\w.-]{1,80}$/.test(subject)) {
-        throw new ApprovalError(`"${subject}" is not something a rule can be set for.`)
+        throw new ApprovalError(`"${subject}" is not something a rule can be set for.`);
       }
       if (!RULES.includes(rule as ApprovalRule)) {
-        throw new ApprovalError(`A rule is one of: ${RULES.join(", ")}.`)
+        throw new ApprovalError(`A rule is one of: ${RULES.join(", ")}.`);
       }
       if (abilityOf(subject)?.locked === true) {
-        throw new ApprovalError("That is asked about every time, and no rule can be set for it.")
+        throw new ApprovalError("That is asked about every time, and no rule can be set for it.");
       }
     }
     await this.#require().commit(async (tx) => {
-      const doc = await tx.doc(ApprovalsDoc)
+      const doc = await tx.doc(ApprovalsDoc);
       for (const [subject, rule] of Object.entries(change)) {
-        if (rule === defaultRule(subject)) delete doc.rules[subject]
-        else doc.rules[subject] = rule as ApprovalRule
+        if (rule === defaultRule(subject)) delete doc.rules[subject];
+        else doc.rules[subject] = rule as ApprovalRule;
       }
-    }, context)
-    return this.state(context)
+    }, context);
+    return this.state(context);
   }
 
   /**
@@ -810,74 +771,68 @@ export class Approvals {
     typed?: unknown,
   ): Promise<{ chatId: string; turn: Awaited<ReturnType<Conversation["submit"]>> } | undefined> {
     if (decision !== "once" && decision !== "always" && decision !== "deny") {
-      throw new ApprovalError("The answer is one of: once, always, deny.")
+      throw new ApprovalError("The answer is one of: once, always, deny.");
     }
-    const harness = this.#require()
-    const now = this.#options.now()
+    const harness = this.#require();
+    const now = this.#options.now();
     // A yes that has to come with something typed is no yes without it. What was typed is
     // handed on before the answer is written down, and is in nothing that is written.
-    const asked = own((await harness.snapshot(ApprovalsDoc, context))?.requests ?? {}, id)
+    const asked = own((await harness.snapshot(ApprovalsDoc, context))?.requests ?? {}, id);
     if (asked?.status === "pending" && asked.wants !== undefined && decision !== "deny") {
       const problem =
         asked.binding === undefined || this.#options.onTyped === undefined
           ? "That cannot be answered here."
-          : this.#options.onTyped(asked.binding, typeof typed === "string" ? typed : "")
-      if (problem !== undefined) throw new ApprovalError(problem)
+          : this.#options.onTyped(asked.binding, typeof typed === "string" ? typed : "");
+      if (problem !== undefined) throw new ApprovalError(problem);
     }
     const request = await harness.commit(async (tx) => {
-      const doc = await tx.doc(ApprovalsDoc)
-      const found = own(doc.requests, id)
-      if (found === undefined || found.status !== "pending") return undefined
-      found.status = decision === "deny" ? "denied" : "approved"
-      found.resolvedAt = now
+      const doc = await tx.doc(ApprovalsDoc);
+      const found = own(doc.requests, id);
+      if (found === undefined || found.status !== "pending") return undefined;
+      found.status = decision === "deny" ? "denied" : "approved";
+      found.resolvedAt = now;
       if (decision !== "deny") {
         doc.grants[id] = {
           chatId: found.chatId,
           subjects: [...found.subjects],
           expiresAt: now + GRANT_TTL_MS,
           ...(found.binding === undefined ? {} : { binding: found.binding }),
-        }
+        };
       }
       if (decision === "always") {
         for (const subject of found.subjects) {
           // Allowed from here on: said outright where the default would ask again.
-          if (defaultRule(subject) === "allow") delete doc.rules[subject]
-          else if (abilityOf(subject)?.locked !== true) doc.rules[subject] = "allow"
+          if (defaultRule(subject) === "allow") delete doc.rules[subject];
+          else if (abilityOf(subject)?.locked !== true) doc.rules[subject] = "allow";
         }
       }
       // Keep a short record of what was answered; drop the oldest beyond it.
       const resolved = Object.entries(doc.requests)
         .filter(([, entry]) => entry.status !== "pending")
-        .sort(([, a], [, b]) => (b.resolvedAt ?? 0) - (a.resolvedAt ?? 0))
-      for (const [old] of resolved.slice(MAX_RESOLVED)) delete doc.requests[old]
+        .sort(([, a], [, b]) => (b.resolvedAt ?? 0) - (a.resolvedAt ?? 0));
+      for (const [old] of resolved.slice(MAX_RESOLVED)) delete doc.requests[old];
       return {
         chatId: found.chatId,
         title: found.title,
         detail: found.detail,
         onceOnly: found.onceOnly === true,
-      }
-    }, context)
-    if (request === undefined) throw new ApprovalError("That request has already been answered.")
-    this.#options.onSettled?.()
+      };
+    }, context);
+    if (request === undefined) throw new ApprovalError("That request has already been answered.");
+    this.#options.onSettled?.();
 
-    const conversation = await harness.conversation(
-      Number(request.chatId) as ConversationId,
-      context,
-    )
-    if (conversation === undefined) return undefined
-    const what = request.detail === "" ? request.title : `${request.title}: ${request.detail}`
+    const conversation = await harness.conversation(Number(request.chatId) as ConversationId, context);
+    if (conversation === undefined) return undefined;
+    const what = request.detail === "" ? request.title : `${request.title}: ${request.detail}`;
     // Their name is in the note that follows, where it cannot be taken for part of this one.
-    const who = by === undefined ? "The user" : "The person named below"
+    const who = by === undefined ? "The user" : "The person named below";
     const note =
       decision === "deny"
         ? `<meta kind="approval">${who} said no to this. Do not do it, and do not do the same thing another way. Carry on without it, or ask what they would prefer.</meta>`
         : `<meta kind="approval">${who} approved this${
-            decision === "always" && !request.onceOnly
-              ? ", and you no longer need to ask for it"
-              : ""
-          }. Do it now, exactly as you asked, and carry on with what you were doing.</meta>`
-    const from =
-      by === undefined ? [] : [{ type: "text" as const, text: sentMeta(formatTime(now, null), by) }]
+            decision === "always" && !request.onceOnly ? ", and you no longer need to ask for it" : ""
+          }. Do it now, exactly as you asked, and carry on with what you were doing.</meta>`;
+    const from = by === undefined ? [] : [{ type: "text" as const, text: sentMeta(formatTime(now, null), by) }];
     // On the bus the answer is an event, which waits for what the agent is doing to finish.
     const turn = (await busOn(harness, request.chatId, context))
       ? await conversation.submit(
@@ -923,7 +878,7 @@ export class Approvals {
             whenBusy: "steer",
           },
           context,
-        )
-    return { chatId: request.chatId, turn }
+        );
+    return { chatId: request.chatId, turn };
   }
 }

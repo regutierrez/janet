@@ -690,11 +690,7 @@
 }
 /* The light behind a box that has been opened, in the color of what was in it. */
 .creature-glow {
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--tier) 34%, transparent),
-    transparent 72%
-  );
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tier) 34%, transparent), transparent 72%);
   animation: creature-glow 0.5s steps(5, end);
 }
 @keyframes creature-glow {
@@ -774,11 +770,7 @@
   width: 115%;
   aspect-ratio: 1;
   border-radius: 9999px;
-  background: radial-gradient(
-    circle,
-    color-mix(in oklch, var(--primary) 24%, transparent),
-    transparent 66%
-  );
+  background: radial-gradient(circle, color-mix(in oklch, var(--primary) 24%, transparent), transparent 66%);
   opacity: 0.5;
   transition: opacity 0.4s;
 }

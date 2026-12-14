@@ -1,30 +1,19 @@
-import { loginToSend, type SavedLogin } from "@do-computer/protocol"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams, useRouter } from "expo-router"
-import { useState } from "react"
-import { ActivityIndicator } from "react-native"
-import { useSession } from "@/lib/use-session"
-import { PasswordField, SitesSection } from "@/passwords/fields"
-import { loginsKey } from "@/passwords/keys"
-import {
-  confirm,
-  Empty,
-  errorText,
-  Field,
-  haptic,
-  HeaderItems,
-  Row,
-  Screen,
-  Section,
-  Text,
-} from "@/ui"
+import { loginToSend, type SavedLogin } from "@do-computer/protocol";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator } from "react-native";
+import { useSession } from "@/lib/use-session";
+import { PasswordField, SitesSection } from "@/passwords/fields";
+import { loginsKey } from "@/passwords/keys";
+import { confirm, Empty, errorText, Field, haptic, HeaderItems, Row, Screen, Section, Text } from "@/ui";
 
 /**
  * What is done to a login here: one added, or one of them given a new password, or its name,
  * username and sites changed. The password is never shown, so it is never changed in place: it
  * is replaced.
  */
-type What = "add" | "password" | "change"
+type What = "add" | "password" | "change";
 
 /**
  * A login typed for the workspace, as the web app's window for one has it. Adding asks for all
@@ -33,16 +22,16 @@ type What = "add" | "password" | "change"
  * sent from here and not through the query cache, which keeps what it is given for minutes.
  */
 export default function LoginScreen() {
-  const params = useLocalSearchParams<{ workspaceId: string; loginId?: string; what?: string }>()
-  const { workspaceId } = params
-  const { client } = useSession()
+  const params = useLocalSearchParams<{ workspaceId: string; loginId?: string; what?: string }>();
+  const { workspaceId } = params;
+  const { client } = useSession();
   const logins = useQuery<SavedLogin[]>({
     queryKey: loginsKey(workspaceId),
     queryFn: () => client.workspace(workspaceId).savedLogins(),
     enabled: params.loginId !== undefined,
-  })
-  if (params.loginId === undefined) return <LoginForm workspaceId={workspaceId} what="add" />
-  const login = logins.data?.find((each) => each.id === params.loginId)
+  });
+  if (params.loginId === undefined) return <LoginForm workspaceId={workspaceId} what="add" />;
+  const login = logins.data?.find((each) => each.id === params.loginId);
   if (login === undefined) {
     return (
       <Screen>
@@ -53,7 +42,7 @@ export default function LoginScreen() {
           <Empty title="This login is gone.">Someone removed it, or it was never here.</Empty>
         )}
       </Screen>
-    )
+    );
   }
   return (
     <LoginForm
@@ -63,40 +52,32 @@ export default function LoginScreen() {
       what={params.what === "password" ? "password" : "change"}
       login={login}
     />
-  )
+  );
 }
 
-function LoginForm({
-  workspaceId,
-  what,
-  login,
-}: {
-  workspaceId: string
-  what: What
-  login?: SavedLogin
-}) {
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const api = useSession().client.workspace(workspaceId)
-  const [name, setName] = useState(login?.name ?? "")
-  const [username, setUsername] = useState(login?.username ?? "")
-  const [password, setPassword] = useState("")
-  const [sites, setSites] = useState<string[]>(login?.sites ?? [])
-  const [site, setSite] = useState("")
-  const [problem, setProblem] = useState<string>()
-  const [busy, setBusy] = useState(false)
+function LoginForm({ workspaceId, what, login }: { workspaceId: string; what: What; login?: SavedLogin }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const api = useSession().client.workspace(workspaceId);
+  const [name, setName] = useState(login?.name ?? "");
+  const [username, setUsername] = useState(login?.username ?? "");
+  const [password, setPassword] = useState("");
+  const [sites, setSites] = useState<string[]>(login?.sites ?? []);
+  const [site, setSite] = useState("");
+  const [problem, setProblem] = useState<string>();
+  const [busy, setBusy] = useState(false);
 
   const leave = () => {
     // Opened by its address alone, there is nothing under it to go back to.
-    if (router.canGoBack()) router.back()
-    else router.replace(`/settings/w/${encodeURIComponent(workspaceId)}/passwords` as never)
-  }
+    if (router.canGoBack()) router.back();
+    else router.replace(`/settings/w/${encodeURIComponent(workspaceId)}/passwords` as never);
+  };
   const typing =
     <T,>(set: (value: T) => void) =>
     (value: T) => {
-      setProblem(undefined)
-      set(value)
-    }
+      setProblem(undefined);
+      set(value);
+    };
 
   const save = async () => {
     // What cannot be saved is said here, before anything is sent.
@@ -105,63 +86,61 @@ function LoginForm({
         ? loginToSend({ name, username, password, sites, site })
         : what === "password"
           ? loginToSend({ password })
-          : loginToSend({ name, username, sites, site })
+          : loginToSend({ name, username, sites, site });
     if ("problem" in sent) {
-      haptic.fail()
-      return setProblem(sent.problem)
+      haptic.fail();
+      return setProblem(sent.problem);
     }
-    setBusy(true)
-    setProblem(undefined)
+    setBusy(true);
+    setProblem(undefined);
     try {
       if (what === "add") {
-        const typed = sent.login as { name: string; username: string; password: string }
-        await api.saveLogin({ ...typed, sites: sent.login.sites ?? [] })
+        const typed = sent.login as { name: string; username: string; password: string };
+        await api.saveLogin({ ...typed, sites: sent.login.sites ?? [] });
       } else {
-        await api.changeSavedLogin(login!.id, sent.login)
+        await api.changeSavedLogin(login!.id, sent.login);
       }
-      setPassword("")
-      haptic.done()
-      await queryClient.invalidateQueries({ queryKey: loginsKey(workspaceId) })
-      leave()
+      setPassword("");
+      haptic.done();
+      await queryClient.invalidateQueries({ queryKey: loginsKey(workspaceId) });
+      leave();
     } catch (error) {
-      haptic.fail()
-      setProblem(errorText(error, "That did not work. Try again."))
+      haptic.fail();
+      setProblem(errorText(error, "That did not work. Try again."));
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }
+  };
 
   const remove = async () => {
-    if (login === undefined) return
+    if (login === undefined) return;
     const sure = await confirm({
       title: `Remove ${login.name}?`,
-      message:
-        "Its password is deleted, and no Janet of this workspace can sign in with it any more.",
+      message: "Its password is deleted, and no Janet of this workspace can sign in with it any more.",
       action: "Remove",
-    })
-    if (!sure) return
-    setBusy(true)
+    });
+    if (!sure) return;
+    setBusy(true);
     try {
-      await api.removeSavedLogin(login.id)
-      haptic.done()
-      await queryClient.invalidateQueries({ queryKey: loginsKey(workspaceId) })
-      leave()
+      await api.removeSavedLogin(login.id);
+      haptic.done();
+      await queryClient.invalidateQueries({ queryKey: loginsKey(workspaceId) });
+      leave();
     } catch (error) {
-      haptic.fail()
-      setProblem(errorText(error, "That did not work. Try again."))
+      haptic.fail();
+      setProblem(errorText(error, "That did not work. Try again."));
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }
+  };
 
-  const title =
-    what === "add" ? "Add a login" : what === "password" ? "Replace the password" : login!.name
+  const title = what === "add" ? "Add a login" : what === "password" ? "Replace the password" : login!.name;
   const about =
     what === "add"
       ? "A Janet of this workspace can sign in with it on the sites you name. It is never shown the password, and neither is anyone else once it is saved."
       : what === "password"
         ? `The password kept for ${login!.username} is replaced by what you type. It is not shown again.`
-        : undefined
+        : undefined;
 
   return (
     <Screen>
@@ -220,12 +199,7 @@ function LoginForm({
             onChangeText={typing(setUsername)}
           />
           {what === "add" ? (
-            <PasswordField
-              label="Password"
-              editable={!busy}
-              value={password}
-              onChangeText={typing(setPassword)}
-            />
+            <PasswordField label="Password" editable={!busy} value={password} onChangeText={typing(setPassword)} />
           ) : null}
         </Section>
       )}
@@ -278,5 +252,5 @@ function LoginForm({
         </Section>
       ) : null}
     </Screen>
-  )
+  );
 }

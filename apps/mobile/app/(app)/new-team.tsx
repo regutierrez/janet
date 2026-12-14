@@ -1,70 +1,68 @@
-import { type InviteResult, personalWorkspaceId, WORKSPACE_COLORS } from "@do-computer/protocol"
-import { useQueryClient } from "@tanstack/react-query"
-import { Stack, useRouter } from "expo-router"
-import { useState } from "react"
-import { Pressable, TextInput, View } from "react-native"
-import { keys, useAgents, useMe } from "@/lib/queries"
-import { useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { entered, INVITE_ROLES, InviteOutcome, WhoInput } from "@/settings/who"
-import { Button, Choice, errorText, Field, haptic, HeaderItems, Icon, Row, Screen, Section, Text, Tile } from "@/ui"
-import { Avatar } from "@/ui/avatar"
+import { type InviteResult, personalWorkspaceId, WORKSPACE_COLORS } from "@do-computer/protocol";
+import { useQueryClient } from "@tanstack/react-query";
+import { Stack, useRouter } from "expo-router";
+import { useState } from "react";
+import { Pressable, TextInput, View } from "react-native";
+import { keys, useAgents, useMe } from "@/lib/queries";
+import { useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { entered, INVITE_ROLES, InviteOutcome, WhoInput } from "@/settings/who";
+import { Button, Choice, errorText, Field, haptic, HeaderItems, Icon, Row, Screen, Section, Text, Tile } from "@/ui";
+import { Avatar } from "@/ui/avatar";
 
 /** Start a team: name it, optionally bring agents of your own along, and ask people to join. */
 export default function NewTeam() {
-  const theme = useTheme()
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const { client } = useSession()
-  const me = useMe()
-  const agents = useAgents()
-  const [name, setName] = useState("")
-  const [color, setColor] = useState<string>(WORKSPACE_COLORS[0].id)
-  const [moving, setMoving] = useState<string[]>([])
-  const [who, setWho] = useState<string[]>([])
-  const [typed, setTyped] = useState("")
-  const [note, setNote] = useState("")
-  const [role, setRole] = useState<"member" | "admin">("member")
-  const [creating, setCreating] = useState(false)
-  const [error, setError] = useState<string>()
+  const theme = useTheme();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { client } = useSession();
+  const me = useMe();
+  const agents = useAgents();
+  const [name, setName] = useState("");
+  const [color, setColor] = useState<string>(WORKSPACE_COLORS[0].id);
+  const [moving, setMoving] = useState<string[]>([]);
+  const [who, setWho] = useState<string[]>([]);
+  const [typed, setTyped] = useState("");
+  const [note, setNote] = useState("");
+  const [role, setRole] = useState<"member" | "admin">("member");
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<string>();
   // Once the team exists: what came of the invitations.
-  const [made, setMade] = useState<InviteResult>()
+  const [made, setMade] = useState<InviteResult>();
 
-  const userId = me.data?.user.id
+  const userId = me.data?.user.id;
   const mine =
     userId === undefined
       ? []
-      : (agents.data ?? []).filter((agent) => agent.workspaceId === personalWorkspaceId(userId))
-  const hex = WORKSPACE_COLORS.find((option) => option.id === color)?.hex ?? WORKSPACE_COLORS[0].hex
-  const close = () => router.dismiss()
+      : (agents.data ?? []).filter((agent) => agent.workspaceId === personalWorkspaceId(userId));
+  const hex = WORKSPACE_COLORS.find((option) => option.id === color)?.hex ?? WORKSPACE_COLORS[0].hex;
+  const close = () => router.dismiss();
 
   const create = async () => {
-    setCreating(true)
-    setError(undefined)
+    setCreating(true);
+    setError(undefined);
     try {
-      const invite = entered(who, typed)
-      const trimmed = note.trim()
+      const invite = entered(who, typed);
+      const trimmed = note.trim();
       const { invited } = await client.createWorkspace({
         name,
         color,
         agentIds: moving,
-        ...(invite.length > 0
-          ? { invite: { who: invite, role, ...(trimmed === "" ? {} : { note: trimmed }) } }
-          : {}),
-      })
-      void queryClient.invalidateQueries({ queryKey: keys.workspaces, exact: true })
-      void queryClient.invalidateQueries({ queryKey: keys.agents, exact: true })
-      haptic.done()
+        ...(invite.length > 0 ? { invite: { who: invite, role, ...(trimmed === "" ? {} : { note: trimmed }) } } : {}),
+      });
+      void queryClient.invalidateQueries({ queryKey: keys.workspaces, exact: true });
+      void queryClient.invalidateQueries({ queryKey: keys.agents, exact: true });
+      haptic.done();
       // Back to the list of agents, where the team now has a section of its own.
-      if (invited === undefined) close()
-      else setMade(invited)
+      if (invited === undefined) close();
+      else setMade(invited);
     } catch (failure) {
-      haptic.fail()
-      setError(errorText(failure, "That did not work. Try again."))
+      haptic.fail();
+      setError(errorText(failure, "That did not work. Try again."));
     } finally {
-      setCreating(false)
+      setCreating(false);
     }
-  }
+  };
 
   if (made !== undefined) {
     return (
@@ -73,16 +71,15 @@ export default function NewTeam() {
         <HeaderItems placement="left" items={[]} />
         <HeaderItems items={[{ label: "Done", text: "Done", prominent: true, onPress: close }]} />
         <Text variant="subhead" tone="ink2" style={{ marginHorizontal: 32, marginBottom: 18 }}>
-          Each link works once, for seven days. It is only shown here, so copy any you need before
-          going on.
+          Each link works once, for seven days. It is only shown here, so copy any you need before going on.
         </Text>
         <InviteOutcome result={made} />
         <Button title={`Go to ${name}`} onPress={close} style={{ marginHorizontal: 16 }} />
       </Screen>
-    )
+    );
   }
 
-  const ready = name.trim() !== "" && !creating
+  const ready = name.trim() !== "" && !creating;
   return (
     <Screen>
       <HeaderItems placement="left" items={[{ label: "Cancel", text: "Cancel", onPress: close }]} />
@@ -118,10 +115,17 @@ export default function NewTeam() {
               accessibilityState={{ selected: color === option.id, checked: color === option.id }}
               hitSlop={4}
               onPress={() => {
-                haptic.tap()
-                setColor(option.id)
+                haptic.tap();
+                setColor(option.id);
               }}
-              style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: option.hex, alignItems: "center", justifyContent: "center" }}
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 17,
+                backgroundColor: option.hex,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
             >
               {color === option.id ? <Icon name="check" size={16} color="#fff" weight="bold" /> : null}
             </Pressable>
@@ -138,15 +142,21 @@ export default function NewTeam() {
             key={agent.id}
             lead={
               <View style={{ width: 34, height: 34 }}>
-                <Avatar avatar={agent.avatar} seed={agent.id} outfit={agent.outfit} size={34} hatched={agent.hatched} still />
+                <Avatar
+                  avatar={agent.avatar}
+                  seed={agent.id}
+                  outfit={agent.outfit}
+                  size={34}
+                  hatched={agent.hatched}
+                  still
+                />
               </View>
             }
             title={agent.name ?? "New Janet"}
             accessibilityLabel={`Bring ${agent.name ?? "New Janet"} along`}
             toggle={{
               value: moving.includes(agent.id),
-              onChange: (on) =>
-                setMoving(on ? [...moving, agent.id] : moving.filter((id) => id !== agent.id)),
+              onChange: (on) => setMoving(on ? [...moving, agent.id] : moving.filter((id) => id !== agent.id)),
             }}
           />
         ))}
@@ -161,14 +171,16 @@ export default function NewTeam() {
           placeholder="Add a note. Optional."
           onChangeText={setNote}
         />
-        <Row
-          title="Role"
-          value={<Choice label="Role" value={role} options={INVITE_ROLES} onChange={setRole} />}
-        />
+        <Row title="Role" value={<Choice label="Role" value={role} options={INVITE_ROLES} onChange={setRole} />} />
       </Section>
 
       {error === undefined ? null : (
-        <Text variant="footnote" tone="red" accessibilityRole="alert" style={{ marginHorizontal: 32, marginBottom: 14 }}>
+        <Text
+          variant="footnote"
+          tone="red"
+          accessibilityRole="alert"
+          style={{ marginHorizontal: 32, marginBottom: 14 }}
+        >
           {error}
         </Text>
       )}
@@ -180,5 +192,5 @@ export default function NewTeam() {
         style={{ marginHorizontal: 16 }}
       />
     </Screen>
-  )
+  );
 }

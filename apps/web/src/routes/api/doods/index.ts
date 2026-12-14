@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { getSignedIn } from "@/server/auth"
-import { makeDood } from "@/server/doods"
+import { createFileRoute } from "@tanstack/react-router";
+import { getSignedIn } from "@/server/auth";
+import { makeDood } from "@/server/doods";
 
 /** `POST /api/doods`: hatch one. Anyone may, signed in or not. */
 export const Route = createFileRoute("/api/doods/")({
@@ -9,4 +9,4 @@ export const Route = createFileRoute("/api/doods/")({
       POST: async ({ request }) => makeDood(request, await getSignedIn(request)),
     },
   },
-})
+});

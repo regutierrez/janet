@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router";
 
 /** `GET /llms.txt`: where an agent finds the guides, each as Markdown. */
 export const Route = createFileRoute("/llms.txt")({
@@ -7,4 +7,4 @@ export const Route = createFileRoute("/llms.txt")({
       GET: async ({ request }) => (await import("@/server/docs")).llmsTxt(request),
     },
   },
-})
+});

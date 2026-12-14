@@ -1,17 +1,20 @@
 // The plumbing every area's sources share: where the deployment is, the session, asking it for
 // something, writing to it, turning a failure into a reply, whose an answer is, and following one
 // of its sockets. An area's file (data/<area>.ts) uses these and nothing of fetch's own.
-import type { Store, StreamSocket } from '../app.contract.d.ts';
-import { PING_FRAME, PONG_FRAME } from '../protocol/daemon.ts';
+import type { Store, StreamSocket } from "../app.contract.d.ts";
+import { PING_FRAME, PONG_FRAME } from "../protocol/daemon.ts";
 
 // The deployment's address, and the same for its sockets (`ws:`, `wss:`), which app.ts reads
 // from its settings and hands over before any source runs. app.ts's `grants` names them too.
-export let API = '';
-let SOCKETS = '';
-export const setApi = (address: string, sockets: string) => { API = address; SOCKETS = sockets; };
+export let API = "";
+let SOCKETS = "";
+export const setApi = (address: string, sockets: string) => {
+  API = address;
+  SOCKETS = sockets;
+};
 
 /** The name the session is kept under: what a sign-in's `set-auth-token` header handed over. */
-const SESSION = 'session';
+const SESSION = "session";
 
 /**
  * Whether the session is the browser's own cookie. That is so where the app is served by the
@@ -68,7 +71,7 @@ export async function byCookie(store: Store): Promise<boolean> {
  */
 export function ownerOf(userId: string, store: Store): string {
   const bearer = session(store);
-  if (bearer === null || userId === '') return '';
+  if (bearer === null || userId === "") return "";
   let hash = 0x811c9dc5;
   for (let i = 0; i < bearer.length; i++) hash = Math.imul(hash ^ bearer.charCodeAt(i), 0x01000193) >>> 0;
   return `${userId}/${hash.toString(36)}`;
@@ -79,27 +82,42 @@ export function ownerOf(userId: string, store: Store): string {
  * not answers `NOBODY`'s nothing: the view is about to ask again with the new one, and shows an
  * answer only while its `owner` is the session's.
  */
-export const current = (owner: string, store: Store): boolean => owner !== '' && ownerOf(owner.split('/')[0] ?? '', store) === owner;
-export const NOBODY = '';
+export const current = (owner: string, store: Store): boolean =>
+  owner !== "" && ownerOf(owner.split("/")[0] ?? "", store) === owner;
+export const NOBODY = "";
 
 /** A reply the server refused, in its own words, with its status. */
 export class Refused extends Error {
-  constructor(readonly status: number, message: string) { super(message); }
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
 /** Ask the deployment, as whoever is signed in. A reply that is not ok is thrown, in its own words. */
-export async function ask<T>(store: Store, path: string, init: RequestInit = {}): Promise<{ body: T; headers: Headers }> {
+export async function ask<T>(
+  store: Store,
+  path: string,
+  init: RequestInit = {},
+): Promise<{ body: T; headers: Headers }> {
   const response = await fetch(`${API}${path}`, {
     ...init,
     exactTimeout: 20000,
     headers: {
       ...authorization(store),
-      ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
+      ...(init.body === undefined ? {} : { "content-type": "application/json" }),
     },
   });
   const body = (await response.json().catch(() => ({}))) as T & { error?: unknown; message?: unknown };
   if (!response.ok) {
-    const why = typeof body.error === 'string' ? body.error : typeof body.message === 'string' ? body.message : `The server answered ${response.status}.`;
+    const why =
+      typeof body.error === "string"
+        ? body.error
+        : typeof body.message === "string"
+          ? body.message
+          : `The server answered ${response.status}.`;
     throw new Refused(response.status, why);
   }
   return { body, headers: response.headers };
@@ -107,22 +125,25 @@ export async function ask<T>(store: Store, path: string, init: RequestInit = {})
 
 /** A read's body, for a resource: a failure is thrown, so Exact keeps the last answer and says why. */
 export const get = async <T>(store: Store, path: string): Promise<T> => (await ask<T>(store, path)).body;
-export const post = <T>(store: Store, path: string, body: unknown = {}) => ask<T>(store, path, { method: 'POST', body: JSON.stringify(body) });
-export const put = <T>(store: Store, path: string, body: unknown = {}) => ask<T>(store, path, { method: 'PUT', body: JSON.stringify(body) });
-export const patch = <T>(store: Store, path: string, body: unknown) => ask<T>(store, path, { method: 'PATCH', body: JSON.stringify(body) });
-export const del = <T>(store: Store, path: string) => ask<T>(store, path, { method: 'DELETE' });
+export const post = <T>(store: Store, path: string, body: unknown = {}) =>
+  ask<T>(store, path, { method: "POST", body: JSON.stringify(body) });
+export const put = <T>(store: Store, path: string, body: unknown = {}) =>
+  ask<T>(store, path, { method: "PUT", body: JSON.stringify(body) });
+export const patch = <T>(store: Store, path: string, body: unknown) =>
+  ask<T>(store, path, { method: "PATCH", body: JSON.stringify(body) });
+export const del = <T>(store: Store, path: string) => ask<T>(store, path, { method: "DELETE" });
 
 /** What every write answers: whether it went through, and if not, why, in words to show. */
 export type Reply = { ok: boolean; error: string };
-export const OFFLINE = 'Can’t reach the server. Check your connection and try again.';
+export const OFFLINE = "Can’t reach the server. Check your connection and try again.";
 
 /** A write's reply: a refusal in the server's words, a lost connection in ours. */
 export async function reply(write: () => Promise<unknown>): Promise<Reply> {
   try {
     await write();
-    return { ok: true, error: '' };
+    return { ok: true, error: "" };
   } catch (e) {
-    if ((e as { code?: string }).code === 'bake') throw e; // no server at build
+    if ((e as { code?: string }).code === "bake") throw e; // no server at build
     if (e instanceof Refused) return { ok: false, error: e.message };
     return { ok: false, error: OFFLINE };
   }
@@ -163,7 +184,7 @@ export async function stockTickets(store: Store, now: number): Promise<number> {
   const have = good(store).length;
   if (have >= READY) return have;
   const asked = session(store);
-  const { body } = await post<{ tickets: string[] }>(store, '/api/auth/socket/tickets', { count: 2 * READY - have });
+  const { body } = await post<{ tickets: string[] }>(store, "/api/auth/socket/tickets", { count: 2 * READY - have });
   // Signed out or in again meanwhile: they are the last session's.
   if (session(store) !== asked) return 0;
   tickets.push(...body.tickets.map((ticket) => ({ ticket, round })));
@@ -181,7 +202,7 @@ export function pingSockets(): number {
     // A connection can die without ending: a laptop that slept, a network that changed.
     else {
       try {
-        if (unanswered >= UNANSWERED) socket.close(4000, 'Nothing was heard');
+        if (unanswered >= UNANSWERED) socket.close(4000, "Nothing was heard");
         else socket.send(PING_FRAME);
         open.set(socket, unanswered + 1);
       } catch {
@@ -200,29 +221,33 @@ export function pingSockets(): number {
  * message into the next answer; `lost` is told when it ended or could not be opened (no ticket
  * was ready), after which the resource has to be asked again; `now` is the answer as it stands.
  */
-export function follow<A, M>(store: Store, path: string, at: {
-  open: (say: (value: unknown) => void) => A;
-  each: (message: M, say: (value: unknown) => void) => A;
-  lost: () => A;
-  now: () => A;
-}): A | Promise<A> {
+export function follow<A, M>(
+  store: Store,
+  path: string,
+  at: {
+    open: (say: (value: unknown) => void) => A;
+    each: (message: M, say: (value: unknown) => void) => A;
+    lost: () => A;
+    now: () => A;
+  },
+): A | Promise<A> {
   let url = `${SOCKETS}${path}`;
   if (!cookie) {
     if (session(store) === null) return at.lost();
     const ticket = good(store).shift();
     if (ticket === undefined) return at.lost();
-    url += `${path.includes('?') ? '&' : '?'}ticket=${encodeURIComponent(ticket.ticket)}`;
+    url += `${path.includes("?") ? "&" : "?"}ticket=${encodeURIComponent(ticket.ticket)}`;
   }
   return fetch(url, {
     exactStream: (event, socket): A => {
-      if (event.type === 'error' || event.type === 'close') {
+      if (event.type === "error" || event.type === "close") {
         if (socket !== undefined) open.delete(socket);
         return at.lost();
       }
       const say = (value: unknown) => socket?.send(JSON.stringify(value));
       if (socket !== undefined) open.set(socket, 0);
-      if (event.type === 'open') return at.open(say);
-      if (typeof event.data !== 'string' || event.data === PONG_FRAME) return at.now();
+      if (event.type === "open") return at.open(say);
+      if (typeof event.data !== "string" || event.data === PONG_FRAME) return at.now();
       let message: M;
       try {
         message = JSON.parse(event.data) as M;

@@ -20,7 +20,7 @@ import {
   continuesMain,
   type MessagePart,
   sentWords,
-} from "@do-computer/protocol"
+} from "@do-computer/protocol";
 import {
   ArrowClockwiseIcon,
   ArrowsClockwiseIcon,
@@ -34,18 +34,18 @@ import {
   ShieldCheckIcon,
   SlackLogoIcon,
   WarningCircleIcon,
-} from "@phosphor-icons/react"
-import { type ReactNode, useContext, useEffect, useMemo, useState } from "react"
-import { AgentFace } from "@/components/agent-avatar"
-import { CallInChat, CallRecord } from "@/components/call/call"
-import { useAgentsById } from "@/components/computer-requests"
-import { PersonFace } from "@/components/people"
-import { Badge } from "@/components/ui/badge"
-import { Bubble, BubbleContent } from "@/components/ui/bubble"
-import { Button } from "@/components/ui/button"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker"
-import { Message, MessageContent } from "@/components/ui/message"
+} from "@phosphor-icons/react";
+import { type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { AgentFace } from "@/components/agent-avatar";
+import { CallInChat, CallRecord } from "@/components/call/call";
+import { useAgentsById } from "@/components/computer-requests";
+import { PersonFace } from "@/components/people";
+import { Badge } from "@/components/ui/badge";
+import { Bubble, BubbleContent } from "@/components/ui/bubble";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
+import { Message, MessageContent } from "@/components/ui/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -54,45 +54,45 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
   useMessageScroller,
-} from "@/components/ui/message-scroller"
-import { chatKey } from "@/lib/atoms"
-import { keptLine } from "@/lib/passwords"
-import { useSettings } from "@/lib/settings"
-import { cn } from "@/lib/utils"
-import { TeamContext, useCanConfigureAgent, useListedAgent, useWorkspace } from "@/lib/workspaces"
-import { Markdown } from "./markdown.tsx"
-import { McpAppFrame } from "./mcp-app.tsx"
+} from "@/components/ui/message-scroller";
+import { chatKey } from "@/lib/atoms";
+import { keptLine } from "@/lib/passwords";
+import { useSettings } from "@/lib/settings";
+import { cn } from "@/lib/utils";
+import { TeamContext, useCanConfigureAgent, useListedAgent, useWorkspace } from "@/lib/workspaces";
+import { Markdown } from "./markdown.tsx";
+import { McpAppFrame } from "./mcp-app.tsx";
 
-const clock = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" })
-import { AgentMessageChip, AgentWord, PeerFace } from "./agent-threads.tsx"
-import { BusEvent } from "./bus-events.tsx"
-import { AgentIdContext, DraftKeyContext, SentFile } from "./sent-file.tsx"
-import { KeptLine } from "./sign-in.tsx"
-import { PinCard } from "./pin-card.tsx"
-import { SiteCard } from "./site-card.tsx"
-import { VisualFrame } from "./visual.tsx"
-import { SlackMark } from "./slack-threads.tsx"
-import { CommandChip, CommandWord } from "./commands.tsx"
-import { SubagentChip, SubagentWord } from "./subagents.tsx"
-import { UsesContext, UseView } from "./uses.tsx"
+const clock = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+import { AgentMessageChip, AgentWord, PeerFace } from "./agent-threads.tsx";
+import { BusEvent } from "./bus-events.tsx";
+import { AgentIdContext, DraftKeyContext, SentFile } from "./sent-file.tsx";
+import { KeptLine } from "./sign-in.tsx";
+import { PinCard } from "./pin-card.tsx";
+import { SiteCard } from "./site-card.tsx";
+import { VisualFrame } from "./visual.tsx";
+import { SlackMark } from "./slack-threads.tsx";
+import { CommandChip, CommandWord } from "./commands.tsx";
+import { SubagentChip, SubagentWord } from "./subagents.tsx";
+import { UsesContext, UseView } from "./uses.tsx";
 
 /**
  * Whether a part of a message is shown here. A sign-in with a saved login is, and a payment
  * with a saved card: the tool calls a chat keeps a line of, once they carry where and with what.
  */
-const isShown = (part: MessagePart) => isShownPart(part) || keptLine(part) !== undefined
+const isShown = (part: MessagePart) => isShownPart(part) || keptLine(part) !== undefined;
 
 function AssistantPart({ part, writing }: { part: MessagePart; writing: boolean }) {
-  if (part.type === "tool" && keptLine(part) !== undefined) return <KeptLine part={part} />
-  if (isMcpApp(part)) return <McpAppFrame part={part} />
-  if (isSentFile(part)) return <SentFile part={part} />
-  if (isVisual(part)) return <VisualFrame part={part} />
-  if (isSiteShare(part)) return <SiteCard part={part} />
-  if (isPinning(part)) return <PinCard part={part} />
-  if (isSubagentStart(part)) return <SubagentChip part={part} />
-  if (isJobStart(part)) return <CommandChip part={part} />
-  if (isUse(part)) return <UseView part={part} />
-  if (isAgentMessage(part)) return <AgentMessageChip part={part} />
+  if (part.type === "tool" && keptLine(part) !== undefined) return <KeptLine part={part} />;
+  if (isMcpApp(part)) return <McpAppFrame part={part} />;
+  if (isSentFile(part)) return <SentFile part={part} />;
+  if (isVisual(part)) return <VisualFrame part={part} />;
+  if (isSiteShare(part)) return <SiteCard part={part} />;
+  if (isPinning(part)) return <PinCard part={part} />;
+  if (isSubagentStart(part)) return <SubagentChip part={part} />;
+  if (isJobStart(part)) return <CommandChip part={part} />;
+  if (isUse(part)) return <UseView part={part} />;
+  if (isAgentMessage(part)) return <AgentMessageChip part={part} />;
   switch (part.type) {
     case "text":
       return (
@@ -102,7 +102,7 @@ function AssistantPart({ part, writing }: { part: MessagePart; writing: boolean 
             <Markdown text={part.text} writing={writing} />
           </BubbleContent>
         </Bubble>
-      )
+      );
     case "notice":
       // Heads the report of a scheduled task.
       return (
@@ -112,9 +112,9 @@ function AssistantPart({ part, writing }: { part: MessagePart; writing: boolean 
           </MarkerIcon>
           <MarkerContent>Scheduled: {part.text}</MarkerContent>
         </Marker>
-      )
+      );
     default:
-      return null
+      return null;
   }
 }
 
@@ -127,30 +127,29 @@ function ReplyError({
   failures,
   onRetry,
 }: {
-  error: string | undefined
+  error: string | undefined;
   /** How many times in a row it failed. */
-  failures: number
-  onRetry?: (() => void) | undefined
+  failures: number;
+  onRetry?: (() => void) | undefined;
 }) {
-  const view = describeChatError(error)
-  const agent = useListedAgent(useContext(AgentIdContext))
-  const workspace = useWorkspace(agent?.workspaceId)
-  const canConfigure = useCanConfigureAgent()
-  const signIn =
-    view.kind === "signIn" && workspace !== undefined && canManageCredentials(workspace)
-  const pickModel = view.kind === "signIn" && canConfigure
-  const { open: openSettings } = useSettings()
-  const [open, setOpen] = useState(false)
+  const view = describeChatError(error);
+  const agent = useListedAgent(useContext(AgentIdContext));
+  const workspace = useWorkspace(agent?.workspaceId);
+  const canConfigure = useCanConfigureAgent();
+  const signIn = view.kind === "signIn" && workspace !== undefined && canManageCredentials(workspace);
+  const pickModel = view.kind === "signIn" && canConfigure;
+  const { open: openSettings } = useSettings();
+  const [open, setOpen] = useState(false);
   const advice =
     view.kind === "signIn" && workspace !== undefined && !signIn
       ? pickModel
         ? "Ask a Household admin to sign in again, or pick another model."
         : "Ask a Household admin to sign in again or change the model."
-      : view.hint
+      : view.hint;
   const hint = [failures > 1 ? `Tried ${failures} times.` : undefined, advice]
     .filter((text) => text !== undefined)
-    .join(" ")
-  const hasDetails = view.detail !== undefined || view.facts.length > 0
+    .join(" ");
+  const hasDetails = view.detail !== undefined || view.facts.length > 0;
   return (
     <div role="alert" className="flex gap-2 px-1 text-sm">
       <WarningCircleIcon className="mt-0.5 size-4 shrink-0 text-destructive" />
@@ -170,11 +169,7 @@ function ReplyError({
                 </Button>
               ) : null}
               {pickModel ? (
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={() => openSettings({ at: "agent", section: "model" })}
-                >
+                <Button variant="outline" size="xs" onClick={() => openSettings({ at: "agent", section: "model" })}>
                   Pick another model
                 </Button>
               ) : null}
@@ -185,9 +180,7 @@ function ReplyError({
                 </Button>
               ) : null}
               {hasDetails ? (
-                <CollapsibleTrigger
-                  render={<Button variant="ghost" size="xs" className="text-muted-foreground" />}
-                >
+                <CollapsibleTrigger render={<Button variant="ghost" size="xs" className="text-muted-foreground" />}>
                   <CaretRightIcon
                     data-icon="inline-start"
                     className={cn("transition-transform", open && "rotate-90")}
@@ -220,19 +213,13 @@ function ReplyError({
         </Collapsible>
       </div>
     </div>
-  )
+  );
 }
 
 /** A message another agent sent, in its conversation with this one: its face, its name, its words. */
-function FromAgent({
-  message,
-  sender,
-}: {
-  message: ChatMessage
-  sender: { id: string; name: string }
-}) {
-  const agents = useAgentsById()
-  const agent = agents.get(sender.id)
+function FromAgent({ message, sender }: { message: ChatMessage; sender: { id: string; name: string } }) {
+  const agents = useAgentsById();
+  const agent = agents.get(sender.id);
   return (
     <Message align="end">
       <PeerFace agent={agent} agentId={sender.id} className="size-7 self-end" />
@@ -244,18 +231,16 @@ function FromAgent({
         {message.parts.map((part, index) =>
           part.type === "text" ? (
             <Bubble key={index} align="end" variant="secondary">
-              <BubbleContent className="whitespace-pre-wrap text-[0.9375rem]">
-                {part.text}
-              </BubbleContent>
+              <BubbleContent className="whitespace-pre-wrap text-[0.9375rem]">{part.text}</BubbleContent>
             </Bubble>
           ) : null,
         )}
       </MessageContent>
     </Message>
-  )
+  );
 }
 
-const hasPictures = (message: ChatMessage) => message.parts.some((part) => part.type === "image")
+const hasPictures = (message: ChatMessage) => message.parts.some((part) => part.type === "image");
 
 /**
  * The words of a message someone sent, without the line that names its files for the agent.
@@ -266,11 +251,11 @@ function SentText({
   pictures,
   children,
 }: {
-  text: string
-  pictures: boolean
-  children: (text: string) => ReactNode
+  text: string;
+  pictures: boolean;
+  children: (text: string) => ReactNode;
 }) {
-  const shown = sentWords(text, pictures)
+  const shown = sentWords(text, pictures);
   return (
     <>
       {shown.text === "" ? null : children(shown.text)}
@@ -288,7 +273,7 @@ function SentText({
         </ul>
       )}
     </>
-  )
+  );
 }
 
 /**
@@ -297,18 +282,12 @@ function SentText({
  * else is known only from Slack, and the Slack mark stands where a face would be. Nothing else
  * differs between them.
  */
-function FromSlack({
-  message,
-  sender,
-}: {
-  message: ChatMessage
-  sender: { id: string; name: string }
-}) {
-  const team = useContext(TeamContext)
+function FromSlack({ message, sender }: { message: ChatMessage; sender: { id: string; name: string } }) {
+  const team = useContext(TeamContext);
   const person =
     message.author === undefined
       ? undefined
-      : (team?.people.get(message.author.id) ?? { ...message.author, image: null })
+      : (team?.people.get(message.author.id) ?? { ...message.author, image: null });
   return (
     <Message align="end">
       {person === undefined ? (
@@ -330,9 +309,7 @@ function FromSlack({
             <SentText key={index} text={part.text} pictures={hasPictures(message)}>
               {(text) => (
                 <Bubble align="end" variant="secondary">
-                  <BubbleContent className="whitespace-pre-wrap text-[0.9375rem]">
-                    {text}
-                  </BubbleContent>
+                  <BubbleContent className="whitespace-pre-wrap text-[0.9375rem]">{text}</BubbleContent>
                 </Bubble>
               )}
             </SentText>
@@ -347,14 +324,14 @@ function FromSlack({
         )}
       </MessageContent>
     </Message>
-  )
+  );
 }
 
 /** How long the word that a message was delivered stays before it leaves. */
-const DELIVERED_STAYS_MS = 3000
+const DELIVERED_STAYS_MS = 3000;
 
 /** How long after a message stopped being on its way the chat's copy of it is still taken for it. */
-const JUST_SENT_MS = 3000
+const JUST_SENT_MS = 3000;
 
 /**
  * Whether a message of one's own has reached the agent, said the way a message app says it:
@@ -366,19 +343,19 @@ const JUST_SENT_MS = 3000
  * one that was sending: it starts as that one looked, and changes from there.
  */
 function Delivery({ delivered }: { delivered: boolean }) {
-  const [phase, setPhase] = useState<"sending" | "delivered" | "leaving" | "gone">("sending")
+  const [phase, setPhase] = useState<"sending" | "delivered" | "leaving" | "gone">("sending");
   useEffect(() => {
-    if (!delivered) return setPhase("sending")
-    const arrive = setTimeout(() => setPhase("delivered"), 30)
-    const leave = setTimeout(() => setPhase("leaving"), DELIVERED_STAYS_MS)
-    const go = setTimeout(() => setPhase("gone"), DELIVERED_STAYS_MS + 400)
+    if (!delivered) return setPhase("sending");
+    const arrive = setTimeout(() => setPhase("delivered"), 30);
+    const leave = setTimeout(() => setPhase("leaving"), DELIVERED_STAYS_MS);
+    const go = setTimeout(() => setPhase("gone"), DELIVERED_STAYS_MS + 400);
     return () => {
-      clearTimeout(arrive)
-      clearTimeout(leave)
-      clearTimeout(go)
-    }
-  }, [delivered])
-  if (phase === "gone") return null
+      clearTimeout(arrive);
+      clearTimeout(leave);
+      clearTimeout(go);
+    };
+  }, [delivered]);
+  if (phase === "gone") return null;
   return (
     <span
       role="img"
@@ -417,7 +394,7 @@ function Delivery({ delivered }: { delivered: boolean }) {
         </svg>
       </span>
     </span>
-  )
+  );
 }
 
 function MessageView({
@@ -427,21 +404,21 @@ function MessageView({
   asker,
   delivery,
 }: {
-  message: ChatMessage
-  failures: number
-  onRetry?: (() => void) | undefined
-  asker?: string | undefined
+  message: ChatMessage;
+  failures: number;
+  onRetry?: (() => void) | undefined;
+  asker?: string | undefined;
   /** For a message of the user's: whether the agent has it. Left out where that is not said. */
-  delivery?: "sent" | "delivered" | undefined
+  delivery?: "sent" | "delivered" | undefined;
 }) {
-  const team = useContext(TeamContext)
+  const team = useContext(TeamContext);
   if (message.role === "notice") {
-    const part = message.parts[0]
-    if (part?.type === "notice" && part.kind === "subagent") return <SubagentWord part={part} />
-    if (part?.type === "notice" && part.kind === "agent") return <AgentWord part={part} />
-    if (part?.type === "notice" && part.kind === "command") return <CommandWord part={part} />
+    const part = message.parts[0];
+    if (part?.type === "notice" && part.kind === "subagent") return <SubagentWord part={part} />;
+    if (part?.type === "notice" && part.kind === "agent") return <AgentWord part={part} />;
+    if (part?.type === "notice" && part.kind === "command") return <CommandWord part={part} />;
     if (part?.type === "notice" && part.kind === "call") {
-      return <CallRecord part={part} at={message.createdAt} />
+      return <CallRecord part={part} at={message.createdAt} />;
     }
     if (part?.type === "notice" && part.kind === "computer") {
       // The answer to the agent's asking to use a computer.
@@ -454,12 +431,12 @@ function MessageView({
             {part.detail ? `, ${part.detail}` : null}
           </span>
         </div>
-      )
+      );
     }
     if (part?.type === "notice" && part.kind === "secret") {
       // The answer to the agent's asking for secrets: which, and where they went. Never what.
       // A login is told in words, "a login for github.com", where secrets are told by their names.
-      const login = part.text === "" ? /^(a login for) (\S+)$/.exec(part.detail ?? "") : null
+      const login = part.text === "" ? /^(a login for) (\S+)$/.exec(part.detail ?? "") : null;
       return (
         <div className="flex items-center gap-2 border-l-2 py-0.5 pl-3 text-sm text-muted-foreground">
           <KeyIcon className="size-4 shrink-0" />
@@ -485,13 +462,10 @@ function MessageView({
             )}
           </span>
         </div>
-      )
+      );
     }
-    if (
-      part?.type === "notice" &&
-      (part.kind === "automation" || part.kind === "asked" || part.kind === "slack")
-    ) {
-      return <BusEvent part={part} />
+    if (part?.type === "notice" && (part.kind === "automation" || part.kind === "asked" || part.kind === "slack")) {
+      return <BusEvent part={part} />;
     }
     if (part?.type === "notice" && part.kind === "approval") {
       // Someone's answer to what the agent asked leave for, where it was told of it as an event.
@@ -503,7 +477,7 @@ function MessageView({
             <span className="font-medium text-foreground">{part.text}</span>
           </span>
         </div>
-      )
+      );
     }
     if (part?.type === "notice" && part.kind === "connector") {
       // How a sign-in to a connector the agent asked for went.
@@ -516,7 +490,7 @@ function MessageView({
             {part.detail ? `: ${part.detail}` : null}
           </span>
         </div>
-      )
+      );
     }
     return (
       <Marker variant="separator">
@@ -532,26 +506,24 @@ function MessageView({
               : "New context"}
         </MarkerContent>
       </Marker>
-    )
+    );
   }
   if (message.role === "user" && message.agent !== undefined) {
-    return <FromAgent message={message} sender={message.agent} />
+    return <FromAgent message={message} sender={message.agent} />;
   }
   if (message.role === "user" && message.slack !== undefined) {
-    return <FromSlack message={message} sender={message.slack} />
+    return <FromSlack message={message} sender={message.slack} />;
   }
   if (message.role === "user" && asker !== undefined) {
     // In a sub-agent's chat this side is its agent's: what it was asked to do. The exception is
     // the user's answer to something it asked leave for.
-    const text = message.parts
-      .flatMap((part) => (part.type === "text" ? [part.text] : []))
-      .join("\n")
-    const answered = /^(Approved|Not allowed): /.test(text)
+    const text = message.parts.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n");
+    const answered = /^(Approved|Not allowed): /.test(text);
     // In a team, anyone may have answered.
     const answerer =
       team !== undefined && message.author !== undefined && message.author.id !== team.meId
         ? message.author.name.split(" ")[0]
-        : "You"
+        : "You";
     return (
       <Message align="end">
         <MessageContent>
@@ -565,7 +537,7 @@ function MessageView({
           </Bubble>
         </MessageContent>
       </Message>
-    )
+    );
   }
   if (message.role === "user") {
     // In a team, someone else's message is theirs to the eye: their face, their name, and not
@@ -573,7 +545,7 @@ function MessageView({
     const other =
       team !== undefined && message.author !== undefined && message.author.id !== team.meId
         ? (team.people.get(message.author.id) ?? { ...message.author, image: null })
-        : undefined
+        : undefined;
     return (
       // A message of one's own has a little more under it, where it says how it is getting on.
       <Message align="end" className={other === undefined ? "pb-1" : undefined}>
@@ -612,12 +584,10 @@ function MessageView({
               />
             ) : null,
           )}
-          {other !== undefined || delivery === undefined ? null : (
-            <Delivery delivered={delivery === "delivered"} />
-          )}
+          {other !== undefined || delivery === undefined ? null : <Delivery delivered={delivery === "delivered"} />}
         </MessageContent>
       </Message>
-    )
+    );
   }
   return (
     <Message>
@@ -630,10 +600,7 @@ function MessageView({
               !isSiteShare(part) ||
               !shown
                 .slice(0, index)
-                .some(
-                  (earlier) =>
-                    isSiteShare(earlier) && sharedSite(earlier).id === sharedSite(part).id,
-                ),
+                .some((earlier) => isSiteShare(earlier) && sharedSite(earlier).id === sharedSite(part).id),
           )
           .map((part, index) => (
             <AssistantPart
@@ -649,9 +616,7 @@ function MessageView({
             <span className="min-w-0 wrap-anywhere">Not sent: {message.notSent}</span>
           </div>
         )}
-        {message.status === "error" ? (
-          <ReplyError error={message.error} failures={failures} onRetry={onRetry} />
-        ) : null}
+        {message.status === "error" ? <ReplyError error={message.error} failures={failures} onRetry={onRetry} /> : null}
         {message.status === "aborted" ? (
           <Marker className="px-1">
             <MarkerContent>Stopped</MarkerContent>
@@ -659,16 +624,16 @@ function MessageView({
         ) : null}
       </MessageContent>
     </Message>
-  )
+  );
 }
 
 /** Brings the end into view when the user sends something, wherever they had scrolled to. */
 function FollowSends({ lastSent }: { lastSent: string | undefined }) {
-  const { scrollToEnd } = useMessageScroller()
+  const { scrollToEnd } = useMessageScroller();
   useEffect(() => {
-    if (lastSent !== undefined) scrollToEnd({ behavior: "smooth" })
-  }, [lastSent, scrollToEnd])
-  return null
+    if (lastSent !== undefined) scrollToEnd({ behavior: "smooth" });
+  }, [lastSent, scrollToEnd]);
+  return null;
 }
 
 /**
@@ -684,29 +649,29 @@ export function Transcript({
   chatId,
   undelivered,
 }: {
-  state: ChatState
+  state: ChatState;
   /**
    * The messages in it that have been sent and not yet given to the agent, by id. They are
    * marked as on their way, and one that is seen to reach it is marked as delivered for a moment.
    */
-  undelivered?: ReadonlySet<string> | undefined
+  undelivered?: ReadonlySet<string> | undefined;
   /** The chat's id, for stopping the agent from the window of a screen it is using. */
-  chatId?: string | undefined
-  empty: React.ReactNode
+  chatId?: string | undefined;
+  empty: React.ReactNode;
   /** Shown above the first message, for reaching what came before it. */
-  before?: React.ReactNode
+  before?: React.ReactNode;
   /** Have another go at a reply that failed. Offered on the last message, while nothing is running. */
-  onRetry?: (() => void) | undefined
+  onRetry?: (() => void) | undefined;
   /** In a sub-agent's chat: the agent that gave it its task, by name. */
-  asker?: string | undefined
+  asker?: string | undefined;
 }) {
   // What the agent is doing, when its answer is not already being written on screen.
-  const activity = chatActivity(state)
+  const activity = chatActivity(state);
   // The end is brought into view by what has just been sent, and not again when the agent takes
   // it up: by then the reader may be looking at something else.
   const lastSent = state.messages.findLast(
     (message) => message.role === "user" && undelivered?.has(message.id) === true,
-  )?.id
+  )?.id;
   // The newest message a person wrote here that the agent has.
   const newestDelivered =
     undelivered === undefined || asker !== undefined
@@ -717,42 +682,39 @@ export function Transcript({
             message.agent === undefined &&
             message.slack === undefined &&
             !undelivered.has(message.id),
-        )?.id
+        )?.id;
   // It is said to be delivered only if it was seen on its way here: a chat that is opened says
   // nothing of the messages it already had. A message that waited for the agent is gone from
   // what is being sent a moment before the chat has its own copy, so having just seen one on
   // its way counts too.
-  const onTheirWay = undelivered?.size ?? 0
+  const onTheirWay = undelivered?.size ?? 0;
   const [seen, setSeen] = useState<{
-    newest: string | undefined
-    onTheirWay: number
+    newest: string | undefined;
+    onTheirWay: number;
     /** When the last of them stopped being on its way. */
-    since: number | undefined
-    arrived: string | undefined
-  }>({ newest: newestDelivered, onTheirWay, since: undefined, arrived: undefined })
+    since: number | undefined;
+    arrived: string | undefined;
+  }>({ newest: newestDelivered, onTheirWay, since: undefined, arrived: undefined });
   if (seen.newest !== newestDelivered || seen.onTheirWay !== onTheirWay) {
-    const now = Date.now()
-    const watched =
-      seen.onTheirWay > 0 || (seen.since !== undefined && now - seen.since < JUST_SENT_MS)
+    const now = Date.now();
+    const watched = seen.onTheirWay > 0 || (seen.since !== undefined && now - seen.since < JUST_SENT_MS);
     setSeen({
       newest: newestDelivered,
       onTheirWay,
       since: seen.onTheirWay > 0 && onTheirWay === 0 ? now : seen.since,
       arrived:
-        newestDelivered !== undefined && newestDelivered !== seen.newest && watched
-          ? newestDelivered
-          : seen.arrived,
-    })
+        newestDelivered !== undefined && newestDelivered !== seen.newest && watched ? newestDelivered : seen.arrived,
+    });
   }
-  const lastDelivered = seen.arrived === newestDelivered ? newestDelivered : undefined
+  const lastDelivered = seen.arrived === newestDelivered ? newestDelivered : undefined;
   // An old side chat that continues the main one opens with the mark of where its own messages
   // begin. Until something is said in it, it is as empty as any new chat, and greets like one.
-  const untouched = state.messages.length === (continuesMain(state.messages) ? 1 : 0)
+  const untouched = state.messages.length === (continuesMain(state.messages) ? 1 : 0);
   // The steps an agent takes on a screen are shown as one thing, where the first of them is.
   const uses = useMemo(() => {
-    const all = chatUses(state)
-    return { chatId, all, uses: new Map(all.map((use) => [use.id, use])) }
-  }, [state, chatId])
+    const all = chatUses(state);
+    return { chatId, all, uses: new Map(all.map((use) => [use.id, use])) };
+  }, [state, chatId]);
   // A message whose every shown part is a later step of a use shows nothing, and leaves no gap.
   const shows = (message: ChatMessage) =>
     // A send that failed says so.
@@ -760,13 +722,13 @@ export function Transcript({
     message.role !== "assistant" ||
     message.status === "error" ||
     message.status === "aborted" ||
-    message.parts.some((part) => isShown(part) && (!isUse(part) || uses.uses.has(part.toolCallId)))
-  const shown = foldFailures((untouched ? [] : state.messages).filter(shows), state.busy)
+    message.parts.some((part) => isShown(part) && (!isUse(part) || uses.uses.has(part.toolCallId)));
+  const shown = foldFailures((untouched ? [] : state.messages).filter(shows), state.busy);
   // While a step is under way, the window of the screen says what it is.
   const stepping = uses.all.some((use) => {
-    const status = use.steps.at(-1)?.status
-    return status === "pending" || status === "running"
-  })
+    const status = use.steps.at(-1)?.status;
+    return status === "pending" || status === "running";
+  });
   // A sign-in or a payment under way has its own line, which says more than what the agent is
   // doing would.
   const signingIn =
@@ -777,24 +739,21 @@ export function Transcript({
           part.type === "tool" &&
           (part.status === "pending" || part.status === "running") &&
           keptLine(part) !== undefined,
-      ) === true
-  const agentId = useContext(AgentIdContext)
+      ) === true;
+  const agentId = useContext(AgentIdContext);
   // Whose work it is, beside the words for what it is doing.
-  const working = useListedAgent(agentId)
-  const draftKey =
-    agentId === undefined || chatId === undefined ? undefined : chatKey(agentId, chatId)
+  const working = useListedAgent(agentId);
+  const draftKey = agentId === undefined || chatId === undefined ? undefined : chatKey(agentId, chatId);
   // The calls the chat already has the record of, so that one just ended is not also waited for.
   const recorded = useMemo(
     () =>
       new Set(
         state.messages.flatMap((message) =>
-          message.parts.flatMap((part) =>
-            part.type === "notice" && part.call !== undefined ? [part.call.id] : [],
-          ),
+          message.parts.flatMap((part) => (part.type === "notice" && part.call !== undefined ? [part.call.id] : [])),
         ),
       ),
     [state.messages],
-  )
+  );
   return (
     <DraftKeyContext value={draftKey}>
       <UsesContext value={uses}>
@@ -826,9 +785,7 @@ export function Transcript({
                 {activity === null || stepping || signingIn ? null : (
                   // The moving shine says it is working; a spinner beside it would say it twice.
                   <Marker role="status" aria-live="polite" className="gap-2 px-1">
-                    {working === undefined ? null : (
-                      <AgentFace agent={working} className="size-5 shrink-0" still />
-                    )}
+                    {working === undefined ? null : <AgentFace agent={working} className="size-5 shrink-0" still />}
                     <MarkerContent className="animate-shine truncate">{activity}…</MarkerContent>
                   </Marker>
                 )}
@@ -843,5 +800,5 @@ export function Transcript({
         </MessageScrollerProvider>
       </UsesContext>
     </DraftKeyContext>
-  )
+  );
 }

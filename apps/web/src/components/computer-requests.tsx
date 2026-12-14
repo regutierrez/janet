@@ -4,15 +4,15 @@ import {
   type ComputerRequest,
   HOUSEHOLD_WORKSPACE_ID,
   isPersonalWorkspace,
-} from "@do-computer/protocol"
-import { DesktopIcon } from "@phosphor-icons/react"
-import { useLiveQuery } from "@tanstack/react-db"
-import { useMutation, useQuery } from "@tanstack/react-query"
-import { Button } from "@/components/ui/button"
-import { client } from "@/lib/client"
-import { agentsCollection, computerRequestsKey, computersKey } from "@/lib/collections"
-import { queryClient } from "@/lib/query"
-import { useWorkspace } from "@/lib/workspaces"
+} from "@do-computer/protocol";
+import { DesktopIcon } from "@phosphor-icons/react";
+import { useLiveQuery } from "@tanstack/react-db";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { client } from "@/lib/client";
+import { agentsCollection, computerRequestsKey, computersKey } from "@/lib/collections";
+import { queryClient } from "@/lib/query";
+import { useWorkspace } from "@/lib/workspaces";
 
 /** What the user's agents are waiting to hear about computers they asked to use. */
 export function useComputerRequests(every = 15_000): ComputerRequest[] {
@@ -21,33 +21,27 @@ export function useComputerRequests(every = 15_000): ComputerRequest[] {
     queryFn: () => client.computerRequests(),
     // Someone else's agent may ask for a computer of the user's, and nothing tells this page.
     refetchInterval: every,
-  })
-  return data ?? []
+  });
+  return data ?? [];
 }
 
 /** The user's agents by id, for putting a name to one. */
 export function useAgentsById(): Map<string, AgentSummary> {
-  const { data } = useLiveQuery((q) => q.from({ agent: agentsCollection }))
-  return new Map((data ?? []).map((agent) => [agent.id, agent]))
+  const { data } = useLiveQuery((q) => q.from({ agent: agentsCollection }));
+  return new Map((data ?? []).map((agent) => [agent.id, agent]));
 }
 
 /** An agent asking to use a computer, with the answer for whoever the computer belongs to. */
-export function ComputerRequestCard({
-  request,
-  agentName,
-}: {
-  request: ComputerRequest
-  agentName: string
-}) {
+export function ComputerRequestCard({ request, agentName }: { request: ComputerRequest; agentName: string }) {
   const team = useWorkspace(
     isPersonalWorkspace(request.computer.workspaceId) ? undefined : request.computer.workspaceId,
-  )
-  const canApprove = canConfigureAgent(request.agentId, useWorkspace(HOUSEHOLD_WORKSPACE_ID))
+  );
+  const canApprove = canConfigureAgent(request.agentId, useWorkspace(HOUSEHOLD_WORKSPACE_ID));
   const answer = useMutation({
     mutationFn: (approve: boolean) => client.answerComputerRequest(request.id, approve),
     // Prefix of the list of computers too, which gains an agent when the answer is yes.
     onSettled: () => queryClient.invalidateQueries({ queryKey: computersKey }),
-  })
+  });
   return (
     <li className="flex flex-col gap-2.5 rounded-2xl bg-card p-3.5 shadow-raised">
       <div className="flex items-start gap-2.5">
@@ -57,9 +51,7 @@ export function ComputerRequestCard({
             <span className="font-medium">{agentName}</span> asks to use the computer{" "}
             <span className="font-mono font-medium">{request.computer.name}</span>
           </p>
-          {request.reason === "" ? null : (
-            <p className="text-sm text-muted-foreground">“{request.reason}”</p>
-          )}
+          {request.reason === "" ? null : <p className="text-sm text-muted-foreground">“{request.reason}”</p>}
         </div>
       </div>
       {answer.isError ? (
@@ -74,12 +66,7 @@ export function ComputerRequestCard({
               Allow
             </Button>
           ) : null}
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={answer.isPending}
-            onClick={() => answer.mutate(false)}
-          >
+          <Button size="sm" variant="ghost" disabled={answer.isPending} onClick={() => answer.mutate(false)}>
             Don’t allow
           </Button>
           <span className="ml-auto self-center text-xs text-muted-foreground">
@@ -98,30 +85,21 @@ export function ComputerRequestCard({
         </p>
       )}
     </li>
-  )
+  );
 }
 
 /**
  * The computers an agent has asked to use and not been answered about, shown above the composer
  * in every chat of the agent, as what it asks leave for is.
  */
-export function PendingComputerRequests({
-  agentId,
-  agentName,
-}: {
-  agentId: string
-  agentName: string
-}) {
-  const requests = useComputerRequests().filter((request) => request.agentId === agentId)
-  if (requests.length === 0) return null
+export function PendingComputerRequests({ agentId, agentName }: { agentId: string; agentName: string }) {
+  const requests = useComputerRequests().filter((request) => request.agentId === agentId);
+  if (requests.length === 0) return null;
   return (
-    <ul
-      aria-label="Computers it asked to use"
-      className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 pb-2"
-    >
+    <ul aria-label="Computers it asked to use" className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 pb-2">
       {requests.map((request) => (
         <ComputerRequestCard key={request.id} request={request} agentName={agentName} />
       ))}
     </ul>
-  )
+  );
 }

@@ -10,41 +10,41 @@ import {
   MAX_LOGIN_SITES,
   MAX_SECRET_CHARS,
   type SecretRequest,
-} from "@do-computer/protocol"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useRouter } from "expo-router"
-import { type ReactNode, useState } from "react"
-import { Pressable, ScrollView, TextInput, type TextInputProps, View } from "react-native"
-import { keys, useAgentSummary, useWorkspaces } from "@/lib/queries"
-import { type Accent, mono, radius, useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { SITE_INPUT, useSiteAdder } from "@/passwords/fields"
-import { loginsKey } from "@/passwords/keys"
-import { Button, errorText, Glass, haptic, Icon, type IconName, Text } from "@/ui"
+} from "@do-computer/protocol";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
+import { type ReactNode, useState } from "react";
+import { Pressable, ScrollView, TextInput, type TextInputProps, View } from "react-native";
+import { keys, useAgentSummary, useWorkspaces } from "@/lib/queries";
+import { type Accent, mono, radius, useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { SITE_INPUT, useSiteAdder } from "@/passwords/fields";
+import { loginsKey } from "@/passwords/keys";
+import { Button, errorText, Glass, haptic, Icon, type IconName, Text } from "@/ui";
 
 /** Do one thing for a card's button: busy while it runs, and what went wrong if it did. */
 function useAnswer(after: () => unknown) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string>()
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
   const run = async (what: () => Promise<unknown>, done?: () => void) => {
-    setBusy(true)
-    setError(undefined)
+    setBusy(true);
+    setError(undefined);
     try {
-      await what()
-      haptic.done()
-      done?.()
+      await what();
+      haptic.done();
+      done?.();
     } catch (caught) {
-      haptic.fail()
-      setError(errorText(caught))
+      haptic.fail();
+      setError(errorText(caught));
     } finally {
-      setBusy(false)
-      void after()
+      setBusy(false);
+      void after();
     }
-  }
-  return { busy, error, run }
+  };
+  return { busy, error, run };
 }
 
-const hostOf = (url: string) => /^[a-z][a-z0-9+.-]*:\/\/([^/?#]+)/i.exec(url)?.[1] ?? url
+const hostOf = (url: string) => /^[a-z][a-z0-9+.-]*:\/\/([^/?#]+)/i.exec(url)?.[1] ?? url;
 
 /** One thing the agent is waiting to hear about: a glass card over the message box. */
 function Card({
@@ -55,15 +55,15 @@ function Card({
   note,
   buttons,
 }: {
-  icon: IconName
+  icon: IconName;
   /** The small line that says who asks and from where. */
-  lead: ReactNode
-  children?: ReactNode
-  error?: string | undefined
-  note?: string | undefined
-  buttons?: ReactNode
+  lead: ReactNode;
+  children?: ReactNode;
+  error?: string | undefined;
+  note?: string | undefined;
+  buttons?: ReactNode;
 }) {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
     <Glass style={{ borderRadius: radius.lg, borderCurve: "continuous", padding: 14, gap: 8 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -78,16 +78,14 @@ function Card({
           {error}
         </Text>
       )}
-      {buttons === undefined ? null : (
-        <View style={{ flexDirection: "row", gap: 8 }}>{buttons}</View>
-      )}
+      {buttons === undefined ? null : <View style={{ flexDirection: "row", gap: 8 }}>{buttons}</View>}
       {note === undefined ? null : (
         <Text variant="caption" tone="ink2">
           {note}
         </Text>
       )}
     </Glass>
-  )
+  );
 }
 
 const FROM: Record<ApprovalRequest["chatKind"], string> = {
@@ -96,16 +94,16 @@ const FROM: Record<ApprovalRequest["chatKind"], string> = {
   subagent: "from the sub-agent",
   agent: "from a conversation with another Janet,",
   slack: "from the Slack thread",
-}
+};
 
 type Shared = {
-  agentId: string
-  agentName: string
-  chatId: string
-  accent: Accent
-  team?: string | undefined
-  canConfigure: boolean
-}
+  agentId: string;
+  agentName: string;
+  chatId: string;
+  accent: Accent;
+  team?: string | undefined;
+  canConfigure: boolean;
+};
 
 function ApprovalCard({
   request,
@@ -116,17 +114,15 @@ function ApprovalCard({
   team,
   canConfigure,
 }: Shared & { request: ApprovalRequest }) {
-  const theme = useTheme()
-  const router = useRouter()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const answer = useAnswer(() =>
-    queryClient.invalidateQueries({ queryKey: keys.approvals(agentId) }),
-  )
+  const theme = useTheme();
+  const router = useRouter();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const answer = useAnswer(() => queryClient.invalidateQueries({ queryKey: keys.approvals(agentId) }));
   // What a yes has to come with, where the request wants something typed: a card's security
   // code, which is kept nowhere and forgotten here once it is sent.
-  const [typed, setTyped] = useState("")
-  const lacking = request.wants !== undefined && !CARD_CODE.test(typed.trim())
+  const [typed, setTyped] = useState("");
+  const lacking = request.wants !== undefined && !CARD_CODE.test(typed.trim());
   const decide = (decision: ApprovalDecision) =>
     void answer
       .run(() =>
@@ -138,7 +134,7 @@ function ApprovalCard({
             request.wants === undefined || decision === "deny" ? undefined : typed.trim(),
           ),
       )
-      .finally(() => setTyped(""))
+      .finally(() => setTyped(""));
   return (
     <Card
       icon="shield"
@@ -211,11 +207,7 @@ function ApprovalCard({
             overflow: "hidden",
           }}
         >
-          <Text
-            style={{ fontFamily: mono, fontSize: 12, lineHeight: 17 }}
-            tone="ink"
-            numberOfLines={6}
-          >
+          <Text style={{ fontFamily: mono, fontSize: 12, lineHeight: 17 }} tone="ink" numberOfLines={6}>
             {request.detail}
           </Text>
         </View>
@@ -236,7 +228,7 @@ function ApprovalCard({
         />
       )}
     </Card>
-  )
+  );
 }
 
 function ComputerCard({
@@ -245,21 +237,20 @@ function ComputerCard({
   agentName,
   accent,
 }: {
-  request: ComputerRequest
-  canApprove: boolean
-  agentName: string
-  accent: Accent
+  request: ComputerRequest;
+  canApprove: boolean;
+  agentName: string;
+  accent: Accent;
 }) {
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const workspaces = useWorkspaces().data?.workspaces
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const workspaces = useWorkspaces().data?.workspaces;
   const team = isPersonalWorkspace(request.computer.workspaceId)
     ? undefined
-    : workspaces?.find((each) => each.id === request.computer.workspaceId)
+    : workspaces?.find((each) => each.id === request.computer.workspaceId);
   // Prefix of the list of computers too, which gains an agent when the answer is yes.
-  const answer = useAnswer(() => queryClient.invalidateQueries({ queryKey: keys.computers }))
-  const decide = (approve: boolean) =>
-    void answer.run(() => client.answerComputerRequest(request.id, approve))
+  const answer = useAnswer(() => queryClient.invalidateQueries({ queryKey: keys.computers }));
+  const decide = (approve: boolean) => void answer.run(() => client.answerComputerRequest(request.id, approve));
   return (
     <Card
       icon="desktop"
@@ -309,29 +300,22 @@ function ComputerCard({
         </Text>
       )}
     </Card>
-  )
+  );
 }
 
-function SignInCard({
-  connector,
-  agentId,
-  agentName,
-  accent,
-}: Shared & { connector: ConnectorSummary }) {
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const api = client.agent(agentId)
-  const answer = useAnswer(() =>
-    queryClient.invalidateQueries({ queryKey: keys.connectors(agentId) }),
-  )
+function SignInCard({ connector, agentId, agentName, accent }: Shared & { connector: ConnectorSummary }) {
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const api = client.agent(agentId);
+  const answer = useAnswer(() => queryClient.invalidateQueries({ queryKey: keys.connectors(agentId) }));
   const signIn = () =>
     void answer.run(async () => {
-      const result = await api.reconnectConnector(connector.id)
-      if (!result.authorizationUrl) return
+      const result = await api.reconnectConnector(connector.id);
+      if (!result.authorizationUrl) return;
       // The service is reached in a browser over the app, which comes back here when it is done.
-      const WebBrowser = await import("expo-web-browser")
-      await WebBrowser.openAuthSessionAsync(result.authorizationUrl)
-    })
+      const WebBrowser = await import("expo-web-browser");
+      await WebBrowser.openAuthSessionAsync(result.authorizationUrl);
+    });
   return (
     <Card
       icon="plug"
@@ -361,11 +345,10 @@ function SignInCard({
     >
       <Text variant="headline">{connector.name}</Text>
       <Text variant="footnote" tone="ink2">
-        You sign in at {hostOf(connector.url)} and come back here. {agentName} never sees your
-        password.
+        You sign in at {hostOf(connector.url)} and come back here. {agentName} never sees your password.
       </Text>
     </Card>
-  )
+  );
 }
 
 /** Where a request came from, for one shown in another chat of the agent than the one it was made in. */
@@ -375,13 +358,13 @@ function AskedElsewhere({
   subagent,
   accent,
 }: {
-  agentId: string
-  chatId: string
+  agentId: string;
+  chatId: string;
   /** The sub-agent that asked through the main chat, where one did. */
-  subagent?: { title: string; task: string } | undefined
-  accent: Accent
+  subagent?: { title: string; task: string } | undefined;
+  accent: Accent;
 }) {
-  const router = useRouter()
+  const router = useRouter();
   return (
     <>
       {" "}
@@ -400,7 +383,7 @@ function AskedElsewhere({
         : // A sub-agent reads what it finds, and what it finds can ask for things in its name.
           ` Asked while working on: “${subagent.task}”. Fill it in only if you expected it.`}
     </>
-  )
+  );
 }
 
 /**
@@ -419,25 +402,25 @@ function TypedField({
   onChangeText,
   input,
 }: {
-  label: string
+  label: string;
   /** What it is called where its eye is named: "Show password". */
-  name: string
-  description?: string | null
-  secret?: boolean
+  name: string;
+  description?: string | null;
+  secret?: boolean;
   /** Whether its label is a name as code has it, such as an environment variable's. */
-  mono?: boolean
-  value: string
-  busy: boolean
-  accent: Accent
-  onChangeText: (text: string) => void
+  mono?: boolean;
+  value: string;
+  busy: boolean;
+  accent: Accent;
+  onChangeText: (text: string) => void;
   /**
    * What the box is to the system: its keypad, and what the phone may fill it in with. Unsaid,
    * nothing fills it in.
    */
-  input?: Pick<TextInputProps, "keyboardType" | "maxLength" | "textContentType" | "autoComplete">
+  input?: Pick<TextInputProps, "keyboardType" | "maxLength" | "textContentType" | "autoComplete">;
 }) {
-  const theme = useTheme()
-  const [visible, setVisible] = useState(false)
+  const theme = useTheme();
+  const [visible, setVisible] = useState(false);
   return (
     <View style={{ gap: 3 }}>
       <Text variant="caption" weight="600" style={code ? { fontFamily: mono } : undefined}>
@@ -499,7 +482,7 @@ function TypedField({
         ) : null}
       </View>
     </View>
-  )
+  );
 }
 
 /**
@@ -516,17 +499,17 @@ function SitePills({
   onTyped,
   onProblem,
 }: {
-  sites: readonly string[]
-  fixed: string
-  typed: string
-  busy: boolean
-  accent: Accent
-  onSites: (sites: string[]) => void
-  onTyped: (typed: string) => void
-  onProblem: (problem: string | undefined) => void
+  sites: readonly string[];
+  fixed: string;
+  typed: string;
+  busy: boolean;
+  accent: Accent;
+  onSites: (sites: string[]) => void;
+  onTyped: (typed: string) => void;
+  onProblem: (problem: string | undefined) => void;
 }) {
-  const theme = useTheme()
-  const add = useSiteAdder({ sites, typed, onSites, onTyped, onProblem })
+  const theme = useTheme();
+  const add = useSiteAdder({ sites, typed, onSites, onTyped, onProblem });
   const pill = {
     height: 28,
     borderRadius: radius.pill,
@@ -535,7 +518,7 @@ function SitePills({
     alignItems: "center",
     gap: 4,
     paddingLeft: 10,
-  } as const
+  } as const;
   return (
     <View style={{ gap: 3 }}>
       <Text variant="caption" weight="600">
@@ -556,8 +539,8 @@ function SitePills({
                 disabled={busy}
                 hitSlop={6}
                 onPress={() => {
-                  onProblem(undefined)
-                  onSites(sites.filter((each) => each !== site))
+                  onProblem(undefined);
+                  onSites(sites.filter((each) => each !== site));
                 }}
                 style={{ width: 20, height: 20, alignItems: "center", justifyContent: "center" }}
               >
@@ -574,8 +557,8 @@ function SitePills({
             editable={!busy}
             value={typed}
             onChangeText={(text) => {
-              onProblem(undefined)
-              onTyped(text)
+              onProblem(undefined);
+              onTyped(text);
             }}
             onSubmitEditing={() => add(true)}
             onBlur={() => add(false)}
@@ -595,7 +578,7 @@ function SitePills({
         )}
       </View>
     </View>
-  )
+  );
 }
 
 /**
@@ -615,30 +598,30 @@ function LoginCard({
   team,
   workspaceId,
 }: Shared & { request: SecretRequest; site: string; workspaceId: string | undefined }) {
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const api = client.agent(agentId)
-  const [username, setUsername] = useState("")
-  const [password, setPassword] = useState("")
-  const [sites, setSites] = useState<string[]>([site])
-  const [typedSite, setTypedSite] = useState("")
-  const [problem, setProblem] = useState<string>()
-  const answer = useAnswer(() => queryClient.invalidateQueries({ queryKey: keys.secrets(agentId) }))
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const api = client.agent(agentId);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [sites, setSites] = useState<string[]>([site]);
+  const [typedSite, setTypedSite] = useState("");
+  const [problem, setProblem] = useState<string>();
+  const answer = useAnswer(() => queryClient.invalidateQueries({ queryKey: keys.secrets(agentId) }));
   const save = () => {
-    const sent = loginAnswer(site, { username, password, sites, site: typedSite })
-    if ("problem" in sent) return setProblem(sent.problem)
-    setProblem(undefined)
+    const sent = loginAnswer(site, { username, password, sites, site: typedSite });
+    if ("problem" in sent) return setProblem(sent.problem);
+    setProblem(undefined);
     void answer.run(
       () => api.answerSecretRequest(request.id, sent.values, sent.sites),
       () => {
-        setPassword("")
+        setPassword("");
         // The workspace has one more login, wherever its list is on screen.
         if (workspaceId !== undefined) {
-          void queryClient.invalidateQueries({ queryKey: loginsKey(workspaceId) })
+          void queryClient.invalidateQueries({ queryKey: loginsKey(workspaceId) });
         }
       },
-    )
-  }
+    );
+  };
   return (
     <Card
       icon="key"
@@ -669,15 +652,9 @@ function LoginCard({
     >
       {request.purpose === null ? null : <Text variant="subhead">“{request.purpose}”</Text>}
       <Text variant="footnote" tone="ink2">
-        Kept encrypted by Janet. {agentName} can sign in with it on the sites below and cannot
-        read it.
+        Kept encrypted by Janet. {agentName} can sign in with it on the sites below and cannot read it.
         {request.chatId === chatId ? null : (
-          <AskedElsewhere
-            agentId={agentId}
-            chatId={request.chatId}
-            subagent={request.subagent}
-            accent={accent}
-          />
+          <AskedElsewhere agentId={agentId} chatId={request.chatId} subagent={request.subagent} accent={accent} />
         )}
       </Text>
       <TypedField
@@ -687,8 +664,8 @@ function LoginCard({
         busy={answer.busy}
         accent={accent}
         onChangeText={(text) => {
-          setProblem(undefined)
-          setUsername(text)
+          setProblem(undefined);
+          setUsername(text);
         }}
         input={{
           textContentType: "username",
@@ -704,8 +681,8 @@ function LoginCard({
         busy={answer.busy}
         accent={accent}
         onChangeText={(text) => {
-          setProblem(undefined)
-          setPassword(text)
+          setProblem(undefined);
+          setPassword(text);
         }}
         input={{ textContentType: "password", autoComplete: "current-password" }}
       />
@@ -716,22 +693,22 @@ function LoginCard({
         busy={answer.busy}
         accent={accent}
         onSites={(next) => {
-          setProblem(undefined)
-          setSites(next)
+          setProblem(undefined);
+          setSites(next);
         }}
         onTyped={setTypedSite}
         onProblem={setProblem}
       />
     </Card>
-  )
+  );
 }
 
 /** Why a value cannot be saved, or undefined when it can. */
 function problemWith(name: string, value: string): string | undefined {
-  if (value === "") return `Type a value for ${name}.`
-  if (/[\r\n]/.test(value)) return `${name} has to be a single line.`
-  if (value.length > MAX_SECRET_CHARS) return `${name} is too long to save.`
-  return undefined
+  if (value === "") return `Type a value for ${name}.`;
+  if (/[\r\n]/.test(value)) return `${name} has to be a single line.`;
+  if (value.length > MAX_SECRET_CHARS) return `${name} is too long to save.`;
+  return undefined;
 }
 
 /**
@@ -747,33 +724,30 @@ function SecretCard({
   team,
   destination,
 }: Shared & {
-  request: SecretRequest
-  destination: Exclude<SecretRequest["destination"], { kind: "login" }>
+  request: SecretRequest;
+  destination: Exclude<SecretRequest["destination"], { kind: "login" }>;
 }) {
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const api = client.agent(agentId)
-  const [values, setValues] = useState<Record<string, string>>({})
-  const [problem, setProblem] = useState<string>()
-  const answer = useAnswer(() => queryClient.invalidateQueries({ queryKey: keys.secrets(agentId) }))
-  const one = request.fields.length === 1
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const api = client.agent(agentId);
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [problem, setProblem] = useState<string>();
+  const answer = useAnswer(() => queryClient.invalidateQueries({ queryKey: keys.secrets(agentId) }));
+  const one = request.fields.length === 1;
   const save = () => {
     const wrong = request.fields
       .map((field) => problemWith(field.name, values[field.name] ?? ""))
-      .find((found) => found !== undefined)
-    setProblem(wrong)
+      .find((found) => found !== undefined);
+    setProblem(wrong);
     if (wrong === undefined) {
       void answer.run(
         () => api.answerSecretRequest(request.id, values),
         () => setValues({}),
-      )
+      );
     }
-  }
+  };
   // A sub-agent's request is shown in the main chat under its name.
-  const asker =
-    request.subagent === undefined
-      ? agentName
-      : `${agentName}’s sub-agent ${request.subagent.title}`
+  const asker = request.subagent === undefined ? agentName : `${agentName}’s sub-agent ${request.subagent.title}`;
   return (
     <Card
       icon="key"
@@ -815,16 +789,11 @@ function SecretCard({
           : `Saved to ${destination.path} on ${destination.computer}.`}{" "}
         What you type is not put in the chat or shown to {agentName}.
         {request.chatId === chatId ? null : (
-          <AskedElsewhere
-            agentId={agentId}
-            chatId={request.chatId}
-            subagent={request.subagent}
-            accent={accent}
-          />
+          <AskedElsewhere agentId={agentId} chatId={request.chatId} subagent={request.subagent} accent={accent} />
         )}
       </Text>
       {request.fields.map((field) => {
-        const label = destination.kind === "connector" ? "Access token" : field.name
+        const label = destination.kind === "connector" ? "Access token" : field.name;
         return (
           <TypedField
             key={field.name}
@@ -837,14 +806,14 @@ function SecretCard({
             busy={answer.busy}
             accent={accent}
             onChangeText={(text) => {
-              setProblem(undefined)
-              setValues((current) => ({ ...current, [field.name]: text }))
+              setProblem(undefined);
+              setValues((current) => ({ ...current, [field.name]: text }));
             }}
           />
-        )
+        );
       })}
     </Card>
-  )
+  );
 }
 
 /**
@@ -852,35 +821,33 @@ function SecretCard({
  * chat of the agent: a request from a scheduled run has no chat they would otherwise be looking
  * at. More than two fold to the first and a line that opens the rest.
  */
-export function Asks(
-  props: Shared & { /** How tall the stack may be before it scrolls. */ maxHeight: number },
-) {
-  const { agentId, agentName, accent, canConfigure } = props
-  const { client } = useSession()
-  const [all, setAll] = useState(false)
-  const workspaceId = useAgentSummary(agentId)?.workspaceId
-  const workspace = useWorkspaces().data?.workspaces.find((each) => each.id === workspaceId)
+export function Asks(props: Shared & { /** How tall the stack may be before it scrolls. */ maxHeight: number }) {
+  const { agentId, agentName, accent, canConfigure } = props;
+  const { client } = useSession();
+  const [all, setAll] = useState(false);
+  const workspaceId = useAgentSummary(agentId)?.workspaceId;
+  const workspace = useWorkspaces().data?.workspaces.find((each) => each.id === workspaceId);
   const approvals = useQuery<ApprovalsState>({
     queryKey: keys.approvals(agentId),
     queryFn: () => client.agent(agentId).approvals(),
-  })
+  });
   const computers = useQuery<ComputerRequest[]>({
     queryKey: keys.computerRequests,
     queryFn: () => client.computerRequests(),
     // Someone else's agent may ask for a computer of the reader's, and nothing tells this
     // screen: the web app asks again this often too.
     refetchInterval: 15_000,
-  })
+  });
   const connectors = useQuery<ConnectorSummary[]>({
     queryKey: keys.connectors(agentId),
     queryFn: () => client.agent(agentId).connectors(),
     enabled: canConfigure,
-  })
+  });
   const secrets = useQuery<SecretRequest[]>({
     queryKey: keys.secrets(agentId),
     queryFn: () => client.agent(agentId).secretRequests(),
     enabled: canConfigure,
-  })
+  });
   const cards: ReactNode[] = [
     ...(approvals.data?.pending ?? []).map((request) => (
       <ApprovalCard key={`a${request.id}`} {...props} request={request} />
@@ -896,15 +863,15 @@ export function Asks(
           accent={accent}
         />
       )),
-    ...(canConfigure ? connectors.data ?? [] : [])
+    ...(canConfigure ? (connectors.data ?? []) : [])
       .filter((connector) => connector.status === "needs_auth" && connector.askedIn !== undefined)
       .map((connector) => <SignInCard key={`s${connector.id}`} {...props} connector={connector} />),
     // A login is asked for only where the workspace keeps logins and this person may give one,
     // as on the web.
-    ...(canConfigure ? secrets.data ?? [] : [])
+    ...(canConfigure ? (secrets.data ?? []) : [])
       .filter((request) => request.destination.kind !== "login" || workspace?.savedLogins === true)
       .map((request) => {
-        const { destination } = request
+        const { destination } = request;
         return destination.kind === "login" ? (
           <LoginCard
             key={`k${request.id}`}
@@ -914,17 +881,12 @@ export function Asks(
             workspaceId={workspaceId}
           />
         ) : (
-          <SecretCard
-            key={`k${request.id}`}
-            {...props}
-            request={request}
-            destination={destination}
-          />
-        )
+          <SecretCard key={`k${request.id}`} {...props} request={request} destination={destination} />
+        );
       }),
-  ]
-  if (cards.length === 0) return null
-  const folded = cards.length > 2 && !all
+  ];
+  if (cards.length === 0) return null;
+  const folded = cards.length > 2 && !all;
   return (
     <ScrollView
       accessibilityLabel="Waiting for your OK"
@@ -938,15 +900,12 @@ export function Asks(
         <Pressable
           accessibilityRole="button"
           onPress={() => {
-            haptic.tap()
-            setAll(!all)
+            haptic.tap();
+            setAll(!all);
           }}
           style={{ alignSelf: "center" }}
         >
-          <Glass
-            interactive
-            style={{ borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 7 }}
-          >
+          <Glass interactive style={{ borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 7 }}>
             <Text variant="footnote" weight="600">
               {folded ? `${cards.length - 1} more` : "Show fewer"}
             </Text>
@@ -954,5 +913,5 @@ export function Asks(
         </Pressable>
       ) : null}
     </ScrollView>
-  )
+  );
 }

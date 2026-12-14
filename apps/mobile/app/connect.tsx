@@ -1,77 +1,75 @@
-import { ApiError } from "@do-computer/client"
-import { useQueryClient } from "@tanstack/react-query"
-import { Image } from "expo-image"
-import { type Href, useLocalSearchParams, useRouter } from "expo-router"
-import { useAtomValue, useStore } from "jotai"
-import { useState } from "react"
-import { Platform, View } from "react-native"
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { DEFAULT_SERVER, normalizeServer, serverAtom, sessionFor, setServer } from "@/lib/session"
-import { useTheme } from "@/lib/theme"
-import { AccountForm, useFrontDoor } from "@/start/account"
-import { nextAtom } from "@/start/met"
-import { Button, Field, Section, Text } from "@/ui"
+import { ApiError } from "@do-computer/client";
+import { useQueryClient } from "@tanstack/react-query";
+import { Image } from "expo-image";
+import { type Href, useLocalSearchParams, useRouter } from "expo-router";
+import { useAtomValue, useStore } from "jotai";
+import { useState } from "react";
+import { Platform, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { DEFAULT_SERVER, normalizeServer, serverAtom, sessionFor, setServer } from "@/lib/session";
+import { useTheme } from "@/lib/theme";
+import { AccountForm, useFrontDoor } from "@/start/account";
+import { nextAtom } from "@/start/met";
+import { Button, Field, Section, Text } from "@/ui";
 
-const ICON = require("../assets/icon.png") as number
+const ICON = require("../assets/icon.png") as number;
 
 /** An address as it is said: without its scheme. */
-const host = (server: string) => server.replace(/^https?:\/\//, "")
+const host = (server: string) => server.replace(/^https?:\/\//, "");
 
 /**
  * Sign in, or make an account. A phone talks to the deployment everyone uses unless it is told
  * of another at the foot of the page; a browser build is served by one and already knows.
  */
 export default function Connect() {
-  const theme = useTheme()
-  const router = useRouter()
-  const insets = useSafeAreaInsets()
-  const queryClient = useQueryClient()
-  const store = useStore()
-  const connected = useAtomValue(serverAtom)
-  const next = useAtomValue(nextAtom)
-  const native = Platform.OS !== "web"
+  const theme = useTheme();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const store = useStore();
+  const connected = useAtomValue(serverAtom);
+  const next = useAtomValue(nextAtom);
+  const native = Platform.OS !== "web";
   // What is typed has "https://" put before it. A server that is reached without it, as one on
   // the same machine is, keeps its scheme here, or the next sign-in would ask the wrong place.
   const [address, setAddress] = useState(() => {
-    const known = connected ?? DEFAULT_SERVER
-    return known.startsWith("https://") ? host(known) : known
-  })
-  const [changing, setChanging] = useState(false)
+    const known = connected ?? DEFAULT_SERVER;
+    return known.startsWith("https://") ? host(known) : known;
+  });
+  const [changing, setChanging] = useState(false);
   // A page that sends someone here to make an account says so in the address.
-  const asked = useLocalSearchParams<{ mode?: string }>()
-  const [mode, setMode] = useState<"sign-in" | "sign-up">(
-    asked.mode === "sign-up" ? "sign-up" : "sign-in",
-  )
-  const server = native ? normalizeServer(address) : (connected ?? undefined)
-  const { data: methods } = useFrontDoor(server)
-  const signingUp = mode === "sign-up"
+  const asked = useLocalSearchParams<{ mode?: string }>();
+  const [mode, setMode] = useState<"sign-in" | "sign-up">(asked.mode === "sign-up" ? "sign-up" : "sign-in");
+  const server = native ? normalizeServer(address) : (connected ?? undefined);
+  const { data: methods } = useFrontDoor(server);
+  const signingUp = mode === "sign-up";
   // Where the deployment says "coming soon", this page does not offer what that withheld.
   // Someone a page sent here to come back to it, as an invitation does, may still be new.
-  const shut = !signingUp && methods?.landing === true && methods.open === false && next === null
+  const shut = !signingUp && methods?.landing === true && methods.open === false && next === null;
 
   /** Signed in. Someone with no agent yet, or who is waiting to be let in, meets theirs first. */
   const landed = async (how: "sign-in" | "sign-up", at: string) => {
-    setServer(at)
+    setServer(at);
     // Whatever an earlier session left behind is not this person's.
-    queryClient.clear()
-    if (how === "sign-up") return router.replace("/welcome")
-    const back = store.get(nextAtom)
+    queryClient.clear();
+    if (how === "sign-up") return router.replace("/welcome");
+    const back = store.get(nextAtom);
     if (back !== null) {
-      store.set(nextAtom, null)
-      return router.replace(back as Href)
+      store.set(nextAtom, null);
+      return router.replace(back as Href);
     }
-    const { client } = sessionFor(at)
+    const { client } = sessionFor(at);
     const [me, agents] = await Promise.all([
       client.me(),
       // Someone on the waiting list has no agents to list, and is told so.
       client.listAgents().catch((error: unknown) => {
-        if (error instanceof ApiError && error.code === "waitlisted") return []
-        throw error
+        if (error instanceof ApiError && error.code === "waitlisted") return [];
+        throw error;
       }),
-    ])
-    router.replace(me.waiting === true || agents.length === 0 ? "/welcome" : "/(app)")
-  }
+    ]);
+    router.replace(me.waiting === true || agents.length === 0 ? "/welcome" : "/(app)");
+  };
 
   return (
     <KeyboardAwareScrollView
@@ -88,11 +86,7 @@ export default function Connect() {
       bottomOffset={24}
     >
       <View style={{ paddingHorizontal: 24, paddingBottom: 24 }}>
-        <Image
-          source={ICON}
-          accessible={false}
-          style={{ width: 76, height: 76, borderRadius: 18, marginBottom: 22 }}
-        />
+        <Image source={ICON} accessible={false} style={{ width: 76, height: 76, borderRadius: 18, marginBottom: 22 }} />
         <Text variant="largeTitle" accessibilityRole="header">
           {signingUp ? "Create your account" : "Welcome back"}
         </Text>
@@ -133,8 +127,7 @@ export default function Connect() {
         )}
         {signingUp && methods?.signup === "invite" ? (
           <Text variant="footnote" tone="ink2" style={{ textAlign: "center" }}>
-            This deployment is invite-only: after the first account, only people who have been
-            invited can sign up.
+            This deployment is invite-only: after the first account, only people who have been invited can sign up.
           </Text>
         ) : null}
         {signingUp && methods?.signup === "waitlist" ? (
@@ -159,12 +152,12 @@ export default function Connect() {
                 autoFocus
                 onBlur={() => {
                   // Left empty, it is the deployment everyone uses again.
-                  if (address.trim() === "") setAddress(host(DEFAULT_SERVER))
-                  const named = normalizeServer(address)
-                  if (named === undefined) return
+                  if (address.trim() === "") setAddress(host(DEFAULT_SERVER));
+                  const named = normalizeServer(address);
+                  if (named === undefined) return;
                   // Kept, so that the app talks to it the next time it is opened too.
-                  setServer(named)
-                  setChanging(false)
+                  setServer(named);
+                  setChanging(false);
                 }}
               />
             </Section>
@@ -193,5 +186,5 @@ export default function Connect() {
         </View>
       ) : null}
     </KeyboardAwareScrollView>
-  )
+  );
 }

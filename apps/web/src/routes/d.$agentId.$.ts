@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { viewLibraryFile } from "@/server/agents"
+import { createFileRoute } from "@tanstack/react-router";
+import { viewLibraryFile } from "@/server/agents";
 
 /** `GET /d/:agent/:view/<path>`: a library file served as a page, with what it links to beside it. */
 export const Route = createFileRoute("/d/$agentId/$")({
@@ -9,4 +9,4 @@ export const Route = createFileRoute("/d/$agentId/$")({
         viewLibraryFile(request, params.agentId),
     },
   },
-})
+});

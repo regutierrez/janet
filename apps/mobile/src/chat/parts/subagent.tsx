@@ -1,21 +1,21 @@
-import type { NoticePart, SubagentStatus, ToolPart } from "@do-computer/protocol"
-import { useRouter } from "expo-router"
-import { memo } from "react"
-import { Pressable, View } from "react-native"
-import { useAgentState } from "@/lib/queries"
-import { radius, useTheme } from "@/lib/theme"
-import { Icon, type IconName, Text } from "@/ui"
-import { Avatar } from "@/ui/avatar"
-import { Markdown } from "@/ui/markdown"
-import { drawNamed } from "./named"
-import { drawDiagram } from "./diagram"
-import { Chip, Fold, NoticeLine, useChatScope } from "./shared"
+import type { NoticePart, SubagentStatus, ToolPart } from "@do-computer/protocol";
+import { useRouter } from "expo-router";
+import { memo } from "react";
+import { Pressable, View } from "react-native";
+import { useAgentState } from "@/lib/queries";
+import { radius, useTheme } from "@/lib/theme";
+import { Icon, type IconName, Text } from "@/ui";
+import { Avatar } from "@/ui/avatar";
+import { Markdown } from "@/ui/markdown";
+import { drawNamed } from "./named";
+import { drawDiagram } from "./diagram";
+import { Chip, Fold, NoticeLine, useChatScope } from "./shared";
 
 /**
  * What a sub-agent's creature grows from. It has no look of its own on record: its shape and
  * color come from which sub-agent it is, so it is the same creature wherever it is drawn.
  */
-const subagentSeed = (agentId: string, chatId: string) => `${agentId}/sub/${chatId}`
+const subagentSeed = (agentId: string, chatId: string) => `${agentId}/sub/${chatId}`;
 
 const WORDS: Record<SubagentStatus, string> = {
   working: "Working",
@@ -23,26 +23,18 @@ const WORDS: Record<SubagentStatus, string> = {
   done: "Reported back",
   stopped: "Stopped",
   failed: "Did not finish",
-}
+};
 
 /** How a sub-agent is getting on, in a word or two. One nothing is known of has reported. */
-const subagentWords = (status: SubagentStatus | undefined) => WORDS[status ?? "done"]
+const subagentWords = (status: SubagentStatus | undefined) => WORDS[status ?? "done"];
 
 /** Where a sub-agent's own chat is. */
 const chatOf = (agentId: string, chatId: string) =>
-  `/a/${encodeURIComponent(agentId)}/c/${encodeURIComponent(chatId)}` as const
+  `/a/${encodeURIComponent(agentId)}/c/${encodeURIComponent(chatId)}` as const;
 
 /** A sub-agent's creature, small, as a picture that holds still. */
-function SubagentFace({
-  agentId,
-  chatId,
-  size,
-}: {
-  agentId: string
-  chatId: string
-  size: number
-}) {
-  return <Avatar avatar={null} seed={subagentSeed(agentId, chatId)} size={size} still />
+function SubagentFace({ agentId, chatId, size }: { agentId: string; chatId: string; size: number }) {
+  return <Avatar avatar={null} seed={subagentSeed(agentId, chatId)} size={size} still />;
 }
 
 /**
@@ -51,12 +43,12 @@ function SubagentFace({
  * agent's socket keeps current, so nothing is asked for on a timer.
  */
 export const SubagentChip = memo(function SubagentChip({ part }: { part: ToolPart }) {
-  const { agentId } = useChatScope()
-  const theme = useTheme()
-  const router = useRouter()
-  const { data } = useAgentState(agentId)
-  const { chatId, title } = part.details as { chatId: string; title: string }
-  const status = data?.chats.find((chat) => chat.id === chatId)?.status
+  const { agentId } = useChatScope();
+  const theme = useTheme();
+  const router = useRouter();
+  const { data } = useAgentState(agentId);
+  const { chatId, title } = part.details as { chatId: string; title: string };
+  const status = data?.chats.find((chat) => chat.id === chatId)?.status;
   return (
     <Chip
       lead={<SubagentFace agentId={agentId} chatId={chatId} size={32} />}
@@ -65,29 +57,29 @@ export const SubagentChip = memo(function SubagentChip({ part }: { part: ToolPar
       tail={<Icon name="chevronRight" size={13} color={theme.ink3} weight="semibold" />}
       onPress={() => router.push(chatOf(agentId, chatId))}
     />
-  )
-})
+  );
+});
 
 const MARKS: Record<NonNullable<NoticePart["outcome"]>, IconName> = {
   reported: "checkCircle",
   failed: "warning",
   stopped: "stop",
-}
+};
 
 /**
  * Word from a sub-agent in the chat that started it: how it ended, a way into its chat, and
  * what it reported, folded away: the agent says what came of it in its own words.
  */
 export const SubagentWord = memo(function SubagentWord({ part }: { part: NoticePart }) {
-  const { agentId } = useChatScope()
-  const theme = useTheme()
-  const router = useRouter()
-  const chatId = part.chatId
+  const { agentId } = useChatScope();
+  const theme = useTheme();
+  const router = useRouter();
+  const chatId = part.chatId;
   const name = (
     <Text variant="subhead" weight="600">
       {part.text}
     </Text>
-  )
+  );
   return (
     <NoticeLine icon={MARKS[part.outcome ?? "reported"]}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -134,5 +126,5 @@ export const SubagentWord = memo(function SubagentWord({ part }: { part: NoticeP
         </Fold>
       )}
     </NoticeLine>
-  )
-})
+  );
+});

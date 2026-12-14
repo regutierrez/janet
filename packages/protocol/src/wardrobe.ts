@@ -8,8 +8,8 @@
  */
 
 /** Where on the creature a thing is worn. It wears one thing in each place at most. */
-export const WEAR_SLOTS = ["hat", "glasses", "face", "neck"] as const
-export type WearSlot = (typeof WEAR_SLOTS)[number]
+export const WEAR_SLOTS = ["hat", "glasses", "face", "neck"] as const;
+export type WearSlot = (typeof WEAR_SLOTS)[number];
 
 /**
  * How rare a thing is, commonest first. `odds` is how many boxes in a hundred hold one of that
@@ -21,10 +21,10 @@ export const RARITIES = [
   { id: "rare", label: "Rare", color: "#4a9bff", odds: 10 },
   { id: "epic", label: "Epic", color: "#b266ff", odds: 4 },
   { id: "legendary", label: "Legendary", color: "#ffb92e", odds: 1 },
-] as const
-export type RarityId = (typeof RARITIES)[number]["id"]
+] as const;
+export type RarityId = (typeof RARITIES)[number]["id"];
 
-export type WearItem = { id: string; slot: WearSlot; name: string; rarity: RarityId }
+export type WearItem = { id: string; slot: WearSlot; name: string; rarity: RarityId };
 
 /**
  * Everything there is to find, in the order a wardrobe shows it. The creature's drawing code has
@@ -234,29 +234,29 @@ export const WEAR_ITEMS: readonly WearItem[] = (
     ["snake", "neck", "Snake", "rare"],
     ["wings", "neck", "Little wings", "epic"],
   ] as const
-).map(([id, slot, name, rarity]) => ({ id, slot, name, rarity }))
+).map(([id, slot, name, rarity]) => ({ id, slot, name, rarity }));
 
-const BY_ID = new Map(WEAR_ITEMS.map((item) => [item.id, item]))
+const BY_ID = new Map(WEAR_ITEMS.map((item) => [item.id, item]));
 
-export const wearItem = (id: string): WearItem | undefined => BY_ID.get(id)
-export const rarityOf = (id: RarityId) => RARITIES.find((rarity) => rarity.id === id)!
+export const wearItem = (id: string): WearItem | undefined => BY_ID.get(id);
+export const rarityOf = (id: RarityId) => RARITIES.find((rarity) => rarity.id === id)!;
 
 /** What a creature has on: the id of a thing for each place it wears one. */
-export type Outfit = Partial<Record<WearSlot, string>>
+export type Outfit = Partial<Record<WearSlot, string>>;
 
 /** How long after a workspace's box is opened the next one turns up. */
-export const BOX_EVERY_MS = 6 * 60 * 60 * 1000
+export const BOX_EVERY_MS = 6 * 60 * 60 * 1000;
 
 /**
  * How many treats from other people, on the page a creature has to itself, fill a box for its
  * workspace: those boxes are besides the one of the workspace's own. The treats its own people
  * give it in the app fill nothing.
  */
-export const TREATS_PER_BOX = 4
+export const TREATS_PER_BOX = 4;
 
 /** The treats there are. Which one a creature is handed next is only for show. */
-export const TREAT_KINDS = ["cookie", "riceball", "apple", "donut"] as const
-export type TreatKind = (typeof TREAT_KINDS)[number]
+export const TREAT_KINDS = ["cookie", "riceball", "apple", "donut"] as const;
+export type TreatKind = (typeof TREAT_KINDS)[number];
 
 /**
  * What a creature has been given and has on, with the wardrobe of its workspace, which it shares
@@ -264,27 +264,27 @@ export type TreatKind = (typeof TREAT_KINDS)[number]
  */
 export type CreatureState = {
   /** Treats it has been given, ever. There is always another to give it. */
-  fed: number
+  fed: number;
   /** Treats other people gave it on its own page since the last box they filled, out of `TREATS_PER_BOX`. */
-  joy: number
+  joy: number;
   /**
    * The workspace's boxes waiting to be opened: one of its own at most, and with it any that
    * other people's treats made. They wait for as long as they are left.
    */
-  boxes: number
+  boxes: number;
   /** How many of those other people's treats made. */
-  shared: number
+  shared: number;
   /** When the next box turns up. Left out while one of the workspace's own waits: the wait starts when that is opened. */
-  nextBoxAt?: number
+  nextBoxAt?: number;
   /** The ids of the things in the workspace's wardrobe, in the order they were found. */
-  owned: string[]
+  owned: string[];
   /** Which Janet found each of them, by id, where that is known. */
-  foundBy: Record<string, string>
-  outfit: Outfit
-}
+  foundBy: Record<string, string>;
+  outfit: Outfit;
+};
 
 /** What a creature keeps of its own, apart from its workspace's wardrobe. */
-export type CreatureOwn = Pick<CreatureState, "fed" | "joy" | "outfit">
+export type CreatureOwn = Pick<CreatureState, "fed" | "joy" | "outfit">;
 
 /** A creature that has been given nothing yet. Its workspace's first box is waiting: a welcome. */
 export const NEW_CREATURE: CreatureState = {
@@ -295,23 +295,22 @@ export const NEW_CREATURE: CreatureState = {
   owned: [],
   foundBy: {},
   outfit: {},
-}
+};
 
 /**
  * The treat it is handed next. Each treat a creature is ever given has a number, and its kind
  * follows from that number and the creature, so that the next one is the same wherever it is shown.
  */
 export function topTreat(agentId: string, state: Pick<CreatureState, "fed">): TreatKind {
-  let hash = state.fed
+  let hash = state.fed;
   for (let index = 0; index < agentId.length; index++) {
-    hash = (hash * 31 + agentId.charCodeAt(index)) >>> 0
+    hash = (hash * 31 + agentId.charCodeAt(index)) >>> 0;
   }
-  return TREAT_KINDS[(hash >>> 3) % TREAT_KINDS.length]!
+  return TREAT_KINDS[(hash >>> 3) % TREAT_KINDS.length]!;
 }
 
 /** Whether there is anything left for a box to hold. */
-export const hasEverything = (owned: readonly string[]): boolean =>
-  WEAR_ITEMS.every((item) => owned.includes(item.id))
+export const hasEverything = (owned: readonly string[]): boolean => WEAR_ITEMS.every((item) => owned.includes(item.id));
 
 /**
  * What a box holds: something not owned yet. The rarity is drawn first, by its odds among the
@@ -319,41 +318,38 @@ export const hasEverything = (owned: readonly string[]): boolean =>
  * the next. `random` gives numbers from 0 up to 1. Undefined once everything is owned.
  */
 export function rollItem(owned: readonly string[], random: () => number): WearItem | undefined {
-  const left = WEAR_ITEMS.filter((item) => !owned.includes(item.id))
-  if (left.length === 0) return undefined
-  const tiers = RARITIES.filter((rarity) => left.some((item) => item.rarity === rarity.id))
-  let at = random() * tiers.reduce((sum, rarity) => sum + rarity.odds, 0)
-  let tier = tiers[tiers.length - 1]!
+  const left = WEAR_ITEMS.filter((item) => !owned.includes(item.id));
+  if (left.length === 0) return undefined;
+  const tiers = RARITIES.filter((rarity) => left.some((item) => item.rarity === rarity.id));
+  let at = random() * tiers.reduce((sum, rarity) => sum + rarity.odds, 0);
+  let tier = tiers[tiers.length - 1]!;
   for (const rarity of tiers) {
-    at -= rarity.odds
+    at -= rarity.odds;
     if (at < 0) {
-      tier = rarity
-      break
+      tier = rarity;
+      break;
     }
   }
-  const pool = left.filter((item) => item.rarity === tier.id)
-  return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))]
+  const pool = left.filter((item) => item.rarity === tier.id);
+  return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
 }
 
 /** An outfit made only of things in the wardrobe, each in its own place; or what is wrong with it. */
-export function parseOutfit(
-  value: unknown,
-  owned: readonly string[],
-): { outfit: Outfit } | { error: string } {
+export function parseOutfit(value: unknown, owned: readonly string[]): { outfit: Outfit } | { error: string } {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return { error: "An outfit names a thing for each place something is worn" }
+    return { error: "An outfit names a thing for each place something is worn" };
   }
-  const outfit: Outfit = {}
+  const outfit: Outfit = {};
   for (const [slot, id] of Object.entries(value)) {
     if (!(WEAR_SLOTS as readonly string[]).includes(slot)) {
-      return { error: `Nothing is worn on "${slot}"` }
+      return { error: `Nothing is worn on "${slot}"` };
     }
-    if (id === null || id === undefined || id === "") continue
-    const item = typeof id === "string" ? wearItem(id) : undefined
-    if (item === undefined) return { error: `There is no such thing as "${String(id)}"` }
-    if (item.slot !== slot) return { error: `${item.name} is not worn there` }
-    if (!owned.includes(item.id)) return { error: `${item.name} has not been found yet` }
-    outfit[slot as WearSlot] = item.id
+    if (id === null || id === undefined || id === "") continue;
+    const item = typeof id === "string" ? wearItem(id) : undefined;
+    if (item === undefined) return { error: `There is no such thing as "${String(id)}"` };
+    if (item.slot !== slot) return { error: `${item.name} is not worn there` };
+    if (!owned.includes(item.id)) return { error: `${item.name} has not been found yet` };
+    outfit[slot as WearSlot] = item.id;
   }
-  return { outfit }
+  return { outfit };
 }

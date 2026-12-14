@@ -6,36 +6,23 @@ import {
   type SaveCardRequest,
   type SavedCard,
   type WorkspaceSummary,
-} from "@do-computer/protocol"
-import { CreditCardIcon, LockIcon, PlusIcon } from "@phosphor-icons/react"
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
-import { type ChangeEvent, type ComponentProps, useState } from "react"
-import { useConfirm } from "@/components/confirm"
-import { Loads } from "@/components/loads"
-import { CardsPlaceholder } from "@/components/placeholders"
-import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { client } from "@/lib/client"
-import { savedCardsKey } from "@/lib/collections"
-import {
-  cardNameFor,
-  cardToSend,
-  cardWords,
-  groupedCardNumber,
-  type TypedCard,
-  usedWords,
-} from "@/lib/passwords"
-import { queryClient } from "@/lib/query"
+} from "@do-computer/protocol";
+import { CreditCardIcon, LockIcon, PlusIcon } from "@phosphor-icons/react";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { type ChangeEvent, type ComponentProps, useState } from "react";
+import { useConfirm } from "@/components/confirm";
+import { Loads } from "@/components/loads";
+import { CardsPlaceholder } from "@/components/placeholders";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { client } from "@/lib/client";
+import { savedCardsKey } from "@/lib/collections";
+import { cardNameFor, cardToSend, cardWords, groupedCardNumber, type TypedCard, usedWords } from "@/lib/passwords";
+import { queryClient } from "@/lib/query";
 
-const NOTHING: TypedCard = { number: "", expires: "", holder: "", postalCode: "", name: "" }
+const NOTHING: TypedCard = { number: "", expires: "", holder: "", postalCode: "", name: "" };
 
 /**
  * One box of a card. Nothing fills it in or offers to keep it, since it is not this person's
@@ -47,7 +34,7 @@ function Field({ label, ...input }: { id: string; label: string } & ComponentPro
       <Label htmlFor={input.id}>{label}</Label>
       <Input autoComplete="off" spellCheck={false} data-1p-ignore data-lpignore="true" {...input} />
     </div>
-  )
+  );
 }
 
 /**
@@ -56,59 +43,59 @@ function Field({ label, ...input }: { id: string; label: string } & ComponentPro
  * to change a card in: one is removed and added again.
  */
 function CardDialog({ workspaceId, onClose }: { workspaceId: string; onClose: () => void }) {
-  const [typed, setTyped] = useState(NOTHING)
-  const [problem, setProblem] = useState<string>()
+  const [typed, setTyped] = useState(NOTHING);
+  const [problem, setProblem] = useState<string>();
   const save = useMutation({
     mutationFn: (card: SaveCardRequest) => client.workspace(workspaceId).saveCard(card),
     // What was sent, the number in it, is not kept after the window is gone.
     gcTime: 0,
     onSuccess: async () => {
-      setTyped(NOTHING)
-      await queryClient.invalidateQueries({ queryKey: savedCardsKey(workspaceId) })
-      onClose()
+      setTyped(NOTHING);
+      await queryClient.invalidateQueries({ queryKey: savedCardsKey(workspaceId) });
+      onClose();
     },
-  })
+  });
   /** Leaves without saving, and with nothing of a number that was typed. */
   const close = () => {
-    setTyped(NOTHING)
-    onClose()
-  }
-  const busy = save.isPending
-  const error = problem ?? save.error?.message
+    setTyped(NOTHING);
+    onClose();
+  };
+  const busy = save.isPending;
+  const error = problem ?? save.error?.message;
   const box = (key: keyof TypedCard, shown = (value: string) => value) => ({
     id: `card-${key}`,
     disabled: busy,
     value: typed[key],
     onChange: (event: ChangeEvent<HTMLInputElement>) => {
-      setProblem(undefined)
-      save.reset()
-      setTyped({ ...typed, [key]: shown(event.target.value) })
+      setProblem(undefined);
+      save.reset();
+      setTyped({ ...typed, [key]: shown(event.target.value) });
     },
-  })
+  });
   return (
     <Dialog
       open
       onOpenChange={(next) => {
-        if (!next) close()
+        if (!next) close();
       }}
     >
       <DialogContent showCloseButton={false} className="gap-5 sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">Add a card</DialogTitle>
           <DialogDescription>
-            A Janet of this workspace can pay with it on websites, once someone says it may. It is
-            never shown the number, and neither is anyone else once it is saved.
+            A Janet of this workspace can pay with it on websites, once someone says it may. It is never shown the
+            number, and neither is anyone else once it is saved.
           </DialogDescription>
         </DialogHeader>
         <form
           className="flex flex-col gap-4"
           autoComplete="off"
           onSubmit={(event) => {
-            event.preventDefault()
+            event.preventDefault();
             // What cannot be saved is said here, before anything is sent.
-            const sent = cardToSend(typed)
-            if ("problem" in sent) return setProblem(sent.problem)
-            save.mutate(sent.card)
+            const sent = cardToSend(typed);
+            if ("problem" in sent) return setProblem(sent.problem);
+            save.mutate(sent.card);
           }}
         >
           <Field
@@ -119,13 +106,7 @@ function CardDialog({ workspaceId, onClose }: { workspaceId: string; onClose: ()
             {...box("number", groupedCardNumber)}
           />
           <div className="grid grid-cols-2 gap-3">
-            <Field
-              label="Expires"
-              inputMode="numeric"
-              placeholder="MM / YY"
-              maxLength={9}
-              {...box("expires")}
-            />
+            <Field label="Expires" inputMode="numeric" placeholder="MM / YY" maxLength={9} {...box("expires")} />
             <Field
               label="Postal code (optional)"
               autoCapitalize="characters"
@@ -134,14 +115,10 @@ function CardDialog({ workspaceId, onClose }: { workspaceId: string; onClose: ()
             />
           </div>
           <p className="text-xs text-muted-foreground">
-            There is no box for the security code, since it is never kept. Whoever says the card may
-            be used types it then.
+            There is no box for the security code, since it is never kept. Whoever says the card may be used types it
+            then.
           </p>
-          <Field
-            label="Name on the card (optional)"
-            maxLength={MAX_CARD_HOLDER_CHARS}
-            {...box("holder")}
-          />
+          <Field label="Name on the card (optional)" maxLength={MAX_CARD_HOLDER_CHARS} {...box("holder")} />
           <Field
             label="Name (optional)"
             placeholder={cardNameFor(typed.number)}
@@ -167,20 +144,12 @@ function CardDialog({ workspaceId, onClose }: { workspaceId: string; onClose: ()
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
 
-function CardRow({
-  card,
-  busy,
-  onRemove,
-}: {
-  card: SavedCard
-  busy: boolean
-  onRemove: () => void
-}) {
+function CardRow({ card, busy, onRemove }: { card: SavedCard; busy: boolean; onRemove: () => void }) {
   // What is wrong with it, which only removing it and adding it again puts right.
-  const wrong = cardTrouble(card)
+  const wrong = cardTrouble(card);
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3.5">
       <span
@@ -209,7 +178,7 @@ function CardRow({
         Remove
       </Button>
     </li>
-  )
+  );
 }
 
 /** The cards themselves, which wait for the workspace to list them. */
@@ -217,12 +186,12 @@ function CardList({ workspace, onAdd }: { workspace: WorkspaceSummary; onAdd: ()
   const { data: cards } = useSuspenseQuery({
     queryKey: savedCardsKey(workspace.id),
     queryFn: () => client.workspace(workspace.id).savedCards(),
-  })
-  const [confirm, confirming] = useConfirm()
+  });
+  const [confirm, confirming] = useConfirm();
   const remove = useMutation({
     mutationFn: (cardId: string) => client.workspace(workspace.id).removeSavedCard(cardId),
     onSettled: () => queryClient.invalidateQueries({ queryKey: savedCardsKey(workspace.id) }),
-  })
+  });
   if (cards.length === 0) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed p-4">
@@ -237,7 +206,7 @@ function CardList({ workspace, onAdd }: { workspace: WorkspaceSummary; onAdd: ()
           Add a card
         </Button>
       </div>
-    )
+    );
   }
   return (
     <>
@@ -250,12 +219,11 @@ function CardList({ workspace, onAdd }: { workspace: WorkspaceSummary; onAdd: ()
             onRemove={async () => {
               const agreed = await confirm({
                 title: `Remove ${card.name}?`,
-                description:
-                  "Its number is deleted, and no Janet of this workspace can pay with it any more.",
+                description: "Its number is deleted, and no Janet of this workspace can pay with it any more.",
                 action: "Remove",
                 destructive: true,
-              })
-              if (agreed) remove.mutate(card.id)
+              });
+              if (agreed) remove.mutate(card.id);
             }}
           />
         ))}
@@ -267,7 +235,7 @@ function CardList({ workspace, onAdd }: { workspace: WorkspaceSummary; onAdd: ()
       ) : null}
       {confirming}
     </>
-  )
+  );
 }
 
 /**
@@ -275,15 +243,15 @@ function CardList({ workspace, onAdd }: { workspace: WorkspaceSummary; onAdd: ()
  * seeing its number, and nobody is shown a number here: a card can be removed, and that is all.
  */
 export function CardsSettings({ workspace }: { workspace: WorkspaceSummary }) {
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState(false);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1 basis-64">
           <h2 className="text-lg font-semibold tracking-tight">Cards</h2>
           <p className="text-sm text-muted-foreground">
-            Cards the Janets of this workspace can pay with on websites. A Janet uses one without
-            seeing its number, and someone is asked every time.
+            Cards the Janets of this workspace can pay with on websites. A Janet uses one without seeing its number, and
+            someone is asked every time.
           </p>
         </div>
         <Button size="sm" className="shrink-0" onClick={() => setAdding(true)}>
@@ -296,11 +264,9 @@ export function CardsSettings({ workspace }: { workspace: WorkspaceSummary }) {
       </Loads>
       <p className="flex items-start gap-2 text-xs text-muted-foreground">
         <LockIcon className="mt-0.5 size-3.5 shrink-0" />
-        <span>
-          A card’s security code is never kept. Whoever says a card may be used types it then.
-        </span>
+        <span>A card’s security code is never kept. Whoever says a card may be used types it then.</span>
       </p>
       {adding ? <CardDialog workspaceId={workspace.id} onClose={() => setAdding(false)} /> : null}
     </div>
-  )
+  );
 }

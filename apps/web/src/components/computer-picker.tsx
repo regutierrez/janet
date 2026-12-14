@@ -1,6 +1,6 @@
-import type { ComputerKind } from "@do-computer/protocol"
-import { useId } from "react"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import type { ComputerKind } from "@do-computer/protocol";
+import { useId } from "react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 /**
  * A choice among the few kinds of computer a deployment offers. Each is shown with what it is,
@@ -14,15 +14,15 @@ export function ComputerPicker({
   disabled,
   onChange,
 }: {
-  label: string
-  kinds: readonly ComputerKind[]
-  value: string
+  label: string;
+  kinds: readonly ComputerKind[];
+  value: string;
   /** A few words after one kind's name, for example to mark the default. */
-  note?: (kind: ComputerKind) => string | undefined
-  disabled?: boolean
-  onChange: (id: string) => void
+  note?: (kind: ComputerKind) => string | undefined;
+  disabled?: boolean;
+  onChange: (id: string) => void;
 }) {
-  const id = useId()
+  const id = useId();
   return (
     <RadioGroup
       aria-label={label}
@@ -47,9 +47,7 @@ export function ComputerPicker({
               <span id={`${id}-${kind.id}-label`} className="font-medium">
                 {kind.label}
               </span>
-              {note?.(kind) ? (
-                <span className="text-xs text-muted-foreground">{note(kind)}</span>
-              ) : null}
+              {note?.(kind) ? <span className="text-xs text-muted-foreground">{note(kind)}</span> : null}
             </span>
             <span id={`${id}-${kind.id}-about`} className="block text-muted-foreground">
               {kind.description}
@@ -58,5 +56,5 @@ export function ComputerPicker({
         </label>
       ))}
     </RadioGroup>
-  )
+  );
 }

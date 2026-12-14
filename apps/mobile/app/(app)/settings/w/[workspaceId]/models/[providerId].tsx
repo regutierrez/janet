@@ -1,5 +1,5 @@
-import { useLocalSearchParams } from "expo-router"
-import { ProviderPage } from "@/models/pages"
+import { useLocalSearchParams } from "expo-router";
+import { ProviderPage } from "@/models/pages";
 
 /**
  * One model provider, for a workspace or (where the workspace in the address is `deployment`)
@@ -7,8 +7,8 @@ import { ProviderPage } from "@/models/pages"
  */
 export default function Provider() {
   const { workspaceId, providerId } = useLocalSearchParams<{
-    workspaceId: string
-    providerId: string
-  }>()
-  return <ProviderPage workspaceId={workspaceId} providerId={providerId} />
+    workspaceId: string;
+    providerId: string;
+  }>();
+  return <ProviderPage workspaceId={workspaceId} providerId={providerId} />;
 }

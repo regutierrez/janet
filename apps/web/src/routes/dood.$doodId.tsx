@@ -1,6 +1,6 @@
-import { createFileRoute, notFound } from "@tanstack/react-router"
-import { DoodCard } from "@/components/dood/card"
-import { cardHead, doodFor, originHere } from "@/components/dood/head"
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { DoodCard } from "@/components/dood/card";
+import { cardHead, doodFor, originHere } from "@/components/dood/head";
 
 /**
  * A Janet someone hatched, for anyone to stroke and feed: opened by itself, or played inside the
@@ -9,13 +9,13 @@ import { cardHead, doodFor, originHere } from "@/components/dood/head"
 export const Route = createFileRoute("/dood/$doodId")({
   ssr: "data-only",
   loader: async ({ params }) => {
-    const [origin, dood] = await Promise.all([originHere(), doodFor(params.doodId)])
+    const [origin, dood] = await Promise.all([originHere(), doodFor(params.doodId)]);
     // Answered as not found, by the server too.
-    if (dood === null) throw notFound()
-    return { origin, dood }
+    if (dood === null) throw notFound();
+    return { origin, dood };
   },
   head: ({ loaderData, params }) => {
-    const dood = loaderData?.dood
+    const dood = loaderData?.dood;
     return cardHead({
       origin: loaderData?.origin ?? "",
       path: `/dood/${encodeURIComponent(params.doodId)}`,
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/dood/$doodId")({
       description: "A Janet, hatched in a post. Stroke it, give it a treat, or hatch your own.",
       image: dood ? `/dood/meet-${dood.avatar.color}.jpg` : "/dood/hatch.jpg",
       hidden: true,
-    })
+    });
   },
   component: DoodPage,
   notFoundComponent: () => (
@@ -37,9 +37,9 @@ export const Route = createFileRoute("/dood/$doodId")({
       </a>
     </main>
   ),
-})
+});
 
 function DoodPage() {
-  const { origin, dood } = Route.useLoaderData()
-  return <DoodCard key={dood.id} origin={origin} dood={dood} />
+  const { origin, dood } = Route.useLoaderData();
+  return <DoodCard key={dood.id} origin={origin} dood={dood} />;
 }

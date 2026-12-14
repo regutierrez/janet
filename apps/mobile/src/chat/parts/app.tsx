@@ -1,20 +1,20 @@
-import { createAppHost } from "@do-computer/client"
+import { createAppHost } from "@do-computer/client";
 import {
   MCP_APP_DEFAULT_HEIGHT,
   type McpAppDetails,
   mcpAppFrameHeight,
   readMcpApp,
   type ToolPart,
-} from "@do-computer/protocol"
-import { memo, useEffect, useMemo, useRef, useState } from "react"
-import { Linking, StyleSheet, View } from "react-native"
-import { authHeaders } from "@/lib/session"
-import { mono, type Theme, useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { confirm, Icon, Text } from "@/ui"
-import { useSay } from "../composer"
-import { type AppBridge, AppPage } from "./app-frame"
-import { useChatScope } from "./shared"
+} from "@do-computer/protocol";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { Linking, StyleSheet, View } from "react-native";
+import { authHeaders } from "@/lib/session";
+import { mono, type Theme, useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { confirm, Icon, Text } from "@/ui";
+import { useSay } from "../composer";
+import { type AppBridge, AppPage } from "./app-frame";
+import { useChatScope } from "./shared";
 
 /** The app's colors under the names MCP Apps gives them, for a connector's page to be drawn in. */
 export function appStyleVariables(theme: Theme): Record<string, string> {
@@ -42,7 +42,7 @@ export function appStyleVariables(theme: Theme): Record<string, string> {
     "--font-sans": "-apple-system, system-ui, sans-serif",
     "--font-mono": `${mono}, ui-monospace, Menlo, monospace`,
     "--border-radius-md": "10px",
-  }
+  };
 }
 
 /**
@@ -54,25 +54,25 @@ export function appStyleVariables(theme: Theme): Record<string, string> {
  * no large.
  */
 export const McpAppFrame = memo(function McpAppFrame({ part }: { part: ToolPart }) {
-  const details = useMemo(() => readMcpApp(part.details), [part.details])
-  const { canConfigure } = useChatScope()
-  return !canConfigure || details === undefined ? null : <FrameOf details={details} />
-})
+  const details = useMemo(() => readMcpApp(part.details), [part.details]);
+  const { canConfigure } = useChatScope();
+  return !canConfigure || details === undefined ? null : <FrameOf details={details} />;
+});
 
 function FrameOf({ details }: { details: McpAppDetails }) {
-  const { app } = details
-  const { agentId, chatId } = useChatScope()
-  const { client, auth } = useSession()
-  const theme = useTheme()
-  const say = useSay(chatId)
+  const { app } = details;
+  const { agentId, chatId } = useChatScope();
+  const { client, auth } = useSession();
+  const theme = useTheme();
+  const say = useSay(chatId);
   // The same from one draw to the next: what the page is told is kept by what is made with it.
-  const api = useMemo(() => client.agent(agentId), [client, agentId])
-  const [height, setHeight] = useState<number>()
-  const bridge = useRef<AppBridge>({ post: () => {}, pressed: async () => false }).current
+  const api = useMemo(() => client.agent(agentId), [client, agentId]);
+  const [height, setHeight] = useState<number>();
+  const bridge = useRef<AppBridge>({ post: () => {}, pressed: async () => false }).current;
   // What the page asks is answered with what these are now, by a host made once: one made
   // again would have forgotten that the page had already said it was there.
-  const now = useRef({ theme, say })
-  now.current = { theme, say }
+  const now = useRef({ theme, say });
+  now.current = { theme, say };
   const host = useMemo(
     () =>
       createAppHost(details, {
@@ -89,10 +89,10 @@ function FrameOf({ details }: { details: McpAppDetails }) {
         }),
         pressed: () => bridge.pressed(),
         callTool: async (tool, given) => {
-          const first = await api.appCall(app.connectorId, { tool, arguments: given })
-          if (!("needsConsent" in first)) return first
+          const first = await api.appCall(app.connectorId, { tool, arguments: given });
+          if (!("needsConsent" in first)) return first;
           // The tool may change something at the service, so the person is asked.
-          const { description } = first.needsConsent
+          const { description } = first.needsConsent;
           const agreed = await confirm({
             title: `Let this page use “${tool}”?`,
             message: `The page from ${app.connector} wants to run that tool there${
@@ -100,32 +100,32 @@ function FrameOf({ details }: { details: McpAppDetails }) {
             }. It may change something at the service.`,
             action: "Run it",
             destructive: false,
-          })
-          if (!agreed) throw new Error("The person said no.")
+          });
+          if (!agreed) throw new Error("The person said no.");
           const again = await api.appCall(app.connectorId, {
             tool,
             arguments: given,
             confirmed: true,
-          })
-          if ("needsConsent" in again) throw new Error("It was not run.")
-          return again
+          });
+          if ("needsConsent" in again) throw new Error("It was not run.");
+          return again;
         },
         readResource: (uri) => api.appRead(app.connectorId, uri),
         openLink: (url) => void Linking.openURL(url).catch(() => {}),
         say: (text) => {
-          now.current.say(text)
-          return true
+          now.current.say(text);
+          return true;
         },
         setMode: () => {},
         onHeight: setHeight,
       }),
     [api, app.connector, app.connectorId, bridge, details],
-  )
+  );
   // The page is told when the app goes light or dark.
-  useEffect(() => host.contextChanged(), [host, theme.dark])
+  useEffect(() => host.contextChanged(), [host, theme.dark]);
   // A line round it unless the page asks for none: it is not part of the reply.
-  const lined = app.border !== false
-  const headers = useMemo(() => authHeaders(auth), [auth])
+  const lined = app.border !== false;
+  const headers = useMemo(() => authHeaders(auth), [auth]);
   return (
     <View style={{ width: "100%", gap: 6 }}>
       {/* Whose page this is: not the Janet's, and not the app's. */}
@@ -160,5 +160,5 @@ function FrameOf({ details }: { details: McpAppDetails }) {
         />
       </View>
     </View>
-  )
+  );
 }

@@ -4,16 +4,16 @@
  * them back into its own form before it touches the disk.
  */
 
-const forward = (p: string) => p.replaceAll("\\", "/")
-const backward = (p: string) => p.replaceAll("/", "\\")
+const forward = (p: string) => p.replaceAll("\\", "/");
+const backward = (p: string) => p.replaceAll("/", "\\");
 
 /** `C:\Users\ada` as `/c/Users/ada`. A path without a drive letter only has its slashes turned. */
 export function toPosixView(p: string): string {
-  const drive = /^([A-Za-z]):([\\/].*)?$/.exec(p)
-  if (drive === null) return forward(p)
-  const rest = forward(drive[2] ?? "")
+  const drive = /^([A-Za-z]):([\\/].*)?$/.exec(p);
+  if (drive === null) return forward(p);
+  const rest = forward(drive[2] ?? "");
   // The root of a drive is `/c`, as a folder is written without a slash after it.
-  return `/${drive[1]!.toLowerCase()}${rest === "/" ? "" : rest}`
+  return `/${drive[1]!.toLowerCase()}${rest === "/" ? "" : rest}`;
 }
 
 /**
@@ -22,12 +22,12 @@ export function toPosixView(p: string): string {
  * Anything else is left as it is.
  */
 export function fromPosixView(p: string): string {
-  const drive = /^\/([A-Za-z])(\/.*)?$/.exec(p) ?? /^\/([A-Za-z]):([\\/].*)?$/.exec(p)
-  if (drive === null) return p
-  return `${drive[1]!.toUpperCase()}:${backward(drive[2] ?? "") || "\\"}`
+  const drive = /^\/([A-Za-z])(\/.*)?$/.exec(p) ?? /^\/([A-Za-z]):([\\/].*)?$/.exec(p);
+  if (drive === null) return p;
+  return `${drive[1]!.toUpperCase()}:${backward(drive[2] ?? "") || "\\"}`;
 }
 
 /** A path of this machine as the server is shown it. */
 export function shownPath(p: string, platform: NodeJS.Platform = process.platform): string {
-  return platform === "win32" ? toPosixView(p) : p
+  return platform === "win32" ? toPosixView(p) : p;
 }

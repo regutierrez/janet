@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process"
+import { spawn } from "node:child_process";
 
 /**
  * Stop a process and everything it started. Says whether there was anything to tell.
@@ -12,16 +12,16 @@ export function killTree(pid: number, signal: "SIGTERM" | "SIGKILL"): boolean {
     const taskkill = spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {
       stdio: "ignore",
       windowsHide: true,
-    })
+    });
     // Already gone, or taskkill could not be started: there is nothing more to do either way.
-    taskkill.on("error", () => {})
-    return true
+    taskkill.on("error", () => {});
+    return true;
   }
   try {
-    process.kill(-pid, signal)
-    return true
+    process.kill(-pid, signal);
+    return true;
   } catch {
     // Already gone.
-    return false
+    return false;
   }
 }

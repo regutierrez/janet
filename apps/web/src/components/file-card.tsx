@@ -1,4 +1,4 @@
-import { INLINE_IMAGE_TYPES, type LibraryFile } from "@do-computer/protocol"
+import { INLINE_IMAGE_TYPES, type LibraryFile } from "@do-computer/protocol";
 import {
   DotsThreeIcon,
   DownloadSimpleIcon,
@@ -7,66 +7,60 @@ import {
   LockIcon,
   PushPinIcon,
   ShareNetworkIcon,
-} from "@phosphor-icons/react"
-import { useQuery } from "@tanstack/react-query"
-import { type ReactNode, useSyncExternalStore } from "react"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Link } from "@tanstack/react-router"
-import { embedsInChat, LibraryEmbed } from "@/components/embed/library-embed"
-import { client } from "@/lib/client"
-import { libraryQuery } from "@/lib/collections"
-import { SharePopover } from "@/components/sites/share"
-import { formatBytes, isViewable } from "@/lib/library"
-import { usePin } from "@/lib/pins"
-import { cn } from "@/lib/utils"
-import { siteOfFile, useSites } from "@/lib/sites"
-import { useCanConfigureAgent } from "@/lib/workspaces"
+} from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { type ReactNode, useSyncExternalStore } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Link } from "@tanstack/react-router";
+import { embedsInChat, LibraryEmbed } from "@/components/embed/library-embed";
+import { client } from "@/lib/client";
+import { libraryQuery } from "@/lib/collections";
+import { SharePopover } from "@/components/sites/share";
+import { formatBytes, isViewable } from "@/lib/library";
+import { usePin } from "@/lib/pins";
+import { cn } from "@/lib/utils";
+import { siteOfFile, useSites } from "@/lib/sites";
+import { useCanConfigureAgent } from "@/lib/workspaces";
 
-export { formatBytes }
+export { formatBytes };
 
 /** Raster images are previewed; the server serves only these types in place. */
-const PREVIEWABLE = INLINE_IMAGE_TYPES
+const PREVIEWABLE = INLINE_IMAGE_TYPES;
 
 /** A file's card: one piece, its name the way in, and what is done to it beside the name. */
 const CARD =
-  "group/file relative flex h-10 w-fit max-w-full items-center gap-0.5 rounded-xl bg-card text-sm shadow-raised"
+  "group/file relative flex h-10 w-fit max-w-full items-center gap-0.5 rounded-xl bg-card text-sm shadow-raised";
 const OPEN =
-  "flex h-full min-w-0 items-center gap-2.5 rounded-xl pr-3.5 pl-3 outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/40"
+  "flex h-full min-w-0 items-center gap-2.5 rounded-xl pr-3.5 pl-3 outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/40";
 /**
  * What is done to it. With a pointer, the card is its name alone, and they come out beside it
  * while it is pointed at (and stay, for one that is pinned).
  */
 const ACTIONS =
-  "absolute top-1/2 left-full flex shrink-0 -translate-y-1/2 items-center gap-0.5 pl-1 opacity-0 transition-opacity group-focus-within/file:opacity-100 group-hover/file:opacity-100 has-[[aria-pressed=true]]:opacity-100"
+  "absolute top-1/2 left-full flex shrink-0 -translate-y-1/2 items-center gap-0.5 pl-1 opacity-0 transition-opacity group-focus-within/file:opacity-100 group-hover/file:opacity-100 has-[[aria-pressed=true]]:opacity-100";
 
 /** Whether there is nothing to point with: a phone or a tablet, under a finger. */
-const fingers = () => matchMedia("(hover: none)").matches
+const fingers = () => matchMedia("(hover: none)").matches;
 function useFingers(): boolean {
   return useSyncExternalStore(
     (changed) => {
-      const query = matchMedia("(hover: none)")
-      query.addEventListener("change", changed)
-      return () => query.removeEventListener("change", changed)
+      const query = matchMedia("(hover: none)");
+      query.addEventListener("change", changed);
+      return () => query.removeEventListener("change", changed);
     },
     fingers,
     () => false,
-  )
+  );
 }
 
 /** What is done to a file: beside the card with a pointer, and behind one button under a finger. */
 function Actions({ name, children }: { name: string; children: ReactNode }) {
-  const touch = useFingers()
-  if (!touch) return <span className={ACTIONS}>{children}</span>
+  const touch = useFingers();
+  if (!touch) return <span className={ACTIONS}>{children}</span>;
   return (
     <Popover>
       <PopoverTrigger
-        render={
-          <button
-            type="button"
-            aria-label={`More for ${name}`}
-            className={cn(ACTION, "mr-1.5 -ml-1.5")}
-          />
-        }
+        render={<button type="button" aria-label={`More for ${name}`} className={cn(ACTION, "mr-1.5 -ml-1.5")} />}
       >
         <DotsThreeIcon weight="bold" className="size-4" />
       </PopoverTrigger>
@@ -74,11 +68,11 @@ function Actions({ name, children }: { name: string; children: ReactNode }) {
         {children}
       </PopoverContent>
     </Popover>
-  )
+  );
 }
 /** One of them: a quiet button, with no lines between. */
 const ACTION =
-  "flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40"
+  "flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40";
 
 /**
  * A file from the library, in a chat: the thing itself when it is a picture, a film, a sound or
@@ -90,29 +84,27 @@ export function FileCard({
   file,
   onOpen,
 }: {
-  agentId: string
-  file: LibraryFile
+  agentId: string;
+  file: LibraryFile;
   /** Open the file where the card is, instead of going to the library for it. */
-  onOpen?: () => void
+  onOpen?: () => void;
 }) {
-  const url = client.agent(agentId).libraryFileUrl(file.id)
-  const viewable = isViewable(file)
+  const url = client.agent(agentId).libraryFileUrl(file.id);
+  const viewable = isViewable(file);
   // What can be played or read here is asked for as the library has it now: it may have been
   // changed or moved since it was sent, and one that is gone is only its card.
-  const embeds = file.path !== undefined && embedsInChat(file)
-  const { data: listing } = useQuery({ ...libraryQuery(agentId), enabled: embeds })
-  const kept = embeds ? listing?.files.find((entry) => entry.id === file.id) : undefined
+  const embeds = file.path !== undefined && embedsInChat(file);
+  const { data: listing } = useQuery({ ...libraryQuery(agentId), enabled: embeds });
+  const kept = embeds ? listing?.files.find((entry) => entry.id === file.id) : undefined;
   // Shared with a link, or the way to share it. One from before files had a place has none.
-  const site = siteOfFile(useSites(agentId), file.path ?? "")
-  const canConfigure = useCanConfigureAgent()
+  const site = siteOfFile(useSites(agentId), file.path ?? "");
+  const canConfigure = useCanConfigureAgent();
   const share =
     file.path === undefined ? null : (
       <SharePopover agentId={agentId} site={site} path={file.path}>
         <button
           type="button"
-          aria-label={
-            site === undefined ? `Share ${file.name}` : `${file.name} is shared with a link`
-          }
+          aria-label={site === undefined ? `Share ${file.name}` : `${file.name} is shared with a link`}
           title={site === undefined ? "Share with a link" : "Shared with a link"}
           className={ACTION}
         >
@@ -125,9 +117,9 @@ export function FileCard({
           )}
         </button>
       </SharePopover>
-    )
+    );
   // Pinned, it stays beside the chat, under the agent's face.
-  const pin = usePin(agentId, file)
+  const pin = usePin(agentId, file);
   const pinning =
     !canConfigure || file.path === undefined ? null : (
       <button
@@ -141,7 +133,7 @@ export function FileCard({
       >
         <PushPinIcon weight={pin.pinned ? "fill" : "regular"} className="size-4" />
       </button>
-    )
+    );
   const label = (
     <>
       <FileIcon
@@ -152,7 +144,7 @@ export function FileCard({
         {file.name}
       </span>
     </>
-  )
+  );
   return (
     <div className={cn("flex max-w-full flex-col gap-2", embeds ? "w-full" : "w-fit")}>
       {PREVIEWABLE.has(file.contentType) ? (
@@ -174,23 +166,12 @@ export function FileCard({
               {label}
             </Link>
           ) : (
-            <button
-              type="button"
-              title="Open beside the chat"
-              onClick={onOpen}
-              className={cn(OPEN, "text-left")}
-            >
+            <button type="button" title="Open beside the chat" onClick={onOpen} className={cn(OPEN, "text-left")}>
               {label}
             </button>
           )}
           <Actions name={file.name}>
-            <a
-              href={url}
-              download={file.name}
-              aria-label={`Download ${file.name}`}
-              title="Download"
-              className={ACTION}
-            >
+            <a href={url} download={file.name} aria-label={`Download ${file.name}`} title="Download" className={ACTION}>
               <DownloadSimpleIcon className="size-4" />
             </a>
             {share}
@@ -212,5 +193,5 @@ export function FileCard({
         </div>
       )}
     </div>
-  )
+  );
 }

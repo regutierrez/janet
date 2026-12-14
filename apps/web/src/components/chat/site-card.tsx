@@ -1,39 +1,38 @@
-import { sharedSite, type ToolPart } from "@do-computer/protocol"
-import { ArrowSquareOutIcon, CaretDownIcon, GlobeIcon } from "@phosphor-icons/react"
-import { useContext, useEffect, useRef } from "react"
-import { CopyLink, SharePopover, SitePill } from "@/components/sites/share"
-import { Button } from "@/components/ui/button"
-import { queryClient } from "@/lib/query"
-import { shownAddress, siteUrl, sitesKey, useSharing, useSites } from "@/lib/sites"
-import { AgentIdContext } from "./sent-file.tsx"
+import { sharedSite, type ToolPart } from "@do-computer/protocol";
+import { ArrowSquareOutIcon, CaretDownIcon, GlobeIcon } from "@phosphor-icons/react";
+import { useContext, useEffect, useRef } from "react";
+import { CopyLink, SharePopover, SitePill } from "@/components/sites/share";
+import { Button } from "@/components/ui/button";
+import { queryClient } from "@/lib/query";
+import { shownAddress, siteUrl, sitesKey, useSharing, useSites } from "@/lib/sites";
+import { AgentIdContext } from "./sent-file.tsx";
 
 /**
  * A site the agent shared, where it shared it: its address, who can open it now, and the way
  * to change that. It says how the site stands today, not how it stood when it was shared.
  */
 export function SiteCard({ part }: { part: ToolPart }) {
-  const agentId = useContext(AgentIdContext)
-  return agentId === undefined ? null : <CardOf agentId={agentId} part={part} />
+  const agentId = useContext(AgentIdContext);
+  return agentId === undefined ? null : <CardOf agentId={agentId} part={part} />;
 }
 
 function CardOf({ agentId, part }: { agentId: string; part: ToolPart }) {
-  const then = sharedSite(part)
-  const sites = useSites(agentId)
-  const { share } = useSharing(agentId)
+  const then = sharedSite(part);
+  const sites = useSites(agentId);
+  const { share } = useSharing(agentId);
   // The same place shared again after it was stopped is a site with another address.
-  const known =
-    sites?.find((site) => site.id === then.id) ?? sites?.find((site) => site.path === then.path)
+  const known = sites?.find((site) => site.id === then.id) ?? sites?.find((site) => site.path === then.path);
   // What is known may be from before the agent did this: ask again, once for each thing it did.
-  const asked = useRef("")
+  const asked = useRef("");
   useEffect(() => {
-    if (sites === undefined || asked.current === part.toolCallId) return
-    if (known !== undefined && known.updatedAt >= then.updatedAt) return
-    asked.current = part.toolCallId
-    void queryClient.invalidateQueries({ queryKey: sitesKey(agentId) })
-  }, [sites, known, then.updatedAt, part.toolCallId, agentId])
+    if (sites === undefined || asked.current === part.toolCallId) return;
+    if (known !== undefined && known.updatedAt >= then.updatedAt) return;
+    asked.current = part.toolCallId;
+    void queryClient.invalidateQueries({ queryKey: sitesKey(agentId) });
+  }, [sites, known, then.updatedAt, part.toolCallId, agentId]);
   // Until the list is here, it is shown as the agent left it.
-  const site = sites === undefined ? then : known
-  const url = siteUrl((site ?? then).id)
+  const site = sites === undefined ? then : known;
+  const url = siteUrl((site ?? then).id);
   return (
     <div
       role="group"
@@ -70,11 +69,7 @@ function CardOf({ agentId, part }: { agentId: string; part: ToolPart }) {
       ) : (
         <span className="flex shrink-0 items-center gap-1.5">
           <CopyLink url={url} />
-          <Button
-            variant="outline"
-            size="sm"
-            render={<a href={url} target="_blank" rel="noreferrer" />}
-          >
+          <Button variant="outline" size="sm" render={<a href={url} target="_blank" rel="noreferrer" />}>
             Open <ArrowSquareOutIcon />
           </Button>
           <SharePopover agentId={agentId} site={site} path={site.path}>
@@ -85,5 +80,5 @@ function CardOf({ agentId, part }: { agentId: string; part: ToolPart }) {
         </span>
       )}
     </div>
-  )
+  );
 }

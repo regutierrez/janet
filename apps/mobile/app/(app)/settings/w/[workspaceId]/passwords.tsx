@@ -5,16 +5,16 @@ import {
   type SavedCard,
   type SavedLogin,
   usedWords,
-} from "@do-computer/protocol"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams, useRouter } from "expo-router"
-import { useState } from "react"
-import { ActivityIndicator, View } from "react-native"
-import { useRefresh } from "@/computers/shared"
-import { useWorkspaces } from "@/lib/queries"
-import { useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { cardsKey, loginsKey } from "@/passwords/keys"
+} from "@do-computer/protocol";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { useRefresh } from "@/computers/shared";
+import { useWorkspaces } from "@/lib/queries";
+import { useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { cardsKey, loginsKey } from "@/passwords/keys";
 import {
   confirm,
   Empty,
@@ -29,11 +29,11 @@ import {
   SwipeRow,
   tell,
   Text,
-} from "@/ui"
+} from "@/ui";
 
 /** A login's mark, where a face would be: the first letter of its name. */
 function Letter({ name }: { name: string }) {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
     <View
       // A mark, not a word: the row is named by the name beside it.
@@ -52,12 +52,12 @@ function Letter({ name }: { name: string }) {
         {name.trim()[0] ?? "?"}
       </Text>
     </View>
-  )
+  );
 }
 
 /** A card's mark: the shape of one. */
 function CardMark() {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
     <View
       // A mark, not a word: the row is named by the name beside it.
@@ -74,7 +74,7 @@ function CardMark() {
     >
       <Icon name="card" size={18} color={theme.ink2} />
     </View>
-  )
+  );
 }
 
 /** Two lines under a saved thing's name: what it is, and when it was used or what is wrong. */
@@ -88,7 +88,7 @@ function Lines({ first, second, wrong }: { first: string; second: string; wrong:
         {second}
       </Text>
     </>
-  )
+  );
 }
 
 /**
@@ -96,30 +96,30 @@ function Lines({ first, second, wrong }: { first: string; second: string; wrong:
  * removed. Nothing secret goes out or comes back: only which one.
  */
 function useRemove() {
-  const queryClient = useQueryClient()
-  const [removing, setRemoving] = useState<string>()
+  const queryClient = useQueryClient();
+  const [removing, setRemoving] = useState<string>();
   const remove = async (
     what: { id: string; title: string; message: string },
     work: () => Promise<unknown>,
     key: readonly unknown[],
   ) => {
-    const sure = await confirm({ title: what.title, message: what.message, action: "Remove" })
-    if (!sure) return false
-    setRemoving(what.id)
+    const sure = await confirm({ title: what.title, message: what.message, action: "Remove" });
+    if (!sure) return false;
+    setRemoving(what.id);
     try {
-      await work()
-      haptic.done()
-      return true
+      await work();
+      haptic.done();
+      return true;
     } catch (error) {
-      haptic.fail()
-      tell("That did not work", errorText(error, "That did not work. Try again."))
-      return false
+      haptic.fail();
+      tell("That did not work", errorText(error, "That did not work. Try again."));
+      return false;
     } finally {
-      setRemoving(undefined)
-      await queryClient.invalidateQueries({ queryKey: key })
+      setRemoving(undefined);
+      await queryClient.invalidateQueries({ queryKey: key });
     }
-  }
-  return { removing, remove }
+  };
+  return { removing, remove };
 }
 
 /**
@@ -129,36 +129,36 @@ function useRemove() {
  * removed; a card can only be removed, and added again.
  */
 export default function Passwords() {
-  const { workspaceId } = useLocalSearchParams<{ workspaceId: string }>()
-  const router = useRouter()
-  const { client } = useSession()
-  const workspaces = useWorkspaces()
-  const workspace = workspaces.data?.workspaces.find((each) => each.id === workspaceId)
-  const api = client.workspace(workspaceId)
+  const { workspaceId } = useLocalSearchParams<{ workspaceId: string }>();
+  const router = useRouter();
+  const { client } = useSession();
+  const workspaces = useWorkspaces();
+  const workspace = workspaces.data?.workspaces.find((each) => each.id === workspaceId);
+  const api = client.workspace(workspaceId);
   const logins = useQuery<SavedLogin[]>({
     queryKey: loginsKey(workspaceId),
     queryFn: () => api.savedLogins(),
     enabled: workspace?.savedLogins === true,
-  })
+  });
   const cards = useQuery<SavedCard[]>({
     queryKey: cardsKey(workspaceId),
     queryFn: () => api.savedCards(),
     enabled: workspace?.savedCards === true,
-  })
-  const { removing, remove } = useRemove()
+  });
+  const { removing, remove } = useRemove();
   const refresh = useRefresh(() =>
     Promise.all([
       workspaces.refetch(),
       workspace?.savedLogins ? logins.refetch() : undefined,
       workspace?.savedCards ? cards.refetch() : undefined,
     ]),
-  )
+  );
 
-  const base = `/settings/w/${encodeURIComponent(workspaceId)}/passwords`
-  const addLogin = () => router.push(`${base}/login` as never)
-  const addCard = () => router.push(`${base}/card` as never)
+  const base = `/settings/w/${encodeURIComponent(workspaceId)}/passwords`;
+  const addLogin = () => router.push(`${base}/login` as never);
+  const addCard = () => router.push(`${base}/card` as never);
   const openLogin = (login: SavedLogin, what: "change" | "password") =>
-    router.push(`${base}/login?loginId=${encodeURIComponent(login.id)}&what=${what}` as never)
+    router.push(`${base}/login?loginId=${encodeURIComponent(login.id)}&what=${what}` as never);
 
   if (workspace === undefined || !keepsSecrets(workspace)) {
     return (
@@ -168,33 +168,26 @@ export default function Passwords() {
           <ActivityIndicator style={{ marginTop: 40 }} />
         ) : (
           // Someone joined the team who is not an admin, or the deployment stopped keeping them.
-          <Empty title="No passwords here">
-            This workspace keeps no logins or cards that you can see.
-          </Empty>
+          <Empty title="No passwords here">This workspace keeps no logins or cards that you can see.</Empty>
         )}
       </Screen>
-    )
+    );
   }
 
   const add: MenuItem[] = [
-    ...(workspace.savedLogins
-      ? [{ title: "Add a login", icon: "key" as const, onPress: addLogin }]
-      : []),
-    ...(workspace.savedCards
-      ? [{ title: "Add a card", icon: "card" as const, onPress: addCard }]
-      : []),
-  ]
+    ...(workspace.savedLogins ? [{ title: "Add a login", icon: "key" as const, onPress: addLogin }] : []),
+    ...(workspace.savedCards ? [{ title: "Add a card", icon: "card" as const, onPress: addCard }] : []),
+  ];
   const removeLogin = (login: SavedLogin) =>
     void remove(
       {
         id: login.id,
         title: `Remove ${login.name}?`,
-        message:
-          "Its password is deleted, and no Janet of this workspace can sign in with it any more.",
+        message: "Its password is deleted, and no Janet of this workspace can sign in with it any more.",
       },
       () => api.removeSavedLogin(login.id),
       loginsKey(workspaceId),
-    )
+    );
   const removeCard = (card: SavedCard) =>
     void remove(
       {
@@ -204,7 +197,7 @@ export default function Passwords() {
       },
       () => api.removeSavedCard(card.id),
       cardsKey(workspaceId),
-    )
+    );
 
   return (
     <Screen {...refresh}>
@@ -218,16 +211,12 @@ export default function Passwords() {
       {workspace.savedLogins ? (
         <>
           <Text variant="subhead" tone="ink2" style={{ marginHorizontal: 32, marginBottom: 14 }}>
-            Logins the Janets of this workspace can sign in with. A Janet uses one without seeing it,
-            and only on the sites it is for.
+            Logins the Janets of this workspace can sign in with. A Janet uses one without seeing it, and only on the
+            sites it is for.
           </Text>
           {logins.data === undefined ? (
             logins.isError ? (
-              <Text
-                variant="footnote"
-                tone="red"
-                style={{ marginHorizontal: 32, marginBottom: 22 }}
-              >
+              <Text variant="footnote" tone="red" style={{ marginHorizontal: 32, marginBottom: 22 }}>
                 {errorText(logins.error)}
               </Text>
             ) : (
@@ -269,9 +258,7 @@ export default function Passwords() {
                         <Lines
                           first={`${login.username} · ${login.sites.join(", ")}`}
                           second={
-                            login.unreadable
-                              ? "Its password can no longer be read: give it again"
-                              : usedWords(login)
+                            login.unreadable ? "Its password can no longer be read: give it again" : usedWords(login)
                           }
                           wrong={login.unreadable === true}
                         />
@@ -293,16 +280,12 @@ export default function Passwords() {
       {workspace.savedCards ? (
         <>
           <Text variant="subhead" tone="ink2" style={{ marginHorizontal: 32, marginBottom: 14 }}>
-            Cards the Janets of this workspace can pay with on websites. A Janet uses one without
-            seeing its number, and someone is asked every time.
+            Cards the Janets of this workspace can pay with on websites. A Janet uses one without seeing its number, and
+            someone is asked every time.
           </Text>
           {cards.data === undefined ? (
             cards.isError ? (
-              <Text
-                variant="footnote"
-                tone="red"
-                style={{ marginHorizontal: 32, marginBottom: 22 }}
-              >
+              <Text variant="footnote" tone="red" style={{ marginHorizontal: 32, marginBottom: 22 }}>
                 {errorText(cards.error)}
               </Text>
             ) : (
@@ -320,7 +303,7 @@ export default function Passwords() {
               >
                 {cards.data.length === 0 ? <Row title="No cards yet" /> : null}
                 {cards.data.map((card) => {
-                  const wrong = cardTrouble(card)
+                  const wrong = cardTrouble(card);
                   return (
                     <SwipeRow
                       key={card.id}
@@ -361,7 +344,7 @@ export default function Passwords() {
                         }
                       />
                     </SwipeRow>
-                  )
+                  );
                 })}
                 <Row title="Add a card" tone="tint" onPress={addCard} />
               </Section>
@@ -370,5 +353,5 @@ export default function Passwords() {
         </>
       ) : null}
     </Screen>
-  )
+  );
 }

@@ -1,5 +1,5 @@
-import { CircleNotchIcon } from "@phosphor-icons/react"
-import { cn } from "@/lib/utils"
+import { CircleNotchIcon } from "@phosphor-icons/react";
+import { cn } from "@/lib/utils";
 
 /**
  * Something is going on. It says nothing to a screen reader by itself: wherever it is shown, the
@@ -14,7 +14,7 @@ function Spinner({ className, ...props }: React.ComponentProps<typeof CircleNotc
       className={cn("size-4 animate-spin", className)}
       {...props}
     />
-  )
+  );
 }
 
-export { Spinner }
+export { Spinner };

@@ -1,13 +1,13 @@
-import { useQuery } from "@tanstack/react-query"
-import Constants from "expo-constants"
-import { useRouter } from "expo-router"
-import { useState } from "react"
-import { Linking } from "react-native"
-import { keys } from "@/lib/queries"
-import { useSession } from "@/lib/use-session"
-import { APPEARANCES, canSetAppearance, chosenAppearance, setAppearance } from "@/settings/appearance"
-import { enablePush, sendTest, useNotificationsState } from "@/settings/notifications"
-import { Choice, errorText, haptic, Row, Screen, Section, tell } from "@/ui"
+import { useQuery } from "@tanstack/react-query";
+import Constants from "expo-constants";
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { Linking } from "react-native";
+import { keys } from "@/lib/queries";
+import { useSession } from "@/lib/use-session";
+import { APPEARANCES, canSetAppearance, chosenAppearance, setAppearance } from "@/settings/appearance";
+import { enablePush, sendTest, useNotificationsState } from "@/settings/notifications";
+import { Choice, errorText, haptic, Row, Screen, Section, tell } from "@/ui";
 
 /**
  * What is the person's own, whichever workspace or agent is on screen: how the app looks on
@@ -15,47 +15,47 @@ import { Choice, errorText, haptic, Row, Screen, Section, tell } from "@/ui"
  * something for them.
  */
 export default function General() {
-  const router = useRouter()
-  const { client, server } = useSession()
-  const [appearance, setChosen] = useState(chosenAppearance)
-  const [notifications, refresh] = useNotificationsState()
-  const [busy, setBusy] = useState<"allow" | "test">()
-  const settings = useQuery({ queryKey: keys.settings, queryFn: () => client.settings() })
+  const router = useRouter();
+  const { client, server } = useSession();
+  const [appearance, setChosen] = useState(chosenAppearance);
+  const [notifications, refresh] = useNotificationsState();
+  const [busy, setBusy] = useState<"allow" | "test">();
+  const settings = useQuery({ queryKey: keys.settings, queryFn: () => client.settings() });
   const models = useQuery({
     queryKey: keys.models(),
     queryFn: () => client.models(),
     staleTime: Number.POSITIVE_INFINITY,
-  })
+  });
   const kinds = useQuery({
     queryKey: keys.computerKinds,
     queryFn: () => client.computerKinds(),
     staleTime: Number.POSITIVE_INFINITY,
-  })
+  });
 
-  const model = settings.data?.defaultModel ?? settings.data?.deploymentDefaultModel
-  const computer = settings.data?.defaultComputer ?? settings.data?.deploymentDefaultComputer
+  const model = settings.data?.defaultModel ?? settings.data?.deploymentDefaultModel;
+  const computer = settings.data?.defaultComputer ?? settings.data?.deploymentDefaultComputer;
 
   const allow = async (on: boolean) => {
-    haptic.tap()
+    haptic.tap();
     // Only the system's Settings can take the permission back, or give it once it was refused.
-    if (!on || notifications === "refused") return void Linking.openSettings()
-    setBusy("allow")
-    await enablePush(client)
-    await refresh()
-    setBusy(undefined)
-  }
+    if (!on || notifications === "refused") return void Linking.openSettings();
+    setBusy("allow");
+    await enablePush(client);
+    await refresh();
+    setBusy(undefined);
+  };
 
   const test = async () => {
-    setBusy("test")
+    setBusy("test");
     try {
-      await sendTest()
-      haptic.done()
+      await sendTest();
+      haptic.done();
     } catch (error) {
-      tell("The test could not be sent.", errorText(error))
+      tell("The test could not be sent.", errorText(error));
     } finally {
-      setBusy(undefined)
+      setBusy(undefined);
     }
-  }
+  };
 
   return (
     <Screen>
@@ -69,9 +69,9 @@ export default function General() {
                 value={appearance}
                 options={APPEARANCES}
                 onChange={(choice) => {
-                  haptic.tap()
-                  setAppearance(choice)
-                  setChosen(choice)
+                  haptic.tap();
+                  setAppearance(choice);
+                  setChosen(choice);
                 }}
               />
             }
@@ -139,5 +139,5 @@ export default function General() {
         <Row title="Version" value={Constants.expoConfig?.version ?? "Unknown"} />
       </Section>
     </Screen>
-  )
+  );
 }

@@ -1,22 +1,22 @@
-import { ApiError } from "@do-computer/client"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { type Href, useLocalSearchParams, useRouter } from "expo-router"
-import { useAtomValue, useSetAtom } from "jotai"
-import { useEffect, useState } from "react"
-import { ActivityIndicator, ScrollView, View } from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { keys } from "@/lib/queries"
-import { DEFAULT_SERVER, serverAtom, sessionFor } from "@/lib/session"
-import { useTheme } from "@/lib/theme"
-import { nextAtom } from "@/start/met"
-import { Button, errorText, Faces, GlassButton, haptic, Text, Tile } from "@/ui"
-import { Avatar } from "@/ui/avatar"
+import { ApiError } from "@do-computer/client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type Href, useLocalSearchParams, useRouter } from "expo-router";
+import { useAtomValue, useSetAtom } from "jotai";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { keys } from "@/lib/queries";
+import { DEFAULT_SERVER, serverAtom, sessionFor } from "@/lib/session";
+import { useTheme } from "@/lib/theme";
+import { nextAtom } from "@/start/met";
+import { Button, errorText, Faces, GlassButton, haptic, Text, Tile } from "@/ui";
+import { Avatar } from "@/ui/avatar";
 
 /** "Maya", "Maya and Jon", "Maya, Jon and Priya". */
 function names(people: readonly { name: string }[]): string {
-  const list = people.map((person) => person.name.split(" ")[0]!)
-  if (list.length <= 1) return list.join("")
-  return `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`
+  const list = people.map((person) => person.name.split(" ")[0]!);
+  if (list.length <= 1) return list.join("");
+  return `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`;
 }
 
 /**
@@ -25,27 +25,27 @@ function names(people: readonly { name: string }[]): string {
  * here is brought back to it.
  */
 export default function Invitation() {
-  const { token } = useLocalSearchParams<{ token: string }>()
-  const theme = useTheme()
-  const router = useRouter()
-  const insets = useSafeAreaInsets()
-  const queryClient = useQueryClient()
-  const setNext = useSetAtom(nextAtom)
+  const { token } = useLocalSearchParams<{ token: string }>();
+  const theme = useTheme();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const setNext = useSetAtom(nextAtom);
   // A phone that has not signed in anywhere yet asks the deployment everyone uses.
-  const server = useAtomValue(serverAtom) ?? DEFAULT_SERVER
-  const { client } = sessionFor(server)
+  const server = useAtomValue(serverAtom) ?? DEFAULT_SERVER;
+  const { client } = sessionFor(server);
   const { data: invitation, error } = useQuery({
     queryKey: ["invitation", server, token],
     queryFn: () => client.invitation(token),
     retry: false,
-  })
+  });
   // Whether anyone is signed in decides what the button does.
   const { data: me, isFetched } = useQuery({
     queryKey: ["invitation-me", server],
     queryFn: () => client.me().catch(() => null),
     retry: false,
     gcTime: 0,
-  })
+  });
   // Someone signed in who has no agent yet is new here, whichever way they signed in: they
   // meet their own first, and the first run brings them back.
   const { data: agents, isFetched: counted } = useQuery({
@@ -55,22 +55,22 @@ export default function Invitation() {
     retry: false,
     // Asked again each time the page is come to: they come back to it with an agent.
     gcTime: 0,
-  })
-  const fresh = invitation !== undefined && agents === 0
-  const here = `/invite/${encodeURIComponent(token)}`
+  });
+  const fresh = invitation !== undefined && agents === 0;
+  const here = `/invite/${encodeURIComponent(token)}`;
   useEffect(() => {
-    if (!fresh) return
-    setNext(here)
-    router.replace("/welcome")
-  }, [fresh, here, router, setNext])
-  const [joining, setJoining] = useState(false)
-  const [failure, setFailure] = useState<string>()
+    if (!fresh) return;
+    setNext(here);
+    router.replace("/welcome");
+  }, [fresh, here, router, setNext]);
+  const [joining, setJoining] = useState(false);
+  const [failure, setFailure] = useState<string>();
 
   /** Away from the invitation, with nothing answered. */
   const away = () => {
-    setNext(null)
-    router.replace(me != null ? "/(app)" : "/")
-  }
+    setNext(null);
+    router.replace(me != null ? "/(app)" : "/");
+  };
   const page = {
     flexGrow: 1,
     alignItems: "center",
@@ -80,12 +80,12 @@ export default function Invitation() {
     width: "100%",
     maxWidth: 520,
     alignSelf: "center",
-  } as const
+  } as const;
   const close = (
     <View style={{ position: "absolute", top: insets.top + 8, left: 16 }}>
       <GlassButton icon="close" label="Close" onPress={away} />
     </View>
-  )
+  );
 
   if (error) {
     return (
@@ -103,7 +103,7 @@ export default function Invitation() {
         </View>
         {close}
       </View>
-    )
+    );
   }
   // Nothing is offered until it is known who is here, and that they are not on their way out.
   if (invitation === undefined || !isFetched || (me != null && !counted) || fresh) {
@@ -119,51 +119,47 @@ export default function Invitation() {
         <ActivityIndicator color={theme.ink2} />
         {close}
       </View>
-    )
+    );
   }
 
-  const team = invitation.workspace.name
+  const team = invitation.workspace.name;
   const join = async () => {
-    setJoining(true)
-    setFailure(undefined)
+    setJoining(true);
+    setFailure(undefined);
     try {
-      await client.acceptInvitation(token)
-      haptic.done()
-      setNext(null)
+      await client.acceptInvitation(token);
+      haptic.done();
+      setNext(null);
       // The team and its agents are theirs now, and are asked for again.
-      void queryClient.invalidateQueries({ queryKey: keys.workspaces })
-      void queryClient.invalidateQueries({ queryKey: keys.agents })
-      router.replace("/(app)")
+      void queryClient.invalidateQueries({ queryKey: keys.workspaces });
+      void queryClient.invalidateQueries({ queryKey: keys.agents });
+      router.replace("/(app)");
     } catch (problem) {
-      haptic.fail()
-      setFailure(errorText(problem, "That did not work. Try again."))
-      setJoining(false)
+      haptic.fail();
+      setFailure(errorText(problem, "That did not work. Try again."));
+      setJoining(false);
     }
-  }
+  };
   const decline = async () => {
     // Only an invitation addressed to this account can be turned down. A link is just left alone.
-    await client.declineInvitation(invitation.id).catch(() => {})
-    void queryClient.invalidateQueries({ queryKey: keys.workspaces })
-    away()
-  }
+    await client.declineInvitation(invitation.id).catch(() => {});
+    void queryClient.invalidateQueries({ queryKey: keys.workspaces });
+    away();
+  };
   /**
    * To signing in, or to making an account, and back here afterwards. This page gives way to
    * that one, so that it is not still there, unanswered, under the one they come back to.
    */
   const through = (to: Href) => {
-    setNext(here)
-    router.replace(to)
-  }
+    setNext(here);
+    router.replace(to);
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <ScrollView contentContainerStyle={page} alwaysBounceVertical={false}>
         <Tile name={team} color={invitation.workspace.color} size={72} />
-        <Text
-          variant="title1"
-          accessibilityRole="header"
-          style={{ marginTop: 20, textAlign: "center" }}
-        >
+        <Text variant="title1" accessibilityRole="header" style={{ marginTop: 20, textAlign: "center" }}>
           Join {team}
         </Text>
         <Text tone="ink2" style={{ marginTop: 6, textAlign: "center" }}>
@@ -188,13 +184,7 @@ export default function Invitation() {
           >
             {invitation.agents.slice(0, 4).map((agent) => (
               <View key={agent.id} style={{ alignItems: "center", gap: 6 }}>
-                <Avatar
-                  avatar={agent.avatar}
-                  seed={agent.id}
-                  hatched={agent.hatched}
-                  size={72}
-                  still
-                />
+                <Avatar avatar={agent.avatar} seed={agent.id} hatched={agent.hatched} size={72} still />
                 <Text variant="subhead" weight="500" numberOfLines={1}>
                   {agent.name ?? "New Janet"}
                 </Text>
@@ -221,12 +211,7 @@ export default function Invitation() {
         <View style={{ flexGrow: 1, minHeight: 32 }} />
         <View style={{ alignSelf: "stretch", gap: 10 }}>
           {failure === undefined ? null : (
-            <Text
-              variant="subhead"
-              tone="red"
-              accessibilityRole="alert"
-              style={{ textAlign: "center" }}
-            >
+            <Text variant="subhead" tone="red" accessibilityRole="alert" style={{ textAlign: "center" }}>
               {failure}
             </Text>
           )}
@@ -238,33 +223,20 @@ export default function Invitation() {
                 busy={joining}
                 onPress={() => void join()}
               />
-              <Button
-                kind="grey"
-                title="Not now"
-                disabled={joining}
-                onPress={() => void decline()}
-              />
+              <Button kind="grey" title="Not now" disabled={joining} onPress={() => void decline()} />
               <Text variant="footnote" tone="ink2" style={{ marginTop: 6, textAlign: "center" }}>
                 Signed in as {me.user.email}.
               </Text>
             </>
           ) : (
             <>
-              <Button
-                title="Sign in to join"
-                color={invitation.workspace.color}
-                onPress={() => through("/connect")}
-              />
-              <Button
-                kind="grey"
-                title="Create an account"
-                onPress={() => through("/connect?mode=sign-up" as Href)}
-              />
+              <Button title="Sign in to join" color={invitation.workspace.color} onPress={() => through("/connect")} />
+              <Button kind="grey" title="Create an account" onPress={() => through("/connect?mode=sign-up" as Href)} />
             </>
           )}
         </View>
       </ScrollView>
       {close}
     </View>
-  )
+  );
 }

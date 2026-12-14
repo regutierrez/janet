@@ -8,16 +8,16 @@ import {
   type UniqueIdentifier,
   useSensor,
   useSensors,
-} from "@dnd-kit/core"
-import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers"
+} from "@dnd-kit/core";
+import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import {
   arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
-} from "@dnd-kit/sortable"
-import { CSS } from "@dnd-kit/utilities"
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import {
   type AgentSummary,
   canConfigureAgent,
@@ -26,7 +26,7 @@ import {
   newAgentLabel,
   type Person,
   type WorkspaceSummary,
-} from "@do-computer/protocol"
+} from "@do-computer/protocol";
 import {
   ArrowsLeftRightIcon,
   CaretDownIcon,
@@ -38,56 +38,56 @@ import {
   SidebarSimpleIcon,
   SlidersHorizontalIcon,
   SparkleIcon,
-} from "@phosphor-icons/react"
-import { Link, useNavigate } from "@tanstack/react-router"
-import { useLiveQuery } from "@tanstack/react-db"
-import { useAtom, useAtomValue, useSetAtom } from "jotai"
-import { useEffect, useId, useRef, useState } from "react"
-import { AgentFace } from "@/components/agent-avatar"
-import { useRunningJobs, waitingWords } from "@/components/chat/commands"
-import { FaceStack, names } from "@/components/people"
-import { AgentRowsPlaceholder } from "@/components/placeholders"
-import { Button } from "@/components/ui/button"
+} from "@phosphor-icons/react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useLiveQuery } from "@tanstack/react-db";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { useEffect, useId, useRef, useState } from "react";
+import { AgentFace } from "@/components/agent-avatar";
+import { useRunningJobs, waitingWords } from "@/components/chat/commands";
+import { FaceStack, names } from "@/components/people";
+import { AgentRowsPlaceholder } from "@/components/placeholders";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Spinner } from "@/components/ui/spinner"
-import { agentOrderAtom } from "@/lib/agent-order"
-import { foldedWorkspacesAtom, sidebarOpenAtom } from "@/lib/atoms"
-import { callAtom } from "@/lib/call"
-import { agentsCollection } from "@/lib/collections"
-import { inOrder, isUnread, latestWords, useSeenHere, useVisible, when } from "@/lib/latest"
-import { useNewAgent } from "@/lib/new-agent"
-import { settingsAddress, useSettings } from "@/lib/settings"
-import { cn } from "@/lib/utils"
-import { canSetUpPrime, useHere, usePeople, useWorkspaces, whoIs } from "@/lib/workspaces"
-import { MoreWorkspaces, WorkspaceMark, WorkspaceMenu } from "./workspace-menu.tsx"
+} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { agentOrderAtom } from "@/lib/agent-order";
+import { foldedWorkspacesAtom, sidebarOpenAtom } from "@/lib/atoms";
+import { callAtom } from "@/lib/call";
+import { agentsCollection } from "@/lib/collections";
+import { inOrder, isUnread, latestWords, useSeenHere, useVisible, when } from "@/lib/latest";
+import { useNewAgent } from "@/lib/new-agent";
+import { settingsAddress, useSettings } from "@/lib/settings";
+import { cn } from "@/lib/utils";
+import { canSetUpPrime, useHere, usePeople, useWorkspaces, whoIs } from "@/lib/workspaces";
+import { MoreWorkspaces, WorkspaceMark, WorkspaceMenu } from "./workspace-menu.tsx";
 
-const day = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" })
-const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short" })
+const day = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 
 /** When something last happened, in as few characters as say it: now, 4m, 1h, Tue, Sep 28. */
 export function ago(at: number, now: number): string {
-  const minutes = Math.floor((now - at) / 60_000)
-  if (minutes < 1) return "now"
-  if (minutes < 60) return `${minutes}m`
-  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}h`
-  if (minutes < 7 * 24 * 60) return weekday.format(at)
-  return day.format(at)
+  const minutes = Math.floor((now - at) / 60_000);
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}h`;
+  if (minutes < 7 * 24 * 60) return weekday.format(at);
+  return day.format(at);
 }
 
 /** The time, for words that say how long ago something was. Looked at again twice a minute. */
 function useNow(): number {
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30_000)
-    return () => clearInterval(timer)
-  }, [])
-  return now
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
 }
 
 /**
@@ -97,7 +97,7 @@ function useNow(): number {
  * what is centred is the letters themselves. The room above and below is so that what reaches
  * past a capital, such as the tail of a "g", is not cut off where the words are cut short.
  */
-export const LEVEL = "py-1 [text-box:trim-both_cap_alphabetic]"
+export const LEVEL = "py-1 [text-box:trim-both_cap_alphabetic]";
 
 /**
  * The list in the sidebar: agents, and nothing under them. Choosing one is talking to it: it
@@ -115,30 +115,30 @@ export function AgentList({
   onNavigate,
 }: {
   /** The workspace of the page that is open. */
-  workspace: WorkspaceSummary
+  workspace: WorkspaceSummary;
   /** Which workspace that is has not settled yet, so neither has whose agents these are. */
-  pending?: boolean
-  activeAgentId: string | undefined
-  me: { id: string; name: string; image?: string | null }
+  pending?: boolean;
+  activeAgentId: string | undefined;
+  me: { id: string; name: string; image?: string | null };
   /** On a narrow screen: a column of faces, or those faces with the rest of the list beside them. */
-  narrow?: "rail" | "open" | undefined
-  onNavigate?: () => void
+  narrow?: "rail" | "open" | undefined;
+  onNavigate?: () => void;
 }) {
-  const { data: listed, isLoading } = useLiveQuery((q) => q.from({ agent: agentsCollection }))
-  const loading = pending || isLoading
-  const agents = loading ? [] : (listed ?? [])
-  const now = useNow()
+  const { data: listed, isLoading } = useLiveQuery((q) => q.from({ agent: agentsCollection }));
+  const loading = pending || isLoading;
+  const agents = loading ? [] : (listed ?? []);
+  const now = useNow();
   // What the agent on screen left running, wherever in its chats it did.
-  const waiting = waitingWords(useRunningJobs(activeAgentId), true)
-  const [folded, fold] = useAtom(foldedWorkspacesAtom)
+  const waiting = waitingWords(useRunningJobs(activeAgentId), true);
+  const [folded, fold] = useAtom(foldedWorkspacesAtom);
   // Until the workspaces are here, only the one on screen is known of.
-  const workspaces = useWorkspaces()?.workspaces ?? [workspace]
-  const sectioned = workspaces.some((entry) => entry.kind === "team")
-  const hasHousehold = workspaces.some((entry) => entry.id === HOUSEHOLD_WORKSPACE_ID)
-  const openSidebar = useSetAtom(sidebarOpenAtom)
+  const workspaces = useWorkspaces()?.workspaces ?? [workspace];
+  const sectioned = workspaces.some((entry) => entry.kind === "team");
+  const hasHousehold = workspaces.some((entry) => entry.id === HOUSEHOLD_WORKSPACE_ID);
+  const openSidebar = useSetAtom(sidebarOpenAtom);
   // What is said of a row as it is moved, for whoever does not see it move.
-  const [told, tell] = useState("")
-  const howToMove = useId()
+  const [told, tell] = useState("");
+  const howToMove = useId();
 
   return (
     <nav
@@ -147,23 +147,14 @@ export function AgentList({
         "flex h-full min-h-0 flex-col gap-0.5 overflow-y-auto pb-3",
         // A face is as far from the edge of a narrow screen as it is from the page beside it.
         // Open, its rows, its heading and its faces share one left edge, 16px in.
-        narrow === "rail"
-          ? "px-1 [scrollbar-width:none]"
-          : narrow === "open"
-            ? "px-2 [scrollbar-width:none]"
-            : "px-2",
+        narrow === "rail" ? "px-1 [scrollbar-width:none]" : narrow === "open" ? "px-2 [scrollbar-width:none]" : "px-2",
       )}
     >
       {loading ? (
         <>
           <div className="flex h-9 shrink-0 items-center">
             {narrow === "rail" ? null : (
-              <h2
-                className={cn(
-                  "text-[0.8125rem] font-medium text-muted-foreground",
-                  narrow === "open" && "pl-1.5",
-                )}
-              >
+              <h2 className={cn("text-[0.8125rem] font-medium text-muted-foreground", narrow === "open" && "pl-1.5")}>
                 Janets
               </h2>
             )}
@@ -215,19 +206,19 @@ export function AgentList({
         {told}
       </p>
     </nav>
-  )
+  );
 }
 
 /** How to move a row without a pointer, said to someone who reaches one with a screen reader. */
 const HOW_TO_MOVE =
-  "To move this Janet in the list, press Space, then the arrow keys, and Space again to put it down. Escape leaves it where it was."
+  "To move this Janet in the list, press Space, then the arrow keys, and Space again to put it down. Escape leaves it where it was.";
 
 /**
  * Where dnd-kit's own words for a screen reader are put, which is nowhere. It says them in a
  * status of its own beside every list, there whether or not anything is being moved. The list
  * says them itself, once for all its workspaces (`tell`).
  */
-const NOWHERE = typeof document === "undefined" ? undefined : document.createElement("div")
+const NOWHERE = typeof document === "undefined" ? undefined : document.createElement("div");
 
 /**
  * Keep the click that ends a drag from everything that would take it. A row that is let go
@@ -237,17 +228,16 @@ const NOWHERE = typeof document === "undefined" ? undefined : document.createEle
 function swallowClick() {
   const swallow = (event: MouseEvent) => {
     // One made with a key is not the drag's: a pointer's says how many times it was pressed.
-    if (event.detail === 0) return
-    event.preventDefault()
-    event.stopPropagation()
-  }
-  window.addEventListener("click", swallow, { capture: true, once: true })
+    if (event.detail === 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  window.addEventListener("click", swallow, { capture: true, once: true });
   // Let go anywhere else there is no click. The next press is then a new one, with its own.
-  window.addEventListener(
-    "pointerdown",
-    () => window.removeEventListener("click", swallow, { capture: true }),
-    { capture: true, once: true },
-  )
+  window.addEventListener("pointerdown", () => window.removeEventListener("click", swallow, { capture: true }), {
+    capture: true,
+    once: true,
+  });
 }
 
 /**
@@ -272,45 +262,43 @@ function Section({
   narrow,
   onNavigate,
 }: {
-  workspace: WorkspaceSummary
-  agents: readonly AgentSummary[]
-  creationLabel: string | undefined
+  workspace: WorkspaceSummary;
+  agents: readonly AgentSummary[];
+  creationLabel: string | undefined;
   /** There are several workspaces, so this one is under its name. */
-  named: boolean
+  named: boolean;
   /** The page that is open is in this workspace. */
-  current: boolean
-  folded: boolean
-  onFold: () => void
-  activeAgentId: string | undefined
+  current: boolean;
+  folded: boolean;
+  onFold: () => void;
+  activeAgentId: string | undefined;
   /** What the agent on screen is waiting on that it left running, in words. */
-  waiting: string | undefined
-  me: { id: string; name: string; image?: string | null }
-  now: number
+  waiting: string | undefined;
+  me: { id: string; name: string; image?: string | null };
+  now: number;
   /** The id of what says how a row is moved without a pointer. */
-  howToMove: string
+  howToMove: string;
   /** Say what has become of a row that is being moved. */
-  tell: (words: string) => void
-  narrow: "rail" | "open" | undefined
-  onNavigate?: (() => void) | undefined
+  tell: (words: string) => void;
+  narrow: "rail" | "open" | undefined;
+  onNavigate?: (() => void) | undefined;
 }) {
-  const rail = narrow === "rail"
-  const { open: openSettings } = useSettings()
-  const team = workspace.kind === "team"
+  const rail = narrow === "rail";
+  const { open: openSettings } = useSettings();
+  const team = workspace.kind === "team";
   // Who is where is only known for the team that is on screen.
-  const here = useHere(workspace.id)
-  const people = usePeople(workspace)
-  const others = whoIs(here, (place) => place.userId !== me.id).flatMap(
-    (id) => people.get(id) ?? [],
-  )
-  const newAgent = useNewAgent(workspace.id, onNavigate)
-  const setup = canSetUpPrime(workspace, agents)
+  const here = useHere(workspace.id);
+  const people = usePeople(workspace);
+  const others = whoIs(here, (place) => place.userId !== me.id).flatMap((id) => people.get(id) ?? []);
+  const newAgent = useNewAgent(workspace.id, onNavigate);
+  const setup = canSetUpPrime(workspace, agents);
   // Folded away, there is nowhere to show one that is on its way.
-  const making = newAgent.making && !folded
-  const seenHere = useSeenHere()
-  const visible = useVisible()
-  const order = useAtomValue(agentOrderAtom)[workspace.id]
-  const putInOrder = useSetAtom(agentOrderAtom)
-  const list = inOrder(agents, order)
+  const making = newAgent.making && !folded;
+  const seenHere = useSeenHere();
+  const visible = useVisible();
+  const order = useAtomValue(agentOrderAtom)[workspace.id];
+  const putInOrder = useSetAtom(agentOrderAtom);
+  const list = inOrder(agents, order);
   const sensors = useSensors(
     // A press that does not move is a click, and opens the agent.
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -321,28 +309,27 @@ function Section({
       coordinateGetter: sortableKeyboardCoordinates,
       keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] },
     }),
-  )
-  const said = (id: UniqueIdentifier) => list.find((agent) => agent.id === id)?.name ?? "New Janet"
-  const placeOf = (id: UniqueIdentifier) =>
-    `${list.findIndex((agent) => agent.id === id) + 1} of ${list.length}`
+  );
+  const said = (id: UniqueIdentifier) => list.find((agent) => agent.id === id)?.name ?? "New Janet";
+  const placeOf = (id: UniqueIdentifier) => `${list.findIndex((agent) => agent.id === id) + 1} of ${list.length}`;
   // As it is taken up it is over its own place, which is not somewhere it was moved to, and
   // saying so would be said over its having been taken up.
-  const moved = useRef(false)
+  const moved = useRef(false);
   const dropped = ({ active, over }: DragEndEvent) => {
-    tell(`${said(active.id)} was put down at ${placeOf((over ?? active).id)}.`)
-    if (over === null || over.id === active.id) return
-    const from = list.findIndex((agent) => agent.id === active.id)
-    const to = list.findIndex((agent) => agent.id === over.id)
+    tell(`${said(active.id)} was put down at ${placeOf((over ?? active).id)}.`);
+    if (over === null || over.id === active.id) return;
+    const from = list.findIndex((agent) => agent.id === active.id);
+    const to = list.findIndex((agent) => agent.id === over.id);
     // The whole list as it now stands, so that one made since the last time has a place too.
     putInOrder(
       workspace.id,
       arrayMove(list, from, to).map((agent) => agent.id),
-    )
-  }
+    );
+  };
   // The agent on screen is being looked at, so nothing of its is new.
   const unread = (agent: AgentSummary) =>
-    !(agent.id === activeAgentId && visible) && isUnread(agent, me.id, seenHere[agent.id])
-  const wanted = list.some((agent) => unread(agent) || agent.asking === true)
+    !(agent.id === activeAgentId && visible) && isUnread(agent, me.id, seenHere[agent.id]);
+  const wanted = list.some((agent) => unread(agent) || agent.asking === true);
 
   return (
     <section
@@ -421,11 +408,7 @@ function Section({
               />
             </button>
           ) : (
-            <h2
-              className={cn("truncate text-[0.8125rem] font-medium text-muted-foreground", LEVEL)}
-            >
-              Janets
-            </h2>
+            <h2 className={cn("truncate text-[0.8125rem] font-medium text-muted-foreground", LEVEL)}>Janets</h2>
           )}
           <span className="min-w-1 flex-1" />
           {folded ? (
@@ -436,13 +419,7 @@ function Section({
                   <AgentFace key={agent.id} agent={agent} className="size-5" still />
                 ))}
               </span>
-              {wanted ? (
-                <span
-                  role="img"
-                  aria-label="Something new"
-                  className="size-2 rounded-full bg-notice"
-                />
-              ) : null}
+              {wanted ? <span role="img" aria-label="Something new" className="size-2 rounded-full bg-notice" /> : null}
             </span>
           ) : (
             <>
@@ -452,8 +429,8 @@ function Section({
                   aria-label={`${others.length} here now: ${names(others)}`}
                   title={`Here now: ${names(others)}`}
                   onClick={() => {
-                    onNavigate?.()
-                    openSettings({ at: "workspace", workspaceId: workspace.id, section: "people" })
+                    onNavigate?.();
+                    openSettings({ at: "workspace", workspaceId: workspace.id, section: "people" });
                   }}
                   className="mr-0.5 flex shrink-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40"
                 >
@@ -521,22 +498,19 @@ function Section({
           modifiers={[restrictToVerticalAxis, restrictToParentElement]}
           {...(NOWHERE === undefined ? {} : { accessibility: { container: NOWHERE } })}
           onDragStart={({ active, activatorEvent }) => {
-            if (!(activatorEvent instanceof KeyboardEvent)) swallowClick()
-            moved.current = false
-            tell(`Picked up ${said(active.id)}, ${placeOf(active.id)}.`)
+            if (!(activatorEvent instanceof KeyboardEvent)) swallowClick();
+            moved.current = false;
+            tell(`Picked up ${said(active.id)}, ${placeOf(active.id)}.`);
           }}
           onDragOver={({ active, over }) => {
-            if (over === null || (over.id === active.id && !moved.current)) return
-            moved.current = true
-            tell(`${said(active.id)} is at ${placeOf(over.id)}.`)
+            if (over === null || (over.id === active.id && !moved.current)) return;
+            moved.current = true;
+            tell(`${said(active.id)} is at ${placeOf(over.id)}.`);
           }}
           onDragEnd={dropped}
           onDragCancel={({ active }) => tell(`${said(active.id)} was left where it was.`)}
         >
-          <SortableContext
-            items={list.map((agent) => agent.id)}
-            strategy={verticalListSortingStrategy}
-          >
+          <SortableContext items={list.map((agent) => agent.id)} strategy={verticalListSortingStrategy}>
             <div className="flex flex-col gap-0.5">
               {list.map((agent) => (
                 <AgentRow
@@ -546,10 +520,9 @@ function Section({
                   active={agent.id === activeAgentId}
                   unread={unread(agent)}
                   waiting={agent.id === activeAgentId ? waiting : undefined}
-                  with_={whoIs(
-                    here,
-                    (place) => place.agentId === agent.id && place.userId !== me.id,
-                  ).flatMap((id) => people.get(id) ?? [])}
+                  with_={whoIs(here, (place) => place.agentId === agent.id && place.userId !== me.id).flatMap(
+                    (id) => people.get(id) ?? [],
+                  )}
                   meId={me.id}
                   people={people}
                   now={now}
@@ -569,7 +542,7 @@ function Section({
         </p>
       ) : null}
     </section>
-  )
+  );
 }
 
 /**
@@ -577,7 +550,7 @@ function Section({
  * edge whether its words are beside it or not, and as far from its top, so the row of a face alone
  * is a square around it.
  */
-const ROW = { wide: "px-2.5 py-2", open: "py-1.5 pr-2.5 pl-2", rail: "p-1.5" }
+const ROW = { wide: "px-2.5 py-2", open: "py-1.5 pr-2.5 pl-2", rail: "p-1.5" };
 
 /**
  * An agent that is being made, in the list from the moment it is asked for: the row it will have,
@@ -599,7 +572,7 @@ function MakingAgentRow({ narrow }: { narrow: "rail" | "open" | undefined }) {
         </span>
       )}
     </div>
-  )
+  );
 }
 
 /**
@@ -621,37 +594,37 @@ function AgentRow({
   narrow,
   onNavigate,
 }: {
-  agent: AgentSummary
-  canConfigure: boolean
-  active: boolean
-  unread: boolean
+  agent: AgentSummary;
+  canConfigure: boolean;
+  active: boolean;
+  unread: boolean;
   /** What it is waiting on that it left running, in words. */
-  waiting: string | undefined
+  waiting: string | undefined;
   /** Who else is with it right now. */
-  with_: readonly Person[]
-  meId: string
-  people: ReadonlyMap<string, Person>
-  now: number
+  with_: readonly Person[];
+  meId: string;
+  people: ReadonlyMap<string, Person>;
+  now: number;
   /** The id of what says how it is moved. None where there are no others to move it among. */
-  howToMove: string | undefined
-  narrow: "rail" | "open" | undefined
-  onNavigate?: (() => void) | undefined
+  howToMove: string | undefined;
+  narrow: "rail" | "open" | undefined;
+  onNavigate?: (() => void) | undefined;
 }) {
-  const rail = narrow === "rail"
-  const name = agent.name ?? "New Janet"
-  const { latest } = agent
-  const sortable = useSortable({ id: agent.id, disabled: howToMove === undefined })
-  const working = agent.working === true
-  const asking = agent.asking === true
+  const rail = narrow === "rail";
+  const name = agent.name ?? "New Janet";
+  const { latest } = agent;
+  const sortable = useSortable({ id: agent.id, disabled: howToMove === undefined });
+  const working = agent.working === true;
+  const asking = agent.asking === true;
   // Whoever is signed in is on a call with it, in this tab.
-  const calling = useAtomValue(callAtom)?.agentId === agent.id
+  const calling = useAtomValue(callAtom)?.agentId === agent.id;
   const line = calling
     ? "On a call"
     : waiting !== undefined && !working
       ? waiting
       : latest !== undefined
         ? latestWords(latest, meId, people)
-        : agent.tagline || undefined
+        : agent.tagline || undefined;
   return (
     <div
       ref={sortable.setNodeRef}
@@ -727,10 +700,7 @@ function AgentRow({
           <span className="min-w-0 flex-1">
             <span className="flex items-baseline gap-2">
               <span
-                className={cn(
-                  "min-w-0 flex-1 truncate text-[0.90625rem]",
-                  unread ? "font-semibold" : "font-medium",
-                )}
+                className={cn("min-w-0 flex-1 truncate text-[0.90625rem]", unread ? "font-semibold" : "font-medium")}
               >
                 {name}
               </span>
@@ -783,22 +753,16 @@ function AgentRow({
                 </span>
                 <FaceStack people={with_} className="size-4" />
                 {unread ? (
-                  <span
-                    role="img"
-                    aria-label="Something new"
-                    className="size-2 shrink-0 rounded-full bg-notice"
-                  />
+                  <span role="img" aria-label="Something new" className="size-2 shrink-0 rounded-full bg-notice" />
                 ) : null}
               </span>
             ) : null}
           </span>
         )}
       </Link>
-      {rail ? null : (
-        <AgentMenu agent={agent} canConfigure={canConfigure} onNavigate={onNavigate} />
-      )}
+      {rail ? null : <AgentMenu agent={agent} canConfigure={canConfigure} onNavigate={onNavigate} />}
     </div>
-  )
+  );
 }
 
 /**
@@ -810,16 +774,16 @@ function AgentMenu({
   canConfigure,
   onNavigate,
 }: {
-  agent: AgentSummary
-  canConfigure: boolean
-  onNavigate?: (() => void) | undefined
+  agent: AgentSummary;
+  canConfigure: boolean;
+  onNavigate?: (() => void) | undefined;
 }) {
-  const navigate = useNavigate()
-  const name = agent.name ?? "New Janet"
+  const navigate = useNavigate();
+  const name = agent.name ?? "New Janet";
   const go = (to: "/a/$agentId/library" | "/a/$agentId/automations") => () => {
-    onNavigate?.()
-    void navigate({ to, params: { agentId: agent.id } })
-  }
+    onNavigate?.();
+    void navigate({ to, params: { agentId: agent.id } });
+  };
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -846,12 +810,12 @@ function AgentMenu({
         {canConfigure ? (
           <DropdownMenuItem
             onClick={() => {
-              onNavigate?.()
+              onNavigate?.();
               void navigate({
                 to: "/a/$agentId",
                 params: { agentId: agent.id },
                 search: { settings: settingsAddress({ at: "agent", agentId: agent.id }) },
-              })
+              });
             }}
           >
             <SlidersHorizontalIcon /> Settings
@@ -859,7 +823,7 @@ function AgentMenu({
         ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
-  )
+  );
 }
 
 /**
@@ -871,18 +835,16 @@ export function DoodsButton({
   activeAgentId,
   onClick,
 }: {
-  meId: string
+  meId: string;
   /** The agent on screen, whose news is being read as it comes. */
-  activeAgentId?: string | undefined
-  onClick: () => void
+  activeAgentId?: string | undefined;
+  onClick: () => void;
 }) {
-  const { data: agents } = useLiveQuery((q) => q.from({ agent: agentsCollection }))
-  const seenHere = useSeenHere()
+  const { data: agents } = useLiveQuery((q) => q.from({ agent: agentsCollection }));
+  const seenHere = useSeenHere();
   const wanted = (agents ?? []).some(
-    (agent) =>
-      agent.id !== activeAgentId &&
-      (agent.asking === true || isUnread(agent, meId, seenHere[agent.id])),
-  )
+    (agent) => agent.id !== activeAgentId && (agent.asking === true || isUnread(agent, meId, seenHere[agent.id])),
+  );
   return (
     <Button
       variant="ghost"
@@ -895,11 +857,8 @@ export function DoodsButton({
     >
       <SidebarSimpleIcon />
       {wanted ? (
-        <span
-          aria-hidden
-          className="absolute top-0 right-0 size-2.5 rounded-full bg-notice ring-2 ring-background"
-        />
+        <span aria-hidden className="absolute top-0 right-0 size-2.5 rounded-full bg-notice ring-2 ring-background" />
       ) : null}
     </Button>
-  )
+  );
 }

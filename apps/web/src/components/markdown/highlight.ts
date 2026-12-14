@@ -8,20 +8,20 @@
  */
 
 /** A piece of a line, and the variable it is colored with: none for plain text. */
-export type Token = { text: string; color?: string; italic?: true }
+export type Token = { text: string; color?: string; italic?: true };
 
 // Written so that the server's build leaves the highlighter out altogether.
-const engine = import.meta.env.SSR ? undefined : () => import("./shiki.ts")
+const engine = import.meta.env.SSR ? undefined : () => import("./shiki.ts");
 
 /** Longer than this, code is left plain: reading it would hold the page up. */
-const MAX_HIGHLIGHT_CHARS = 80_000
+const MAX_HIGHLIGHT_CHARS = 80_000;
 /** How many blocks are remembered, so that one scrolled back to is not read again. */
-const MAX_REMEMBERED = 200
-const remembered = new Map<string, Token[][]>()
+const MAX_REMEMBERED = 200;
+const remembered = new Map<string, Token[][]>();
 
 /** Code that was read before, at once: what a block shows first, so it does not flash plain. */
 export function highlightedBefore(code: string, language: string): Token[][] | undefined {
-  return remembered.get(`${language}\n${code}`)
+  return remembered.get(`${language}\n${code}`);
 }
 
 /**
@@ -29,13 +29,13 @@ export function highlightedBefore(code: string, language: string): Token[][] | u
  * language, too long, or on the server, where nothing is drawn twice.
  */
 export async function highlight(code: string, language: string): Promise<Token[][] | undefined> {
-  if (engine === undefined || language === "" || code.length > MAX_HIGHLIGHT_CHARS) return undefined
-  const key = `${language}\n${code}`
-  const before = remembered.get(key)
-  if (before !== undefined) return before
-  const lines = await (await engine()).tokensOf(code, language)
-  if (lines === undefined) return undefined
-  remembered.set(key, lines)
-  if (remembered.size > MAX_REMEMBERED) remembered.delete(remembered.keys().next().value!)
-  return lines
+  if (engine === undefined || language === "" || code.length > MAX_HIGHLIGHT_CHARS) return undefined;
+  const key = `${language}\n${code}`;
+  const before = remembered.get(key);
+  if (before !== undefined) return before;
+  const lines = await (await engine()).tokensOf(code, language);
+  if (lines === undefined) return undefined;
+  remembered.set(key, lines);
+  if (remembered.size > MAX_REMEMBERED) remembered.delete(remembered.keys().next().value!);
+  return lines;
 }

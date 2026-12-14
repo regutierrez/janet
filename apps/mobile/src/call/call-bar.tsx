@@ -1,24 +1,24 @@
-import { callPhaseWords } from "@do-computer/client"
-import type { ChatState } from "@do-computer/protocol"
-import { useRouter } from "expo-router"
-import { useEffect, useMemo } from "react"
-import { ActivityIndicator, Pressable, View } from "react-native"
-import { useTheme } from "@/lib/theme"
-import { Glass, Icon, Text } from "@/ui"
-import { useCallClock, LiveDot } from "./call-screen"
-import { caller, useCaller } from "./caller"
+import { callPhaseWords } from "@do-computer/client";
+import type { ChatState } from "@do-computer/protocol";
+import { useRouter } from "expo-router";
+import { useEffect, useMemo } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { useTheme } from "@/lib/theme";
+import { Glass, Icon, Text } from "@/ui";
+import { useCallClock, LiveDot } from "./call-screen";
+import { caller, useCaller } from "./caller";
 
 /** The ids of the calls whose records a chat already has. */
 function recordedIn(state: ChatState): Set<string> {
-  const ids = new Set<string>()
+  const ids = new Set<string>();
   for (const message of state.messages) {
     for (const part of message.parts) {
       if (part.type === "notice" && part.kind === "call" && part.call !== undefined) {
-        ids.add(part.call.id)
+        ids.add(part.call.id);
       }
     }
   }
-  return ids
+  return ids;
 }
 
 /**
@@ -26,26 +26,18 @@ function recordedIn(state: ChatState): Set<string> {
  * its screen; why one with this Janet ended by itself; and, in the chat it was held in, that its
  * record is being written, until the record is there.
  */
-export function CallBar({
-  agentId,
-  chatId,
-  state,
-}: {
-  agentId: string
-  chatId: string
-  state: ChatState
-}) {
-  const theme = useTheme()
-  const router = useRouter()
-  const { call, problem, wrapUp } = useCaller()
-  const clock = useCallClock(call?.startedAt)
-  const mine = wrapUp?.agentId === agentId && wrapUp.chatId === chatId ? wrapUp : undefined
-  const recorded = useMemo(() => recordedIn(state), [state])
-  const written = mine !== undefined && recorded.has(mine.callId)
+export function CallBar({ agentId, chatId, state }: { agentId: string; chatId: string; state: ChatState }) {
+  const theme = useTheme();
+  const router = useRouter();
+  const { call, problem, wrapUp } = useCaller();
+  const clock = useCallClock(call?.startedAt);
+  const mine = wrapUp?.agentId === agentId && wrapUp.chatId === chatId ? wrapUp : undefined;
+  const recorded = useMemo(() => recordedIn(state), [state]);
+  const written = mine !== undefined && recorded.has(mine.callId);
   // Its record is in the chat: the line that stood in for it has done its work.
   useEffect(() => {
-    if (written) caller.clearWrapUp()
-  }, [written])
+    if (written) caller.clearWrapUp();
+  }, [written]);
 
   if (call !== undefined) {
     return (
@@ -70,18 +62,13 @@ export function CallBar({
             {call.startedAt === undefined ? `Calling ${call.agentName}…` : call.agentName}
           </Text>
           {call.startedAt === undefined ? null : (
-            <Text
-              variant="footnote"
-              tone="ink2"
-              numberOfLines={1}
-              style={{ fontVariant: ["tabular-nums"] }}
-            >
+            <Text variant="footnote" tone="ink2" numberOfLines={1} style={{ fontVariant: ["tabular-nums"] }}>
               {clock} · {callPhaseWords(call)}
             </Text>
           )}
         </Glass>
       </Pressable>
-    )
+    );
   }
   if (problem?.agentId === agentId) {
     return (
@@ -114,9 +101,9 @@ export function CallBar({
           </Pressable>
         </Glass>
       </View>
-    )
+    );
   }
-  if (mine === undefined || written) return null
+  if (mine === undefined || written) return null;
   return (
     <View accessibilityRole="text">
       <Glass
@@ -135,15 +122,13 @@ export function CallBar({
         </Text>
       </Glass>
     </View>
-  )
+  );
 }
 
 /** Whether there is anything for the bar to show, so that room is kept for it only then. */
 export function useCallBarShown(agentId: string, chatId: string): boolean {
-  const { call, problem, wrapUp } = useCaller()
+  const { call, problem, wrapUp } = useCaller();
   return (
-    call !== undefined ||
-    problem?.agentId === agentId ||
-    (wrapUp?.agentId === agentId && wrapUp.chatId === chatId)
-  )
+    call !== undefined || problem?.agentId === agentId || (wrapUp?.agentId === agentId && wrapUp.chatId === chatId)
+  );
 }

@@ -1,29 +1,28 @@
 /** The folder a path is in, or "" at the top. */
-export const dirOf = (path: string) =>
-  path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : ""
+export const dirOf = (path: string) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 
 /**
  * Where a relative link from a document in `dir` leads within the library, or undefined when it
  * leads somewhere else: another site, a place on the same page, or above the top folder.
  */
 export function resolveLink(dir: string, href: string): string | undefined {
-  if (href === "" || /^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(href)) return undefined
-  const [plain] = href.split(/[?#]/)
-  let decoded: string
+  if (href === "" || /^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(href)) return undefined;
+  const [plain] = href.split(/[?#]/);
+  let decoded: string;
   try {
-    decoded = decodeURIComponent(plain ?? "")
+    decoded = decodeURIComponent(plain ?? "");
   } catch {
-    return undefined
+    return undefined;
   }
-  const parts = decoded.startsWith("/") || dir === "" ? [] : dir.split("/")
+  const parts = decoded.startsWith("/") || dir === "" ? [] : dir.split("/");
   for (const part of decoded.split("/")) {
-    if (part === "" || part === ".") continue
+    if (part === "" || part === ".") continue;
     if (part === "..") {
-      if (parts.length === 0) return undefined
-      parts.pop()
-    } else parts.push(part)
+      if (parts.length === 0) return undefined;
+      parts.pop();
+    } else parts.push(part);
   }
-  return parts.length === 0 ? undefined : parts.join("/")
+  return parts.length === 0 ? undefined : parts.join("/");
 }
 
 /**
@@ -33,15 +32,15 @@ export function resolveLink(dir: string, href: string): string | undefined {
  * itself may bring with it, which is then only ever a picture.
  */
 export function markdownTargets(text: string): string[] {
-  const found: string[] = []
+  const found: string[] = [];
   // An address is written bare, or between angle brackets where it has a space in it.
   for (const match of text.matchAll(/\]\(\s*(?:<([^>\n]*)>|([^)\s]+))/g)) {
-    found.push(match[1] ?? match[2]!)
+    found.push(match[1] ?? match[2]!);
   }
   for (const match of text.matchAll(/^ {0,3}\[[^\]]+\]:\s*(?:<([^>\n]*)>|(\S+))/gm)) {
-    found.push(match[1] ?? match[2]!)
+    found.push(match[1] ?? match[2]!);
   }
-  return found
+  return found;
 }
 
 /**
@@ -49,13 +48,13 @@ export function markdownTargets(text: string): string[] {
  * What it names somewhere else, or above the library, is left out.
  */
 export function markdownFiles(path: string, text: string): Set<string> {
-  const dir = dirOf(path)
-  const files = new Set<string>()
+  const dir = dirOf(path);
+  const files = new Set<string>();
   for (const target of markdownTargets(text)) {
-    const file = resolveLink(dir, target)
-    if (file !== undefined) files.add(file)
+    const file = resolveLink(dir, target);
+    if (file !== undefined) files.add(file);
   }
-  return files
+  return files;
 }
 
 /**
@@ -66,9 +65,9 @@ export function pageShownAt(
   files: readonly { path: string; updatedAt: number }[],
   page: { path: string; updatedAt: number },
 ): number {
-  const top = page.path.includes("/") ? `${page.path.split("/")[0]}/` : ""
+  const top = page.path.includes("/") ? `${page.path.split("/")[0]}/` : "";
   return Math.max(
     page.updatedAt,
     ...files.filter((entry) => entry.path.startsWith(top)).map((entry) => entry.updatedAt),
-  )
+  );
 }

@@ -1,8 +1,8 @@
-import { type AddableKind, computerActorName, type ComputerDirectory } from "@do-computer/agent"
-import { linkStatus } from "@do-computer/computers"
-import { boundedAdapterStatus, isPersonalWorkspace } from "@do-computer/protocol"
-import type { ActorNamespace, AppDatabase } from "@do-computer/runtime"
-import { adoptMachines } from "./computer-adoption.ts"
+import { type AddableKind, computerActorName, type ComputerDirectory } from "@do-computer/agent";
+import { linkStatus } from "@do-computer/computers";
+import { boundedAdapterStatus, isPersonalWorkspace } from "@do-computer/protocol";
+import type { ActorNamespace, AppDatabase } from "@do-computer/runtime";
+import { adoptMachines } from "./computer-adoption.ts";
 import {
   answerersOf,
   ask,
@@ -16,9 +16,9 @@ import {
   machinesOf,
   mayUse,
   peopleById,
-} from "./computer-access.ts"
-import { sendPush } from "./push.ts"
-import { unsharedKinds } from "./sandbox.ts"
+} from "./computer-access.ts";
+import { sendPush } from "./push.ts";
+import { unsharedKinds } from "./sandbox.ts";
 
 /**
  * What an agent can find out about computers it is not connected to, and how it asks for one. It
@@ -35,9 +35,9 @@ export function computerDirectory(
    * agent can do neither.
    */
   machines?: {
-    kinds(): AddableKind[]
-    add: NonNullable<ComputerDirectory["add"]>
-    remove: NonNullable<ComputerDirectory["remove"]>
+    kinds(): AddableKind[];
+    add: NonNullable<ComputerDirectory["add"]>;
+    remove: NonNullable<ComputerDirectory["remove"]>;
   },
   /** The kinds whose machine is one agent's alone, where the agents run. */
   unshared: readonly string[] = unsharedKinds("node"),
@@ -47,34 +47,31 @@ export function computerDirectory(
     const people = await peopleById(
       db,
       rows.map((row) => row.owner_id),
-    )
-    const teams = new Map<string, string>()
+    );
+    const teams = new Map<string, string>();
     for (const row of rows) {
-      if (isPersonalWorkspace(row.workspace_id) || teams.has(row.workspace_id)) continue
-      const team = await db.get<{ name: string }>(
-        "SELECT name FROM dc_workspaces WHERE id = ?",
-        row.workspace_id,
-      )
-      teams.set(row.workspace_id, team?.name ?? "the team")
+      if (isPersonalWorkspace(row.workspace_id) || teams.has(row.workspace_id)) continue;
+      const team = await db.get<{ name: string }>("SELECT name FROM dc_workspaces WHERE id = ?", row.workspace_id);
+      teams.set(row.workspace_id, team?.name ?? "the team");
     }
     return (row: ComputerRow) =>
       isPersonalWorkspace(row.workspace_id)
         ? { owner: people.get(row.owner_id)?.name ?? "someone", team: false }
-        : { owner: teams.get(row.workspace_id)!, team: true }
-  }
+        : { owner: teams.get(row.workspace_id)!, team: true };
+  };
   return {
     allowed: (agentId, computerId) => mayUse(db, agentId, computerId),
     async list(agentId) {
-      const rows = await computersNear(db, agentId)
-      const connected = new Set(await computerIdsOfAgent(db, agentId))
-      const asked = new Set(await askedBy(db, agentId))
-      const ownerOf = await owners(rows)
+      const rows = await computersNear(db, agentId);
+      const connected = new Set(await computerIdsOfAgent(db, agentId));
+      const asked = new Set(await askedBy(db, agentId));
+      const ownerOf = await owners(rows);
       return Promise.all(
         rows.map(async (row) => {
           // A machine has no daemon to be away: it starts when something runs on it.
           const status = isMachine(row)
             ? { online: true, hello: null }
-            : await linkStatus(links.get(computerActorName(row.id))).catch(() => undefined)
+            : await linkStatus(links.get(computerActorName(row.id))).catch(() => undefined);
           return {
             id: row.id,
             name: row.name,
@@ -92,27 +89,26 @@ export function computerDirectory(
               : {}),
             asked: asked.has(row.id),
             ...(row.added_by_agent === agentId ? { mine: true } : {}),
-          }
+          };
         }),
-      )
+      );
     },
     machines: (agentId) => machinesOf(db, agentId),
     async folder(agentId, computerId, agentName) {
-      const row = await db.get<ComputerRow>("SELECT * FROM dc_computers WHERE id = ?", computerId)
+      const row = await db.get<ComputerRow>("SELECT * FROM dc_computers WHERE id = ?", computerId);
       if (row === undefined || !isMachine(row) || !(await mayUse(db, agentId, computerId))) {
-        return undefined
+        return undefined;
       }
       // A kind that is one agent's has no other folders to keep apart from: its home is the folder.
-      if (unshared.includes(row.kind)) return undefined
-      const folder = await folderFor(db, row, agentId, agentName)
-      const there = (await foldersOn(db, [computerId])).get(computerId) ?? []
+      if (unshared.includes(row.kind)) return undefined;
+      const folder = await folderFor(db, row, agentId, agentName);
+      const there = (await foldersOn(db, [computerId])).get(computerId) ?? [];
       return {
         folder,
         neighbors: there.filter((one) => one.agentId !== agentId).map((one) => one.path),
-      }
+      };
     },
-    adopt: (agentId, machines, agentName) =>
-      adoptMachines(db, agentId, machines, agentName, undefined, unshared),
+    adopt: (agentId, machines, agentName) => adoptMachines(db, agentId, machines, agentName, undefined, unshared),
     ...(machines === undefined
       ? {}
       : {
@@ -127,21 +123,19 @@ export function computerDirectory(
         input.computerId,
         agentId,
         input.chatId,
-      )
+      );
     },
     async request(agentId, input) {
-      const row = (await computersNear(db, agentId)).find(
-        (computer) => computer.id === input.computerId,
-      )
-      if (row === undefined) return undefined
+      const row = (await computersNear(db, agentId)).find((computer) => computer.id === input.computerId);
+      if (row === undefined) return undefined;
       const { fresh } = await ask(db, {
         computerId: row.id,
         agentId,
         chatId: input.chatId,
         reason: input.reason,
-      })
+      });
       if (fresh) {
-        const reason = input.reason.trim()
+        const reason = input.reason.trim();
         for (const userId of await answerersOf(db, row)) {
           await sendPush(
             db,
@@ -152,11 +146,11 @@ export function computerDirectory(
               data: { agentId, chatId: input.chatId },
             },
             fetcher,
-          )
+          );
         }
       }
-      const { owner, team } = (await owners([row]))(row)
-      return { asked: team ? `anyone in ${owner}` : owner, fresh }
+      const { owner, team } = (await owners([row]))(row);
+      return { asked: team ? `anyone in ${owner}` : owner, fresh };
     },
-  }
+  };
 }

@@ -1,4 +1,4 @@
-import { type ReactNode, useRef } from "react"
+import { type ReactNode, useRef } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -12,10 +12,10 @@ import {
   type TextInputProps,
   View,
   type ViewStyle,
-} from "react-native"
-import { radius, useTheme } from "@/lib/theme"
-import { Icon, type IconName } from "./icon"
-import { Text } from "./text"
+} from "react-native";
+import { radius, useTheme } from "@/lib/theme";
+import { Icon, type IconName } from "./icon";
+import { Text } from "./text";
 
 /**
  * A screen of grouped rows, the kind Settings is made of: the grey page under a native header,
@@ -30,20 +30,18 @@ export function Screen({
   ...props
 }: ScrollViewProps & {
   /** A plain page such as a document, where there are no groups to set off. */
-  page?: boolean
-  onRefresh?: () => void
-  refreshing?: boolean
+  page?: boolean;
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }) {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
       refreshControl={
-        onRefresh === undefined ? undefined : (
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        )
+        onRefresh === undefined ? undefined : <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
       {...props}
       style={[{ flex: 1, backgroundColor: page ? theme.page : theme.bg }, style]}
@@ -51,7 +49,7 @@ export function Screen({
     >
       {children}
     </ScrollView>
-  )
+  );
 }
 
 /** A group of rows on one card, with a line of small words over it and under it. */
@@ -62,18 +60,18 @@ export function Section({
   style,
   action,
 }: {
-  title?: string
-  footer?: ReactNode
-  children: ReactNode
-  style?: StyleProp<ViewStyle>
+  title?: string;
+  footer?: ReactNode;
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
   /** Something at the right of the title, such as a count or a button. */
-  action?: ReactNode
+  action?: ReactNode;
 }) {
-  const theme = useTheme()
+  const theme = useTheme();
   const rows = (Array.isArray(children) ? children.flat() : [children]).filter(
     (child) => child !== null && child !== undefined && child !== false,
-  )
-  if (rows.length === 0) return null
+  );
+  if (rows.length === 0) return null;
   return (
     <View style={[styles.section, style]}>
       {title === undefined && action === undefined ? null : (
@@ -100,7 +98,7 @@ export function Section({
         <View style={styles.footer}>{footer}</View>
       )}
     </View>
-  )
+  );
 }
 
 /** A colored square with a symbol in it, at the start of a row. */
@@ -109,7 +107,7 @@ export function IconTile({ icon, color }: { icon: IconName; color: string }) {
     <View style={[styles.tile, { backgroundColor: color }]}>
       <Icon name={icon} size={18} color="#fff" weight="medium" />
     </View>
-  )
+  );
 }
 
 /**
@@ -135,42 +133,37 @@ export function Row({
   accessibilityLabel,
   testID,
 }: {
-  title: ReactNode
-  subtitle?: ReactNode
-  icon?: [IconName, string]
-  lead?: ReactNode
-  value?: ReactNode
-  tail?: ReactNode
-  toggle?: { value: boolean; onChange: (value: boolean) => void; disabled?: boolean }
-  go?: boolean
+  title: ReactNode;
+  subtitle?: ReactNode;
+  icon?: [IconName, string];
+  lead?: ReactNode;
+  value?: ReactNode;
+  tail?: ReactNode;
+  toggle?: { value: boolean; onChange: (value: boolean) => void; disabled?: boolean };
+  go?: boolean;
   /** `tint` for a row that does something, `red` for one that destroys. */
-  tone?: "tint" | "red"
-  bold?: boolean
-  busy?: boolean
-  onPress?: () => void
-  disabled?: boolean
-  numberOfLines?: number
-  accessibilityLabel?: string
-  testID?: string
+  tone?: "tint" | "red";
+  bold?: boolean;
+  busy?: boolean;
+  onPress?: () => void;
+  disabled?: boolean;
+  numberOfLines?: number;
+  accessibilityLabel?: string;
+  testID?: string;
 }) {
-  const theme = useTheme()
+  const theme = useTheme();
   const content = (
     <>
       {icon === undefined ? lead : <IconTile icon={icon[0]} color={icon[1]} />}
       <View style={{ flex: 1, minWidth: 0 }}>
         {typeof title === "string" ? (
-          <Text
-            tone={tone ?? "ink"}
-            weight={bold ? "600" : undefined}
-            numberOfLines={numberOfLines}
-          >
+          <Text tone={tone ?? "ink"} weight={bold ? "600" : undefined} numberOfLines={numberOfLines}>
             {title}
           </Text>
         ) : (
           title
         )}
-        {subtitle === undefined || subtitle === null || subtitle === "" ? null : typeof subtitle ===
-          "string" ? (
+        {subtitle === undefined || subtitle === null || subtitle === "" ? null : typeof subtitle === "string" ? (
           <Text variant="subhead" tone="ink2" numberOfLines={2}>
             {subtitle}
           </Text>
@@ -178,8 +171,7 @@ export function Row({
           subtitle
         )}
       </View>
-      {value === undefined || value === null ? null : typeof value === "string" ||
-        typeof value === "number" ? (
+      {value === undefined || value === null ? null : typeof value === "string" || typeof value === "number" ? (
         <Text tone="ink2" numberOfLines={1} style={{ flexShrink: 1, maxWidth: "55%" }}>
           {value}
         </Text>
@@ -198,13 +190,13 @@ export function Row({
       )}
       {go ? <Icon name="chevronRight" size={14} color={theme.ink3} weight="semibold" /> : null}
     </>
-  )
+  );
   if (onPress === undefined) {
     return (
       <View style={styles.row} testID={testID}>
         {content}
       </View>
-    )
+    );
   }
   return (
     <Pressable
@@ -221,7 +213,7 @@ export function Row({
     >
       {content}
     </Pressable>
-  )
+  );
 }
 
 /** Words in the middle of an empty screen or an empty group. */
@@ -237,7 +229,7 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
         </Text>
       )}
     </View>
-  )
+  );
 }
 
 /** A small word on a tint: Active, Online, Running. */
@@ -246,12 +238,12 @@ export function Pill({
   tone = "plain",
   color,
 }: {
-  label: string
-  tone?: "plain" | "good" | "busy"
-  color?: string
+  label: string;
+  tone?: "plain" | "good" | "busy";
+  color?: string;
 }) {
-  const theme = useTheme()
-  const ink = color ?? (tone === "good" ? theme.green : tone === "busy" ? theme.amber : theme.ink2)
+  const theme = useTheme();
+  const ink = color ?? (tone === "good" ? theme.green : tone === "busy" ? theme.amber : theme.ink2);
   return (
     <View
       style={{
@@ -274,7 +266,7 @@ export function Pill({
         {label}
       </Text>
     </View>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -304,24 +296,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-})
+});
 
 /**
  * A row to write in. With a `label` the words sit at its start and what is typed after them, as
  * in Settings; without one the field has the whole row. `multiline` makes it a box of several lines.
  */
 export function Field({ label, style, ...props }: TextInputProps & { label?: string }) {
-  const theme = useTheme()
-  const input = useRef<TextInput>(null)
+  const theme = useTheme();
+  const input = useRef<TextInput>(null);
   return (
     // Touching the row anywhere puts the cursor in its field, as a row of Settings does it.
     <Pressable
       accessible={false}
       onPress={() => input.current?.focus()}
-      style={[
-        styles.row,
-        props.multiline ? { alignItems: "flex-start", paddingVertical: 12 } : null,
-      ]}
+      style={[styles.row, props.multiline ? { alignItems: "flex-start", paddingVertical: 12 } : null]}
     >
       {label === undefined ? null : (
         <Text
@@ -356,5 +345,5 @@ export function Field({ label, style, ...props }: TextInputProps & { label?: str
         ]}
       />
     </Pressable>
-  )
+  );
 }

@@ -1,7 +1,7 @@
-import { Pressable, View } from "react-native"
-import { useTheme } from "@/lib/theme"
-import { haptic } from "./haptics"
-import { Text } from "./text"
+import { Pressable, View } from "react-native";
+import { useTheme } from "@/lib/theme";
+import { haptic } from "./haptics";
+import { Text } from "./text";
 
 /** A few choices side by side, one of them chosen, as iOS's segmented control. */
 export function Segmented<T extends string>({
@@ -10,13 +10,13 @@ export function Segmented<T extends string>({
   onChange,
   label,
 }: {
-  value: T
-  options: readonly { value: T; label: string }[]
-  onChange: (value: T) => void
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange: (value: T) => void;
   /** What is being chosen, for someone who cannot see it. */
-  label: string
+  label: string;
 }) {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
     <View
       accessibilityRole="tablist"
@@ -30,16 +30,16 @@ export function Segmented<T extends string>({
       }}
     >
       {options.map((option) => {
-        const chosen = option.value === value
+        const chosen = option.value === value;
         return (
           <Pressable
             key={option.value}
             accessibilityRole="tab"
             accessibilityState={{ selected: chosen }}
             onPress={() => {
-              if (chosen) return
-              haptic.tap()
-              onChange(option.value)
+              if (chosen) return;
+              haptic.tap();
+              onChange(option.value);
             }}
             style={[
               {
@@ -65,8 +65,8 @@ export function Segmented<T extends string>({
               {option.label}
             </Text>
           </Pressable>
-        )
+        );
       })}
     </View>
-  )
+  );
 }

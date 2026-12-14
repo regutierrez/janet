@@ -1,17 +1,11 @@
-import type { AgentSummary, ConnectorResult, ConnectorSummary } from "@do-computer/protocol"
-import {
-  CaretRightIcon,
-  PlusIcon,
-  SlackLogoIcon,
-  SquaresFourIcon,
-  TrashIcon,
-} from "@phosphor-icons/react"
-import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import type { AgentSummary, ConnectorResult, ConnectorSummary } from "@do-computer/protocol";
+import { CaretRightIcon, PlusIcon, SlackLogoIcon, SquaresFourIcon, TrashIcon } from "@phosphor-icons/react";
+import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardAction,
@@ -20,20 +14,20 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
-import { Loads } from "@/components/loads"
-import { CardsPlaceholder } from "@/components/placeholders"
-import { client } from "@/lib/client"
-import { connectorsKey, slackKey } from "@/lib/collections"
-import { queryClient } from "@/lib/query"
-import { cn } from "@/lib/utils"
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Loads } from "@/components/loads";
+import { CardsPlaceholder } from "@/components/placeholders";
+import { client } from "@/lib/client";
+import { connectorsKey, slackKey } from "@/lib/collections";
+import { queryClient } from "@/lib/query";
+import { cn } from "@/lib/utils";
 
 /** Set by the sign-in callback when it sends the user back here. */
-export type ConnectorsSearch = { connected?: string; connector_error?: string }
+export type ConnectorsSearch = { connected?: string; connector_error?: string };
 
 const STATUS = {
   connected: {
@@ -45,32 +39,27 @@ const STATUS = {
     tone: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
   },
   error: { label: "Not connected", tone: "bg-destructive/15 text-destructive" },
-} as const
+} as const;
 
 /** How many of a connector's tools are named on its card: a server may have hundreds. */
-const TOOLS_NAMED = 12
+const TOOLS_NAMED = 12;
 
 /** A connector's tools by name, the first few of them where there are many. */
 function toolNames(tools: ConnectorSummary["tools"]): string {
   const named = tools
     .slice(0, TOOLS_NAMED)
     .map((tool) => tool.name)
-    .join(", ")
-  return tools.length > TOOLS_NAMED ? `${named} and ${tools.length - TOOLS_NAMED} more` : named
+    .join(", ");
+  return tools.length > TOOLS_NAMED ? `${named} and ${tools.length - TOOLS_NAMED} more` : named;
 }
 
 /** The way to the guide about Apps, which opens beside the app and leaves these settings open. */
 function AppsGuide({ children }: { children: string }) {
   return (
-    <Link
-      to="/docs/$slug"
-      params={{ slug: "apps" }}
-      target="_blank"
-      className="underline underline-offset-4"
-    >
+    <Link to="/docs/$slug" params={{ slug: "apps" }} target="_blank" className="underline underline-offset-4">
       {children}
     </Link>
-  )
+  );
 }
 
 /**
@@ -79,31 +68,31 @@ function AppsGuide({ children }: { children: string }) {
  * the service's answer.
  */
 const follow = (result: ConnectorResult) => {
-  if (result.authorizationUrl) window.location.assign(result.authorizationUrl)
-}
+  if (result.authorizationUrl) window.location.assign(result.authorizationUrl);
+};
 
 function ConnectorCard({ agentId, connector }: { agentId: string; connector: ConnectorSummary }) {
-  const api = client.agent(agentId)
-  const refresh = () => queryClient.invalidateQueries({ queryKey: connectorsKey(agentId) })
-  const [enabled, setEnabled] = useState(connector.enabled)
-  useEffect(() => setEnabled(connector.enabled), [connector.enabled])
+  const api = client.agent(agentId);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: connectorsKey(agentId) });
+  const [enabled, setEnabled] = useState(connector.enabled);
+  useEffect(() => setEnabled(connector.enabled), [connector.enabled]);
   const toggle = useMutation({
     mutationFn: (next: boolean) => api.setConnectorEnabled(connector.id, next),
     onError: () => setEnabled(connector.enabled),
     onSettled: refresh,
-  })
+  });
   const reconnect = useMutation({
     mutationFn: () => api.reconnectConnector(connector.id),
     onSuccess: follow,
     onSettled: refresh,
-  })
+  });
   const remove = useMutation({
     mutationFn: () => api.removeConnector(connector.id),
     onSettled: refresh,
-  })
-  const status = STATUS[connector.status]
-  const error = toggle.error ?? reconnect.error ?? remove.error
-  const apps = connector.kind === "apps"
+  });
+  const status = STATUS[connector.status];
+  const error = toggle.error ?? reconnect.error ?? remove.error;
+  const apps = connector.kind === "apps";
 
   return (
     <li>
@@ -113,9 +102,7 @@ function ConnectorCard({ agentId, connector }: { agentId: string; connector: Con
             <h2 className="truncate">{connector.name}</h2>
           </CardTitle>
           <CardDescription className="truncate">
-            {apps
-              ? "Your accounts on other services, through Composio"
-              : new URL(connector.url).host}
+            {apps ? "Your accounts on other services, through Composio" : new URL(connector.url).host}
           </CardDescription>
           <CardAction>
             <Badge variant="secondary" className={status.tone}>
@@ -126,9 +113,9 @@ function ConnectorCard({ agentId, connector }: { agentId: string; connector: Con
         <CardContent>
           {apps && connector.status === "connected" ? (
             <p className="text-muted-foreground">
-              Ask your Janet for something in Gmail, your calendar, Slack, Notion, GitHub or any
-              other service. The first time, it gives you a link to sign in to that service. It asks
-              before it does anything in an account of yours. Your accounts are kept at{" "}
+              Ask your Janet for something in Gmail, your calendar, Slack, Notion, GitHub or any other service. The
+              first time, it gives you a link to sign in to that service. It asks before it does anything in an account
+              of yours. Your accounts are kept at{" "}
               <a
                 className="underline underline-offset-4"
                 href={new URL(connector.url).origin}
@@ -141,8 +128,8 @@ function ConnectorCard({ agentId, connector }: { agentId: string; connector: Con
             </p>
           ) : apps && connector.status === "needs_auth" ? (
             <p className="text-muted-foreground">
-              Sign in with a Composio account, which is free to make. Your Janet then reaches the
-              services you connect there. <AppsGuide>How Apps works</AppsGuide>
+              Sign in with a Composio account, which is free to make. Your Janet then reaches the services you connect
+              there. <AppsGuide>How Apps works</AppsGuide>
             </p>
           ) : connector.status === "connected" ? (
             <p className="text-muted-foreground">
@@ -177,8 +164,8 @@ function ConnectorCard({ agentId, connector }: { agentId: string; connector: Con
               checked={enabled}
               aria-label={`Use ${connector.name}`}
               onCheckedChange={(next) => {
-                setEnabled(next)
-                toggle.mutate(next)
+                setEnabled(next);
+                toggle.mutate(next);
               }}
             />
             In use
@@ -203,15 +190,15 @@ function ConnectorCard({ agentId, connector }: { agentId: string; connector: Con
         ) : null}
       </Card>
     </li>
-  )
+  );
 }
 
 function AddForm({ agentId }: { agentId: string }) {
-  const [name, setName] = useState("")
-  const [url, setUrl] = useState("")
-  const [token, setToken] = useState("")
-  const [clientId, setClientId] = useState("")
-  const [clientSecret, setClientSecret] = useState("")
+  const [name, setName] = useState("");
+  const [url, setUrl] = useState("");
+  const [token, setToken] = useState("");
+  const [clientId, setClientId] = useState("");
+  const [clientSecret, setClientSecret] = useState("");
   const add = useMutation({
     mutationFn: () =>
       client.agent(agentId).addConnector({
@@ -222,17 +209,17 @@ function AddForm({ agentId }: { agentId: string }) {
         clientSecret: clientSecret || undefined,
       }),
     onSuccess: (result) => {
-      setName("")
-      setUrl("")
-      setToken("")
-      setClientId("")
-      setClientSecret("")
-      follow(result)
+      setName("");
+      setUrl("");
+      setToken("");
+      setClientId("");
+      setClientSecret("");
+      follow(result);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: connectorsKey(agentId) }),
-  })
+  });
   // A server of one's own is the rarer way in: until it is asked for, it is a row to open.
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
   if (!open) {
     return (
       <Button
@@ -243,14 +230,14 @@ function AddForm({ agentId }: { agentId: string }) {
         <PlusIcon />
         Add a connector
       </Button>
-    )
+    );
   }
   return (
     <form
       className="flex flex-col gap-3 rounded-2xl border border-dashed p-4"
       onSubmit={(event) => {
-        event.preventDefault()
-        add.mutate()
+        event.preventDefault();
+        add.mutate();
       }}
     >
       <h2 className="text-sm font-medium">Add a connector</h2>
@@ -288,8 +275,7 @@ function AddForm({ agentId }: { agentId: string }) {
           onChange={(event) => setToken(event.target.value)}
         />
         <p className="text-xs text-muted-foreground">
-          Leave empty for a service you sign in to. A token is kept on the server and never shown to
-          the Janet.
+          Leave empty for a service you sign in to. A token is kept on the server and never shown to the Janet.
         </p>
       </div>
       {/* For the few services whose sign-in does not let an app introduce itself. */}
@@ -341,7 +327,7 @@ function AddForm({ agentId }: { agentId: string }) {
         {add.isPending ? "Connecting…" : "Add connector"}
       </Button>
     </form>
-  )
+  );
 }
 
 /** Services the agent can use through MCP: each one's tools become tools of the agent. */
@@ -350,13 +336,13 @@ export function ConnectorsSettings({
   search,
   onSlack,
 }: {
-  agent: AgentSummary
+  agent: AgentSummary;
   /** What the address says after coming back from a service: which was connected, or why not. */
-  search: ConnectorsSearch
+  search: ConnectorsSearch;
   /** Opens the agent's place in Slack, which is set up on a page of its own. */
-  onSlack: () => void
+  onSlack: () => void;
 }) {
-  const agentId = agent.id
+  const agentId = agent.id;
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -369,15 +355,12 @@ export function ConnectorsSettings({
         </Alert>
       ) : null}
       <Loads key={agentId} fallback={<CardsPlaceholder cards={1} />}>
-        <Connected
-          agentId={agentId}
-          connected={search.connector_error ? undefined : search.connected}
-        />
+        <Connected agentId={agentId} connected={search.connector_error ? undefined : search.connected} />
       </Loads>
       <SlackOffer agent={agent} onOpen={onSlack} />
       <AddForm agentId={agentId} />
     </div>
-  )
+  );
 }
 
 /**
@@ -389,9 +372,9 @@ function SlackOffer({ agent, onOpen }: { agent: AgentSummary; onOpen: () => void
   const { data: state } = useQuery({
     queryKey: slackKey(agent.id),
     queryFn: () => client.agent(agent.id).slack(),
-  })
-  const name = agent.name ?? "your Janet"
-  const app = state?.app ?? null
+  });
+  const name = agent.name ?? "your Janet";
+  const app = state?.app ?? null;
   return (
     <Card>
       <CardHeader>
@@ -417,7 +400,7 @@ function SlackOffer({ agent, onOpen }: { agent: AgentSummary; onOpen: () => void
         </CardAction>
       </CardHeader>
     </Card>
-  )
+  );
 }
 
 /** The agent's connectors, which wait for it to list them, and word of one just connected. */
@@ -425,15 +408,13 @@ function Connected({ agentId, connected }: { agentId: string; connected: string 
   const { data: connectors } = useSuspenseQuery({
     queryKey: connectorsKey(agentId),
     queryFn: () => client.agent(agentId).connectors(),
-  })
-  const justConnected = connectors.find((connector) => connector.id === connected)
+  });
+  const justConnected = connectors.find((connector) => connector.id === connected);
   return (
     <>
       {justConnected ? (
         <Alert role="status" className="border-emerald-500/40 bg-emerald-500/10">
-          <AlertDescription className="text-foreground">
-            {justConnected.name} is connected.
-          </AlertDescription>
+          <AlertDescription className="text-foreground">{justConnected.name} is connected.</AlertDescription>
         </Alert>
       ) : null}
       {connectors.length > 0 ? (
@@ -443,11 +424,9 @@ function Connected({ agentId, connected }: { agentId: string; connected: string 
           ))}
         </ul>
       ) : null}
-      {connectors.some((connector) => connector.kind === "apps") ? null : (
-        <AppsOffer agentId={agentId} />
-      )}
+      {connectors.some((connector) => connector.kind === "apps") ? null : <AppsOffer agentId={agentId} />}
     </>
-  )
+  );
 }
 
 /** Offered until the agent has Apps: one button, and then a sign-in at Composio. */
@@ -456,7 +435,7 @@ function AppsOffer({ agentId }: { agentId: string }) {
     mutationFn: () => client.agent(agentId).addConnector({ apps: true }),
     onSuccess: follow,
     onSettled: () => queryClient.invalidateQueries({ queryKey: connectorsKey(agentId) }),
-  })
+  });
   return (
     <Card>
       <CardHeader>
@@ -466,8 +445,8 @@ function AppsOffer({ agentId }: { agentId: string }) {
           </h2>
         </CardTitle>
         <CardDescription>
-          Gmail, Calendar, Drive, Notion, GitHub and hundreds more. Your Janet asks before it acts in
-          one. <AppsGuide>How it works</AppsGuide>
+          Gmail, Calendar, Drive, Notion, GitHub and hundreds more. Your Janet asks before it acts in one.{" "}
+          <AppsGuide>How it works</AppsGuide>
         </CardDescription>
         <CardAction>
           <Button size="sm" disabled={connect.isPending} onClick={() => connect.mutate()}>
@@ -483,5 +462,5 @@ function AppsOffer({ agentId }: { agentId: string }) {
         </CardContent>
       ) : null}
     </Card>
-  )
+  );
 }

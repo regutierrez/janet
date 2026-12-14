@@ -1,49 +1,42 @@
-import type { Use, WorkspaceSummary } from "@do-computer/protocol"
-import { createContext, type ReactNode, useContext, useState } from "react"
-import {
-  Pressable,
-  ScrollView,
-  type StyleProp,
-  StyleSheet,
-  View,
-  type ViewStyle,
-} from "react-native"
-import { type Accent, mono, radius, useTheme } from "@/lib/theme"
-import { haptic, Icon, type IconName, Text } from "@/ui"
+import type { Use, WorkspaceSummary } from "@do-computer/protocol";
+import { createContext, type ReactNode, useContext, useState } from "react";
+import { Pressable, ScrollView, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { type Accent, mono, radius, useTheme } from "@/lib/theme";
+import { haptic, Icon, type IconName, Text } from "@/ui";
 
 /**
  * What every piece of a transcript may need to know about the chat it is in. It changes only
  * when the chat or its agent does, so reading it costs a streaming answer nothing.
  */
 export type ChatScope = {
-  agentId: string
-  chatId: string
+  agentId: string;
+  chatId: string;
   /** The workspace the agent lives in, once the list of agents is in. */
-  workspace: WorkspaceSummary | undefined
-  canConfigure: boolean
+  workspace: WorkspaceSummary | undefined;
+  canConfigure: boolean;
   /** The agent's own color: `a` for marks, `soft` and `ink` for the reader's messages. */
-  accent: Accent
-}
+  accent: Accent;
+};
 
-export const ChatScopeContext = createContext<ChatScope | null>(null)
+export const ChatScopeContext = createContext<ChatScope | null>(null);
 
 /** The chat a piece is drawn in. Every piece of a transcript is inside one. */
 export function useChatScope(): ChatScope {
-  const scope = useContext(ChatScopeContext)
-  if (scope === null) throw new Error("A transcript part was drawn outside a Transcript")
-  return scope
+  const scope = useContext(ChatScopeContext);
+  if (scope === null) throw new Error("A transcript part was drawn outside a Transcript");
+  return scope;
 }
 
 /**
  * The screens and browsers an agent used in this chat, by the id of the first step of each.
  * This changes as the chat does, so only what draws a use reads it.
  */
-export type ChatUses = { all: Use[]; byId: Map<string, Use>; busy: boolean }
-export const UsesContext = createContext<ChatUses>({ all: [], byId: new Map(), busy: false })
+export type ChatUses = { all: Use[]; byId: Map<string, Use>; busy: boolean };
+export const UsesContext = createContext<ChatUses>({ all: [], byId: new Map(), busy: false });
 
 /** A card in the transcript: a rounded surface with a hairline, as wide as the page allows. */
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
     <View
       style={[
@@ -59,7 +52,7 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
     >
       {children}
     </View>
-  )
+  );
 }
 
 /**
@@ -75,20 +68,18 @@ export function Chip({
   label,
   children,
 }: {
-  lead?: ReactNode
-  title: string
-  subtitle?: ReactNode
-  tail?: ReactNode
-  onPress?: () => void
+  lead?: ReactNode;
+  title: string;
+  subtitle?: ReactNode;
+  tail?: ReactNode;
+  onPress?: () => void;
   /** What a screen reader says for the row; the title and subtitle if not given. */
-  label?: string
+  label?: string;
   /** What is unfolded under the row, inside the same card. */
-  children?: ReactNode
+  children?: ReactNode;
 }) {
   const row = (
-    <View
-      style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, minHeight: 52 }}
-    >
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, minHeight: 52 }}>
       {lead}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="subhead" weight="600" numberOfLines={1}>
@@ -104,7 +95,7 @@ export function Chip({
       </View>
       {tail}
     </View>
-  )
+  );
   return (
     <Card>
       {onPress === undefined ? (
@@ -112,9 +103,7 @@ export function Chip({
       ) : (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={
-            label ?? (typeof subtitle === "string" ? `${title}, ${subtitle}` : title)
-          }
+          accessibilityLabel={label ?? (typeof subtitle === "string" ? `${title}, ${subtitle}` : title)}
           onPress={onPress}
           style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
         >
@@ -123,12 +112,12 @@ export function Chip({
       )}
       {children}
     </Card>
-  )
+  );
 }
 
 /** An icon on a soft square, for the head of a chip. */
 export function ChipIcon({ icon, color }: { icon: IconName; color?: string }) {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
     <View
       style={{
@@ -142,7 +131,7 @@ export function ChipIcon({ icon, color }: { icon: IconName; color?: string }) {
     >
       <Icon name={icon} size={17} color={color ?? theme.ink2} />
     </View>
-  )
+  );
 }
 
 /**
@@ -155,13 +144,13 @@ export function Fold({
   defaultOpen = false,
   onToggle,
 }: {
-  label: string
-  children: ReactNode
-  defaultOpen?: boolean
-  onToggle?: (open: boolean) => void
+  label: string;
+  children: ReactNode;
+  defaultOpen?: boolean;
+  onToggle?: (open: boolean) => void;
 }) {
-  const theme = useTheme()
-  const [open, setOpen] = useState(defaultOpen)
+  const theme = useTheme();
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <View>
       <Pressable
@@ -170,9 +159,9 @@ export function Fold({
         accessibilityState={{ expanded: open }}
         hitSlop={8}
         onPress={() => {
-          haptic.tap()
-          setOpen(!open)
-          onToggle?.(!open)
+          haptic.tap();
+          setOpen(!open);
+          onToggle?.(!open);
         }}
         style={({ pressed }) => ({
           flexDirection: "row",
@@ -192,12 +181,12 @@ export function Fold({
       </Pressable>
       {open ? <View style={{ marginTop: 6 }}>{children}</View> : null}
     </View>
-  )
+  );
 }
 
 /** Plain output in a fixed-width face, in a box that scrolls when it is long. */
 export function Pre({ text, maxHeight = 220 }: { text: string; maxHeight?: number }) {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
     <ScrollView
       nestedScrollEnabled
@@ -210,14 +199,11 @@ export function Pre({ text, maxHeight = 220 }: { text: string; maxHeight?: numbe
       }}
       contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 10 }}
     >
-      <Text
-        selectable
-        style={{ fontFamily: mono, fontSize: 12, lineHeight: 17, color: theme.ink2 }}
-      >
+      <Text selectable style={{ fontFamily: mono, fontSize: 12, lineHeight: 17, color: theme.ink2 }}>
         {text}
       </Text>
     </ScrollView>
-  )
+  );
 }
 
 /**
@@ -225,7 +211,7 @@ export function Pre({ text, maxHeight = 220 }: { text: string; maxHeight?: numbe
  * a sub-agent): an icon, the words, and a rule down its left side.
  */
 export function NoticeLine({ icon, children }: { icon: IconName; children: ReactNode }) {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
     <View
       style={{
@@ -242,7 +228,7 @@ export function NoticeLine({ icon, children }: { icon: IconName; children: React
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>{children}</View>
     </View>
-  )
+  );
 }
 
 /** A small round button with one symbol, for the end of a card's row (share, copy, stop). */
@@ -252,12 +238,12 @@ export function RoundButton({
   onPress,
   color,
 }: {
-  icon: IconName
-  label: string
-  onPress: () => void
-  color?: string
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  color?: string;
 }) {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -276,5 +262,5 @@ export function RoundButton({
     >
       <Icon name={icon} size={15} color={color ?? theme.ink} weight="medium" />
     </Pressable>
-  )
+  );
 }

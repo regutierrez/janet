@@ -6,63 +6,56 @@ import {
   type WorkspaceMember,
   type WorkspaceRole,
   type WorkspaceSummary,
-} from "@do-computer/protocol"
-import { EnvelopeSimpleIcon, GithubLogoIcon, PlusIcon } from "@phosphor-icons/react"
-import { useQuery } from "@tanstack/react-query"
-import { useNavigate, useRouteContext } from "@tanstack/react-router"
-import { useState } from "react"
-import { useConfirm } from "@/components/confirm"
-import { PersonFace, WorkspaceTile } from "@/components/people"
-import { InviteDialog } from "@/components/team/invite"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { client } from "@/lib/client"
-import { agentsKey, unlistAgents } from "@/lib/collections"
-import { queryClient } from "@/lib/query"
-import { invitationsKey, useHere, whoIs, workspacesKey } from "@/lib/workspaces"
+} from "@do-computer/protocol";
+import { EnvelopeSimpleIcon, GithubLogoIcon, PlusIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate, useRouteContext } from "@tanstack/react-router";
+import { useState } from "react";
+import { useConfirm } from "@/components/confirm";
+import { PersonFace, WorkspaceTile } from "@/components/people";
+import { InviteDialog } from "@/components/team/invite";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { client } from "@/lib/client";
+import { agentsKey, unlistAgents } from "@/lib/collections";
+import { queryClient } from "@/lib/query";
+import { invitationsKey, useHere, whoIs, workspacesKey } from "@/lib/workspaces";
 
-const heading = "mt-9 mb-2.5 text-[0.8125rem] font-medium text-muted-foreground"
+const heading = "mt-9 mb-2.5 text-[0.8125rem] font-medium text-muted-foreground";
 const ROLE_WORDS: Record<WorkspaceRole, string> = {
   owner: "Owner",
   admin: "Admin",
   member: "Member",
-}
+};
 const ROLES = (["member", "admin", "owner"] as const).map((role) => ({
   value: role,
   label: ROLE_WORDS[role],
-}))
-const day = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" })
+}));
+const day = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 
 /**
  * Run something that changes the team, and say what went wrong if it did not work. It is over
  * once the list of workspaces has what was changed, which is when the page shows it.
  */
 function useChange(): [string | undefined, (work: () => Promise<unknown>) => Promise<void>] {
-  const [error, setError] = useState<string>()
+  const [error, setError] = useState<string>();
   return [
     error,
     async (work) => {
-      setError(undefined)
+      setError(undefined);
       try {
-        await work()
+        await work();
         // Which agents there are may have changed too. That list is slow, and is not waited for.
-        void queryClient.invalidateQueries({ queryKey: agentsKey })
-        await queryClient.invalidateQueries({ queryKey: workspacesKey })
+        void queryClient.invalidateQueries({ queryKey: agentsKey });
+        await queryClient.invalidateQueries({ queryKey: workspacesKey });
       } catch (failure) {
-        setError(failure instanceof Error ? failure.message : "That did not work. Try again.")
+        setError(failure instanceof Error ? failure.message : "That did not work. Try again.");
       }
     },
-  ]
+  ];
 }
 
 /**
@@ -73,24 +66,24 @@ function useDoing<What extends string>(): [
   What | undefined,
   (what: What, work: () => Promise<unknown>) => Promise<void>,
 ] {
-  const [doing, setDoing] = useState<What>()
+  const [doing, setDoing] = useState<What>();
   return [
     doing,
     async (what, work) => {
-      setDoing(what)
+      setDoing(what);
       try {
-        await work()
+        await work();
       } finally {
-        setDoing(undefined)
+        setDoing(undefined);
       }
     },
-  ]
+  ];
 }
 
 function Name({ workspace, editable }: { workspace: WorkspaceSummary; editable: boolean }) {
-  const [name, setName] = useState<string>()
-  const [error, change] = useChange()
-  const [doing, run] = useDoing<"save">()
+  const [name, setName] = useState<string>();
+  const [error, change] = useChange();
+  const [doing, run] = useDoing<"save">();
   if (!editable || name === undefined) {
     return (
       <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -101,21 +94,21 @@ function Name({ workspace, editable }: { workspace: WorkspaceSummary; editable: 
           </Button>
         ) : null}
       </div>
-    )
+    );
   }
   const save = () =>
     run("save", () =>
       change(async () => {
-        await client.workspace(workspace.id).update({ name })
-        setName(undefined)
+        await client.workspace(workspace.id).update({ name });
+        setName(undefined);
       }),
-    )
+    );
   return (
     <form
       className="flex min-w-0 flex-1 flex-col gap-1"
       onSubmit={(event) => {
-        event.preventDefault()
-        void save()
+        event.preventDefault();
+        void save();
       }}
     >
       <div className="flex items-center gap-2">
@@ -145,7 +138,7 @@ function Name({ workspace, editable }: { workspace: WorkspaceSummary; editable: 
         </p>
       ) : null}
     </form>
-  )
+  );
 }
 
 function MemberRow({
@@ -155,23 +148,23 @@ function MemberRow({
   here,
   change,
 }: {
-  workspace: WorkspaceSummary
-  member: WorkspaceMember
-  meId: string
-  here: boolean
-  change: (work: () => Promise<unknown>) => Promise<void>
+  workspace: WorkspaceSummary;
+  member: WorkspaceMember;
+  meId: string;
+  here: boolean;
+  change: (work: () => Promise<unknown>) => Promise<void>;
 }) {
-  const navigate = useNavigate()
-  const api = client.workspace(workspace.id)
-  const mine = member.id === meId
+  const navigate = useNavigate();
+  const api = client.workspace(workspace.id);
+  const mine = member.id === meId;
   // The owner decides who is what. An admin can remove members; anyone but the owner can leave.
-  const canSetRole = workspace.role === "owner" && !mine
+  const canSetRole = workspace.role === "owner" && !mine;
   const canRemove =
     !mine &&
     member.role !== "owner" &&
-    (workspace.role === "owner" || (workspace.role === "admin" && member.role === "member"))
-  const [confirm, confirming] = useConfirm()
-  const [doing, run] = useDoing<"role" | "remove" | "leave">()
+    (workspace.role === "owner" || (workspace.role === "admin" && member.role === "member"));
+  const [confirm, confirming] = useConfirm();
+  const [doing, run] = useDoing<"role" | "remove" | "leave">();
   return (
     <li className="flex items-center gap-3 border-t px-3.5 py-2.5 first:border-t-0">
       <PersonFace person={member} here={here} className={here ? "size-8" : "size-8 opacity-70"} />
@@ -188,7 +181,7 @@ function MemberRow({
           value={member.role}
           disabled={doing !== undefined}
           onValueChange={async (role) => {
-            if (role === null || role === member.role) return
+            if (role === null || role === member.role) return;
             if (
               role === "owner" &&
               !(await confirm({
@@ -197,16 +190,12 @@ function MemberRow({
                 action: "Hand it over",
               }))
             ) {
-              return
+              return;
             }
-            void run("role", () => change(() => api.setRole(member.id, role)))
+            void run("role", () => change(() => api.setRole(member.id, role)));
           }}
         >
-          <SelectTrigger
-            size="sm"
-            aria-label={`Role of ${member.name}`}
-            aria-busy={doing === "role"}
-          >
+          <SelectTrigger size="sm" aria-label={`Role of ${member.name}`} aria-busy={doing === "role"}>
             {doing === "role" ? <Spinner className="text-muted-foreground" /> : null}
             <SelectValue />
           </SelectTrigger>
@@ -239,7 +228,7 @@ function MemberRow({
                 destructive: true,
               })
             ) {
-              void run("remove", () => change(() => api.removeMember(member.id)))
+              void run("remove", () => change(() => api.removeMember(member.id)));
             }
           }}
         >
@@ -260,18 +249,18 @@ function MemberRow({
                 destructive: true,
               }))
             ) {
-              return
+              return;
             }
             void run("leave", () =>
               change(async () => {
-                await api.removeMember(member.id)
+                await api.removeMember(member.id);
                 // The index route goes to the agent that was last open, which is the team's
                 // until the list says it is gone. They are taken out of it here: asking for
                 // the list again waits for every agent there is.
-                unlistAgents((agent) => agent.workspaceId === workspace.id)
-                await navigate({ to: "/" })
+                unlistAgents((agent) => agent.workspaceId === workspace.id);
+                await navigate({ to: "/" });
               }),
-            )
+            );
           }}
         >
           {doing === "leave" ? "Leaving…" : "Leave"}
@@ -279,7 +268,7 @@ function MemberRow({
       ) : null}
       {confirming}
     </li>
-  )
+  );
 }
 
 function InvitationRow({
@@ -288,30 +277,24 @@ function InvitationRow({
   admin,
   change,
 }: {
-  workspace: WorkspaceSummary
-  invitation: Invitation
-  admin: boolean
-  change: (work: () => Promise<unknown>) => Promise<void>
+  workspace: WorkspaceSummary;
+  invitation: Invitation;
+  admin: boolean;
+  change: (work: () => Promise<unknown>) => Promise<void>;
 }) {
-  const api = client.workspace(workspace.id)
+  const api = client.workspace(workspace.id);
   // A link is only known when it is made. Sending again makes a new one, shown here until copied.
-  const [renewed, setRenewed] = useState<SentInvitation>()
-  const [copied, setCopied] = useState(false)
-  const [doing, run] = useDoing<"renew" | "withdraw">()
-  const refresh = () => queryClient.invalidateQueries({ queryKey: invitationsKey(workspace.id) })
+  const [renewed, setRenewed] = useState<SentInvitation>();
+  const [copied, setCopied] = useState(false);
+  const [doing, run] = useDoing<"renew" | "withdraw">();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: invitationsKey(workspace.id) });
   return (
     <li className="flex flex-wrap items-center gap-3 border-t px-3.5 py-2.5 first:border-t-0">
       <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-muted-foreground">
-        {invitation.email === null ? (
-          <GithubLogoIcon className="size-4" />
-        ) : (
-          <EnvelopeSimpleIcon className="size-4" />
-        )}
+        {invitation.email === null ? <GithubLogoIcon className="size-4" /> : <EnvelopeSimpleIcon className="size-4" />}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">
-          {invitation.email ?? `@${invitation.githubLogin}`}
-        </p>
+        <p className="truncate text-sm font-medium">{invitation.email ?? `@${invitation.githubLogin}`}</p>
         <p className="truncate text-xs text-muted-foreground">
           {renewed !== undefined
             ? renewed.emailed
@@ -329,8 +312,8 @@ function InvitationRow({
               variant="outline"
               size="sm"
               onClick={async () => {
-                await navigator.clipboard.writeText(renewed.link).catch(() => {})
-                setCopied(true)
+                await navigator.clipboard.writeText(renewed.link).catch(() => {});
+                setCopied(true);
               }}
             >
               {copied ? "Copied" : "Copy link"}
@@ -343,8 +326,8 @@ function InvitationRow({
               onClick={() =>
                 void run("renew", () =>
                   change(async () => {
-                    setRenewed(await api.renewInvitation(invitation.id))
-                    await refresh()
+                    setRenewed(await api.renewInvitation(invitation.id));
+                    await refresh();
                   }),
                 )
               }
@@ -366,8 +349,8 @@ function InvitationRow({
             onClick={() =>
               void run("withdraw", () =>
                 change(async () => {
-                  await api.withdrawInvitation(invitation.id)
-                  await refresh()
+                  await api.withdrawInvitation(invitation.id);
+                  await refresh();
                 }),
               )
             }
@@ -377,25 +360,25 @@ function InvitationRow({
         </>
       ) : null}
     </li>
-  )
+  );
 }
 
 /** Who is in a team, who has been asked, and what each may do. */
 /** A team's own settings: what it is called, who is in it, and who has been asked to be. */
 export function TeamSettings({ workspace }: { workspace: WorkspaceSummary }) {
-  const navigate = useNavigate()
-  const { me } = useRouteContext({ from: "/_app" })
-  const admin = workspace.role !== "member"
-  const household = workspace.id === HOUSEHOLD_WORKSPACE_ID
-  const [inviting, setInviting] = useState(false)
-  const [error, change] = useChange()
-  const [doing, run] = useDoing<"delete">()
-  const [confirm, confirming] = useConfirm()
-  const hereIds = whoIs(useHere(workspace.id), () => true)
+  const navigate = useNavigate();
+  const { me } = useRouteContext({ from: "/_app" });
+  const admin = workspace.role !== "member";
+  const household = workspace.id === HOUSEHOLD_WORKSPACE_ID;
+  const [inviting, setInviting] = useState(false);
+  const [error, change] = useChange();
+  const [doing, run] = useDoing<"delete">();
+  const [confirm, confirming] = useConfirm();
+  const hereIds = whoIs(useHere(workspace.id), () => true);
   const { data: invitations } = useQuery({
     queryKey: invitationsKey(workspace.id),
     queryFn: () => client.workspace(workspace.id).invitations(),
-  })
+  });
 
   return (
     <div>
@@ -451,14 +434,13 @@ export function TeamSettings({ workspace }: { workspace: WorkspaceSummary }) {
 
         <h2 className={heading}>Roles</h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          <b className="font-medium text-foreground">Members</b> use every Janet here, start chats,
-          read each other's, and make new Janets.{" "}
-          <b className="font-medium text-foreground">Admins</b> also invite and remove people,
+          <b className="font-medium text-foreground">Members</b> use every Janet here, start chats, read each other's,
+          and make new Janets. <b className="font-medium text-foreground">Admins</b> also invite and remove people,
           {household
             ? ` set up ${JANET_PRIME_NAME}, and move or delete other Janets.`
             : " rename the team, and move or delete its Janets."}{" "}
-          The <b className="font-medium text-foreground">owner</b> also decides who is an admin, and
-          can {household ? "transfer ownership." : "hand the team on or delete it."}
+          The <b className="font-medium text-foreground">owner</b> also decides who is an admin, and can{" "}
+          {household ? "transfer ownership." : "hand the team on or delete it."}
         </p>
 
         {!household && workspace.role === "owner" ? (
@@ -479,14 +461,14 @@ export function TeamSettings({ workspace }: { workspace: WorkspaceSummary }) {
                     destructive: true,
                   }))
                 ) {
-                  return
+                  return;
                 }
                 void run("delete", () =>
                   change(async () => {
-                    await client.workspace(workspace.id).remove()
-                    await navigate({ to: "/" })
+                    await client.workspace(workspace.id).remove();
+                    await navigate({ to: "/" });
                   }),
-                )
+                );
               }}
             >
               {doing === "delete" ? "Deleting…" : `Delete ${workspace.name}`}
@@ -497,5 +479,5 @@ export function TeamSettings({ workspace }: { workspace: WorkspaceSummary }) {
       <InviteDialog workspace={workspace} open={inviting} onOpenChange={setInviting} />
       {confirming}
     </div>
-  )
+  );
 }

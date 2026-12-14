@@ -4,20 +4,20 @@ import {
   readVisualSave,
   readVisualSay,
   type VisualTheme,
-} from "@do-computer/protocol"
-import { useEffect, useMemo, useRef } from "react"
-import { Linking, Platform, View } from "react-native"
-import { WebView } from "react-native-webview"
-import type { VisualPageProps } from "./visual-frame"
+} from "@do-computer/protocol";
+import { useEffect, useMemo, useRef } from "react";
+import { Linking, Platform, View } from "react-native";
+import { WebView } from "react-native-webview";
+import type { VisualPageProps } from "./visual-frame";
 
 // The names a visual's own script uses (see packages/protocol/src/visual.ts). A visual speaks
 // to the window around it, and on a phone there is none: it is the whole of a web view. So the
 // little its script would have done in a frame is done here, in the same words.
-const SIZE_CHANGED = "ui/notifications/size-changed"
-const MESSAGE = "ui/message"
+const SIZE_CHANGED = "ui/notifications/size-changed";
+const MESSAGE = "ui/message";
 
-const DISPLAY_MODE = "ui/request-display-mode"
-const DOWNLOAD_FILE = "ui/download-file"
+const DISPLAY_MODE = "ui/request-display-mode";
+const DOWNLOAD_FILE = "ui/download-file";
 
 /**
  * Run in the page: `dc.say`, `dc.expand` and `dc.save` there speak to the window around the
@@ -35,7 +35,7 @@ export const SAY_SCRIPT =
   `uri:"file:///"+encodeURIComponent(String(b)),mimeType:y?String(y):"text/plain",text:String(t)}}]});},` +
   `p=function(v){if(v&&typeof v==="object"){v.say=s;v.expand=x;v.save=w;}return v;};p(d);` +
   `try{Object.defineProperty(window,"dc",{configurable:true,enumerable:true,` +
-  `get:function(){return d;},set:function(v){d=p(v);}});}catch(e){}})();true;`
+  `get:function(){return d;},set:function(v){d=p(v);}});}catch(e){}})();true;`;
 
 /** Run in the page: lay it out as part of an answer, and say how tall it is whenever that changes. */
 const HOST_SCRIPT =
@@ -46,16 +46,14 @@ const HOST_SCRIPT =
   `{jsonrpc:"2.0",method:${JSON.stringify(SIZE_CHANGED)},params:{height:v}}));};` +
   `if(window.ResizeObserver){o=new ResizeObserver(z);o.observe(r);if(document.body)o.observe(document.body);}` +
   `document.addEventListener("DOMContentLoaded",function(){if(o&&document.body)o.observe(document.body);z();});` +
-  `window.addEventListener("load",z);z();})();true;`
+  `window.addEventListener("load",z);z();})();true;`;
 
 /** Run in the page when the app's colors change: what the page's script does with a message. */
 const themeScript = (theme: VisualTheme) =>
   `(function(){var r=document.documentElement;if(!r)return;` +
   `r.setAttribute("data-dc-theme",${JSON.stringify(theme.appearance)});` +
-  (theme.color === undefined
-    ? ""
-    : `r.style.setProperty("--agent-color",${JSON.stringify(theme.color)});`) +
-  `})();true;`
+  (theme.color === undefined ? "" : `r.style.setProperty("--agent-color",${JSON.stringify(theme.color)});`) +
+  `})();true;`;
 
 /**
  * A visual's page on a phone: a web view of its own, kept apart from the app. It has no session
@@ -63,29 +61,21 @@ const themeScript = (theme: VisualTheme) =>
  * What a page may ask of a chat (`dc.say`, `dc.expand`, `dc.save`) is done only just after the
  * reader touched the page: a page does none of them by itself.
  */
-export function VisualPage({
-  src,
-  title,
-  theme,
-  onHeight,
-  onSay,
-  onExpand,
-  onSave,
-}: VisualPageProps) {
-  const web = useRef<WebView>(null)
-  const page = useMemo(() => src.split("#")[0], [src])
+export function VisualPage({ src, title, theme, onHeight, onSay, onExpand, onSave }: VisualPageProps) {
+  const web = useRef<WebView>(null);
+  const page = useMemo(() => src.split("#")[0], [src]);
   // When the reader last touched the page: only a link they tapped is followed, and only what
   // the page says just after a touch is put in the message box.
-  const touched = useRef(0)
+  const touched = useRef(0);
   useEffect(() => {
-    web.current?.injectJavaScript(themeScript(theme))
-  }, [theme])
+    web.current?.injectJavaScript(themeScript(theme));
+  }, [theme]);
   return (
     <View
       accessibilityLabel={title}
       style={{ flex: 1 }}
       onTouchStart={() => {
-        touched.current = Date.now()
+        touched.current = Date.now();
       }}
     >
       <WebView
@@ -110,32 +100,31 @@ export function VisualPage({
         injectedJavaScript={SAY_SCRIPT + HOST_SCRIPT + themeScript(theme)}
         onMessage={(event) => {
           try {
-            const data: unknown = JSON.parse(event.nativeEvent.data)
-            const tall = readVisualHeight(data)
-            if (tall !== undefined) return onHeight(tall)
+            const data: unknown = JSON.parse(event.nativeEvent.data);
+            const tall = readVisualHeight(data);
+            if (tall !== undefined) return onHeight(tall);
             // A page does nothing of these by itself: the reader has to have just touched it.
-            if (Date.now() - touched.current >= 2_000) return
-            const said = readVisualSay(data)
-            if (said !== undefined) return onSay(said.text)
-            const mode = readVisualMode(data)
-            if (mode !== undefined) return mode.mode === "fullscreen" ? onExpand() : undefined
-            const saved = readVisualSave(data)
-            if (saved !== undefined) onSave(saved)
+            if (Date.now() - touched.current >= 2_000) return;
+            const said = readVisualSay(data);
+            if (said !== undefined) return onSay(said.text);
+            const mode = readVisualMode(data);
+            if (mode !== undefined) return mode.mode === "fullscreen" ? onExpand() : undefined;
+            const saved = readVisualSave(data);
+            if (saved !== undefined) onSave(saved);
           } catch {
             // Not something a visual says.
           }
         }}
         onShouldStartLoadWithRequest={(request) => {
-          if (request.url.split("#")[0] === page || request.url === "about:blank") return true
+          if (request.url.split("#")[0] === page || request.url === "about:blank") return true;
           // Something the page frames inside itself is the page's own business.
-          if (Platform.OS === "ios" && request.isTopFrame === false) return true
+          if (Platform.OS === "ios" && request.isTopFrame === false) return true;
           const tapped =
-            Date.now() - touched.current < 2_000 &&
-            (Platform.OS !== "ios" || request.navigationType === "click")
-          if (tapped && /^https?:\/\//i.test(request.url)) void Linking.openURL(request.url)
-          return false
+            Date.now() - touched.current < 2_000 && (Platform.OS !== "ios" || request.navigationType === "click");
+          if (tapped && /^https?:\/\//i.test(request.url)) void Linking.openURL(request.url);
+          return false;
         }}
       />
     </View>
-  )
+  );
 }

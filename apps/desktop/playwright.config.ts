@@ -1,4 +1,4 @@
-import { defineConfig } from "@playwright/test"
+import { defineConfig } from "@playwright/test";
 
 /**
  * The app itself, started as its owner would start it, against the built Node server. Build
@@ -14,4 +14,4 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"], ["../web/e2e/flaky.ts"]],
   use: { trace: "retain-on-failure" },
-})
+});

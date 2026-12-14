@@ -1,4 +1,4 @@
-import { ApiError, type Me } from "@do-computer/client"
+import { ApiError, type Me } from "@do-computer/client";
 import {
   type AgentSummary,
   AVATAR_COLORS,
@@ -6,136 +6,115 @@ import {
   avatarSvg,
   type Dood,
   randomId,
-} from "@do-computer/protocol"
-import {
-  CheckCircleIcon,
-  DiceFiveIcon,
-  GithubLogoIcon,
-  GoogleLogoIcon,
-} from "@phosphor-icons/react"
-import { useQuery } from "@tanstack/react-query"
-import { useNavigate } from "@tanstack/react-router"
-import { useSetAtom } from "jotai"
-import { useCallback, useEffect, useRef, useState } from "react"
-import { flushSync } from "react-dom"
-import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Spinner } from "@/components/ui/spinner"
-import { authClient } from "@/lib/auth-client"
-import { client } from "@/lib/client"
-import { agentKey, agentsKey, meKey } from "@/lib/collections"
-import { desktop, signInThroughBrowser } from "@/lib/desktop"
-import { rememberLastAgent } from "@/lib/last-agent"
-import { loadMascot, loadSky, mascotWardrobe, prefersCalm } from "@/lib/mascot"
-import { queryClient } from "@/lib/query"
-import { cn } from "@/lib/utils"
-import {
-  firstRunOverAtom,
-  handingOver,
-  rememberMeeting,
-  sentFrom,
-  welcomeOpenAtom,
-} from "@/lib/welcome"
-import { Stage } from "./stage.ts"
-import { Thinking } from "./thinking.tsx"
+} from "@do-computer/protocol";
+import { CheckCircleIcon, DiceFiveIcon, GithubLogoIcon, GoogleLogoIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { useSetAtom } from "jotai";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
+import { authClient } from "@/lib/auth-client";
+import { client } from "@/lib/client";
+import { agentKey, agentsKey, meKey } from "@/lib/collections";
+import { desktop, signInThroughBrowser } from "@/lib/desktop";
+import { rememberLastAgent } from "@/lib/last-agent";
+import { loadMascot, loadSky, mascotWardrobe, prefersCalm } from "@/lib/mascot";
+import { queryClient } from "@/lib/query";
+import { cn } from "@/lib/utils";
+import { firstRunOverAtom, handingOver, rememberMeeting, sentFrom, welcomeOpenAtom } from "@/lib/welcome";
+import { Stage } from "./stage.ts";
+import { Thinking } from "./thinking.tsx";
 
 /** What the card under the egg is asking. */
-type Step = "hello" | "you" | "name" | "model" | "computer" | "wake" | "out" | "wait"
+type Step = "hello" | "you" | "name" | "model" | "computer" | "wake" | "out" | "wait";
 /** What was said to "may I work on this computer?". */
-type Share = "yes" | "read" | "no"
+type Share = "yes" | "read" | "no";
 type Methods = {
-  google: boolean
-  github: boolean
-  password: boolean
-  signup: "open" | "invite" | "waitlist"
-}
+  google: boolean;
+  github: boolean;
+  password: boolean;
+  signup: "open" | "invite" | "waitlist";
+};
 
 type View = {
-  step: Step
+  step: Step;
   /** Whether the card is on show. It goes away between steps, and for the hatch. */
-  on: boolean
+  on: boolean;
   /** The "who are you" card is for signing in, not for making an account. */
-  signingIn: boolean
+  signingIn: boolean;
   /** Waiting for the owner to sign in in their own browser. */
-  waiting: boolean
-  busy: boolean
-  error?: string
+  waiting: boolean;
+  busy: boolean;
+  error?: string;
   /** What its person is called. */
-  first: string
+  first: string;
   /** What the agent is called, once it is. */
-  name: string
-  color: AvatarColorId
-  hatched: boolean
+  name: string;
+  color: AvatarColorId;
+  hatched: boolean;
   /** It is a Janet that was hatched in a post, out already, and here to be claimed. */
-  fromPost: boolean
+  fromPost: boolean;
   /** They are on the waiting list: what they hatch is theirs, and waits with them. */
-  listed: boolean
-  share?: Share
-  pairing?: "pairing" | "paired"
+  listed: boolean;
+  share?: Share;
+  pairing?: "pairing" | "paired";
   /** What this computer is known as, once it is paired. */
-  computer?: string
-}
+  computer?: string;
+};
 
-const SUGGESTIONS = [
-  "Pip",
-  "Mochi",
-  "Juniper",
-  "Biscuit",
-  "Tarn",
-  "Wren",
-  "Sorrel",
-  "Nori",
-  "Pebble",
-]
-const NIGHT = "#05071a"
+const SUGGESTIONS = ["Pip", "Mochi", "Juniper", "Biscuit", "Tarn", "Wren", "Sorrel", "Nori", "Pebble"];
+const NIGHT = "#05071a";
 /** How long the card takes to go, before the next one comes. */
-const CARD_MS = 230
+const CARD_MS = 230;
 /** How long the creature takes from the island to its place in the chat. */
-const FLIGHT_MS = 950
+const FLIGHT_MS = 950;
 /**
  * How long a Janet may take to become an agent before it says that it is. Sooner than this and
  * its card would only come and go again.
  */
-const WAKE_PATIENCE_MS = 400
+const WAKE_PATIENCE_MS = 400;
 /** As many letters as any line has: all of it has been said. */
-const ALL = Number.MAX_SAFE_INTEGER
+const ALL = Number.MAX_SAFE_INTEGER;
 
-const hexOf = (id: AvatarColorId) => AVATAR_COLORS.find((color) => color.id === id)!.hex
-const firstName = (full: string) => full.trim().split(/\s+/)[0] || "you"
+const hexOf = (id: AvatarColorId) => AVATAR_COLORS.find((color) => color.id === id)!.hex;
+const firstName = (full: string) => full.trim().split(/\s+/)[0] || "you";
 
 /** What the egg, and then the creature, says at each step. */
 function lineOf(view: View, here: boolean): string {
-  const { first, name } = view
+  const { first, name } = view;
   switch (view.step) {
     case "hello":
-      return "Oof. That was a long way down. Hello? Is somebody out there?"
+      return "Oof. That was a long way down. Hello? Is somebody out there?";
     case "you":
-      if (view.waiting) return "I’ll wait here while you sign in in your browser."
-      if (view.signingIn) return "Have we met before? Tell me who you are and I’ll know."
+      if (view.waiting) return "I’ll wait here while you sign in in your browser.";
+      if (view.signingIn) return "Have we met before? Tell me who you are and I’ll know.";
       return view.fromPost
         ? `I’m ${name}! I hatched in a post, and I’d like to be yours. Who are you?`
-        : "Oh good, a voice! It’s dark inside this egg, so tell me: who are you?"
+        : "Oh good, a voice! It’s dark inside this egg, so tell me: who are you?";
     case "name":
-      return `Nice to meet you, ${first}. I don’t have a name yet. What will you call me?`
+      return `Nice to meet you, ${first}. I don’t have a name yet. What will you call me?`;
     case "model":
-      return `${name}. I like that. What should I think with?`
+      return `${name}. I like that. What should I think with?`;
     case "computer":
-      return "That will do nicely. One more thing before I come out: may I work on this computer?"
+      return "That will do nicely. One more thing before I come out: may I work on this computer?";
     case "wake":
-      return `I’m ${name}, and I’m yours now, ${first}! Give me a moment to wake up.`
+      return `I’m ${name}, and I’m yours now, ${first}! Give me a moment to wake up.`;
     case "wait":
-      return `You’re on the list, ${first}. I’ll be right here, and we’ll get started the moment it’s your turn.`
+      return `You’re on the list, ${first}. I’ll be right here, and we’ll get started the moment it’s your turn.`;
     case "out":
-      if (!here || view.share === undefined) return `There you are, ${first}! Shall we get started?`
+      if (!here || view.share === undefined) return `There you are, ${first}! Shall we get started?`;
       return `There you are, ${first}! ${
         view.share === "yes"
           ? "This computer is ours to work on now."
           : view.share === "read"
             ? "I’ll only read files here until you say otherwise."
             : "I’ll stay off this computer until you say otherwise."
-      } Shall we?`
+      } Shall we?`;
   }
 }
 
@@ -144,36 +123,36 @@ function lineOf(view: View, here: boolean): string {
  * been said, a change to them under the same key is shown whole.
  */
 function useTyped(text: string, key: string, on: boolean, each: (count: number) => void) {
-  const [at, setAt] = useState({ key, count: 0 })
+  const [at, setAt] = useState({ key, count: 0 });
   // Under a new key nothing has been said yet, from the first moment it is the key.
-  const count = at.key === key ? at.count : prefersCalm() ? ALL : 0
-  const said = count >= text.length
-  const heard = useRef(each)
-  heard.current = each
+  const count = at.key === key ? at.count : prefersCalm() ? ALL : 0;
+  const said = count >= text.length;
+  const heard = useRef(each);
+  heard.current = each;
   useEffect(() => {
-    if (!on || said) return
+    if (!on || said) return;
     const timer = setTimeout(
       () => {
-        const next = count + 1
-        heard.current(next)
-        setAt({ key, count: next >= text.length ? ALL : next })
+        const next = count + 1;
+        heard.current(next);
+        setAt({ key, count: next >= text.length ? ALL : next });
       },
       /[.,!?:]/.test(text[count - 1] ?? "") ? 190 : 24,
-    )
-    return () => clearTimeout(timer)
-  }, [on, said, count, text, key])
+    );
+    return () => clearTimeout(timer);
+  }, [on, said, count, text, key]);
   return {
     shown: said ? text : text.slice(0, count),
     said,
     finish: () => setAt({ key, count: ALL }),
-  }
+  };
 }
 
 /** The pictures of the creature under the scene that are large enough to be where it is going. */
 function places(scene: HTMLElement): HTMLElement[] {
-  return [
-    ...document.querySelectorAll<HTMLElement>('[role="img"][aria-label="Janet avatar"]'),
-  ].filter((face) => !scene.contains(face) && face.offsetWidth >= 120)
+  return [...document.querySelectorAll<HTMLElement>('[role="img"][aria-label="Janet avatar"]')].filter(
+    (face) => !scene.contains(face) && face.offsetWidth >= 120,
+  );
 }
 
 /**
@@ -181,22 +160,22 @@ function places(scene: HTMLElement): HTMLElement[] {
  * on the page, once it has stopped moving about.
  */
 async function landing(scene: HTMLElement): Promise<DOMRect | null> {
-  let last: DOMRect | undefined
+  let last: DOMRect | undefined;
   for (let tries = 0; tries < 50; tries++) {
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    let best: HTMLElement | undefined
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    let best: HTMLElement | undefined;
     for (const face of places(scene)) {
-      if (best === undefined || face.offsetWidth > best.offsetWidth) best = face
+      if (best === undefined || face.offsetWidth > best.offsetWidth) best = face;
     }
-    const canvas = best?.querySelector("canvas")
-    if (best === undefined || !canvas) continue
-    const rect = canvas.getBoundingClientRect()
+    const canvas = best?.querySelector("canvas");
+    if (best === undefined || !canvas) continue;
+    const rect = canvas.getBoundingClientRect();
     if (last !== undefined && last.left === rect.left && last.top === rect.top && rect.width > 0) {
-      return rect
+      return rect;
     }
-    last = rect
+    last = rect;
   }
-  return null
+  return null;
 }
 
 /**
@@ -206,21 +185,21 @@ async function landing(scene: HTMLElement): Promise<DOMRect | null> {
  * come onto the page when the chat does. What is given back shows them again.
  */
 function unseen(scene: HTMLElement): () => void {
-  const hidden = new Set<HTMLElement>()
-  let frame = 0
+  const hidden = new Set<HTMLElement>();
+  let frame = 0;
   const look = () => {
     for (const face of places(scene)) {
-      if (hidden.has(face)) continue
-      hidden.add(face)
-      face.style.visibility = "hidden"
+      if (hidden.has(face)) continue;
+      hidden.add(face);
+      face.style.visibility = "hidden";
     }
-    frame = requestAnimationFrame(look)
-  }
-  look()
+    frame = requestAnimationFrame(look);
+  };
+  look();
   return () => {
-    cancelAnimationFrame(frame)
-    for (const face of hidden) face.style.visibility = ""
-  }
+    cancelAnimationFrame(frame);
+    for (const face of hidden) face.style.visibility = "";
+  };
 }
 
 /**
@@ -234,51 +213,51 @@ function unseen(scene: HTMLElement): () => void {
  * they left off, with nothing hatched for them and nothing asked.
  */
 export default function WelcomeScene() {
-  const navigate = useNavigate()
-  const setOpen = useSetAtom(welcomeOpenAtom)
-  const setOver = useSetAtom(firstRunOverAtom)
-  const bridge = desktop()
+  const navigate = useNavigate();
+  const setOpen = useSetAtom(welcomeOpenAtom);
+  const setOver = useSetAtom(firstRunOverAtom);
+  const bridge = desktop();
   /**
    * The page that sent them here to come back to it, as an invitation does. They are taken
    * there when the scene is over, and not to the chat. Read once: the scene outlives its page.
    */
-  const [next] = useState(() => sentFrom())
-  const root = useRef<HTMLDivElement>(null)
-  const skyCanvas = useRef<HTMLCanvasElement>(null)
-  const egg = useRef<HTMLDivElement>(null)
-  const creature = useRef<HTMLCanvasElement>(null)
-  const card = useRef<HTMLDivElement>(null)
-  const stage = useRef<Stage | null>(null)
-  const agent = useRef<AgentSummary | undefined>(undefined)
+  const [next] = useState(() => sentFrom());
+  const root = useRef<HTMLDivElement>(null);
+  const skyCanvas = useRef<HTMLCanvasElement>(null);
+  const egg = useRef<HTMLDivElement>(null);
+  const creature = useRef<HTMLCanvasElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const stage = useRef<Stage | null>(null);
+  const agent = useRef<AgentSummary | undefined>(undefined);
   /** The Janet this is about: one hatched in a post, or the one someone waiting has. */
-  const met = useRef<Dood | undefined>(undefined)
+  const met = useRef<Dood | undefined>(undefined);
   /** A Janet the address asks to be made theirs, with the key its hatcher was given. Read once. */
   const claim = useRef(
     (() => {
-      const asked = new URLSearchParams(typeof location === "undefined" ? "" : location.search)
-      const id = asked.get("dood")
-      return id === null || id === "" ? undefined : { id, key: asked.get("key") ?? "" }
+      const asked = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
+      const id = asked.get("dood");
+      return id === null || id === "" ? undefined : { id, key: asked.get("key") ?? "" };
     })(),
-  )
+  );
   /** What the egg of a new agent grows from. Its agent is given the same, so it hatches as itself. */
-  const seed = useRef(randomId().slice(0, 8))
-  const gone = useRef(false)
+  const seed = useRef(randomId().slice(0, 8));
+  const gone = useRef(false);
   /** They said they have an account before the egg said hello: it is not said after all. */
-  const known = useRef(false)
+  const known = useRef(false);
   /** Whether the scene can be drawn. Undefined until that is known. */
-  const [drawn, setDrawn] = useState<boolean>()
+  const [drawn, setDrawn] = useState<boolean>();
   /**
    * Whether the egg is where it starts: up in the sky to fall, or down on the island. Until it
    * is known who is here that is not known either, and the egg, which can be drawn sooner, was
    * seen standing in an empty night for as long as the answer took.
    */
-  const [placed, setPlaced] = useState(false)
-  const [falling, setFalling] = useState(false)
-  const [titled, setTitled] = useState(false)
+  const [placed, setPlaced] = useState(false);
+  const [falling, setFalling] = useState(false);
+  const [titled, setTitled] = useState(false);
   /** Nobody is signed in: whoever is here may be someone the deployment knows. */
-  const [stranger, setStranger] = useState(false)
-  const [leaving, setLeaving] = useState(false)
-  const [openAtLogin, setOpenAtLogin] = useState(true)
+  const [stranger, setStranger] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [openAtLogin, setOpenAtLogin] = useState(true);
   const [view, setView] = useState<View>({
     step: "hello",
     on: false,
@@ -291,92 +270,89 @@ export default function WelcomeScene() {
     hatched: false,
     fromPost: false,
     listed: false,
-  })
-  const seen = useRef(view)
-  seen.current = view
-  const patch = useCallback(
-    (change: Partial<View>) => setView((was) => ({ ...was, ...change })),
-    [],
-  )
+  });
+  const seen = useRef(view);
+  seen.current = view;
+  const patch = useCallback((change: Partial<View>) => setView((was) => ({ ...was, ...change })), []);
   const { data: methods } = useQuery({
     queryKey: ["auth-methods"],
     queryFn: async (): Promise<Methods> => (await fetch("/api/auth-methods")).json(),
-  })
+  });
   // Where the deployment takes no passwords, a provider says who someone is, new or not.
-  const typing = methods?.password !== false
+  const typing = methods?.password !== false;
   /** The app runs the server itself: its owner says only what they are called. */
-  const local = bridge?.local === true && bridge.signInHere !== undefined
+  const local = bridge?.local === true && bridge.signInHere !== undefined;
   /** Whether this computer is one to ask about: in the app, on its first run, and not shared yet. */
-  const here = bridge !== undefined && !bridge.welcomed && bridge.sharing === "off"
+  const here = bridge !== undefined && !bridge.welcomed && bridge.sharing === "off";
 
   const later = useCallback((act: () => void, ms: number) => {
     setTimeout(() => {
-      if (!gone.current) act()
-    }, ms)
-  }, [])
+      if (!gone.current) act();
+    }, ms);
+  }, []);
   /** The card goes, and comes back asking the next thing. */
   const say = useCallback(
     (step: Step, change: Partial<View> = {}) => {
-      patch({ on: false })
-      later(() => patch({ ...change, step, on: true, busy: false, error: change.error }), CARD_MS)
+      patch({ on: false });
+      later(() => patch({ ...change, step, on: true, busy: false, error: change.error }), CARD_MS);
     },
     [patch, later],
-  )
+  );
 
   /** The shell breaks, the sun comes up, and then it is out and has something to say. */
   const hatch = useCallback(
     (then: () => void) => {
-      const drawing = stage.current
-      patch({ on: false })
+      const drawing = stage.current;
+      patch({ on: false });
       if (drawing === null) {
-        patch({ hatched: true })
-        return then()
+        patch({ hatched: true });
+        return then();
       }
       later(() => {
         // The card is gone, and the island has the whole picture again.
-        drawing.sky.clear(null)
+        drawing.sky.clear(null);
         drawing.orb.hatch({
           onOut: () => {
-            drawing.sky.flash(0.55)
-            drawing.sky.dawn(3)
-            drawing.sky.bump(0.9)
-            drawing.sky.confetti(AVATAR_COLORS.map((color) => color.hex))
+            drawing.sky.flash(0.55);
+            drawing.sky.dawn(3);
+            drawing.sky.bump(0.9);
+            drawing.sky.confetti(AVATAR_COLORS.map((color) => color.hex));
           },
           onDone: () => {
-            if (gone.current) return
-            drawing.orb.notice = true
-            patch({ hatched: true })
-            then()
+            if (gone.current) return;
+            drawing.orb.notice = true;
+            patch({ hatched: true });
+            then();
           },
-        })
-      }, CARD_MS)
+        });
+      }, CARD_MS);
     },
     [patch, later],
-  )
+  );
 
   /** A Janet is on the island, out of its egg, as it was when it was last seen. */
   const show = useCallback(
     (dood: Dood) => {
-      met.current = dood
+      met.current = dood;
       const color = AVATAR_COLORS.some((entry) => entry.id === dood.avatar.color)
         ? (dood.avatar.color as AvatarColorId)
-        : seen.current.color
-      seed.current = dood.avatar.seed
-      const drawing = stage.current
+        : seen.current.color;
+      seed.current = dood.avatar.seed;
+      const drawing = stage.current;
       if (drawing !== null) {
-        drawing.orb.setSeed(dood.avatar.seed)
-        drawing.orb.setColor(hexOf(color))
-        drawing.orb.setState("idle")
-        drawing.orb.notice = true
-        mascotWardrobe()?.dress(drawing.orb, dood.outfit)
-        drawing.sky.land()
-        drawing.sky.dawn(3, true)
-        drawing.measure()
+        drawing.orb.setSeed(dood.avatar.seed);
+        drawing.orb.setColor(hexOf(color));
+        drawing.orb.setState("idle");
+        drawing.orb.notice = true;
+        mascotWardrobe()?.dress(drawing.orb, dood.outfit);
+        drawing.sky.land();
+        drawing.sky.dawn(3, true);
+        drawing.measure();
       }
-      patch({ name: dood.name, color, hatched: true })
+      patch({ name: dood.name, color, hatched: true });
     },
     [patch],
-  )
+  );
 
   /**
    * Someone is signed in here now. What comes next depends on whether they have an agent.
@@ -384,12 +360,12 @@ export default function WelcomeScene() {
    */
   const arrived = useCallback(
     async (known?: Me) => {
-      if (known === undefined) queryClient.removeQueries({ queryKey: meKey })
+      if (known === undefined) queryClient.removeQueries({ queryKey: meKey });
       // A Janet they hatched in a post is made theirs before anything is asked. Nothing else
       // waits for that, or is waited for by it: each is a trip to the server, and the island
       // has nobody on it until the Janet can be shown.
-      const asked = claim.current
-      claim.current = undefined
+      const asked = claim.current;
+      claim.current = undefined;
       const claiming =
         asked === undefined
           ? undefined
@@ -398,96 +374,91 @@ export default function WelcomeScene() {
               (error: unknown) => ({
                 problem: error instanceof Error ? error.message : undefined,
               }),
-            )
+            );
       // Someone on the waiting list has no agents to list, and is told so.
       const listing = client.listAgents().catch((error: unknown) => {
-        if (error instanceof ApiError && error.code === "waitlisted") return []
-        throw error
-      })
+        if (error instanceof ApiError && error.code === "waitlisted") return [];
+        throw error;
+      });
       // Whoever has a Janet is never asked what agents they have.
-      listing.catch(() => {})
-      const me = known ?? (await client.me())
-      const first = firstName(me.user.name)
-      const drawing = stage.current
-      let dood = me.dood
-      let problem: string | undefined
+      listing.catch(() => {});
+      const me = known ?? (await client.me());
+      const first = firstName(me.user.name);
+      const drawing = stage.current;
+      let dood = me.dood;
+      let problem: string | undefined;
       if (claiming !== undefined) {
-        const claimed = await claiming
-        if ("dood" in claimed) dood = claimed.dood
-        else problem = claimed.problem
+        const claimed = await claiming;
+        if ("dood" in claimed) dood = claimed.dood;
+        else problem = claimed.problem;
       }
       // What is kept says they have it, until it is their agent.
-      const { dood: _was, ...rest } = me
-      queryClient.setQueryData(meKey, dood === undefined ? rest : { ...rest, dood })
-      const settled = { first, signingIn: false, waiting: false, error: problem }
+      const { dood: _was, ...rest } = me;
+      queryClient.setQueryData(meKey, dood === undefined ? rest : { ...rest, dood });
+      const settled = { first, signingIn: false, waiting: false, error: problem };
       if (dood !== undefined) {
         // It is on the island from the moment it is known to be theirs, and not only once it
         // has become their agent, which takes a good while longer.
-        show(dood)
-        setPlaced(true)
+        show(dood);
+        setPlaced(true);
       }
       if (me.waiting) {
-        if (dood !== undefined) return say("wait", { ...settled, listed: true })
+        if (dood !== undefined) return say("wait", { ...settled, listed: true });
         // Someone new, who will wait: what they hatch now is theirs, and waits with them.
-        drawing?.orb.crack(0.34)
-        drawing?.sky.chips(hexOf(seen.current.color))
-        drawing?.sky.dawn(1)
-        return say("name", { ...settled, listed: true })
+        drawing?.orb.crack(0.34);
+        drawing?.sky.chips(hexOf(seen.current.color));
+        drawing?.sky.dawn(1);
+        return say("name", { ...settled, listed: true });
       }
       if (dood !== undefined) {
         // It is theirs, and the app is theirs to use: it becomes their agent as it is. Where
         // that takes a while it says so, and is not left standing there with nothing to say.
-        let woken = false
+        let woken = false;
         later(() => {
-          if (woken) return
-          patch({ on: false })
+          if (woken) return;
+          patch({ on: false });
           later(() => {
-            if (!woken) patch({ ...settled, step: "wake", on: true, busy: false })
-          }, CARD_MS)
-        }, WAKE_PATIENCE_MS)
+            if (!woken) patch({ ...settled, step: "wake", on: true, busy: false });
+          }, CARD_MS);
+        }, WAKE_PATIENCE_MS);
         try {
-          const agentId = await client.doods.wake(dood.id)
-          queryClient.setQueryData(meKey, rest)
-          const state = await client.agent(agentId).state()
-          queryClient.setQueryData(agentKey(agentId), state)
-          agent.current = state.agent
+          const agentId = await client.doods.wake(dood.id);
+          queryClient.setQueryData(meKey, rest);
+          const state = await client.agent(agentId).state();
+          queryClient.setQueryData(agentKey(agentId), state);
+          agent.current = state.agent;
         } finally {
-          woken = true
+          woken = true;
         }
-        return say("out", settled)
+        return say("out", settled);
       }
-      const agents = await listing
+      const agents = await listing;
       if (agents.length === 0) {
         // Someone new. Knowing who they are is the first crack.
-        drawing?.orb.crack(0.34)
-        drawing?.sky.chips(hexOf(seen.current.color))
-        drawing?.sky.dawn(1)
-        return say("name", settled)
+        drawing?.orb.crack(0.34);
+        drawing?.sky.chips(hexOf(seen.current.color));
+        drawing?.sky.dawn(1);
+        return say("name", settled);
       }
       // They have been here before, and the scene is not for them: on to where they left off,
       // or to the page that sent them. In the desktop app that is where this computer is asked
       // about.
-      await navigate({ href: next ?? "/" })
-      setOpen(false)
+      await navigate({ href: next ?? "/" });
+      setOpen(false);
     },
     [navigate, next, say, setOpen, show, later, patch],
-  )
+  );
 
   // The scene is set up once: what can be drawn, who is signed in, and so where it starts.
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, as it opens
   useEffect(() => {
-    gone.current = false
+    gone.current = false;
     const begin = async () => {
-      const [core, sky] = await Promise.all([loadMascot(), loadSky()])
-      if (gone.current) return
-      const calm = prefersCalm()
+      const [core, sky] = await Promise.all([loadMascot(), loadSky()]);
+      if (gone.current) return;
+      const calm = prefersCalm();
       const drawing =
-        core !== null &&
-        sky !== null &&
-        root.current &&
-        skyCanvas.current &&
-        egg.current &&
-        creature.current
+        core !== null && sky !== null && root.current && skyCanvas.current && egg.current && creature.current
           ? Stage.make(
               { core, sky },
               {
@@ -499,47 +470,45 @@ export default function WelcomeScene() {
               { seed: seed.current, color: hexOf("tide") },
               calm,
             )
-          : null
-      stage.current = drawing
-      if (drawing !== null) drawing.card = card.current
-      setDrawn(drawing !== null)
+          : null;
+      stage.current = drawing;
+      if (drawing !== null) drawing.card = card.current;
+      setDrawn(drawing !== null);
       // A Janet that was hatched in a post is asked for along with who is here, and not after.
       const posting =
-        claim.current === undefined
-          ? undefined
-          : client.doods.get(claim.current.id).catch(() => undefined)
+        claim.current === undefined ? undefined : client.doods.get(claim.current.id).catch(() => undefined);
       const me = await client.me().catch((error: unknown) => {
-        if (error instanceof ApiError && error.status === 401) return undefined
-        throw error
-      })
-      if (gone.current) return
+        if (error instanceof ApiError && error.status === 401) return undefined;
+        throw error;
+      });
+      if (gone.current) return;
       if (me !== undefined) {
         // Whoever has a Janet already is sent on, and sees no egg on the way.
         try {
-          return await arrived(me)
+          return await arrived(me);
         } finally {
-          setPlaced(true)
+          setPlaced(true);
         }
       }
       // A sign-in elsewhere that came back with nobody signed in says why in the address.
-      const failed = new URLSearchParams(location.search).get("error")
+      const failed = new URLSearchParams(location.search).get("error");
       // A Janet that was hatched in a post is out already, and is the one asking.
-      const posted = await posting
-      if (gone.current) return
+      const posted = await posting;
+      if (gone.current) return;
       if (posted !== undefined) {
-        show(posted)
-        setPlaced(true)
+        show(posted);
+        setPlaced(true);
         return say("you", {
           fromPost: true,
           ...(failed === null ? {} : { error: "That sign-in did not work. Try again." }),
-        })
+        });
       }
-      claim.current = undefined
+      claim.current = undefined;
       // The egg says hello to whoever is here. It may be someone the deployment knows.
-      if (failed === null) setStranger(true)
+      if (failed === null) setStranger(true);
       if (failed !== null || drawing === null || calm) {
-        drawing?.sky.land()
-        setPlaced(true)
+        drawing?.sky.land();
+        setPlaced(true);
         return say(failed === null ? "hello" : "you", {
           ...(failed === null
             ? {}
@@ -549,68 +518,68 @@ export default function WelcomeScene() {
                     ? "Sign-up is by invitation on this deployment."
                     : "That sign-in did not work. Try again.",
               }),
-        })
+        });
       }
       drawing.sky.onLand = () => {
-        if (gone.current) return
-        setFalling(false)
-        setTitled(false)
-        drawing.orb.cheer()
+        if (gone.current) return;
+        setFalling(false);
+        setTitled(false);
+        drawing.orb.cheer();
         later(() => {
-          if (!known.current) say("hello")
-        }, 1100)
-      }
-      drawing.sky.fall()
-      setPlaced(true)
-      setFalling(true)
-      later(() => setTitled(true), 250)
-      later(() => setTitled(false), 1900)
-    }
+          if (!known.current) say("hello");
+        }, 1100);
+      };
+      drawing.sky.fall();
+      setPlaced(true);
+      setFalling(true);
+      later(() => setTitled(true), 250);
+      later(() => setTitled(false), 1900);
+    };
     begin().catch((error: unknown) => {
-      console.error(error)
-      if (gone.current) return
-      setPlaced(true)
-      say("you", { error: "Something went wrong. Try again." })
-    })
+      console.error(error);
+      if (gone.current) return;
+      setPlaced(true);
+      say("you", { error: "Something went wrong. Try again." });
+    });
     return () => {
-      gone.current = true
-      stage.current?.dispose()
-      stage.current = null
-    }
-  }, [])
+      gone.current = true;
+      stage.current?.dispose();
+      stage.current = null;
+    };
+  }, []);
 
   // Where the scene cannot be drawn, the plain egg stands in the room above the card, and so
   // has to be told where the card begins.
   useEffect(() => {
-    const scene = root.current
-    const asked = card.current
-    if (drawn !== false || scene === null || asked === null) return
-    const measure = () => scene.style.setProperty("--card-top", `${asked.offsetTop}px`)
-    const watch = new ResizeObserver(measure)
-    watch.observe(scene)
-    watch.observe(asked)
-    measure()
-    return () => watch.disconnect()
-  }, [drawn])
+    const scene = root.current;
+    const asked = card.current;
+    if (drawn !== false || scene === null || asked === null) return;
+    const measure = () => scene.style.setProperty("--card-top", `${asked.offsetTop}px`);
+    const watch = new ResizeObserver(measure);
+    watch.observe(scene);
+    watch.observe(asked);
+    measure();
+    return () => watch.disconnect();
+  }, [drawn]);
 
   const typed = useTyped(lineOf(view, here), view.step, view.on, (count) => {
-    const orb = stage.current?.orb
-    if (orb === undefined) return
+    const orb = stage.current?.orb;
+    if (orb === undefined) return;
     // It talks with its whole self once it is out. An egg can only rock.
-    if (seen.current.hatched) orb.feed("token")
-    else if (count % 14 === 1) orb.pet(count % 28 === 1 ? 1 : -1)
-  })
+    if (seen.current.hatched) orb.feed("token");
+    else if (count % 14 === 1) orb.pet(count % 28 === 1 ? 1 : -1);
+  });
   useEffect(() => {
-    const orb = stage.current?.orb
-    if (orb === undefined || !view.hatched || orb.getState() === "hatching") return
-    orb.setState(view.on && !typed.said ? "speaking" : "idle")
-  }, [view.hatched, view.on, typed.said])
+    const orb = stage.current?.orb;
+    if (orb === undefined || !view.hatched || orb.getState() === "hatching") return;
+    orb.setState(view.on && !typed.said ? "speaking" : "idle");
+  }, [view.hatched, view.on, typed.said]);
   // What a card asks for first is ready to be typed in, or pressed, once it has been asked.
   // biome-ignore lint/correctness/useExhaustiveDependencies: each step, and each change of what it shows
   useEffect(() => {
-    if (!view.on || !typed.said) return
-    card.current?.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true })
-  }, [view.on, typed.said, view.step, view.signingIn, view.waiting])
+    if (!view.on || !typed.said) return;
+    card.current?.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
+  }, [view.on, typed.said, view.step, view.signingIn, view.waiting]);
 
   /** Whatever went wrong, in words, with the card ready to be tried again. */
   const failed = (error: unknown) =>
@@ -618,22 +587,21 @@ export default function WelcomeScene() {
       busy: false,
       waiting: false,
       pairing: undefined,
-      error:
-        error instanceof Error && error.message ? error.message : "That did not work. Try again.",
-    })
+      error: error instanceof Error && error.message ? error.message : "That did not work. Try again.",
+    });
 
   const account = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const fields = new FormData(event.currentTarget)
-    const name = String(fields.get("name") ?? "")
-    const email = String(fields.get("email") ?? "")
-    const password = String(fields.get("password") ?? "")
-    patch({ busy: true, error: undefined })
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const name = String(fields.get("name") ?? "");
+    const email = String(fields.get("email") ?? "");
+    const password = String(fields.get("password") ?? "");
+    patch({ busy: true, error: undefined });
     if (local) {
-      const answer = await bridge.signInHere!(name.trim())
-      if (gone.current) return
-      if ("error" in answer) return patch({ busy: false, error: answer.error })
-      return void (await arrived().catch(failed))
+      const answer = await bridge.signInHere!(name.trim());
+      if (gone.current) return;
+      if ("error" in answer) return patch({ busy: false, error: answer.error });
+      return void (await arrived().catch(failed));
     }
     const result = view.signingIn
       ? await authClient.signIn.email({ email, password })
@@ -641,150 +609,147 @@ export default function WelcomeScene() {
           name: name.trim() || email.split("@")[0]!,
           email,
           password,
-        })
+        });
     if (result.error) {
       return patch({
         busy: false,
         error: result.error.message ?? "That did not work. Check your details and try again.",
-      })
+      });
     }
-    await arrived().catch(failed)
-  }
+    await arrived().catch(failed);
+  };
 
   const social = async (provider: "google" | "github") => {
-    patch({ error: undefined })
+    patch({ error: undefined });
     // In a browser the page goes to the provider and comes back here, signed in.
     if (bridge === undefined) {
-      const back = new URLSearchParams()
-      if (next !== undefined) back.set("next", next)
+      const back = new URLSearchParams();
+      if (next !== undefined) back.set("next", next);
       if (claim.current !== undefined) {
-        back.set("dood", claim.current.id)
-        back.set("key", claim.current.key)
+        back.set("dood", claim.current.id);
+        back.set("key", claim.current.key);
       }
       return void authClient.signIn.social({
         provider,
         callbackURL: back.size === 0 ? "/welcome" : `/welcome?${back}`,
-      })
+      });
     }
     // In the app it is the owner's own browser that goes, and this window waits.
-    patch({ waiting: true })
-    const wrong = await signInThroughBrowser(bridge, provider)
-    if (gone.current) return
-    if (wrong !== undefined)
-      return patch({ waiting: false, ...(seen.current.waiting ? { error: wrong } : {}) })
-    await arrived().catch(failed)
-  }
+    patch({ waiting: true });
+    const wrong = await signInThroughBrowser(bridge, provider);
+    if (gone.current) return;
+    if (wrong !== undefined) return patch({ waiting: false, ...(seen.current.waiting ? { error: wrong } : {}) });
+    await arrived().catch(failed);
+  };
 
   const named = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const name = String(new FormData(event.currentTarget).get("agent") ?? "").trim()
-    if (name === "") return
-    patch({ busy: true, error: undefined })
+    event.preventDefault();
+    const name = String(new FormData(event.currentTarget).get("agent") ?? "").trim();
+    if (name === "") return;
+    patch({ busy: true, error: undefined });
     if (seen.current.listed) {
       // The app is not theirs to use yet, so there is no agent to make: what hatches is a
       // Janet of their own, which becomes their agent when they are let in.
-      let made: Dood
+      let made: Dood;
       try {
-        made = (await client.doods.make({ name, color: view.color, seed: seed.current })).dood
+        made = (await client.doods.make({ name, color: view.color, seed: seed.current })).dood;
       } catch (error) {
-        return failed(error)
+        return failed(error);
       }
-      met.current = made
-      const drawing = stage.current
-      drawing?.orb.crack(0.67)
-      drawing?.sky.chips(hexOf(view.color))
-      drawing?.sky.dawn(2)
-      patch({ name: made.name })
-      return hatch(() => say("wait"))
+      met.current = made;
+      const drawing = stage.current;
+      drawing?.orb.crack(0.67);
+      drawing?.sky.chips(hexOf(view.color));
+      drawing?.sky.dawn(2);
+      patch({ name: made.name });
+      return hatch(() => say("wait"));
     }
     try {
-      const made = agent.current ?? (await client.createAgent())
-      agent.current = made
+      const made = agent.current ?? (await client.createAgent());
+      agent.current = made;
       // It knows from the start what it is called, how it looks, and who named it.
       const state = await client.agent(made.id).update({
         name,
         avatar: { color: view.color, seed: seed.current },
         user: `Their name is ${queryClient.getQueryData<{ user: { name: string } }>(meKey)?.user.name ?? view.first}.`,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      })
-      queryClient.setQueryData(agentKey(made.id), state)
-      agent.current = { ...made, name, avatar: { color: view.color, seed: seed.current } }
+      });
+      queryClient.setQueryData(agentKey(made.id), state);
+      agent.current = { ...made, name, avatar: { color: view.color, seed: seed.current } };
     } catch (error) {
-      return failed(error)
+      return failed(error);
     }
-    const drawing = stage.current
-    drawing?.orb.crack(0.67)
-    drawing?.sky.chips(hexOf(view.color))
-    drawing?.sky.dawn(2)
-    say("model", { name })
-  }
+    const drawing = stage.current;
+    drawing?.orb.crack(0.67);
+    drawing?.sky.chips(hexOf(view.color));
+    drawing?.sky.dawn(2);
+    say("model", { name });
+  };
 
   /** What it thinks with: the model it was made with, or another the person would rather. */
   const thinks = async (model: string) => {
-    const made = agent.current
-    if (made === undefined) return
-    patch({ busy: true, error: undefined })
+    const made = agent.current;
+    if (made === undefined) return;
+    patch({ busy: true, error: undefined });
     try {
       if (model !== made.model) {
-        const state = await client.agent(made.id).update({ model })
-        queryClient.setQueryData(agentKey(made.id), state)
-        agent.current = { ...made, model }
+        const state = await client.agent(made.id).update({ model });
+        queryClient.setQueryData(agentKey(made.id), state);
+        agent.current = { ...made, model };
       }
     } catch (error) {
-      return failed(error)
+      return failed(error);
     }
-    stage.current?.orb.pet(1)
-    stage.current?.sky.glow(0.6)
-    if (here) return say("computer")
-    hatch(() => say("out"))
-  }
+    stage.current?.orb.pet(1);
+    stage.current?.sky.glow(0.6);
+    if (here) return say("computer");
+    hatch(() => say("out"));
+  };
 
   const colored = (color: AvatarColorId) => {
-    patch({ color })
-    const drawing = stage.current
-    drawing?.orb.setColor(hexOf(color))
-    drawing?.orb.pet(1)
-    drawing?.sky.glow(0.6)
-  }
+    patch({ color });
+    const drawing = stage.current;
+    drawing?.orb.setColor(hexOf(color));
+    drawing?.orb.pet(1);
+    drawing?.sky.glow(0.6);
+  };
 
   const shared = async (share: Share) => {
     const proceed = () => {
-      patch({ share })
-      hatch(() => say("out"))
-    }
-    if (share === "no" || bridge === undefined || agent.current === undefined) return proceed()
-    patch({ pairing: "pairing", error: undefined })
+      patch({ share });
+      hatch(() => say("out"));
+    };
+    if (share === "no" || bridge === undefined || agent.current === undefined) return proceed();
+    patch({ pairing: "pairing", error: undefined });
     try {
-      const answer = await bridge.share({ readOnly: share === "read" })
-      if ("error" in answer) throw new Error(answer.error)
-      let computer = bridge.computer
+      const answer = await bridge.share({ readOnly: share === "read" });
+      if ("error" in answer) throw new Error(answer.error);
+      let computer = bridge.computer;
       if ("code" in answer) {
         // This window is signed in, so it agrees to the pairing itself: nothing to copy across.
-        computer = (
-          await client.confirmPairing({ code: answer.code, agentIds: [agent.current.id] })
-        ).name
+        computer = (await client.confirmPairing({ code: answer.code, agentIds: [agent.current.id] })).name;
       }
-      if (gone.current) return
-      patch({ pairing: "paired", computer })
-      later(proceed, 800)
+      if (gone.current) return;
+      patch({ pairing: "paired", computer });
+      later(proceed, 800);
     } catch (error) {
-      failed(error)
+      failed(error);
     }
-  }
+  };
 
   /** The scene is over: the chat comes up under it, and the creature goes to its place there. */
   const finish = async () => {
-    const met = agent.current
-    if (met === undefined) return
-    patch({ busy: true })
-    await bridge?.finish(here && bridge.canOpenAtLogin ? { openAtLogin } : {}).catch(() => {})
-    setOver(true)
+    const met = agent.current;
+    if (met === undefined) return;
+    patch({ busy: true });
+    await bridge?.finish(here && bridge.canOpenAtLogin ? { openAtLogin } : {}).catch(() => {});
+    setOver(true);
     // Its owner has watched it hatch: it is never shown as an egg again.
     void client
       .agent(met.id)
       .update({ hatched: true })
       .then((state) => queryClient.setQueryData(agentKey(met.id), state))
-      .catch(() => {})
+      .catch(() => {});
     rememberMeeting({
       agentId: met.id,
       first: view.first,
@@ -799,74 +764,74 @@ export default function WelcomeScene() {
                     readOnly: view.share === "read",
                   },
           }),
-    })
-    rememberLastAgent(met.id)
-    await queryClient.invalidateQueries({ queryKey: agentsKey })
-    handingOver.begin()
-    patch({ on: false })
-    setLeaving(true)
+    });
+    rememberLastAgent(met.id);
+    await queryClient.invalidateQueries({ queryKey: agentsKey });
+    handingOver.begin();
+    patch({ on: false });
+    setLeaving(true);
     if (next !== undefined) {
       // The page that sent them is where they go, and the creature is met again in its chat.
-      await navigate({ href: next })
-      await new Promise((resolve) => setTimeout(resolve, 700))
-      handingOver.end()
-      return setOpen(false)
+      await navigate({ href: next });
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      handingOver.end();
+      return setOpen(false);
     }
-    const show = root.current !== null ? unseen(root.current) : undefined
-    await navigate({ to: "/a/$agentId", params: { agentId: met.id } })
-    const drawing = stage.current
-    const place = drawing !== null && root.current !== null ? await landing(root.current) : null
+    const show = root.current !== null ? unseen(root.current) : undefined;
+    await navigate({ to: "/a/$agentId", params: { agentId: met.id } });
+    const drawing = stage.current;
+    const place = drawing !== null && root.current !== null ? await landing(root.current) : null;
     if (drawing !== null && place !== null) {
-      drawing.fly(place, FLIGHT_MS)
-      await new Promise((resolve) => setTimeout(resolve, FLIGHT_MS + 50))
+      drawing.fly(place, FLIGHT_MS);
+      await new Promise((resolve) => setTimeout(resolve, FLIGHT_MS + 50));
     } else {
-      await new Promise((resolve) => setTimeout(resolve, 700))
+      await new Promise((resolve) => setTimeout(resolve, 700));
     }
-    handingOver.end()
+    handingOver.end();
     // The scene goes and the chat's pictures show in one step, so that no frame has the
     // creature twice and none is without it.
-    flushSync(() => setOpen(false))
-    show?.()
-  }
+    flushSync(() => setOpen(false));
+    show?.();
+  };
 
   /** They have an account: the egg is down at once, and asks only who they are. */
   const already = () => {
-    known.current = true
-    stage.current?.sky.land()
-    say("you", { signingIn: true })
-  }
+    known.current = true;
+    stage.current?.sky.land();
+    say("you", { signingIn: true });
+  };
 
   /** Someone waiting signs out, and is shown the front door again. */
   const leave = async () => {
-    await authClient.signOut().catch(() => {})
-    window.location.assign("/")
-  }
+    await authClient.signOut().catch(() => {});
+    window.location.assign("/");
+  };
 
   /** Their Janet's own page, as a post of theirs: X's composer, with the words filled in. */
   const post = (dood: Dood) => {
-    const address = new URL(`/dood/${encodeURIComponent(dood.id)}`, location.origin)
+    const address = new URL(`/dood/${encodeURIComponent(dood.id)}`, location.origin);
     const words = new URLSearchParams({
       text: `I hatched ${dood.name} 🥚 Hatch yours:`,
       url: address.href,
-    })
-    window.open(`https://x.com/intent/post?${words}`, "_blank", "noopener")
-  }
+    });
+    window.open(`https://x.com/intent/post?${words}`, "_blank", "noopener");
+  };
 
   /** A click on the scene itself: it brings the egg down at once, and a touch makes it hop. */
   const touched = (event: React.MouseEvent) => {
-    const drawing = stage.current
-    const target = event.target as HTMLElement
+    const drawing = stage.current;
+    const target = event.target as HTMLElement;
     // A window over the scene, such as a provider's sign-in, is not the scene being touched.
-    if (drawing === null || !root.current?.contains(target) || target.closest("[data-card]")) return
-    if (drawing.sky.falling) return drawing.sky.land()
-    const box = egg.current?.getBoundingClientRect()
-    if (box === undefined) return
-    const x = (event.clientX - box.left) / box.width
-    const y = (event.clientY - box.top) / box.height
-    if (x > 0.25 && x < 0.75 && y > 0.2 && y < 1) drawing.orb.cheer()
-  }
+    if (drawing === null || !root.current?.contains(target) || target.closest("[data-card]")) return;
+    if (drawing.sky.falling) return drawing.sky.land();
+    const box = egg.current?.getBoundingClientRect();
+    if (box === undefined) return;
+    const x = (event.clientX - box.left) / box.width;
+    const y = (event.clientY - box.top) / box.height;
+    if (x > 0.25 && x < 0.75 && y > 0.2 && y < 1) drawing.orb.cheer();
+  };
 
-  const tag = view.hatched ? view.name : view.name ? `${view.name}, in the egg` : "The egg"
+  const tag = view.hatched ? view.name : view.name ? `${view.name}, in the egg` : "The egg";
   return (
     <div
       ref={root}
@@ -899,18 +864,14 @@ export default function WelcomeScene() {
       >
         <canvas ref={creature} className="block size-full" />
       </div>
-      {drawn === false ? (
-        <Plain view={view} seed={seed.current} agent={agent.current} leaving={leaving} />
-      ) : null}
+      {drawn === false ? <Plain view={view} seed={seed.current} agent={agent.current} leaving={leaving} /> : null}
       <div
         className={cn(
           "pointer-events-none absolute inset-x-0 top-[36%] text-center transition-opacity duration-1000",
           titled ? "opacity-100" : "opacity-0",
         )}
       >
-        <p className="text-4xl font-semibold tracking-tight [text-shadow:0_3px_0_rgb(0_0_0/0.3)]">
-          Janet
-        </p>
+        <p className="text-4xl font-semibold tracking-tight [text-shadow:0_3px_0_rgb(0_0_0/0.3)]">Janet</p>
       </div>
       {stranger && view.step === "hello" ? (
         <div className="absolute top-[calc(0.875rem+env(safe-area-inset-top))] right-[calc(1rem+env(safe-area-inset-right))] flex items-center gap-1">
@@ -918,8 +879,8 @@ export default function WelcomeScene() {
             type="button"
             className="rounded-full px-3 py-1 text-xs text-white/55 hover:bg-white/10 hover:text-white"
             onClick={(event) => {
-              event.stopPropagation()
-              already()
+              event.stopPropagation();
+              already();
             }}
           >
             I already have an account
@@ -929,8 +890,8 @@ export default function WelcomeScene() {
               type="button"
               className="rounded-full px-3 py-1 text-xs text-white/55 hover:bg-white/10 hover:text-white"
               onClick={(event) => {
-                event.stopPropagation()
-                stage.current?.sky.land()
+                event.stopPropagation();
+                stage.current?.sky.land();
               }}
             >
               Skip
@@ -952,7 +913,7 @@ export default function WelcomeScene() {
           view.on ? "opacity-100" : "pointer-events-none translate-y-4 opacity-0",
         )}
         onClick={() => {
-          if (!typed.said) typed.finish()
+          if (!typed.said) typed.finish();
         }}
       >
         <span className="absolute -top-2 left-1/2 size-3.5 -translate-x-1/2 rotate-45 rounded-tl-[3px] border-t border-l bg-background" />
@@ -998,8 +959,8 @@ export default function WelcomeScene() {
                     <Button
                       variant="outline"
                       onClick={() => {
-                        patch({ waiting: false })
-                        void bridge?.cancelSignIn()
+                        patch({ waiting: false });
+                        void bridge?.cancelSignIn();
                       }}
                     >
                       Cancel
@@ -1041,26 +1002,14 @@ export default function WelcomeScene() {
                     {local ? (
                       <div className="flex flex-col gap-1.5">
                         <Label htmlFor="welcome-name">Your name</Label>
-                        <Input
-                          id="welcome-name"
-                          name="name"
-                          autoComplete="name"
-                          required
-                          data-first
-                        />
+                        <Input id="welcome-name" name="name" autoComplete="name" required data-first />
                       </div>
                     ) : typing ? (
                       <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2">
                         {view.signingIn ? null : (
                           <div className="flex flex-col gap-1.5">
                             <Label htmlFor="welcome-name">Your name</Label>
-                            <Input
-                              id="welcome-name"
-                              name="name"
-                              autoComplete="name"
-                              required
-                              data-first
-                            />
+                            <Input id="welcome-name" name="name" autoComplete="name" required data-first />
                           </div>
                         )}
                         <div className="flex flex-col gap-1.5">
@@ -1074,12 +1023,7 @@ export default function WelcomeScene() {
                             {...(view.signingIn ? { "data-first": true } : {})}
                           />
                         </div>
-                        <div
-                          className={cn(
-                            "flex flex-col gap-1.5",
-                            !view.signingIn && "sm:col-span-2",
-                          )}
-                        >
+                        <div className={cn("flex flex-col gap-1.5", !view.signingIn && "sm:col-span-2")}>
                           <Label htmlFor="welcome-password">Password</Label>
                           <Input
                             id="welcome-password"
@@ -1161,34 +1105,26 @@ export default function WelcomeScene() {
                 ) : (
                   <div className="mt-3 flex flex-col gap-3">
                     <p className="text-sm text-muted-foreground">
-                      {view.name} would run commands and read and change files here, as you. It can
-                      reach this computer while Janet is running; closing the window leaves it
-                      in the tray.
+                      {view.name} would run commands and read and change files here, as you. It can reach this computer
+                      while Janet is running; closing the window leaves it in the tray.
                     </p>
                     {bridge?.canOpenAtLogin ? (
                       <Label className="font-normal">
-                        <Checkbox
-                          checked={openAtLogin}
-                          onCheckedChange={(on) => setOpenAtLogin(on === true)}
-                        />
+                        <Checkbox checked={openAtLogin} onCheckedChange={(on) => setOpenAtLogin(on === true)} />
                         Open Janet when I sign in to this computer
                       </Label>
                     ) : null}
                     <Problem said={view.error} />
                     <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        variant="ghost"
-                        className="text-muted-foreground"
-                        onClick={() => shared("no")}
-                      >
+                      <Button variant="ghost" className="text-muted-foreground" onClick={() => shared("no")}>
                         Not now
                       </Button>
                       <span className="flex-1" />
                       <Button
                         variant="outline"
                         onClick={() => {
-                          patch({ share: "read" })
-                          void shared("read")
+                          patch({ share: "read" });
+                          void shared("read");
                         }}
                       >
                         Only read files
@@ -1196,8 +1132,8 @@ export default function WelcomeScene() {
                       <Button
                         data-first
                         onClick={() => {
-                          patch({ share: "yes" })
-                          void shared("yes")
+                          patch({ share: "yes" });
+                          void shared("yes");
                         }}
                       >
                         Yes, work here
@@ -1213,8 +1149,7 @@ export default function WelcomeScene() {
               ) : view.step === "wait" ? (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1 basis-40 text-xs text-muted-foreground">
-                    Come back any time. {view.name} waits here, and is your Janet from the day you
-                    are let in.
+                    Come back any time. {view.name} waits here, and is your Janet from the day you are let in.
                   </span>
                   <Button variant="ghost" className="text-muted-foreground" onClick={leave}>
                     Sign out
@@ -1241,7 +1176,7 @@ export default function WelcomeScene() {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function Problem({ said }: { said: string | undefined }) {
@@ -1249,7 +1184,7 @@ function Problem({ said }: { said: string | undefined }) {
     <p role="alert" className="text-sm text-destructive">
       {said}
     </p>
-  )
+  );
 }
 
 /** A name for the agent, and its color, which the egg takes as it is picked. */
@@ -1258,12 +1193,12 @@ function Naming({
   onColor,
   onSubmit,
 }: {
-  view: View
-  onColor: (color: AvatarColorId) => void
-  onSubmit: (event: React.FormEvent<HTMLFormElement>) => void
+  view: View;
+  onColor: (color: AvatarColorId) => void;
+  onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
 }) {
-  const [name, setName] = useState("")
-  const [suggested, setSuggested] = useState(0)
+  const [name, setName] = useState("");
+  const [suggested, setSuggested] = useState(0);
   return (
     <form className="mt-3 flex flex-col gap-3" onSubmit={onSubmit}>
       <div className="flex gap-2">
@@ -1286,8 +1221,8 @@ function Naming({
           aria-label="Suggest a name"
           title="Suggest a name"
           onClick={() => {
-            setName(SUGGESTIONS[suggested % SUGGESTIONS.length]!)
-            setSuggested(suggested + 1)
+            setName(SUGGESTIONS[suggested % SUGGESTIONS.length]!);
+            setSuggested(suggested + 1);
           }}
         >
           <DiceFiveIcon />
@@ -1317,7 +1252,7 @@ function Naming({
         </Button>
       </div>
     </form>
-  )
+  );
 }
 
 /**
@@ -1330,12 +1265,12 @@ function Plain({
   agent,
   leaving,
 }: {
-  view: View
-  seed: string
-  agent: AgentSummary | undefined
-  leaving: boolean
+  view: View;
+  seed: string;
+  agent: AgentSummary | undefined;
+  leaving: boolean;
 }) {
-  const hex = hexOf(view.color)
+  const hex = hexOf(view.color);
   return (
     <div
       aria-hidden
@@ -1357,15 +1292,10 @@ function Plain({
           <svg viewBox="0 0 64 80" className="h-[min(10rem,70%)]">
             <title>An egg</title>
             <ellipse cx="32" cy="44" rx="24" ry="32" fill="#f4efe6" />
-            <path
-              d="M14 30c10 6 14 22 6 40M34 12c12 10 16 34 8 56"
-              fill="none"
-              stroke={hex}
-              strokeWidth="7"
-            />
+            <path d="M14 30c10 6 14 22 6 40M34 12c12 10 16 34 8 56" fill="none" stroke={hex} strokeWidth="7" />
           </svg>
         )}
       </div>
     </div>
-  )
+  );
 }

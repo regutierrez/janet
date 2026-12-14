@@ -1,43 +1,43 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams, useRouter } from "expo-router"
-import { useState } from "react"
-import { ActivityIndicator, View } from "react-native"
-import { keys, useAgentLive } from "@/lib/queries"
-import { mono } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { inWords, OUTCOMES, statusOf, tally, when } from "@/settings/schedule"
-import { StatusPill } from "@/settings/status-pill"
-import { confirm, Empty, errorText, haptic, Row, Screen, Section, tell, Text } from "@/ui"
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { keys, useAgentLive } from "@/lib/queries";
+import { mono } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { inWords, OUTCOMES, statusOf, tally, when } from "@/settings/schedule";
+import { StatusPill } from "@/settings/status-pill";
+import { confirm, Empty, errorText, haptic, Row, Screen, Section, tell, Text } from "@/ui";
 
 /**
  * One automation: when it runs, what the agent is told, what it checks first and how the last
  * run went. It can be paused, run now or deleted here; it is made and changed by asking the agent.
  */
 export default function Automation() {
-  const { agentId, scheduleId } = useLocalSearchParams<{ agentId: string; scheduleId: string }>()
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const api = useSession().client.agent(agentId)
-  useAgentLive(agentId)
-  const schedules = useQuery({ queryKey: keys.schedules(agentId), queryFn: () => api.schedules() })
-  const schedule = schedules.data?.find((each) => each.id === scheduleId)
-  const [busy, setBusy] = useState<"toggle" | "run" | "remove">()
+  const { agentId, scheduleId } = useLocalSearchParams<{ agentId: string; scheduleId: string }>();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const api = useSession().client.agent(agentId);
+  useAgentLive(agentId);
+  const schedules = useQuery({ queryKey: keys.schedules(agentId), queryFn: () => api.schedules() });
+  const schedule = schedules.data?.find((each) => each.id === scheduleId);
+  const [busy, setBusy] = useState<"toggle" | "run" | "remove">();
 
   const change = async (what: "toggle" | "run" | "remove", work: () => Promise<unknown>) => {
-    setBusy(what)
+    setBusy(what);
     try {
-      await work()
-      haptic.done()
-      return true
+      await work();
+      haptic.done();
+      return true;
     } catch (error) {
-      haptic.fail()
-      tell("That did not work", errorText(error))
-      return false
+      haptic.fail();
+      tell("That did not work", errorText(error));
+      return false;
     } finally {
-      setBusy(undefined)
-      void queryClient.invalidateQueries({ queryKey: keys.schedules(agentId) })
+      setBusy(undefined);
+      void queryClient.invalidateQueries({ queryKey: keys.schedules(agentId) });
     }
-  }
+  };
 
   if (schedule === undefined) {
     return (
@@ -51,11 +51,11 @@ export default function Automation() {
           </Empty>
         )}
       </Screen>
-    )
+    );
   }
 
-  const status = statusOf(schedule)
-  const lastRun = schedule.lastRun
+  const status = statusOf(schedule);
+  const lastRun = schedule.lastRun;
   return (
     <Screen onRefresh={() => void schedules.refetch()} refreshing={schedules.isRefetching}>
       <Stack.Screen options={{ title: schedule.title, headerLargeTitle: true }} />
@@ -68,8 +68,8 @@ export default function Automation() {
               value: schedule.enabled,
               disabled: busy !== undefined,
               onChange: (enabled) => {
-                haptic.tap()
-                void change("toggle", () => api.updateSchedule(schedule.id, { enabled }))
+                haptic.tap();
+                void change("toggle", () => api.updateSchedule(schedule.id, { enabled }));
               },
             }}
           />
@@ -104,13 +104,9 @@ export default function Automation() {
           title={`Checks first on ${schedule.check.computer}`}
           footer={[
             `Only starts the Janet ${
-              schedule.check.wake === "change"
-                ? "when what this prints changes"
-                : "if this prints something"
+              schedule.check.wake === "change" ? "when what this prints changes" : "if this prints something"
             }.`,
-            ...(schedule.runCount > 0
-              ? [tally(schedule.runCount, schedule.runCount - schedule.skipCount)]
-              : []),
+            ...(schedule.runCount > 0 ? [tally(schedule.runCount, schedule.runCount - schedule.skipCount)] : []),
           ].join(" ")}
         >
           <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
@@ -125,18 +121,10 @@ export default function Automation() {
         {lastRun === null ? (
           <Row title={<Text tone="ink2">It has not run yet.</Text>} />
         ) : (
-          <Row
-            title={when(lastRun.at)}
-            subtitle={`It ${OUTCOMES[lastRun.outcome]}.`}
-            numberOfLines={2}
-          />
+          <Row title={when(lastRun.at)} subtitle={`It ${OUTCOMES[lastRun.outcome]}.`} numberOfLines={2} />
         )}
         {lastRun !== null && lastRun.chatId !== null ? (
-          <Row
-            title="View run"
-            go
-            onPress={() => router.push(`/a/${agentId}/c/${lastRun.chatId}`)}
-          />
+          <Row title="View run" go onPress={() => router.push(`/a/${agentId}/c/${lastRun.chatId}`)} />
         ) : null}
       </Section>
 
@@ -162,12 +150,12 @@ export default function Automation() {
               title: `Delete ${schedule.title}?`,
               message: "Your Janet will stop doing this.",
               action: "Delete",
-            })
-            if (!sure) return
-            if (await change("remove", () => api.removeSchedule(schedule.id))) router.back()
+            });
+            if (!sure) return;
+            if (await change("remove", () => api.removeSchedule(schedule.id))) router.back();
           }}
         />
       </Section>
     </Screen>
-  )
+  );
 }

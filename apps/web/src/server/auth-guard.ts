@@ -1,16 +1,12 @@
-import { AsyncLocalStorage } from "node:async_hooks"
+import { AsyncLocalStorage } from "node:async_hooks";
 
 /** Where Better Auth keeps what every copy of it in a process shares. */
-const SHARED = Symbol.for("better-auth:global")
+const SHARED = Symbol.for("better-auth:global");
 
 /** The stores Better Auth keeps there. It makes each the first time something asks for it. */
-export const AUTH_STORES = [
-  "requestStateAsyncStorage",
-  "endpointContextAsyncStorage",
-  "adapterAsyncStorage",
-] as const
+export const AUTH_STORES = ["requestStateAsyncStorage", "endpointContextAsyncStorage", "adapterAsyncStorage"] as const;
 
-type Shared = { version?: string; epoch: number; context: Record<string, unknown> }
+type Shared = { version?: string; epoch: number; context: Record<string, unknown> };
 
 /**
  * Make Better Auth's stores before it asks for them.
@@ -28,9 +24,9 @@ type Shared = { version?: string; epoch: number; context: Record<string, unknown
  * that promise is never asked.
  */
 export function seedAuthStores(): void {
-  const holder = globalThis as unknown as Record<symbol, Shared | undefined>
-  const shared = (holder[SHARED] ??= { epoch: 1, context: {} })
-  for (const store of AUTH_STORES) shared.context[store] ??= new AsyncLocalStorage()
+  const holder = globalThis as unknown as Record<symbol, Shared | undefined>;
+  const shared = (holder[SHARED] ??= { epoch: 1, context: {} });
+  for (const store of AUTH_STORES) shared.context[store] ??= new AsyncLocalStorage();
 }
 
 /**
@@ -43,15 +39,15 @@ export function seedAuthStores(): void {
  * to be the one, after `seedAuthStores` had not been enough. The tables are brought up to date
  * before an instance is made, so there is nothing for the comparison to find.
  */
-export const NO_SHARED_SCHEMA_CHECK = { database: { validateSchema: false } } as const
+export const NO_SHARED_SCHEMA_CHECK = { database: { validateSchema: false } } as const;
 
 /** The stores as they are now, by name: for the test that says none is left to be waited for. */
 export function authStores(): Record<string, unknown> {
-  const holder = globalThis as unknown as Record<symbol, Shared | undefined>
-  return holder[SHARED]?.context ?? {}
+  const holder = globalThis as unknown as Record<symbol, Shared | undefined>;
+  return holder[SHARED]?.context ?? {};
 }
 
-const STUCK = Symbol("stuck")
+const STUCK = Symbol("stuck");
 
 /**
  * Ask, and if no answer comes in `ms`, ask once more after `renew` has let go of whatever the
@@ -63,24 +59,24 @@ export async function askTwice<T>(
   options: { ms: number; renew: () => void; report?: (message: string) => void },
 ): Promise<T> {
   for (let tries = 1; ; tries++) {
-    let timer: ReturnType<typeof setTimeout> | undefined
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const stuck = new Promise<typeof STUCK>((resolve) => {
-      timer = setTimeout(() => resolve(STUCK), options.ms)
-    })
-    const asked = ask()
+      timer = setTimeout(() => resolve(STUCK), options.ms);
+    });
+    const asked = ask();
     // Whichever loses is still listened to, so that its failing later is not left unheard.
-    asked.catch(() => {})
+    asked.catch(() => {});
     try {
-      const answer = await Promise.race([asked, stuck])
-      if (answer !== STUCK) return answer
+      const answer = await Promise.race([asked, stuck]);
+      if (answer !== STUCK) return answer;
     } finally {
-      clearTimeout(timer)
+      clearTimeout(timer);
     }
-    options.renew()
+    options.renew();
     if (tries >= 2) {
-      options.report?.(`no answer in ${options.ms} ms, twice: giving up`)
-      throw new Error("Who is signed in could not be checked. Try again in a moment.")
+      options.report?.(`no answer in ${options.ms} ms, twice: giving up`);
+      throw new Error("Who is signed in could not be checked. Try again in a moment.");
     }
-    options.report?.(`no answer in ${options.ms} ms: asking again of a new instance`)
+    options.report?.(`no answer in ${options.ms} ms: asking again of a new instance`);
   }
 }

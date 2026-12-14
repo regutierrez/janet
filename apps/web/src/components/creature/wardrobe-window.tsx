@@ -9,34 +9,28 @@ import {
   type WearItem,
   type WearSlot,
   wearItem,
-} from "@do-computer/protocol"
-import { LockIcon, XIcon } from "@phosphor-icons/react"
-import { useAtomValue } from "jotai"
-import { type ReactNode, useMemo, useRef, useState } from "react"
-import { AgentAvatar } from "@/components/agent-avatar"
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
-import { useCreature, useWardrobeDoods, wear } from "@/lib/creature"
-import { mascotMoodAtom } from "@/lib/mascot"
-import { cn } from "@/lib/utils"
-import { CreatureCare } from "./care.tsx"
-import { SLOT_NAMES, Wearing } from "./wearing.tsx"
+} from "@do-computer/protocol";
+import { LockIcon, XIcon } from "@phosphor-icons/react";
+import { useAtomValue } from "jotai";
+import { type ReactNode, useMemo, useRef, useState } from "react";
+import { AgentAvatar } from "@/components/agent-avatar";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useCreature, useWardrobeDoods, wear } from "@/lib/creature";
+import { mascotMoodAtom } from "@/lib/mascot";
+import { cn } from "@/lib/utils";
+import { CreatureCare } from "./care.tsx";
+import { SLOT_NAMES, Wearing } from "./wearing.tsx";
 
 const tab =
-  "relative flex h-full shrink-0 items-center gap-1.5 px-3 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 aria-selected:text-foreground aria-selected:after:absolute aria-selected:after:inset-x-2 aria-selected:after:bottom-0 aria-selected:after:h-0.5 aria-selected:after:rounded-full aria-selected:after:bg-primary"
+  "relative flex h-full shrink-0 items-center gap-1.5 px-3 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 aria-selected:text-foreground aria-selected:after:absolute aria-selected:after:inset-x-2 aria-selected:after:bottom-0 aria-selected:after:h-0.5 aria-selected:after:rounded-full aria-selected:after:bg-primary";
 
 /** A Janet as a small still picture: who found a thing, and who has it on. */
-function DoodPicture({
-  agent,
-  className,
-}: {
-  agent: Pick<AgentSummary, "id" | "avatar">
-  className?: string
-}) {
+function DoodPicture({ agent, className }: { agent: Pick<AgentSummary, "id" | "avatar">; className?: string }) {
   const src = useMemo(
     () => `data:image/svg+xml;utf8,${encodeURIComponent(avatarSvg(agent.avatar, agent.id))}`,
     [agent.avatar, agent.id],
-  )
-  return <img alt="" src={src} className={className} />
+  );
+  return <img alt="" src={src} className={className} />;
 }
 
 /**
@@ -52,18 +46,18 @@ function Tile({
   wornBy = [],
   onPick,
 }: {
-  agent: AgentSummary
+  agent: AgentSummary;
   /** Undefined for the tile that takes off what is worn there. */
-  item: WearItem | undefined
-  owned: boolean
-  worn: boolean
-  foundBy?: AgentSummary | undefined
-  wornBy?: readonly AgentSummary[]
-  onPick: () => void
+  item: WearItem | undefined;
+  owned: boolean;
+  worn: boolean;
+  foundBy?: AgentSummary | undefined;
+  wornBy?: readonly AgentSummary[];
+  onPick: () => void;
 }) {
-  const rarity = item === undefined ? undefined : rarityOf(item.rarity)
+  const rarity = item === undefined ? undefined : rarityOf(item.rarity);
   const frame =
-    "relative flex min-h-27 flex-col items-center gap-1 overflow-hidden rounded-xl border bg-surface px-1 pt-2.5 pb-3 text-center text-xs leading-tight"
+    "relative flex min-h-27 flex-col items-center gap-1 overflow-hidden rounded-xl border bg-surface px-1 pt-2.5 pb-3 text-center text-xs leading-tight";
   if (!owned && item !== undefined && rarity !== undefined) {
     return (
       <li
@@ -81,13 +75,9 @@ function Tile({
           <LockIcon aria-hidden className="size-3" />
           {rarity.label}
         </span>
-        <span
-          aria-hidden
-          className="absolute inset-x-2.5 bottom-0 h-0.75"
-          style={{ background: rarity.color }}
-        />
+        <span aria-hidden className="absolute inset-x-2.5 bottom-0 h-0.75" style={{ background: rarity.color }} />
       </li>
-    )
+    );
   }
   return (
     <li className="contents">
@@ -126,15 +116,11 @@ function Tile({
           </span>
         )}
         {rarity === undefined ? null : (
-          <span
-            aria-hidden
-            className="absolute inset-x-2.5 bottom-0 h-0.75"
-            style={{ background: rarity.color }}
-          />
+          <span aria-hidden className="absolute inset-x-2.5 bottom-0 h-0.75" style={{ background: rarity.color }} />
         )}
       </button>
     </li>
-  )
+  );
 }
 
 /**
@@ -151,51 +137,50 @@ export function WardrobeWindow({
   onClose,
   children,
 }: {
-  agent: AgentSummary
-  creature: CreatureState
-  onClose: () => void
+  agent: AgentSummary;
+  creature: CreatureState;
+  onClose: () => void;
   /** A window opened from this one, which is over it until it is closed. */
-  children?: ReactNode
+  children?: ReactNode;
 }) {
-  const [slot, setSlot] = useState<WearSlot>("hat")
-  const title = useRef<HTMLHeadingElement>(null)
-  const doods = useWardrobeDoods(agent.id)
+  const [slot, setSlot] = useState<WearSlot>("hat");
+  const title = useRef<HTMLHeadingElement>(null);
+  const doods = useWardrobeDoods(agent.id);
   // Whose outfit is being picked: the Janet it was opened from, unless another is picked.
-  const [dressedId, setDressedId] = useState(agent.id)
-  const dressed =
-    dressedId === agent.id ? agent : (doods.find((dood) => dood.id === dressedId) ?? agent)
-  const own = dressed.id === agent.id
-  const theirs = useCreature(dressed.id, !own)
-  const outfit = (own ? creature.outfit : (theirs?.outfit ?? dressed.outfit)) ?? {}
-  const mood = useAtomValue(mascotMoodAtom(dressed.id))
-  const name = dressed.name ?? "New Janet"
-  const owned = useMemo(() => new Set(creature.owned), [creature.owned])
-  const byId = useMemo(() => new Map(doods.map((dood) => [dood.id, dood])), [doods])
+  const [dressedId, setDressedId] = useState(agent.id);
+  const dressed = dressedId === agent.id ? agent : (doods.find((dood) => dood.id === dressedId) ?? agent);
+  const own = dressed.id === agent.id;
+  const theirs = useCreature(dressed.id, !own);
+  const outfit = (own ? creature.outfit : (theirs?.outfit ?? dressed.outfit)) ?? {};
+  const mood = useAtomValue(mascotMoodAtom(dressed.id));
+  const name = dressed.name ?? "New Janet";
+  const owned = useMemo(() => new Set(creature.owned), [creature.owned]);
+  const byId = useMemo(() => new Map(doods.map((dood) => [dood.id, dood])), [doods]);
   // Who has each thing on, by its id. The one being dressed as it is now, the rest as listed.
   const wornBy = useMemo(() => {
-    const worn = new Map<string, AgentSummary[]>()
+    const worn = new Map<string, AgentSummary[]>();
     for (const dood of doods.some((one) => one.id === dressed.id) ? doods : [...doods, dressed]) {
-      const on = dood.id === dressed.id ? outfit : (dood.outfit ?? {})
+      const on = dood.id === dressed.id ? outfit : (dood.outfit ?? {});
       for (const id of Object.values(on)) {
-        if (id !== undefined) worn.set(id, [...(worn.get(id) ?? []), dood])
+        if (id !== undefined) worn.set(id, [...(worn.get(id) ?? []), dood]);
       }
     }
-    return worn
-  }, [doods, dressed, outfit])
+    return worn;
+  }, [doods, dressed, outfit]);
   // What it has first, in the order of the catalog; then what it has not, commonest first.
   const items = useMemo(() => {
-    const here = WEAR_ITEMS.filter((item) => item.slot === slot)
-    const rank = (item: WearItem) => RARITIES.findIndex((rarity) => rarity.id === item.rarity)
+    const here = WEAR_ITEMS.filter((item) => item.slot === slot);
+    const rank = (item: WearItem) => RARITIES.findIndex((rarity) => rarity.id === item.rarity);
     return [
       ...here.filter((item) => owned.has(item.id)),
       ...here.filter((item) => !owned.has(item.id)).sort((a, b) => rank(a) - rank(b)),
-    ]
-  }, [slot, owned])
+    ];
+  }, [slot, owned]);
   const put = (place: WearSlot, id: string | undefined) => {
-    const { [place]: _off, ...rest } = outfit
-    void wear(dressed.id, id === undefined ? rest : { ...rest, [place]: id })
-  }
-  const others = doods.length - 1
+    const { [place]: _off, ...rest } = outfit;
+    void wear(dressed.id, id === undefined ? rest : { ...rest, [place]: id });
+  };
+  const others = doods.length - 1;
 
   return (
     <Dialog open onOpenChange={(next) => (next ? undefined : onClose())}>
@@ -234,20 +219,12 @@ export function WardrobeWindow({
             {creature.owned.length} of {WEAR_ITEMS.length} found
             {others > 0 ? " by your Janets" : ""}
           </DialogDescription>
-          <ul
-            aria-label={`What ${name} has on`}
-            className="mt-5 hidden w-full flex-col gap-1.5 sm:flex"
-          >
+          <ul aria-label={`What ${name} has on`} className="mt-5 hidden w-full flex-col gap-1.5 sm:flex">
             {WEAR_SLOTS.map((place) => {
-              const item = wearItem(outfit[place] ?? "")
+              const item = wearItem(outfit[place] ?? "");
               return (
-                <li
-                  key={place}
-                  className="flex h-8.5 items-center gap-2 rounded-lg border px-2.5 text-left text-sm"
-                >
-                  <span className="w-14 shrink-0 text-xs text-muted-foreground">
-                    {SLOT_NAMES[place].one}
-                  </span>
+                <li key={place} className="flex h-8.5 items-center gap-2 rounded-lg border px-2.5 text-left text-sm">
+                  <span className="w-14 shrink-0 text-xs text-muted-foreground">{SLOT_NAMES[place].one}</span>
                   {item === undefined ? (
                     <span className="text-muted-foreground">Nothing</span>
                   ) : (
@@ -270,7 +247,7 @@ export function WardrobeWindow({
                     </>
                   )}
                 </li>
-              )
+              );
             })}
           </ul>
           <p className="mt-4 hidden text-xs text-muted-foreground sm:block">
@@ -304,7 +281,7 @@ export function WardrobeWindow({
           ) : null}
           <div role="tablist" aria-label="Where it is worn" className="flex h-10 shrink-0 border-b">
             {WEAR_SLOTS.map((place) => {
-              const here = WEAR_ITEMS.filter((item) => item.slot === place)
+              const here = WEAR_ITEMS.filter((item) => item.slot === place);
               return (
                 <button
                   key={place}
@@ -319,7 +296,7 @@ export function WardrobeWindow({
                     {here.filter((item) => owned.has(item.id)).length}/{here.length}
                   </span>
                 </button>
-              )
+              );
             })}
           </div>
           <ul
@@ -334,8 +311,8 @@ export function WardrobeWindow({
               onPick={() => put(slot, undefined)}
             />
             {items.map((item) => {
-              const worn = outfit[slot] === item.id
-              const finder = creature.foundBy?.[item.id]
+              const worn = outfit[slot] === item.id;
+              const finder = creature.foundBy?.[item.id];
               return (
                 <Tile
                   key={item.id}
@@ -348,7 +325,7 @@ export function WardrobeWindow({
                   // Picked while it is on, it comes off.
                   onPick={() => put(slot, worn ? undefined : item.id)}
                 />
-              )
+              );
             })}
           </ul>
           <ul
@@ -366,5 +343,5 @@ export function WardrobeWindow({
         {children}
       </DialogContent>
     </Dialog>
-  )
+  );
 }

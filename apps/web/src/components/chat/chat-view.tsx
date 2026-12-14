@@ -1,31 +1,31 @@
-import { type AgentSummary, type ChatSummary, householdMention } from "@do-computer/protocol"
-import { useQuery } from "@tanstack/react-query"
-import { Link, useRouteContext } from "@tanstack/react-router"
-import { ArrowLeftIcon, StopIcon } from "@phosphor-icons/react"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { createPortal } from "react-dom"
-import { useAtomValue } from "jotai"
-import { AgentAvatar, AgentFace } from "@/components/agent-avatar"
-import { CallComposerButton, useCallButton } from "@/components/call/call"
-import { FaceStack, names, PersonFace } from "@/components/people"
-import { TranscriptPlaceholder } from "@/components/placeholders"
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Separator } from "@/components/ui/separator"
-import { agentPanelOpenAtom, chatKey, stripEndAtom } from "@/lib/atoms"
-import { isSideChat, mainChatOf } from "@/lib/chats"
-import { client } from "@/lib/client"
-import { agentKey, agentQuery, agentsKey, workspaceModelsKey } from "@/lib/collections"
-import { mascotMoodAtom } from "@/lib/mascot"
-import { queryClient } from "@/lib/query"
-import { useSettings } from "@/lib/settings"
-import { desktop } from "@/lib/desktop"
-import { screenHolds, type Starter, startersFor } from "@/lib/starters"
-import { cn } from "@/lib/utils"
-import { useChat } from "@/lib/use-chat"
-import { meetingWith } from "@/lib/welcome"
-import { useMascotMood } from "@/lib/use-mascot-mood"
-import { useWide } from "@/lib/use-wide"
+import { type AgentSummary, type ChatSummary, householdMention } from "@do-computer/protocol";
+import { useQuery } from "@tanstack/react-query";
+import { Link, useRouteContext } from "@tanstack/react-router";
+import { ArrowLeftIcon, StopIcon } from "@phosphor-icons/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useAtomValue } from "jotai";
+import { AgentAvatar, AgentFace } from "@/components/agent-avatar";
+import { CallComposerButton, useCallButton } from "@/components/call/call";
+import { FaceStack, names, PersonFace } from "@/components/people";
+import { TranscriptPlaceholder } from "@/components/placeholders";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Separator } from "@/components/ui/separator";
+import { agentPanelOpenAtom, chatKey, stripEndAtom } from "@/lib/atoms";
+import { isSideChat, mainChatOf } from "@/lib/chats";
+import { client } from "@/lib/client";
+import { agentKey, agentQuery, agentsKey, workspaceModelsKey } from "@/lib/collections";
+import { mascotMoodAtom } from "@/lib/mascot";
+import { queryClient } from "@/lib/query";
+import { useSettings } from "@/lib/settings";
+import { desktop } from "@/lib/desktop";
+import { screenHolds, type Starter, startersFor } from "@/lib/starters";
+import { cn } from "@/lib/utils";
+import { useChat } from "@/lib/use-chat";
+import { meetingWith } from "@/lib/welcome";
+import { useMascotMood } from "@/lib/use-mascot-mood";
+import { useWide } from "@/lib/use-wide";
 import {
   noteTyping,
   TeamContext,
@@ -34,19 +34,19 @@ import {
   usePeople,
   useWorkspaceOfAgent,
   whoIs,
-} from "@/lib/workspaces"
-import { AgentPanel } from "./agent-panel.tsx"
-import { PeerFace, threadWords, useThreads } from "./agent-threads.tsx"
-import { PendingComputerRequests, useAgentsById } from "@/components/computer-requests"
-import { PendingApprovals } from "./approvals.tsx"
-import { PendingSecrets, PendingSignIns } from "./secrets.tsx"
-import { RunningCount, useRunningJobs } from "./commands.tsx"
-import { Composer } from "./composer.tsx"
-import { PanelSection } from "./panel-section.tsx"
-import { DocPanel } from "@/components/library/doc-panel"
-import { AgentIdContext, OpenFileContext } from "./sent-file.tsx"
-import { OldSideChatBar, OldSideChatFoot } from "./old-side-chat.tsx"
-import { SlackBar, SlackFoot, useSlackThreads } from "./slack-threads.tsx"
+} from "@/lib/workspaces";
+import { AgentPanel } from "./agent-panel.tsx";
+import { PeerFace, threadWords, useThreads } from "./agent-threads.tsx";
+import { PendingComputerRequests, useAgentsById } from "@/components/computer-requests";
+import { PendingApprovals } from "./approvals.tsx";
+import { PendingSecrets, PendingSignIns } from "./secrets.tsx";
+import { RunningCount, useRunningJobs } from "./commands.tsx";
+import { Composer } from "./composer.tsx";
+import { PanelSection } from "./panel-section.tsx";
+import { DocPanel } from "@/components/library/doc-panel";
+import { AgentIdContext, OpenFileContext } from "./sent-file.tsx";
+import { OldSideChatBar, OldSideChatFoot } from "./old-side-chat.tsx";
+import { SlackBar, SlackFoot, useSlackThreads } from "./slack-threads.tsx";
 import {
   isAtWork,
   SubagentFace,
@@ -55,43 +55,40 @@ import {
   subagentSeed,
   subagentWords,
   useSubagents,
-} from "./subagents.tsx"
-import { Transcript } from "./transcript.tsx"
-import { ThinksWith } from "./thinks-with.tsx"
+} from "./subagents.tsx";
+import { Transcript } from "./transcript.tsx";
+import { ThinksWith } from "./thinks-with.tsx";
 
 /** Record that the agent's owner has seen it out of its egg, so it is shown hatched from now on. */
 async function markHatched(agentId: string): Promise<void> {
-  queryClient.setQueryData(agentKey(agentId), await client.agent(agentId).update({ hatched: true }))
-  await queryClient.invalidateQueries({ queryKey: agentsKey })
+  queryClient.setQueryData(agentKey(agentId), await client.agent(agentId).update({ hatched: true }));
+  await queryClient.invalidateQueries({ queryKey: agentsKey });
 }
 
 /** How long a new agent sits in its egg before it starts to hatch. */
-const EGG_MS = 1_600
+const EGG_MS = 1_600;
 
 /**
  * A new agent is met as an egg, which hatches while its owner watches. Once: after that it is
  * out, here and everywhere it is shown.
  */
 function useHatch(agent: AgentSummary) {
-  const [phase, setPhase] = useState<"egg" | "hatching" | "out">(agent.hatched ? "out" : "egg")
+  const [phase, setPhase] = useState<"egg" | "hatching" | "out">(agent.hatched ? "out" : "egg");
   useEffect(() => {
-    if (phase !== "egg") return
-    const timer = setTimeout(() => setPhase("hatching"), EGG_MS)
-    return () => clearTimeout(timer)
-  }, [phase])
-  const told = useRef(agent.hatched)
+    if (phase !== "egg") return;
+    const timer = setTimeout(() => setPhase("hatching"), EGG_MS);
+    return () => clearTimeout(timer);
+  }, [phase]);
+  const told = useRef(agent.hatched);
   const hatched = useCallback(() => {
-    setPhase("out")
-    if (told.current) return
-    told.current = true
-    void markHatched(agent.id)
-  }, [agent.id])
+    setPhase("out");
+    if (told.current) return;
+    told.current = true;
+    void markHatched(agent.id);
+  }, [agent.id]);
   // Leaving the hatch while it plays jumps to its end.
-  const skip = useCallback(
-    () => (phase === "hatching" ? setPhase("out") : hatched()),
-    [phase, hatched],
-  )
-  return { phase, hatched, skip }
+  const skip = useCallback(() => (phase === "hatching" ? setPhase("out") : hatched()), [phase, hatched]);
+  return { phase, hatched, skip };
 }
 
 /** The agent's creature at a size to watch it at: in its egg, hatching, or doing what it does. */
@@ -100,11 +97,11 @@ function Hatchling({
   hatch,
   className,
 }: {
-  agent: AgentSummary
-  hatch: ReturnType<typeof useHatch>
-  className: string
+  agent: AgentSummary;
+  hatch: ReturnType<typeof useHatch>;
+  className: string;
 }) {
-  const mood = useAtomValue(mascotMoodAtom(agent.id))
+  const mood = useAtomValue(mascotMoodAtom(agent.id));
   const face = (
     <AgentAvatar
       avatar={agent.avatar}
@@ -117,8 +114,8 @@ function Hatchling({
       onHatched={hatch.hatched}
       pettable
     />
-  )
-  if (hatch.phase === "out") return face
+  );
+  if (hatch.phase === "out") return face;
   return (
     <button
       type="button"
@@ -129,7 +126,7 @@ function Hatchling({
     >
       {face}
     </button>
-  )
+  );
 }
 
 function Welcome({
@@ -138,33 +135,33 @@ function Welcome({
   face,
   onSay,
 }: {
-  agent: AgentSummary
-  mention: string | undefined
-  face: React.ReactNode
+  agent: AgentSummary;
+  mention: string | undefined;
+  face: React.ReactNode;
   /** Say this to it, as if it had been typed. */
-  onSay: (text: string) => void
+  onSay: (text: string) => void;
 }) {
   /** Whether this computer's owner is being asked for its screen, and why a starter is held. */
-  const [asking, setAsking] = useState(false)
-  const [held, setHeld] = useState("")
+  const [asking, setAsking] = useState(false);
+  const [held, setHeld] = useState("");
   // Fresh from the first run, it says hello first, and offers what it was given there lets it do.
-  const met = agent.name === null || mention !== undefined ? undefined : meetingWith(agent.id)
+  const met = agent.name === null || mention !== undefined ? undefined : meetingWith(agent.id);
   if (met !== undefined) {
-    const given = met.computer
+    const given = met.computer;
     const start = async (starter: Starter) => {
-      setHeld("")
-      const app = starter.screen ? desktop() : undefined
+      setHeld("");
+      const app = starter.screen ? desktop() : undefined;
       if (app?.askForScreen !== undefined) {
         // The screen is its owner's to give, so the app asks them before the agent is sent for it.
         // An app that cannot be asked leaves it to the agent, which is told whose it is to give.
-        setAsking(true)
-        const answer = await app.askForScreen().catch(() => undefined)
-        setAsking(false)
-        const holds = answer === undefined ? undefined : screenHolds(answer)
-        if (holds !== undefined) return setHeld(holds)
+        setAsking(true);
+        const answer = await app.askForScreen().catch(() => undefined);
+        setAsking(false);
+        const holds = answer === undefined ? undefined : screenHolds(answer);
+        if (holds !== undefined) return setHeld(holds);
       }
-      onSay(starter.say)
-    }
+      onSay(starter.say);
+    };
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center [@media(max-height:600px)]:py-6">
         {face}
@@ -192,7 +189,7 @@ function Welcome({
           </p>
         )}
       </div>
-    )
+    );
   }
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center [@media(max-height:600px)]:py-6">
@@ -206,7 +203,7 @@ function Welcome({
             : "Your Janet is brand new. It has no name yet. Start talking and work out together who it is."}
       </p>
     </div>
-  )
+  );
 }
 
 /**
@@ -215,61 +212,56 @@ function Welcome({
  * read here: a sub-agent's, a thread in Slack, a conversation with another agent, an old side chat.
  */
 export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: string }) {
-  const workspace = useWorkspaceOfAgent(agent.id)
-  const canConfigure = useCanConfigureAgent()
+  const workspace = useWorkspaceOfAgent(agent.id);
+  const canConfigure = useCanConfigureAgent();
   // The list knows the workspace even when the agent’s own state has no workspace ID.
-  const mention = householdMention(
-    agent.id,
-    workspace ? { name: agent.name, workspaceId: workspace.id } : agent,
-  )
+  const mention = householdMention(agent.id, workspace ? { name: agent.name, workspaceId: workspace.id } : agent);
   const { live, state, undelivered, earlier, send, sendError, retry, stop, attach } = useChat(
     agent.id,
     chatId,
     mention,
-  )
+  );
 
   // What kind of chat this is. A sub-agent's is read here and not written in.
-  const { data: agentState } = useQuery(agentQuery(agent.id))
-  const chat = agentState?.chats.find((entry) => entry.id === chatId)
-  const main = mainChatOf(agentState?.chats)
+  const { data: agentState } = useQuery(agentQuery(agent.id));
+  const chat = agentState?.chats.find((entry) => entry.id === chatId);
+  const main = mainChatOf(agentState?.chats);
   // An old side chat, from before the agent was talked to in its main chat alone, is read here.
   // Until the agent has a main chat there are none.
-  const aside = main !== undefined && isSideChat(chat) ? chat : undefined
-  const sub = chat?.kind === "subagent" ? chat : undefined
-  const parent = agentState?.chats.find((entry) => entry.id === sub?.parentId)
-  const subagents = useSubagents(agent.id, chatId)
-  const running = useRunningJobs(agent.id, chatId)
+  const aside = main !== undefined && isSideChat(chat) ? chat : undefined;
+  const sub = chat?.kind === "subagent" ? chat : undefined;
+  const parent = agentState?.chats.find((entry) => entry.id === sub?.parentId);
+  const subagents = useSubagents(agent.id, chatId);
+  const running = useRunningJobs(agent.id, chatId);
   // A conversation another agent is having with this one is read here too, and not written in.
-  const thread = chat?.kind === "agent" ? chat : undefined
-  const threads = useThreads(agent.id)
-  const agents = useAgentsById()
-  const peer = thread?.peer === undefined ? undefined : agents.get(thread.peer.agentId)
-  const peerName = peer?.name ?? thread?.peer?.name ?? "the other Janet"
+  const thread = chat?.kind === "agent" ? chat : undefined;
+  const threads = useThreads(agent.id);
+  const agents = useAgentsById();
+  const peer = thread?.peer === undefined ? undefined : agents.get(thread.peer.agentId);
+  const peerName = peer?.name ?? thread?.peer?.name ?? "the other Janet";
   // So is a thread in Slack the agent was spoken to in: it is written in from there.
-  const slack = chat?.kind === "slack" ? chat : undefined
-  const slackThreads = useSlackThreads(agent.id)
+  const slack = chat?.kind === "slack" ? chat : undefined;
+  const slackThreads = useSlackThreads(agent.id);
   // Whether this chat is the user's to write in: the main chat, and nothing else.
-  const own =
-    sub === undefined && thread === undefined && slack === undefined && aside === undefined
+  const own = sub === undefined && thread === undefined && slack === undefined && aside === undefined;
   // Where there is nothing to send yet, the end of the message box is the way to talk instead.
-  const calls = useCallButton(agent)
+  const calls = useCallButton(agent);
 
   // In a team: who else has this chat open, and who is writing in it.
-  const { me } = useRouteContext({ from: "/_app" })
-  const team = workspace?.kind === "team" ? workspace : undefined
-  const people = usePeople(team)
-  const here = useHere(team?.id)
+  const { me } = useRouteContext({ from: "/_app" });
+  const team = workspace?.kind === "team" ? workspace : undefined;
+  const people = usePeople(team);
+  const here = useHere(team?.id);
   const inChat = (place: { agentId: string | null; chatId: string | null }) =>
-    place.agentId === agent.id && place.chatId === chatId
-  const present = whoIs(here, inChat).flatMap((id) => people.get(id) ?? [])
-  const typing = whoIs(
-    here,
-    (place) => inChat(place) && place.typing && place.userId !== me.user.id,
-  ).flatMap((id) => people.get(id) ?? [])
+    place.agentId === agent.id && place.chatId === chatId;
+  const present = whoIs(here, inChat).flatMap((id) => people.get(id) ?? []);
+  const typing = whoIs(here, (place) => inChat(place) && place.typing && place.userId !== me.user.id).flatMap(
+    (id) => people.get(id) ?? [],
+  );
   const teamContext = useMemo(
     () => (team === undefined ? undefined : { meId: me.user.id, people }),
     [team, me.user.id, people],
-  )
+  );
 
   useMascotMood(
     agent.id,
@@ -278,49 +270,45 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
     sub === undefined ? undefined : subagentSeed(agent.id, chatId),
     // What was just sent is shown as being answered before the chat says that it is.
     state.busy && !live.state.busy,
-  )
+  );
   // What the agent's model can take decides whether a picture is sent for it to look at.
   const { data: models } = useQuery({
     queryKey: workspaceModelsKey(agent.workspaceId),
     queryFn: () => client.models(agent.workspaceId),
     staleTime: Number.POSITIVE_INFINITY,
-  })
-  const hatch = useHatch(agent)
-  const { open: openSettings } = useSettings()
-  const panel = useAtomValue(agentPanelOpenAtom)
-  const wide = useWide()
+  });
+  const hatch = useHatch(agent);
+  const { open: openSettings } = useSettings();
+  const panel = useAtomValue(agentPanelOpenAtom);
+  const wide = useWide();
   // A file from the library that is open beside this chat, by its id. It takes the panel's place.
-  const [openDoc, setOpenDoc] = useState<string>()
-  useEffect(() => setOpenDoc(undefined), [chatId])
+  const [openDoc, setOpenDoc] = useState<string>();
+  useEffect(() => setOpenDoc(undefined), [chatId]);
   // The panel is beside the chat only where there is room for both. Of the things that can be
   // there, one is: a document, else the panel.
-  const beside = panel && wide && openDoc === undefined
+  const beside = panel && wide && openDoc === undefined;
   // Someone who starts talking before the egg has opened has met their agent all the same.
-  const talked = live.loaded && live.state.messages.length > 0
+  const talked = live.loaded && live.state.messages.length > 0;
   useEffect(() => {
-    if (talked && !agent.hatched) void markHatched(agent.id)
-  }, [talked, agent.hatched, agent.id])
+    if (talked && !agent.hatched) void markHatched(agent.id);
+  }, [talked, agent.hatched, agent.id]);
 
-  const name = agent.name ?? "New Janet"
+  const name = agent.name ?? "New Janet";
   // The stream was turned away, which it will be again: there is no such chat to show.
-  const refused = live.status === "closed" && !live.loaded
+  const refused = live.status === "closed" && !live.loaded;
   // A sub-agent is shown over the chat and in the panel only while it is at work. Once it has
   // ended it is in the transcript, where it was started and where it reported back.
-  const atWork = useMemo(() => subagents.filter((entry) => isAtWork(entry.status)), [subagents])
+  const atWork = useMemo(() => subagents.filter((entry) => isAtWork(entry.status)), [subagents]);
   // What the chat has to say that the strip above it does not, where the panel is not there to.
-  const notes = !beside && (live.status === "reconnecting" || atWork.length > 0)
+  const notes = !beside && (live.status === "reconnecting" || atWork.length > 0);
   // Whether anything is over the top of the transcript. What the chat has to say of itself is
   // beside the name, and not over the transcript.
-  const floats = sub !== undefined || thread?.peer !== undefined
+  const floats = sub !== undefined || thread?.peer !== undefined;
   return (
     <div className="flex h-full min-h-0">
       <div className="flex min-w-0 flex-1 flex-col">
-        {aside === undefined || main === undefined ? null : (
-          <OldSideChatBar agent={agent} main={main} />
-        )}
-        {slack === undefined ? null : (
-          <SlackBar agent={agent} chat={slack} main={main} onStop={stop} />
-        )}
+        {aside === undefined || main === undefined ? null : <OldSideChatBar agent={agent} main={main} />}
+        {slack === undefined ? null : <SlackBar agent={agent} chat={slack} main={main} onStop={stop} />}
         {/* How far down the name floats over the chat, which runs under it. */}
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col [--lift:3.25rem]">
           <div
@@ -346,20 +334,10 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
                   <ArrowLeftIcon className="size-4 shrink-0" />
                   <span className="max-w-40 truncate">{parent?.title ?? name}</span>
                 </Link>
-                <Separator
-                  orientation="vertical"
-                  className="data-vertical:h-5 data-vertical:self-center"
-                />
-                <SubagentFace
-                  agentId={agent.id}
-                  chatId={chatId}
-                  status={sub.status}
-                  className="size-7"
-                />
+                <Separator orientation="vertical" className="data-vertical:h-5 data-vertical:self-center" />
+                <SubagentFace agentId={agent.id} chatId={chatId} status={sub.status} className="size-7" />
                 <span className="min-w-0 truncate text-sm font-medium">{sub.title}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {subagentWords(sub.status)}
-                </span>
+                <span className="shrink-0 text-xs text-muted-foreground">{subagentWords(sub.status)}</span>
                 {isAtWork(sub.status) ? (
                   <Button
                     variant="outline"
@@ -388,14 +366,9 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
                   {/* On a narrow screen the face says who, and the title keeps the room. */}
                   <span className="hidden max-w-40 truncate sm:inline">{peerName}</span>
                 </Link>
-                <Separator
-                  orientation="vertical"
-                  className="data-vertical:h-5 data-vertical:self-center"
-                />
+                <Separator orientation="vertical" className="data-vertical:h-5 data-vertical:self-center" />
                 <span className="min-w-0 truncate text-sm font-medium">{thread.title}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {threadWords(thread.status)}
-                </span>
+                <span className="shrink-0 text-xs text-muted-foreground">{threadWords(thread.status)}</span>
                 {isAtWork(thread.status) ? (
                   <Button
                     variant="outline"
@@ -410,11 +383,7 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
               </div>
             </div>
           ) : !notes ? null : (
-            <ChatNotes
-              agentId={agent.id}
-              atWork={atWork}
-              reconnecting={live.status === "reconnecting"}
-            />
+            <ChatNotes agentId={agent.id} atWork={atWork} reconnecting={live.status === "reconnecting"} />
           )}
           {/*
             The chat runs under the Janet's name, where that floats: see styles.css. What is
@@ -423,9 +392,7 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
           <div
             className={cn(
               "min-h-0 flex-1",
-              floats
-                ? "[--chat-top:calc(var(--lift)+4.5rem)]"
-                : "[--chat-top:calc(var(--lift)+1.5rem)]",
+              floats ? "[--chat-top:calc(var(--lift)+4.5rem)]" : "[--chat-top:calc(var(--lift)+1.5rem)]",
             )}
           >
             <AgentIdContext value={agent.id}>
@@ -484,20 +451,12 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
               </OpenFileContext>
             </AgentIdContext>
           </div>
-          <PendingApprovals
-            agentId={agent.id}
-            agentName={agent.name ?? "Your Janet"}
-            chatId={chatId}
-          />
+          <PendingApprovals agentId={agent.id} agentName={agent.name ?? "Your Janet"} chatId={chatId} />
           <PendingComputerRequests agentId={agent.id} agentName={agent.name ?? "Your Janet"} />
           {canConfigure ? (
             <>
               <PendingSignIns agentId={agent.id} agentName={agent.name ?? "Your Janet"} />
-              <PendingSecrets
-                agentId={agent.id}
-                agentName={agent.name ?? "Your Janet"}
-                chatId={chatId}
-              />
+              <PendingSecrets agentId={agent.id} agentName={agent.name ?? "Your Janet"} chatId={chatId} />
             </>
           ) : null}
           {sub !== undefined ? (
@@ -511,10 +470,7 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
                 to="/a/$agentId/c/$chatId"
                 params={{ agentId: agent.id, chatId: sub.parentId ?? chatId }}
                 // A link, in the clothes of a button: it leads somewhere.
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "sm" }),
-                  "font-normal text-foreground",
-                )}
+                className={cn(buttonVariants({ variant: "outline", size: "sm" }), "font-normal text-foreground")}
               >
                 Back to {name}
               </Link>
@@ -524,17 +480,13 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
             <div className="mx-auto flex w-full max-w-[45rem] items-center gap-3 px-4 pt-1 pb-5 text-sm text-muted-foreground">
               <AgentFace agent={agent} className="size-8" still />
               <p className="min-w-0 flex-1">
-                Only {name} and {peerName} write here. To change what {name} is doing in it, tell{" "}
-                {peerName}.
+                Only {name} and {peerName} write here. To change what {name} is doing in it, tell {peerName}.
               </p>
               <Link
                 to="/a/$agentId/c/$chatId"
                 params={{ agentId: thread.peer.agentId, chatId: thread.peer.chatId }}
                 // A link, in the clothes of a button: it leads somewhere.
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "sm" }),
-                  "font-normal text-foreground",
-                )}
+                className={cn(buttonVariants({ variant: "outline", size: "sm" }), "font-normal text-foreground")}
               >
                 Back to {peerName}
               </Link>
@@ -605,9 +557,7 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
             )
           }
           subagent={
-            sub === undefined
-              ? undefined
-              : { chatId, title: sub.title, status: sub.status, parentTitle: parent?.title }
+            sub === undefined ? undefined : { chatId, title: sub.title, status: sub.status, parentTitle: parent?.title }
           }
           subagents={atWork}
           running={running}
@@ -654,7 +604,7 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
         />
       ) : null}
     </div>
-  )
+  );
 }
 
 /**
@@ -667,17 +617,15 @@ function ChatNotes({
   atWork,
   reconnecting,
 }: {
-  agentId: string
-  atWork: ChatSummary[]
-  reconnecting: boolean
+  agentId: string;
+  atWork: ChatSummary[];
+  reconnecting: boolean;
 }) {
-  const end = useAtomValue(stripEndAtom)
-  if (end === null) return null
+  const end = useAtomValue(stripEndAtom);
+  if (end === null) return null;
   return createPortal(
     <div data-no-drag="" className="flex min-w-0 items-center gap-1">
-      {reconnecting ? (
-        <span className="truncate px-1.5 text-xs text-muted-foreground">reconnecting…</span>
-      ) : null}
+      {reconnecting ? <span className="truncate px-1.5 text-xs text-muted-foreground">reconnecting…</span> : null}
       {/* Without the panel, this is the way to the chat's sub-agents while they work. */}
       {atWork.length === 0 ? null : (
         <Popover>
@@ -704,16 +652,12 @@ function ChatNotes({
             </span>
             <span className="tabular-nums">{atWork.length}</span>
           </PopoverTrigger>
-          <PopoverContent
-            align="end"
-            sideOffset={8}
-            className="max-h-80 max-w-[90vw] gap-0 overflow-y-auto p-1.5"
-          >
+          <PopoverContent align="end" sideOffset={8} className="max-h-80 max-w-[90vw] gap-0 overflow-y-auto p-1.5">
             <SubagentRows agentId={agentId} subagents={atWork} />
           </PopoverContent>
         </Popover>
       )}
     </div>,
     end,
-  )
+  );
 }

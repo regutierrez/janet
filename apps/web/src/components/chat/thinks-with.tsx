@@ -1,19 +1,14 @@
-import {
-  type AgentSummary,
-  type ModelOption,
-  nearestThinking,
-  type ThinkingLevel,
-} from "@do-computer/protocol"
-import { BrainIcon } from "@phosphor-icons/react"
-import { useMutation, useQuery } from "@tanstack/react-query"
-import { useRef } from "react"
-import { ModelList } from "@/components/model-picker"
-import { THINKING_LABELS, ThinkingPicker } from "@/components/thinking-picker"
-import { Button } from "@/components/ui/button"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { client } from "@/lib/client"
-import { agentQuery, agentKey, agentsKey } from "@/lib/collections"
-import { queryClient } from "@/lib/query"
+import { type AgentSummary, type ModelOption, nearestThinking, type ThinkingLevel } from "@do-computer/protocol";
+import { BrainIcon } from "@phosphor-icons/react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useRef } from "react";
+import { ModelList } from "@/components/model-picker";
+import { THINKING_LABELS, ThinkingPicker } from "@/components/thinking-picker";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { client } from "@/lib/client";
+import { agentQuery, agentKey, agentsKey } from "@/lib/collections";
+import { queryClient } from "@/lib/query";
 
 /**
  * What the agent thinks with, from the message box: one quiet button that opens the models and,
@@ -27,27 +22,26 @@ export function ThinksWith({
   agent,
   models,
 }: {
-  agent: AgentSummary
+  agent: AgentSummary;
   /** What the agent's workspace offers. Undefined until that is known. */
-  models: readonly ModelOption[] | undefined
+  models: readonly ModelOption[] | undefined;
 }) {
-  const { data: state } = useQuery(agentQuery(agent.id))
-  const button = useRef<HTMLButtonElement>(null)
+  const { data: state } = useQuery(agentQuery(agent.id));
+  const button = useRef<HTMLButtonElement>(null);
   // Both go each time, so that what is shown while one is on its way is the whole of it.
   const save = useMutation({
-    mutationFn: (change: { model: string; thinking: ThinkingLevel }) =>
-      client.agent(agent.id).update(change),
+    mutationFn: (change: { model: string; thinking: ThinkingLevel }) => client.agent(agent.id).update(change),
     onSuccess: (next) => {
-      queryClient.setQueryData(agentKey(agent.id), next)
-      void queryClient.invalidateQueries({ queryKey: agentsKey })
+      queryClient.setQueryData(agentKey(agent.id), next);
+      void queryClient.invalidateQueries({ queryKey: agentsKey });
     },
-  })
-  const { model, thinking } = save.isPending ? save.variables : (state?.agent ?? agent)
-  const levels = models?.find((option) => option.id === model)?.thinking ?? []
-  if (models === undefined || (models.length < 2 && levels.length < 2)) return null
+  });
+  const { model, thinking } = save.isPending ? save.variables : (state?.agent ?? agent);
+  const levels = models?.find((option) => option.id === model)?.thinking ?? [];
+  if (models === undefined || (models.length < 2 && levels.length < 2)) return null;
 
-  const name = models.find((option) => option.id === model)?.name ?? model
-  const level = nearestThinking(levels, thinking)
+  const name = models.find((option) => option.id === model)?.name ?? model;
+  const level = nearestThinking(levels, thinking);
   return (
     <Popover>
       <PopoverTrigger
@@ -72,9 +66,7 @@ export function ThinksWith({
         sideOffset={8}
         aria-label="Model and thinking"
         // Shut from the keyboard, it gives the cursor back to the message, to be gone on with.
-        finalFocus={(how) =>
-          (how === "keyboard" ? button.current?.form?.querySelector("textarea") : null) ?? true
-        }
+        finalFocus={(how) => (how === "keyboard" ? button.current?.form?.querySelector("textarea") : null) ?? true}
         className="w-88 max-w-(--available-width) gap-0 overflow-hidden p-0"
       >
         <ModelList
@@ -86,10 +78,7 @@ export function ThinksWith({
               model: id,
               // What is saved is what the row under it will show as chosen.
               thinking:
-                nearestThinking(
-                  models.find((option) => option.id === id)?.thinking ?? [],
-                  thinking,
-                ) ?? thinking,
+                nearestThinking(models.find((option) => option.id === id)?.thinking ?? [], thinking) ?? thinking,
             })
           }
           className="max-h-56"
@@ -110,5 +99,5 @@ export function ThinksWith({
         </div>
       </PopoverContent>
     </Popover>
-  )
+  );
 }

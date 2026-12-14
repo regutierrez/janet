@@ -1,58 +1,58 @@
-import type { ModelLoginMethod, ModelOption, ModelProvider } from "@do-computer/protocol"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Stack, useRouter } from "expo-router"
-import { useState } from "react"
-import { ActivityIndicator, View } from "react-native"
-import { useRefresh } from "@/computers/shared"
-import { keys, useMe, useWorkspaces } from "@/lib/queries"
-import { useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { confirm, Empty, haptic, Pill, Row, Screen, Section, Text } from "@/ui"
-import { DEPLOYMENT, offer, type Scope, short, signedInWords, whose } from "./words"
+import type { ModelLoginMethod, ModelOption, ModelProvider } from "@do-computer/protocol";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Stack, useRouter } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { useRefresh } from "@/computers/shared";
+import { keys, useMe, useWorkspaces } from "@/lib/queries";
+import { useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { confirm, Empty, haptic, Pill, Row, Screen, Section, Text } from "@/ui";
+import { DEPLOYMENT, offer, type Scope, short, signedInWords, whose } from "./words";
 
 /** The name a scope's providers are cached under. */
-export const providersKey = (scopeId: string) => keys.workspace(scopeId, "model-providers")
+export const providersKey = (scopeId: string) => keys.workspace(scopeId, "model-providers");
 
 /**
  * Whose sign-ins a screen is about: the workspace in its address, or the server itself where
  * the address says `deployment`, as the server's own are kept. Undefined until it is known.
  */
 export function useScope(workspaceId: string): Scope | undefined {
-  const workspaces = useWorkspaces().data?.workspaces
-  if (workspaceId === DEPLOYMENT.id) return DEPLOYMENT
-  return workspaces?.find((workspace) => workspace.id === workspaceId)
+  const workspaces = useWorkspaces().data?.workspaces;
+  if (workspaceId === DEPLOYMENT.id) return DEPLOYMENT;
+  return workspaces?.find((workspace) => workspace.id === workspaceId);
 }
 
 /** The providers there are, and which of them the scope is signed in to. */
 export function useProviders(scopeId: string) {
-  const { client } = useSession()
+  const { client } = useSession();
   return useQuery<ModelProvider[]>({
     queryKey: providersKey(scopeId),
     queryFn: () => client.workspace(scopeId).modelProviders(),
-  })
+  });
 }
 
 /** The deployment's own models, the ones nobody signed in for, and the providers they are through. */
 function useOwnModels(scope: Scope | undefined) {
-  const { client } = useSession()
-  const server = scope?.kind === "deployment"
+  const { client } = useSession();
+  const server = scope?.kind === "deployment";
   const { data: models } = useQuery<ModelOption[]>({
     queryKey: keys.models(server ? undefined : scope?.id),
     // The deployment's own are among what anyone can choose, wherever they are.
     queryFn: () => client.models(server ? undefined : scope?.id),
     staleTime: Number.POSITIVE_INFINITY,
     enabled: scope !== undefined,
-  })
-  const own = (models ?? []).filter((model) => model.signIn === undefined)
+  });
+  const own = (models ?? []).filter((model) => model.signIn === undefined);
   const through = [
     ...new Set(own.map((model) => model.provider).filter((name) => name !== undefined && name !== "")),
-  ] as string[]
-  return { loaded: models !== undefined, own, through }
+  ] as string[];
+  return { loaded: models !== undefined, own, through };
 }
 
 /** A provider's mark, where a face would be: its first letter. */
 function Mark({ name }: { name: string }) {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
     <View
       style={{
@@ -69,27 +69,27 @@ function Mark({ name }: { name: string }) {
         {name.slice(0, 1)}
       </Text>
     </View>
-  )
+  );
 }
 
 const provider = (workspaceId: string, providerId: string) =>
-  `/settings/w/${encodeURIComponent(workspaceId)}/models/${encodeURIComponent(providerId)}`
+  `/settings/w/${encodeURIComponent(workspaceId)}/models/${encodeURIComponent(providerId)}`;
 
 /**
  * The models a workspace's agents can run on: the deployment's own, and those of the providers
  * the workspace is signed in to. With the server for a scope, the same for everyone's agents.
  */
 export function ModelsPage({ workspaceId }: { workspaceId: string }) {
-  const theme = useTheme()
-  const router = useRouter()
-  const me = useMe()
-  const scope = useScope(workspaceId)
-  const providers = useProviders(workspaceId)
-  const { loaded, own, through } = useOwnModels(scope)
-  const [more, setMore] = useState(false)
-  const refresh = useRefresh(() => providers.refetch())
-  const server = scope?.kind === "deployment"
-  const title = workspaceId === DEPLOYMENT.id ? "Global models" : "Models"
+  const theme = useTheme();
+  const router = useRouter();
+  const me = useMe();
+  const scope = useScope(workspaceId);
+  const providers = useProviders(workspaceId);
+  const { loaded, own, through } = useOwnModels(scope);
+  const [more, setMore] = useState(false);
+  const refresh = useRefresh(() => providers.refetch());
+  const server = scope?.kind === "deployment";
+  const title = workspaceId === DEPLOYMENT.id ? "Global models" : "Models";
 
   if (scope === undefined || providers.data === undefined) {
     return (
@@ -101,13 +101,13 @@ export function ModelsPage({ workspaceId }: { workspaceId: string }) {
           <ActivityIndicator style={{ marginVertical: 32 }} />
         )}
       </Screen>
-    )
+    );
   }
 
   // With none set apart, as where there are only a few, all of them are shown.
-  const any = providers.data.some((each) => each.featured)
-  const first = providers.data.filter((each) => !any || each.featured || each.signedIn !== null)
-  const rest = providers.data.filter((each) => !first.includes(each))
+  const any = providers.data.some((each) => each.featured);
+  const first = providers.data.filter((each) => !any || each.featured || each.signedIn !== null);
+  const rest = providers.data.filter((each) => !first.includes(each));
   const row = (each: ModelProvider) => (
     <Row
       key={each.id}
@@ -122,7 +122,7 @@ export function ModelsPage({ workspaceId }: { workspaceId: string }) {
       go
       onPress={() => router.push(provider(workspaceId, each.id))}
     />
-  )
+  );
 
   return (
     <Screen {...refresh}>
@@ -166,14 +166,14 @@ export function ModelsPage({ workspaceId }: { workspaceId: string }) {
             title={more ? "Fewer" : `${rest.length} more`}
             tone="tint"
             onPress={() => {
-              haptic.tap()
-              setMore(!more)
+              haptic.tap();
+              setMore(!more);
             }}
           />
         )}
       </Section>
     </Screen>
-  )
+  );
 }
 
 /**
@@ -181,24 +181,24 @@ export function ModelsPage({ workspaceId }: { workspaceId: string }) {
  * or the ways of signing in, each of which starts on a screen of its own.
  */
 export function ProviderPage({ workspaceId, providerId }: { workspaceId: string; providerId: string }) {
-  const theme = useTheme()
-  const router = useRouter()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const me = useMe()
-  const scope = useScope(workspaceId)
-  const providers = useProviders(workspaceId)
-  const { through } = useOwnModels(scope)
-  const found = providers.data?.find((each) => each.id === providerId)
+  const theme = useTheme();
+  const router = useRouter();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const me = useMe();
+  const scope = useScope(workspaceId);
+  const providers = useProviders(workspaceId);
+  const { through } = useOwnModels(scope);
+  const found = providers.data?.find((each) => each.id === providerId);
   const signOut = useMutation({
     mutationFn: () => client.workspace(workspaceId).signOutOfModelProvider(providerId),
     onSuccess: (next) => {
-      haptic.done()
-      queryClient.setQueryData(providersKey(workspaceId), next)
+      haptic.done();
+      queryClient.setQueryData(providersKey(workspaceId), next);
       // What the scope's agents can run on has changed with it.
-      void queryClient.invalidateQueries({ queryKey: ["models"] })
+      void queryClient.invalidateQueries({ queryKey: ["models"] });
     },
-  })
+  });
 
   if (scope === undefined || found === undefined) {
     return (
@@ -210,13 +210,13 @@ export function ProviderPage({ workspaceId, providerId }: { workspaceId: string;
           <Empty title="No such provider" />
         )}
       </Screen>
-    )
+    );
   }
 
-  const server = scope.kind === "deployment"
-  const { signedIn } = found
+  const server = scope.kind === "deployment";
+  const { signedIn } = found;
   // Whoever signed in can sign out, since it is theirs, and so can an admin of the team.
-  const maySignOut = scope.role !== "member" || signedIn?.byId === me.data?.user.id
+  const maySignOut = scope.role !== "member" || signedIn?.byId === me.data?.user.id;
   const ask = async () => {
     const agreed = await confirm({
       title: `Sign out of ${found.name}?`,
@@ -224,17 +224,17 @@ export function ProviderPage({ workspaceId, providerId }: { workspaceId: string;
         ? "Janets set to one of its models stop answering until they are set to another."
         : "A Janet set to one of its models stops answering until it is set to another.",
       action: "Sign out",
-    })
-    if (agreed) signOut.mutate()
-  }
+    });
+    if (agreed) signOut.mutate();
+  };
   const start = (method: ModelLoginMethod) =>
-    router.push(`${provider(workspaceId, "sign-in")}?providerId=${encodeURIComponent(found.id)}&type=${method.type}`)
+    router.push(`${provider(workspaceId, "sign-in")}?providerId=${encodeURIComponent(found.id)}&type=${method.type}`);
   const problem =
     signOut.error === null ? undefined : (
       <Text variant="footnote" tone="red" accessibilityRole="alert">
         {signOut.error.message}
       </Text>
-    )
+    );
 
   return (
     <Screen>
@@ -290,5 +290,5 @@ export function ProviderPage({ workspaceId, providerId }: { workspaceId: string;
         </Section>
       )}
     </Screen>
-  )
+  );
 }

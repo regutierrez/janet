@@ -1,8 +1,8 @@
-import type { ReactNode } from "react"
-import { ActivityIndicator, Pressable, type StyleProp, type ViewStyle } from "react-native"
-import { useTheme } from "@/lib/theme"
-import { Icon, type IconName } from "./icon"
-import { Text } from "./text"
+import type { ReactNode } from "react";
+import { ActivityIndicator, Pressable, type StyleProp, type ViewStyle } from "react-native";
+import { useTheme } from "@/lib/theme";
+import { Icon, type IconName } from "./icon";
+import { Text } from "./text";
 
 /**
  * A button. `filled` is the one thing to do on a screen, `grey` is another, `line` is on a white
@@ -24,23 +24,23 @@ export function Button({
   accessibilityLabel,
   testID,
 }: {
-  title?: string
-  onPress?: () => void
-  kind?: "filled" | "grey" | "line" | "plain"
-  size?: "large" | "medium" | "small"
-  icon?: IconName
-  color?: string
-  onColor?: string
-  destructive?: boolean
-  busy?: boolean
-  disabled?: boolean
-  style?: StyleProp<ViewStyle>
-  children?: ReactNode
-  accessibilityLabel?: string
-  testID?: string
+  title?: string;
+  onPress?: () => void;
+  kind?: "filled" | "grey" | "line" | "plain";
+  size?: "large" | "medium" | "small";
+  icon?: IconName;
+  color?: string;
+  onColor?: string;
+  destructive?: boolean;
+  busy?: boolean;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+  children?: ReactNode;
+  accessibilityLabel?: string;
+  testID?: string;
 }) {
-  const theme = useTheme()
-  const height = size === "large" ? 50 : size === "medium" ? 40 : 34
+  const theme = useTheme();
+  const height = size === "large" ? 50 : size === "medium" ? 40 : 34;
   const fill =
     kind === "filled"
       ? (color ?? theme.tint)
@@ -48,7 +48,7 @@ export function Button({
         ? theme.fill
         : kind === "line"
           ? theme.card
-          : "transparent"
+          : "transparent";
   const ink = destructive
     ? kind === "filled"
       ? "#fff"
@@ -57,7 +57,7 @@ export function Button({
       ? (onColor ?? (color === undefined ? theme.onTint : "#fff"))
       : kind === "plain"
         ? (color ?? theme.tint)
-        : theme.ink
+        : theme.ink;
   return (
     <Pressable
       accessibilityRole="button"
@@ -91,12 +91,7 @@ export function Button({
             <Icon name={icon} size={size === "large" ? 19 : 16} color={ink} weight="semibold" />
           )}
           {title === undefined ? null : (
-            <Text
-              variant={size === "large" ? "headline" : "subhead"}
-              weight="600"
-              color={ink}
-              numberOfLines={1}
-            >
+            <Text variant={size === "large" ? "headline" : "subhead"} weight="600" color={ink} numberOfLines={1}>
               {title}
             </Text>
           )}
@@ -104,5 +99,5 @@ export function Button({
         </>
       )}
     </Pressable>
-  )
+  );
 }

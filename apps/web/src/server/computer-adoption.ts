@@ -1,8 +1,8 @@
-import type { AgentComputer } from "@do-computer/agent"
-import { personalWorkspaceId } from "@do-computer/protocol"
-import type { AppDatabase } from "@do-computer/runtime"
-import { type ComputerRow, grant, machinesOf } from "./computer-access.ts"
-import { unsharedKinds } from "./sandbox.ts"
+import type { AgentComputer } from "@do-computer/agent";
+import { personalWorkspaceId } from "@do-computer/protocol";
+import type { AppDatabase } from "@do-computer/runtime";
+import { type ComputerRow, grant, machinesOf } from "./computer-access.ts";
+import { unsharedKinds } from "./sandbox.ts";
 
 /** A name people and agents can say: lowercase letters, digits and hyphens. */
 const nameFrom = (value: string) =>
@@ -10,7 +10,7 @@ const nameFrom = (value: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 30)
+    .slice(0, 30);
 
 /**
  * Take over the machines an agent had to itself, from the days when every agent had one. Each
@@ -35,19 +35,19 @@ export async function adoptMachines(
   const agent = await db.get<{ owner_id: string; workspace_id: string | null }>(
     "SELECT owner_id, workspace_id FROM dc_agents WHERE id = ?",
     agentId,
-  )
-  if (agent === undefined) return []
-  const workspaceId = agent.workspace_id ?? personalWorkspaceId(agent.owner_id)
-  const called = nameFrom(agentName ?? "") || "agent"
+  );
+  if (agent === undefined) return [];
+  const workspaceId = agent.workspace_id ?? personalWorkspaceId(agent.owner_id);
+  const called = nameFrom(agentName ?? "") || "agent";
   for (const machine of machines) {
-    if (!machine.current && unshared.includes(machine.kind)) continue
+    if (!machine.current && unshared.includes(machine.kind)) continue;
     let row = await db.get<ComputerRow>(
       "SELECT * FROM dc_computers WHERE kind = ? AND machine_key = ?",
       machine.kind,
       agentId,
-    )
+    );
     if (row === undefined) {
-      const id = crypto.randomUUID()
+      const id = crypto.randomUUID();
       await db.run(
         `INSERT INTO dc_computers
            (id, owner_id, workspace_id, name, platform, hostname, home, read_only, token_hash,
@@ -61,11 +61,11 @@ export async function adoptMachines(
         now,
         machine.kind,
         agentId,
-      )
-      row = (await db.get<ComputerRow>("SELECT * FROM dc_computers WHERE id = ?", id))!
+      );
+      row = (await db.get<ComputerRow>("SELECT * FROM dc_computers WHERE id = ?", id))!;
     }
-    if (!machine.current) continue
-    await grant(db, row.id, agentId, agent.owner_id, now)
+    if (!machine.current) continue;
+    await grant(db, row.id, agentId, agent.owner_id, now);
     await db.run(
       `INSERT INTO dc_computer_folders (computer_id, agent_id, path, created_at)
        VALUES (?, ?, ?, ?) ON CONFLICT (computer_id, agent_id) DO NOTHING`,
@@ -73,7 +73,7 @@ export async function adoptMachines(
       agentId,
       machine.home,
       now,
-    )
+    );
   }
-  return machinesOf(db, agentId)
+  return machinesOf(db, agentId);
 }

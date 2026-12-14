@@ -1,74 +1,60 @@
-import {
-  type LibraryFile,
-  type LibraryListing,
-  type Pin,
-  pinnedEntries,
-  pinTitle,
-} from "@do-computer/protocol"
-import { FileIcon, PushPinSlashIcon } from "@phosphor-icons/react"
-import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
-import { PanelSection } from "@/components/chat/panel-section"
-import { DocMarkdown } from "@/components/library/doc-markdown"
-import { KindIcon } from "@/components/library/tree"
-import { client } from "@/lib/client"
-import { libraryQuery, libraryTextKey } from "@/lib/collections"
-import { formatWhen, kindOf, shownAt } from "@/lib/library"
-import { usePinning, usePins } from "@/lib/pins"
-import { cn } from "@/lib/utils"
-import { useThemedFrame } from "@/lib/visual-theme"
-import { useCanConfigureAgent } from "@/lib/workspaces"
+import { type LibraryFile, type LibraryListing, type Pin, pinnedEntries, pinTitle } from "@do-computer/protocol";
+import { FileIcon, PushPinSlashIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { PanelSection } from "@/components/chat/panel-section";
+import { DocMarkdown } from "@/components/library/doc-markdown";
+import { KindIcon } from "@/components/library/tree";
+import { client } from "@/lib/client";
+import { libraryQuery, libraryTextKey } from "@/lib/collections";
+import { formatWhen, kindOf, shownAt } from "@/lib/library";
+import { usePinning, usePins } from "@/lib/pins";
+import { cn } from "@/lib/utils";
+import { useThemedFrame } from "@/lib/visual-theme";
+import { useCanConfigureAgent } from "@/lib/workspaces";
 
 /** How long a pin says that it has just changed. */
-const FRESH_MS = 4_000
+const FRESH_MS = 4_000;
 
 /** Whether what a pin shows changed a moment ago, while it was being looked at. */
 function useJustChanged(at: number): boolean {
-  const [fresh, setFresh] = useState(false)
-  const seen = useRef(at)
+  const [fresh, setFresh] = useState(false);
+  const seen = useRef(at);
   useEffect(() => {
-    if (seen.current === at) return
-    seen.current = at
-    setFresh(true)
-    const timer = setTimeout(() => setFresh(false), FRESH_MS)
-    return () => clearTimeout(timer)
-  }, [at])
-  return fresh
+    if (seen.current === at) return;
+    seen.current = at;
+    setFresh(true);
+    const timer = setTimeout(() => setFresh(false), FRESH_MS);
+    return () => clearTimeout(timer);
+  }, [at]);
+  return fresh;
 }
 
 /** Whether a file can be drawn small: a page, a document or a picture. */
 const drawsSmall = (file: LibraryFile) => {
-  const kind = kindOf(file)
-  return kind === "page" || kind === "markdown" || kind === "image"
-}
+  const kind = kindOf(file);
+  return kind === "page" || kind === "markdown" || kind === "image";
+};
 
 /**
  * A pinned file drawn at half its size, as what it is. It is only to be looked at: a press
  * anywhere on it opens the file itself.
  */
-function Small({
-  agentId,
-  file,
-  listing,
-}: {
-  agentId: string
-  file: LibraryFile
-  listing: LibraryListing
-}) {
-  const api = client.agent(agentId)
-  const kind = kindOf(file)
-  const url = api.libraryViewUrl(listing.view, file.path)
+function Small({ agentId, file, listing }: { agentId: string; file: LibraryFile; listing: LibraryListing }) {
+  const api = client.agent(agentId);
+  const kind = kindOf(file);
+  const url = api.libraryViewUrl(listing.view, file.path);
   const { data: text } = useQuery({
     queryKey: libraryTextKey(agentId, file.id, file.rev),
     queryFn: () => api.libraryText(file.id, file.rev),
     // A revision's content never changes.
     staleTime: Number.POSITIVE_INFINITY,
     enabled: kind === "markdown",
-  })
-  const paths = useMemo(() => new Set(listing.files.map((entry) => entry.path)), [listing.files])
+  });
+  const paths = useMemo(() => new Set(listing.files.map((entry) => entry.path)), [listing.files]);
   if (kind === "image") {
-    return <img src={`${url}?v=${file.rev}`} alt="" className="size-full object-cover object-top" />
+    return <img src={`${url}?v=${file.rev}`} alt="" className="size-full object-cover object-top" />;
   }
   if (kind === "markdown") {
     return text === undefined ? null : (
@@ -82,9 +68,9 @@ function Small({
           className="px-7 pt-6"
         />
       </div>
-    )
+    );
   }
-  return <SmallPage url={url} title={file.name} loaded={shownAt(listing.files, file)} />
+  return <SmallPage url={url} title={file.name} loaded={shownAt(listing.files, file)} />;
 }
 
 /**
@@ -92,7 +78,7 @@ function Small({
  * and loaded again when it or anything beside it changes, so it shows what is there.
  */
 function SmallPage({ url, title, loaded }: { url: string; title: string; loaded: number }) {
-  const { frame, src, onLoad } = useThemedFrame(url, loaded)
+  const { frame, src, onLoad } = useThemedFrame(url, loaded);
   return (
     <iframe
       key={loaded}
@@ -105,7 +91,7 @@ function SmallPage({ url, title, loaded }: { url: string; title: string; loaded:
       sandbox="allow-scripts"
       className="h-[200%] w-[200%] origin-top-left scale-50 border-0 bg-white"
     />
-  )
+  );
 }
 
 /** What opens a pinned file: beside the chat where there is one, and otherwise in the library. */
@@ -117,12 +103,12 @@ function Opener({
   className,
   children,
 }: {
-  agentId: string
-  fileId: string
-  onOpen: ((fileId: string) => void) | undefined
-  label: string
-  className: string
-  children?: ReactNode
+  agentId: string;
+  fileId: string;
+  onOpen: ((fileId: string) => void) | undefined;
+  label: string;
+  className: string;
+  children?: ReactNode;
 }) {
   return onOpen === undefined ? (
     <Link
@@ -145,19 +131,11 @@ function Opener({
     >
       {children}
     </button>
-  )
+  );
 }
 
-function Unpin({
-  title,
-  onUnpin,
-  className,
-}: {
-  title: string
-  onUnpin: () => void
-  className?: string
-}) {
-  if (!useCanConfigureAgent()) return null
+function Unpin({ title, onUnpin, className }: { title: string; onUnpin: () => void; className?: string }) {
+  if (!useCanConfigureAgent()) return null;
   return (
     <button
       type="button"
@@ -171,7 +149,7 @@ function Unpin({
     >
       <PushPinSlashIcon className="size-3.5" />
     </button>
-  )
+  );
 }
 
 /** When a pin last changed, or that it just did. */
@@ -180,7 +158,7 @@ function Changed({ fresh, at }: { fresh: boolean; at: number }) {
     <span className={cn("shrink-0 text-xs text-muted-foreground", fresh && "text-primary")}>
       {fresh ? "Just changed" : formatWhen(at)}
     </span>
-  )
+  );
 }
 
 /** One thing that is pinned: drawn small when it is the first and can be, and otherwise named. */
@@ -193,19 +171,18 @@ function Pinned({
   onOpen,
   onUnpin,
 }: {
-  agentId: string
-  pin: Pin
-  file: LibraryFile
-  listing: LibraryListing
-  large: boolean
-  onOpen: ((fileId: string) => void) | undefined
-  onUnpin: () => void
+  agentId: string;
+  pin: Pin;
+  file: LibraryFile;
+  listing: LibraryListing;
+  large: boolean;
+  onOpen: ((fileId: string) => void) | undefined;
+  onUnpin: () => void;
 }) {
-  const title = pinTitle(pin, file)
-  const at = shownAt(listing.files, file)
-  const fresh = useJustChanged(at)
-  const hidden =
-    "opacity-0 group-hover/pin:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+  const title = pinTitle(pin, file);
+  const at = shownAt(listing.files, file);
+  const fresh = useJustChanged(at);
+  const hidden = "opacity-0 group-hover/pin:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100";
   if (!large) {
     return (
       <li className="group/pin flex items-center gap-1 rounded-xl pr-1.5 hover:bg-surface">
@@ -222,7 +199,7 @@ function Pinned({
         </Opener>
         <Unpin title={title} onUnpin={onUnpin} className={hidden} />
       </li>
-    )
+    );
   }
   return (
     <li
@@ -254,7 +231,7 @@ function Pinned({
         <Unpin title={title} onUnpin={onUnpin} className={hidden} />
       </div>
     </li>
-  )
+  );
 }
 
 /**
@@ -266,20 +243,20 @@ export function PinnedShelf({
   agentId,
   onOpen,
 }: {
-  agentId: string
+  agentId: string;
   /** Opens a file beside the chat, by its id. Without it a pin opens in the library. */
-  onOpen?: ((fileId: string) => void) | undefined
+  onOpen?: ((fileId: string) => void) | undefined;
 }) {
-  const pins = usePins(agentId)
-  const some = pins !== undefined && pins.length > 0
-  const { data: listing } = useQuery({ ...libraryQuery(agentId), enabled: some })
-  const { unpin } = usePinning(agentId)
-  if (!some || listing === undefined) return null
+  const pins = usePins(agentId);
+  const some = pins !== undefined && pins.length > 0;
+  const { data: listing } = useQuery({ ...libraryQuery(agentId), enabled: some });
+  const { unpin } = usePinning(agentId);
+  if (!some || listing === undefined) return null;
   return (
     <PanelSection id="pinned" title="Pinned" count={pins.length}>
       <ul className="flex flex-col gap-1 px-2.5 pt-px pb-3">
         {pinnedEntries(pins, listing.files).map(({ pin, file, title }, index) => {
-          const off = () => unpin.mutate(pin.fileId)
+          const off = () => unpin.mutate(pin.fileId);
           if (file === undefined) {
             return (
               // Its file was deleted. The pin stays until it is taken off, since the file can be brought back.
@@ -290,7 +267,7 @@ export function PinnedShelf({
                 </span>
                 <Unpin title={title} onUnpin={off} />
               </li>
-            )
+            );
           }
           return (
             <Pinned
@@ -303,9 +280,9 @@ export function PinnedShelf({
               onOpen={onOpen}
               onUnpin={off}
             />
-          )
+          );
         })}
       </ul>
     </PanelSection>
-  )
+  );
 }

@@ -1,17 +1,17 @@
-import { fileURLToPath } from "node:url"
-import { cloudflare } from "@cloudflare/vite-plugin"
-import tailwindcss from "@tailwindcss/vite"
-import { tanstackStart } from "@tanstack/react-start/plugin/vite"
-import viteReact from "@vitejs/plugin-react"
-import { defineConfig, type Plugin } from "vite"
+import { fileURLToPath } from "node:url";
+import { cloudflare } from "@cloudflare/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import viteReact from "@vitejs/plugin-react";
+import { defineConfig, type Plugin } from "vite";
 
 // One app, two server builds. DC_TARGET picks the runtime-specific server entry and platform
 // module; everything else is shared.
-const target = process.env.DC_TARGET === "cloudflare" ? "cloudflare" : "node"
+const target = process.env.DC_TARGET === "cloudflare" ? "cloudflare" : "node";
 // The Node build with everything it imports packed into it, for the desktop app to bring with
 // it: there is no node_modules beside the app to load anything from.
-const packed = target === "node" && process.env.DC_PACKED === "1"
-const resolve = (path: string) => fileURLToPath(new URL(path, import.meta.url))
+const packed = target === "node" && process.env.DC_PACKED === "1";
+const resolve = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 /**
  * The Node dev server has nobody to take the app's WebSockets: a paired computer's, a team's
@@ -25,12 +25,12 @@ const refuseAppSockets = (): Plugin => ({
   apply: "serve",
   configureServer(server) {
     server.httpServer?.on("upgrade", (request, socket) => {
-      if (!(request.url ?? "").startsWith("/api/")) return
-      socket.write("HTTP/1.1 501 Not Implemented\r\nConnection: close\r\n\r\n")
-      socket.destroy()
-    })
+      if (!(request.url ?? "").startsWith("/api/")) return;
+      socket.write("HTTP/1.1 501 Not Implemented\r\nConnection: close\r\n\r\n");
+      socket.destroy();
+    });
   },
-})
+});
 
 export default defineConfig({
   resolve: {
@@ -49,13 +49,11 @@ export default defineConfig({
     ? { ssr: { external: ["@daytona/sdk", "modal"], ...(packed ? { noExternal: true } : {}) } }
     : {}),
   plugins: [
-    ...(target === "cloudflare"
-      ? [cloudflare({ viteEnvironment: { name: "ssr" } })]
-      : [refuseAppSockets()]),
+    ...(target === "cloudflare" ? [cloudflare({ viteEnvironment: { name: "ssr" } })] : [refuseAppSockets()]),
     tailwindcss(),
     // The entry is resolved inside src/; a path that does not resolve falls back silently to
     // the framework's default entry.
     tanstackStart({ server: { entry: `server.${target}.ts` } }),
     viteReact(),
   ],
-})
+});

@@ -1,15 +1,15 @@
-import { BROWSE_SCRIPT } from "./bundled/browse.mjs.ts"
+import { BROWSE_SCRIPT } from "./bundled/browse.mjs.ts";
 
 /** Skills every new agent starts with. Kept short: each is read in full when loaded. */
 export type BundledSkill = {
-  name: string
-  description: string
-  body: string
+  name: string;
+  description: string;
+  body: string;
   /** Other files of the skill, by path, such as a script it tells the agent to run. */
-  files?: Record<string, string>
+  files?: Record<string, string>;
   /** Given only to an agent whose own computer runs real programs. */
-  needsRealComputer?: boolean
-}
+  needsRealComputer?: boolean;
+};
 
 export const BUNDLED_SKILLS: readonly BundledSkill[] = [
   {
@@ -143,4 +143,4 @@ browse.mjs opens one page and exits. For logging in, filling a form or clicking 
 - A long page is long output. Use \`| head -c 20000\` or grep, and fetch the rest only if you need it.
 `,
   },
-]
+];

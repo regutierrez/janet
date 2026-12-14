@@ -1,35 +1,35 @@
-import { callClock, callPhaseWords, type CallView } from "@do-computer/client"
-import { avatarLook } from "@do-computer/protocol"
-import { useKeepAwake } from "expo-keep-awake"
-import { useRouter } from "expo-router"
-import { StatusBar } from "expo-status-bar"
-import { useEffect, useState } from "react"
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { useAgentSummary } from "@/lib/queries"
-import { accentOf, radius } from "@/lib/theme"
-import { Button, haptic, Icon, type IconName, Text } from "@/ui"
-import { Avatar } from "@/ui/avatar"
-import { caller, callMood, useCaller } from "./caller"
+import { callClock, callPhaseWords, type CallView } from "@do-computer/client";
+import { avatarLook } from "@do-computer/protocol";
+import { useKeepAwake } from "expo-keep-awake";
+import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAgentSummary } from "@/lib/queries";
+import { accentOf, radius } from "@/lib/theme";
+import { Button, haptic, Icon, type IconName, Text } from "@/ui";
+import { Avatar } from "@/ui/avatar";
+import { caller, callMood, useCaller } from "./caller";
 
 /** How long the call has lasted, as a clock that ticks. */
 export function useCallClock(startedAt: number | undefined): string {
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (startedAt === undefined) return
-    setNow(Date.now())
-    const timer = setInterval(() => setNow(Date.now()), 1_000)
-    return () => clearInterval(timer)
-  }, [startedAt])
-  return callClock(startedAt, now)
+    if (startedAt === undefined) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1_000);
+    return () => clearInterval(timer);
+  }, [startedAt]);
+  return callClock(startedAt, now);
 }
 
 /** The words of a call are white on its dark ground, a little less so for what is lesser. */
-const WHITE = "#ffffff"
-const WHITE2 = "rgba(255, 255, 255, 0.68)"
-const WHITE3 = "rgba(255, 255, 255, 0.14)"
-const RED = "#eb4e3d"
-const GREEN = "#34c759"
+const WHITE = "#ffffff";
+const WHITE2 = "rgba(255, 255, 255, 0.68)";
+const WHITE3 = "rgba(255, 255, 255, 0.14)";
+const RED = "#eb4e3d";
+const GREEN = "#34c759";
 
 /** One round button of a call, with what it does under it, as the phone's own calls have. */
 function Control({
@@ -39,12 +39,12 @@ function Control({
   hangUp = false,
   onPress,
 }: {
-  icon: IconName
-  label: string
+  icon: IconName;
+  label: string;
   /** Pressed in: the microphone is muted. */
-  on?: boolean
-  hangUp?: boolean
-  onPress: () => void
+  on?: boolean;
+  hangUp?: boolean;
+  onPress: () => void;
 }) {
   return (
     <Pressable
@@ -70,12 +70,12 @@ function Control({
         {label}
       </Text>
     </Pressable>
-  )
+  );
 }
 
 /** The dot that says a call is live. */
 export function LiveDot() {
-  return <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: GREEN }} />
+  return <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: GREEN }} />;
 }
 
 /**
@@ -85,26 +85,26 @@ export function LiveDot() {
  * on, and its chat leads back here.
  */
 export function CallScreen({ agentId }: { agentId: string }) {
-  const router = useRouter()
-  const insets = useSafeAreaInsets()
-  const agent = useAgentSummary(agentId)
-  const { call, problem } = useCaller()
-  const mine = call?.agentId === agentId ? call : undefined
-  const failed = mine === undefined && problem?.agentId === agentId ? problem : undefined
-  const color = agent === undefined ? undefined : avatarLook(agent.avatar, agent.id).color
-  const ground = accentOf(color, true).soft
-  const name = mine?.agentName ?? agent?.name ?? "Your Janet"
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const agent = useAgentSummary(agentId);
+  const { call, problem } = useCaller();
+  const mine = call?.agentId === agentId ? call : undefined;
+  const failed = mine === undefined && problem?.agentId === agentId ? problem : undefined;
+  const color = agent === undefined ? undefined : avatarLook(agent.avatar, agent.id).color;
+  const ground = accentOf(color, true).soft;
+  const name = mine?.agentName ?? agent?.name ?? "Your Janet";
 
   const leave = () => {
-    if (router.canGoBack()) router.back()
-    else router.replace(`/a/${agentId}`)
-  }
+    if (router.canGoBack()) router.back();
+    else router.replace(`/a/${agentId}`);
+  };
   // Nothing to show: the call is over, and its chat is where its record will be.
-  const over = mine === undefined && failed === undefined
+  const over = mine === undefined && failed === undefined;
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when it ends
   useEffect(() => {
-    if (over) leave()
-  }, [over])
+    if (over) leave();
+  }, [over]);
 
   return (
     <View
@@ -126,11 +126,7 @@ export function CallScreen({ agentId }: { agentId: string }) {
           <Text variant="title2" color={WHITE}>
             {name}
           </Text>
-          <Text
-            accessibilityRole="alert"
-            color={WHITE2}
-            style={{ textAlign: "center", maxWidth: 320 }}
-          >
+          <Text accessibilityRole="alert" color={WHITE2} style={{ textAlign: "center", maxWidth: 320 }}>
             {failed?.text ?? "The call is over."}
           </Text>
           <Button
@@ -138,21 +134,21 @@ export function CallScreen({ agentId }: { agentId: string }) {
             kind="filled"
             color={WHITE3}
             onPress={() => {
-              caller.clearProblem()
-              leave()
+              caller.clearProblem();
+              leave();
             }}
             style={{ minWidth: 160, marginTop: 8 }}
           />
         </View>
       )}
     </View>
-  )
+  );
 }
 
 /** The screen is kept on while a call is: a phone that locks takes the call's sound with it. */
 function Awake() {
-  useKeepAwake("call")
-  return null
+  useKeepAwake("call");
+  return null;
 }
 
 function OnCall({
@@ -161,16 +157,16 @@ function OnCall({
   agent,
   onLeave,
 }: {
-  call: CallView
-  agentName: string
-  agent: ReturnType<typeof useAgentSummary>
-  onLeave: () => void
+  call: CallView;
+  agentName: string;
+  agent: ReturnType<typeof useAgentSummary>;
+  onLeave: () => void;
 }) {
-  const clock = useCallClock(call.startedAt)
-  const you = call.you.trim() || call.lines.findLast((line) => line.who === "you")?.text
-  const dood = call.dood.trim() || call.lines.findLast((line) => line.who === "dood")?.text
-  const working = call.works.filter((work) => !work.done)
-  const live = call.startedAt !== undefined
+  const clock = useCallClock(call.startedAt);
+  const you = call.you.trim() || call.lines.findLast((line) => line.who === "you")?.text;
+  const dood = call.dood.trim() || call.lines.findLast((line) => line.who === "dood")?.text;
+  const working = call.works.filter((work) => !work.done);
+  const live = call.startedAt !== undefined;
   return (
     <>
       <View
@@ -269,8 +265,8 @@ function OnCall({
           label={call.muted ? "Unmute" : "Mute"}
           on={call.muted}
           onPress={() => {
-            haptic.light()
-            caller.setMuted(!call.muted)
+            haptic.light();
+            caller.setMuted(!call.muted);
           }}
         />
         <Control
@@ -278,12 +274,12 @@ function OnCall({
           label="End"
           hangUp
           onPress={() => {
-            haptic.medium()
-            void caller.end()
+            haptic.medium();
+            void caller.end();
           }}
         />
         <Control icon="chats" label="Chat" onPress={onLeave} />
       </View>
     </>
-  )
+  );
 }

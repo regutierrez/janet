@@ -1,13 +1,13 @@
-import type { ScheduleSummary } from "@do-computer/protocol"
-import { ClockIcon, PauseIcon, PlayIcon, TrashIcon } from "@phosphor-icons/react"
-import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query"
-import { createFileRoute, Link } from "@tanstack/react-router"
-import { AgentAside } from "@/components/chat/agent-aside"
-import { Loads } from "@/components/loads"
-import { CardsPlaceholder } from "@/components/placeholders"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
+import type { ScheduleSummary } from "@do-computer/protocol";
+import { ClockIcon, PauseIcon, PlayIcon, TrashIcon } from "@phosphor-icons/react";
+import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { AgentAside } from "@/components/chat/agent-aside";
+import { Loads } from "@/components/loads";
+import { CardsPlaceholder } from "@/components/placeholders";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Card,
   CardAction,
@@ -16,20 +16,20 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
-import { client } from "@/lib/client"
-import { agentQuery, schedulesKey, schedulesQuery } from "@/lib/collections"
-import { queryClient } from "@/lib/query"
-import { useCanConfigureAgent, useListedAgent } from "@/lib/workspaces"
+} from "@/components/ui/card";
+import { client } from "@/lib/client";
+import { agentQuery, schedulesKey, schedulesQuery } from "@/lib/collections";
+import { queryClient } from "@/lib/query";
+import { useCanConfigureAgent, useListedAgent } from "@/lib/workspaces";
 
 export const Route = createFileRoute("/_app/a/$agentId/automations")({
   // Started and not waited for: the page is drawn at once, and its list when it is here.
   // Pointing at the tab runs this too.
   loader: ({ params }) => {
-    void queryClient.prefetchQuery(schedulesQuery(params.agentId))
+    void queryClient.prefetchQuery(schedulesQuery(params.agentId));
   },
   component: AutomationsPage,
-})
+});
 
 const when = (at: number) =>
   new Intl.DateTimeFormat(undefined, {
@@ -38,14 +38,14 @@ const when = (at: number) =>
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
-  }).format(new Date(at))
+  }).format(new Date(at));
 
-const times = (count: number) => (count === 1 ? "once" : `${count} times`)
+const times = (count: number) => (count === 1 ? "once" : `${count} times`);
 /** How often a check ran, and how often it led to the agent being started. */
 const tally = (checked: number, started: number) =>
   started === 0
     ? `Checked ${times(checked)} and never started the Janet.`
-    : `Checked ${times(checked)} and started the Janet ${times(started)}.`
+    : `Checked ${times(checked)} and started the Janet ${times(started)}.`;
 
 const OUTCOMES = {
   reported: "reported to the main chat",
@@ -54,33 +54,33 @@ const OUTCOMES = {
   failed: "did not finish",
   skipped: "the check found nothing, so the Janet was not started",
   "check-failed": "the check is still failing, so the Janet was not started",
-} as const
+} as const;
 
 function status(schedule: ScheduleSummary): { label: string; tone: string } {
-  if (schedule.running) return { label: "Running", tone: "bg-primary/15 text-foreground" }
+  if (schedule.running) return { label: "Running", tone: "bg-primary/15 text-foreground" };
   if (schedule.enabled && schedule.nextRunAt !== null) {
-    return { label: "Active", tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" }
+    return { label: "Active", tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" };
   }
   return schedule.runCount > 0 && schedule.nextRunAt === null && !schedule.enabled
     ? { label: "Done", tone: "bg-muted text-muted-foreground" }
-    : { label: "Paused", tone: "bg-muted text-muted-foreground" }
+    : { label: "Paused", tone: "bg-muted text-muted-foreground" };
 }
 
 function ScheduleCard({ agentId, schedule }: { agentId: string; schedule: ScheduleSummary }) {
-  const api = client.agent(agentId)
-  const canConfigure = useCanConfigureAgent()
-  const refresh = () => queryClient.invalidateQueries({ queryKey: schedulesKey(agentId) })
+  const api = client.agent(agentId);
+  const canConfigure = useCanConfigureAgent();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: schedulesKey(agentId) });
   const toggle = useMutation({
     mutationFn: () => api.updateSchedule(schedule.id, { enabled: !schedule.enabled }),
     onSettled: refresh,
-  })
-  const run = useMutation({ mutationFn: () => api.runSchedule(schedule.id), onSettled: refresh })
+  });
+  const run = useMutation({ mutationFn: () => api.runSchedule(schedule.id), onSettled: refresh });
   const remove = useMutation({
     mutationFn: () => api.removeSchedule(schedule.id),
     onSettled: refresh,
-  })
-  const { label, tone } = status(schedule)
-  const error = toggle.error ?? run.error ?? remove.error
+  });
+  const { label, tone } = status(schedule);
+  const error = toggle.error ?? run.error ?? remove.error;
 
   return (
     <li>
@@ -91,9 +91,7 @@ function ScheduleCard({ agentId, schedule }: { agentId: string; schedule: Schedu
           </CardTitle>
           <CardDescription>
             <span className="font-mono text-[0.8125rem]">{schedule.schedule}</span>
-            {schedule.enabled && schedule.nextRunAt !== null
-              ? ` · next ${when(schedule.nextRunAt)}`
-              : null}
+            {schedule.enabled && schedule.nextRunAt !== null ? ` · next ${when(schedule.nextRunAt)}` : null}
           </CardDescription>
           <CardAction>
             <Badge variant="secondary" className={tone}>
@@ -107,10 +105,7 @@ function ScheduleCard({ agentId, schedule }: { agentId: string; schedule: Schedu
             <div className="flex flex-col gap-1.5">
               <p className="text-muted-foreground">
                 Checks first on {schedule.check.computer}, and only starts the Janet{" "}
-                {schedule.check.wake === "change"
-                  ? "when what this prints changes"
-                  : "if this prints something"}
-                :
+                {schedule.check.wake === "change" ? "when what this prints changes" : "if this prints something"}:
               </p>
               <pre className="max-h-24 overflow-auto border bg-muted/50 px-2.5 py-2 font-mono text-[0.8125rem] break-all whitespace-pre-wrap">
                 {schedule.check.command}
@@ -132,9 +127,7 @@ function ScheduleCard({ agentId, schedule }: { agentId: string; schedule: Schedu
             </p>
           ) : null}
           {schedule.check && schedule.runCount > 0 ? (
-            <p className="text-muted-foreground">
-              {tally(schedule.runCount, schedule.runCount - schedule.skipCount)}
-            </p>
+            <p className="text-muted-foreground">{tally(schedule.runCount, schedule.runCount - schedule.skipCount)}</p>
           ) : null}
         </CardContent>
         {canConfigure ? (
@@ -185,12 +178,12 @@ function ScheduleCard({ agentId, schedule }: { agentId: string; schedule: Schedu
         ) : null}
       </Card>
     </li>
-  )
+  );
 }
 
 /** The list itself, which waits for the agent to say what it has scheduled. */
 function Schedules({ agentId }: { agentId: string }) {
-  const { data: schedules } = useSuspenseQuery(schedulesQuery(agentId))
+  const { data: schedules } = useSuspenseQuery(schedulesQuery(agentId));
   return schedules.length === 0 ? (
     <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
       Nothing scheduled yet.
@@ -201,16 +194,16 @@ function Schedules({ agentId }: { agentId: string }) {
         <ScheduleCard key={schedule.id} agentId={agentId} schedule={schedule} />
       ))}
     </ul>
-  )
+  );
 }
 
 /** The agent's scheduled and repeating tasks. They are created by asking the agent, in chat. */
 function AutomationsPage() {
-  const { agentId } = Route.useParams()
+  const { agentId } = Route.useParams();
   // Shares the layout's query, so this never fetches on its own.
-  const { data: state } = useQuery(agentQuery(agentId))
-  const listed = useListedAgent(agentId)
-  const agent = state?.agent ?? listed
+  const { data: state } = useQuery(agentQuery(agentId));
+  const listed = useListedAgent(agentId);
+  const agent = state?.agent ?? listed;
 
   return (
     <div className="flex h-full min-h-0">
@@ -220,8 +213,8 @@ function AutomationsPage() {
           <div>
             <h1 className="text-xl font-semibold tracking-tight">Automations</h1>
             <p className="text-sm text-muted-foreground">
-              Things your Janet does on its own, once or on a schedule. To add one, ask in chat:
-              “Every weekday at 9, tell me what is on my calendar.”
+              Things your Janet does on its own, once or on a schedule. To add one, ask in chat: “Every weekday at 9,
+              tell me what is on my calendar.”
             </p>
           </div>
           <Loads key={agentId} fallback={<CardsPlaceholder />}>
@@ -231,5 +224,5 @@ function AutomationsPage() {
       </div>
       {agent === undefined ? null : <AgentAside agent={agent} />}
     </div>
-  )
+  );
 }

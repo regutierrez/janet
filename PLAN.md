@@ -204,11 +204,11 @@ define a narrow one and implement it twice. Sketch:
 ```ts
 // packages/runtime: one implementation for Durable Objects, one for Node
 interface AgentHost {
-  sql: SqliteDatabase // pi-durable's facade: exec, run, get, all, transaction
-  setAlarm(at: number | null): Promise<void> // one next-wake: DO alarm, or a Node timer
-  blobs: BlobStore // R2, or a local directory
-  connections: ConnectionHub // SSE subscribers and daemon sockets
-  now(): number
+  sql: SqliteDatabase; // pi-durable's facade: exec, run, get, all, transaction
+  setAlarm(at: number | null): Promise<void>; // one next-wake: DO alarm, or a Node timer
+  blobs: BlobStore; // R2, or a local directory
+  connections: ConnectionHub; // SSE subscribers and daemon sockets
+  now(): number;
 }
 ```
 
@@ -248,19 +248,16 @@ do-computer: frozen memory snapshot per conversation, byte-stable tool schemas.
 
 ```ts
 interface SandboxProvider {
-  id: "daytona" | "cloudflare" | "modal" | "just-bash"
-  capabilities: { realBinaries: boolean; browser: boolean; nativeDisk: boolean }
-  ensure(agent: AgentRef): Promise<SandboxHandle> // create only on a proven not-found
+  id: "daytona" | "cloudflare" | "modal" | "just-bash";
+  capabilities: { realBinaries: boolean; browser: boolean; nativeDisk: boolean };
+  ensure(agent: AgentRef): Promise<SandboxHandle>; // create only on a proven not-found
 }
 interface SandboxHandle {
-  exec(
-    command: string,
-    opts?: { cwd?: string; timeoutMs?: number; stdin?: string },
-  ): Promise<ExecResult>
-  readFile(path: string): Promise<Uint8Array>
-  writeFile(path: string, data: Uint8Array): Promise<void>
-  saveWorkspace(): Promise<void>
-  restoreWorkspace(): Promise<void>
+  exec(command: string, opts?: { cwd?: string; timeoutMs?: number; stdin?: string }): Promise<ExecResult>;
+  readFile(path: string): Promise<Uint8Array>;
+  writeFile(path: string, data: Uint8Array): Promise<void>;
+  saveWorkspace(): Promise<void>;
+  restoreWorkspace(): Promise<void>;
 }
 ```
 

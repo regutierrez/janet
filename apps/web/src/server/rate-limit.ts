@@ -1,5 +1,5 @@
 /** What counts calls: Cloudflare's rate limiting binding, or a stand-in for it. */
-export type Limiter = { limit(options: { key: string }): Promise<{ success: boolean }> }
+export type Limiter = { limit(options: { key: string }): Promise<{ success: boolean }> };
 
 /**
  * What a request is counted as, or undefined where it is not counted.
@@ -14,22 +14,22 @@ export type Limiter = { limit(options: { key: string }): Promise<{ success: bool
  * share one, so the limit has to be far above what a household or an office does by hand.
  */
 export function limitedAs(request: Request): string | undefined {
-  if (request.method !== "POST") return undefined
+  if (request.method !== "POST") return undefined;
   // Set by Cloudflare, and not something a client can set for itself there. Where there is no
   // Cloudflare in front there is nothing to count by.
-  const address = request.headers.get("cf-connecting-ip")
-  if (address === null || address === "") return undefined
-  const { pathname } = new URL(request.url)
-  if (pathname === "/api/computers/pair/start") return `pair:${address}`
+  const address = request.headers.get("cf-connecting-ip");
+  if (address === null || address === "") return undefined;
+  const { pathname } = new URL(request.url);
+  if (pathname === "/api/computers/pair/start") return `pair:${address}`;
   // Asked by someone signed in, as a client app opens its sockets (socket-tickets.ts): counted
   // with signing in, it would use up the tries of a person who opens Janets quickly.
-  if (pathname === "/api/auth/socket/tickets") return undefined
-  if (pathname.startsWith("/api/auth/")) return `auth:${address}`
+  if (pathname === "/api/auth/socket/tickets") return undefined;
+  if (pathname.startsWith("/api/auth/")) return `auth:${address}`;
   // A Janet is made, stroked and fed by people with no account. Strokes are told every few
   // seconds for as long as someone is stroking, so they are counted apart from the rest.
-  if (/^\/api\/doods\/[^/]+\/pats$/.test(pathname)) return `pat:${address}`
-  if (pathname === "/api/doods" || pathname.startsWith("/api/doods/")) return `dood:${address}`
-  return undefined
+  if (/^\/api\/doods\/[^/]+\/pats$/.test(pathname)) return `pat:${address}`;
+  if (pathname === "/api/doods" || pathname.startsWith("/api/doods/")) return `dood:${address}`;
+  return undefined;
 }
 
 /**
@@ -37,22 +37,19 @@ export function limitedAs(request: Request): string | undefined {
  * that fails lets everything through: it is a guard against abuse, not something sign-in
  * should depend on.
  */
-export async function overLimit(
-  request: Request,
-  limiter: Limiter | undefined,
-): Promise<Response | undefined> {
-  if (limiter === undefined) return undefined
-  const key = limitedAs(request)
-  if (key === undefined) return undefined
+export async function overLimit(request: Request, limiter: Limiter | undefined): Promise<Response | undefined> {
+  if (limiter === undefined) return undefined;
+  const key = limitedAs(request);
+  if (key === undefined) return undefined;
   const allowed = await limiter.limit({ key }).then(
     (outcome) => outcome.success,
     () => true,
-  )
-  if (allowed) return undefined
-  const message = "Too many tries from this network. Wait a minute and try again."
+  );
+  if (allowed) return undefined;
+  const message = "Too many tries from this network. Wait a minute and try again.";
   // `error` is what the app's own calls read, and `message` what the sign-in library's do.
   return Response.json(
     { error: message, message, code: "rate_limited" },
     { status: 429, headers: { "retry-after": "60" } },
-  )
+  );
 }

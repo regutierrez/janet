@@ -1,36 +1,30 @@
-import type { AppDatabase } from "@do-computer/runtime"
-import { readMeta, writeMeta } from "./schema.ts"
-import { peopleOfAgent } from "./teams.ts"
-import {
-  sendWebPush,
-  vapidKeys,
-  vapidSubject,
-  type WebPushResult,
-  type WebPushSubscription,
-} from "./web-push.ts"
+import type { AppDatabase } from "@do-computer/runtime";
+import { readMeta, writeMeta } from "./schema.ts";
+import { peopleOfAgent } from "./teams.ts";
+import { sendWebPush, vapidKeys, vapidSubject, type WebPushResult, type WebPushSubscription } from "./web-push.ts";
 
-const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send"
+const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
 /** Expo accepts up to this many messages per request. */
-const BATCH = 100
-const MAX_BODY_CHARS = 180
+const BATCH = 100;
+const MAX_BODY_CHARS = 180;
 
 export type PushMessage = {
-  title: string
-  body: string
+  title: string;
+  body: string;
   /** Where tapping the notification should lead. */
-  data: { agentId: string; chatId: string | null }
-}
+  data: { agentId: string; chatId: string | null };
+};
 
-type Ticket = { status: "ok" } | { status: "error"; details?: { error?: string } }
+type Ticket = { status: "ok" } | { status: "error"; details?: { error?: string } };
 
 /** A registered device. A browser's row holds its subscription: the address is its token. */
-type Row = { token: string; p256dh: string | null; auth: string | null }
+type Row = { token: string; p256dh: string | null; auth: string | null };
 
-const SUBJECT_META_KEY = "vapid_subject"
+const SUBJECT_META_KEY = "vapid_subject";
 
 /** The page a notification is about, for a browser to open. */
 const pageOf = ({ agentId, chatId }: PushMessage["data"]) =>
-  chatId === null ? `/a/${agentId}` : `/a/${agentId}/c/${chatId}`
+  chatId === null ? `/a/${agentId}` : `/a/${agentId}/c/${chatId}`;
 
 /** Send to browsers, each through its own push service, forgetting the ones that are gone. */
 async function sendToBrowsers(
@@ -39,12 +33,12 @@ async function sendToBrowsers(
   notice: { title: string; body: string; url: string },
   fetcher: typeof fetch,
 ): Promise<WebPushResult[]> {
-  if (rows.length === 0) return []
+  if (rows.length === 0) return [];
   const vapid = {
     ...(await vapidKeys(db)),
     subject: (await readMeta(db, SUBJECT_META_KEY)) ?? vapidSubject(undefined),
-  }
-  const payload = JSON.stringify(notice)
+  };
+  const payload = JSON.stringify(notice);
   return Promise.all(
     rows.map(async (row) => {
       const result = await sendWebPush(
@@ -52,15 +46,15 @@ async function sendToBrowsers(
         payload,
         vapid,
         fetcher,
-      )
-      if (result === "gone") await db.run("DELETE FROM dc_push_tokens WHERE token = ?", row.token)
-      return result
+      );
+      if (result === "gone") await db.run("DELETE FROM dc_push_tokens WHERE token = ?", row.token);
+      return result;
     }),
-  )
+  );
 }
 
 export const isExpoPushToken = (token: unknown): token is string =>
-  typeof token === "string" && /^Expo(nent)?PushToken\[[^\]]+\]$/.test(token)
+  typeof token === "string" && /^Expo(nent)?PushToken\[[^\]]+\]$/.test(token);
 
 /** One line of plain text short enough for a notification. */
 export function preview(text: string): string {
@@ -68,8 +62,8 @@ export function preview(text: string): string {
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/[#*_`>]/g, "")
     .replace(/\s+/g, " ")
-    .trim()
-  return flat.length > MAX_BODY_CHARS ? `${flat.slice(0, MAX_BODY_CHARS - 1).trimEnd()}…` : flat
+    .trim();
+  return flat.length > MAX_BODY_CHARS ? `${flat.slice(0, MAX_BODY_CHARS - 1).trimEnd()}…` : flat;
 }
 
 /**
@@ -85,17 +79,14 @@ export async function sendPush(
   fetcher: typeof fetch = fetch,
 ): Promise<number> {
   try {
-    const all = await db.all<Row>(
-      "SELECT token, p256dh, auth FROM dc_push_tokens WHERE user_id = ?",
-      userId,
-    )
-    const browsers = all.filter((row) => row.p256dh !== null)
-    const rows = all.filter((row) => row.p256dh === null)
-    const notice = { title: message.title, body: message.body, url: pageOf(message.data) }
-    const sent = await sendToBrowsers(db, browsers, notice, fetcher).catch(() => [])
-    let delivered = sent.filter((result) => result === "sent").length
+    const all = await db.all<Row>("SELECT token, p256dh, auth FROM dc_push_tokens WHERE user_id = ?", userId);
+    const browsers = all.filter((row) => row.p256dh !== null);
+    const rows = all.filter((row) => row.p256dh === null);
+    const notice = { title: message.title, body: message.body, url: pageOf(message.data) };
+    const sent = await sendToBrowsers(db, browsers, notice, fetcher).catch(() => []);
+    let delivered = sent.filter((result) => result === "sent").length;
     for (let offset = 0; offset < rows.length; offset += BATCH) {
-      const tokens = rows.slice(offset, offset + BATCH).map((row) => row.token)
+      const tokens = rows.slice(offset, offset + BATCH).map((row) => row.token);
       const response = await fetcher(EXPO_PUSH_URL, {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json" },
@@ -108,19 +99,19 @@ export async function sendPush(
             sound: "default",
           })),
         ),
-      })
-      if (!response.ok) continue
-      const { data } = (await response.json()) as { data?: Ticket[] }
+      });
+      if (!response.ok) continue;
+      const { data } = (await response.json()) as { data?: Ticket[] };
       for (const [index, ticket] of (data ?? []).entries()) {
-        if (ticket.status === "ok") delivered++
+        if (ticket.status === "ok") delivered++;
         else if (ticket.details?.error === "DeviceNotRegistered") {
-          await db.run("DELETE FROM dc_push_tokens WHERE token = ?", tokens[index]!)
+          await db.run("DELETE FROM dc_push_tokens WHERE token = ?", tokens[index]!);
         }
       }
     }
-    return delivered
+    return delivered;
   } catch {
-    return 0
+    return 0;
   }
 }
 
@@ -135,10 +126,9 @@ export async function notifyPeople(
   message: { heading?: string; text: string; chatId: string | null; userId?: string },
   fetcher?: typeof fetch,
 ): Promise<void> {
-  const people = await peopleOfAgent(db, agentId).catch((): string[] => [])
-  const to =
-    message.userId !== undefined && people.includes(message.userId) ? [message.userId] : people
-  const body = preview(message.text)
+  const people = await peopleOfAgent(db, agentId).catch((): string[] => []);
+  const to = message.userId !== undefined && people.includes(message.userId) ? [message.userId] : people;
+  const body = preview(message.text);
   for (const userId of to) {
     await sendPush(
       db,
@@ -149,7 +139,7 @@ export async function notifyPeople(
         data: { agentId, chatId: message.chatId },
       },
       fetcher,
-    )
+    );
   }
 }
 
@@ -167,7 +157,7 @@ export async function registerPushToken(
     userId,
     platform,
     Date.now(),
-  )
+  );
 }
 
 /**
@@ -190,10 +180,10 @@ export async function registerBrowser(
     Date.now(),
     subscription.p256dh,
     subscription.auth,
-  )
-  const subject = vapidSubject(origin)
+  );
+  const subject = vapidSubject(origin);
   if ((await readMeta(db, SUBJECT_META_KEY)) !== subject) {
-    await writeMeta(db, SUBJECT_META_KEY, subject)
+    await writeMeta(db, SUBJECT_META_KEY, subject);
   }
 }
 
@@ -209,20 +199,16 @@ export async function sendTestPush(
      WHERE token = ? AND user_id = ? AND p256dh IS NOT NULL`,
     endpoint,
     userId,
-  )
+  );
   const notice = {
     title: "Janet",
     body: "Notifications are on. This is what one looks like.",
     url: "/",
-  }
-  const [result] = await sendToBrowsers(db, rows, notice, fetcher).catch(() => [])
-  return result === "sent"
+  };
+  const [result] = await sendToBrowsers(db, rows, notice, fetcher).catch(() => []);
+  return result === "sent";
 }
 
-export async function unregisterPushToken(
-  db: AppDatabase,
-  userId: string,
-  token: string,
-): Promise<void> {
-  await db.run("DELETE FROM dc_push_tokens WHERE token = ? AND user_id = ?", token, userId)
+export async function unregisterPushToken(db: AppDatabase, userId: string, token: string): Promise<void> {
+  await db.run("DELETE FROM dc_push_tokens WHERE token = ? AND user_id = ?", token, userId);
 }

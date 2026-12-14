@@ -1,8 +1,8 @@
-import { View } from "react-native"
-import { useTheme } from "@/lib/theme"
-import { Icon } from "./icon"
-import { Menu } from "./menu"
-import { Text } from "./text"
+import { View } from "react-native";
+import { useTheme } from "@/lib/theme";
+import { Icon } from "./icon";
+import { Menu } from "./menu";
+import { Text } from "./text";
 
 /** The words of a value that opens a menu to choose another: "Ask first" and two small arrows. */
 export function Choice<T extends string>({
@@ -12,15 +12,15 @@ export function Choice<T extends string>({
   label,
   disabled = false,
 }: {
-  value: T
-  options: readonly { value: T; label: string }[]
-  onChange: (value: T) => void
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange: (value: T) => void;
   /** What is being chosen, for someone who cannot see the row it is in. */
-  label: string
-  disabled?: boolean
+  label: string;
+  disabled?: boolean;
 }) {
-  const theme = useTheme()
-  const current = options.find((option) => option.value === value)
+  const theme = useTheme();
+  const current = options.find((option) => option.value === value);
   const words = (
     <View
       accessibilityLabel={`${label}: ${current?.label ?? value}`}
@@ -31,8 +31,8 @@ export function Choice<T extends string>({
         <Icon name="chevronDown" size={9} color={theme.ink2} weight="bold" />
       </View>
     </View>
-  )
-  if (disabled) return words
+  );
+  if (disabled) return words;
   return (
     <Menu
       title={label}
@@ -44,5 +44,5 @@ export function Choice<T extends string>({
     >
       {words}
     </Menu>
-  )
+  );
 }

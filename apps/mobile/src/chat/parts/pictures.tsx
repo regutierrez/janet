@@ -1,5 +1,5 @@
-import { Image } from "expo-image"
-import { memo, useState } from "react"
+import { Image } from "expo-image";
+import { memo, useState } from "react";
 import {
   Modal,
   type NativeScrollEvent,
@@ -9,12 +9,12 @@ import {
   ScrollView,
   useWindowDimensions,
   View,
-} from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { GlassButton, Text } from "@/ui"
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { GlassButton, Text } from "@/ui";
 
 /** A picture to show: where it is, and what its request must carry. */
-export type Picture = { uri: string; headers?: Record<string, string>; name?: string }
+export type Picture = { uri: string; headers?: Record<string, string>; name?: string };
 
 /**
  * Pictures shown large, over everything: one to a page, swiped between, and on iOS pinched to
@@ -25,17 +25,17 @@ export function PictureViewer({
   at,
   onClose,
 }: {
-  pictures: readonly Picture[]
+  pictures: readonly Picture[];
   /** Which is shown first; undefined while the viewer is shut. */
-  at: number | undefined
-  onClose: () => void
+  at: number | undefined;
+  onClose: () => void;
 }) {
-  const { width, height } = useWindowDimensions()
-  const insets = useSafeAreaInsets()
-  const [page, setPage] = useState(0)
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [page, setPage] = useState(0);
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) =>
-    setPage(Math.round(event.nativeEvent.contentOffset.x / Math.max(1, width)))
-  const shown = at === undefined ? 0 : page
+    setPage(Math.round(event.nativeEvent.contentOffset.x / Math.max(1, width)));
+  const shown = at === undefined ? 0 : page;
   return (
     <Modal
       visible={at !== undefined}
@@ -110,21 +110,17 @@ export function PictureViewer({
         </View>
       </View>
     </Modal>
-  )
+  );
 }
 
 /**
  * The pictures attached to a sent message, small, at the side the message is on. A tap opens
  * them large.
  */
-export const SentPictures = memo(function SentPictures({
-  pictures,
-}: {
-  pictures: readonly Picture[]
-}) {
-  const [at, setAt] = useState<number>()
-  if (pictures.length === 0) return null
-  const size = pictures.length === 1 ? 220 : 132
+export const SentPictures = memo(function SentPictures({ pictures }: { pictures: readonly Picture[] }) {
+  const [at, setAt] = useState<number>();
+  if (pictures.length === 0) return null;
+  const size = pictures.length === 1 ? 220 : 132;
   return (
     <>
       <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 6 }}>
@@ -148,5 +144,5 @@ export const SentPictures = memo(function SentPictures({
       </View>
       <PictureViewer pictures={pictures} at={at} onClose={() => setAt(undefined)} />
     </>
-  )
-})
+  );
+});

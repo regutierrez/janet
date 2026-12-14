@@ -1,6 +1,6 @@
-import type { Result, Sources } from "../app.contract.d.ts"
-import type { ScheduleSummary } from "../protocol/agent.ts"
-import { current, del, get, NOBODY, patch, post, reply, seg } from "./api.ts"
+import type { Result, Sources } from "../app.contract.d.ts";
+import type { ScheduleSummary } from "../protocol/agent.ts";
+import { current, del, get, NOBODY, patch, post, reply, seg } from "./api.ts";
 const when = (at: number) =>
   new Intl.DateTimeFormat(undefined, {
     weekday: "short",
@@ -8,7 +8,7 @@ const when = (at: number) =>
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
-  }).format(new Date(at))
+  }).format(new Date(at));
 const outcomes = {
   reported: "reported to the main chat",
   delivered: "reported back",
@@ -16,20 +16,17 @@ const outcomes = {
   failed: "did not finish",
   skipped: "the check found nothing, so the Janet was not started",
   "check-failed": "the check is still failing, so the Janet was not started",
-}
-const times = (n: number) => (n === 1 ? "once" : `${n} times`)
+};
+const times = (n: number) => (n === 1 ? "once" : `${n} times`);
 const answer = async (owner: string, agentId: string, work: () => Promise<void>) => ({
   owner,
   agentId,
   ...(await reply(work)),
-})
+});
 export const automationsSources: Pick<Sources, "loadAutomations" | "changeAutomation"> = {
   loadAutomations: async ([owner, agentId], store): Promise<Result<"loadAutomations">> => {
-    if (!agentId || !current(owner, store)) return { owner: NOBODY, agentId: "", items: [] }
-    const { schedules } = await get<{ schedules: ScheduleSummary[] }>(
-      store,
-      `/api/agents/${seg(agentId)}/schedules`,
-    )
+    if (!agentId || !current(owner, store)) return { owner: NOBODY, agentId: "", items: [] };
+    const { schedules } = await get<{ schedules: ScheduleSummary[] }>(store, `/api/agents/${seg(agentId)}/schedules`);
     return {
       owner,
       agentId,
@@ -59,15 +56,15 @@ export const automationsSources: Pick<Sources, "loadAutomations" | "changeAutoma
             ? `Checked ${times(s.runCount)} and ${s.runCount === s.skipCount ? "never started the Janet" : `started the Janet ${times(s.runCount - s.skipCount)}`}.`
             : "",
       })),
-    }
+    };
   },
   changeAutomation: async ([owner, agentId, id, operation, enabled], store) =>
     answer(owner, agentId, async () => {
-      if (!current(owner, store)) throw new Error("Signed out")
-      const path = `/api/agents/${seg(agentId)}/schedules/${seg(id)}`
-      if (operation === "remove") await del(store, path)
-      else if (operation === "run") await post(store, `${path}/run`)
-      else if (operation === "toggle") await patch(store, path, { enabled })
-      else throw new Error("Unknown automation change")
+      if (!current(owner, store)) throw new Error("Signed out");
+      const path = `/api/agents/${seg(agentId)}/schedules/${seg(id)}`;
+      if (operation === "remove") await del(store, path);
+      else if (operation === "run") await post(store, `${path}/run`);
+      else if (operation === "toggle") await patch(store, path, { enabled });
+      else throw new Error("Unknown automation change");
     }),
-}
+};

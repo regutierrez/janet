@@ -111,7 +111,7 @@ was built without an answer to that.
 | ------------------ | ------------------------------------------------------------------------------------------------------------------- |
 | unset, or `admins` | Only the people `DC_ADMIN_EMAILS` names, and only in a workspace where everyone is one of them: their own, usually. |
 | `on`               | Everyone.                                                                                                           |
-| `off`              | Nobody. There is no page, no form, and no `sign_in` tool, and a Janet is told nothing of it.                         |
+| `off`              | Nobody. There is no page, no form, and no `sign_in` tool, and a Janet is told nothing of it.                        |
 
 `DC_SECRET_KINDS` says which kinds are kept: `passwords`, which is all an unset one means, or
 `passwords,cards`. Cards are had by the same workspaces as passwords, once they are named.

@@ -1,4 +1,4 @@
-import type { Gift, Orb } from "@do-computer/mascot"
+import type { Gift, Orb } from "@do-computer/mascot";
 import {
   type AgentSummary,
   avatarLook,
@@ -8,31 +8,29 @@ import {
   WEAR_ITEMS,
   type WearItem,
   wearItem,
-} from "@do-computer/protocol"
-import { useEffect, useImperativeHandle, useRef, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
-import { openBox, wear } from "@/lib/creature"
-import { isDark, loadMascot, mascotWardrobe, prefersCalm } from "@/lib/mascot"
-import { cn } from "@/lib/utils"
-import { Pixels } from "./pixels.tsx"
-import { SLOT_NAMES, Wearing } from "./wearing.tsx"
+} from "@do-computer/protocol";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { openBox, wear } from "@/lib/creature";
+import { isDark, loadMascot, mascotWardrobe, prefersCalm } from "@/lib/mascot";
+import { cn } from "@/lib/utils";
+import { Pixels } from "./pixels.tsx";
+import { SLOT_NAMES, Wearing } from "./wearing.tsx";
 
 /** What the window asks of the box it shows. */
 export type BoxHandle = {
   /** It was pressed, and what is inside is being found out. */
-  shake(): void
+  shake(): void;
   /** It could not be opened after all. */
-  calm(): void
+  calm(): void;
   /** Open it on this thing, of this rarity. */
-  open(item: WearItem): void
-}
+  open(item: WearItem): void;
+};
 
 /** The colors of the rarities from the commonest up to a thing's own: the box steps through them. */
 const tiersTo = (item: WearItem) =>
-  RARITIES.slice(0, RARITIES.findIndex((rarity) => rarity.id === item.rarity) + 1).map(
-    (rarity) => rarity.color,
-  )
+  RARITIES.slice(0, RARITIES.findIndex((rarity) => rarity.id === item.rarity) + 1).map((rarity) => rarity.color);
 
 /**
  * The box itself, on the creature's own stage: drawn by what draws the creature, at its
@@ -45,45 +43,45 @@ export function BoxStage({
   onPop,
   onShown,
 }: {
-  agent: Pick<AgentSummary, "id" | "avatar">
-  handle: React.Ref<BoxHandle>
-  onPop: () => void
-  onShown: () => void
+  agent: Pick<AgentSummary, "id" | "avatar">;
+  handle: React.Ref<BoxHandle>;
+  onPop: () => void;
+  onShown: () => void;
 }) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const [drawn, setDrawn] = useState<boolean>()
-  const box = useRef<Gift | null>(null)
-  const heard = useRef({ onPop, onShown })
-  heard.current = { onPop, onShown }
-  const look = avatarLook(agent.avatar, agent.id)
-  const first = useRef(look)
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [drawn, setDrawn] = useState<boolean>();
+  const box = useRef<Gift | null>(null);
+  const heard = useRef({ onPop, onShown });
+  heard.current = { onPop, onShown };
+  const look = avatarLook(agent.avatar, agent.id);
+  const first = useRef(look);
 
   useEffect(() => {
-    let orb: Orb | undefined
-    let gone = false
+    let orb: Orb | undefined;
+    let gone = false;
     void loadMascot().then((core) => {
-      const wardrobe = mascotWardrobe()
-      if (gone) return
-      if (core === null || wardrobe === undefined || canvas.current === null) return setDrawn(false)
+      const wardrobe = mascotWardrobe();
+      if (gone) return;
+      if (core === null || wardrobe === undefined || canvas.current === null) return setDrawn(false);
       orb = core.createOrb(canvas.current, {
         ...first.current,
         dark: isDark(),
         reduced: prefersCalm(),
         notice: false,
-      })
+      });
       box.current = wardrobe.unwrap(orb, {
         onPop: () => heard.current.onPop(),
         onShown: () => heard.current.onShown(),
-      })
-      setDrawn(true)
-    })
+      });
+      setDrawn(true);
+    });
     return () => {
-      gone = true
-      box.current?.dispose()
-      box.current = null
-      orb?.dispose()
-    }
-  }, [])
+      gone = true;
+      box.current?.dispose();
+      box.current = null;
+      orb?.dispose();
+    };
+  }, []);
 
   useImperativeHandle(
     handle,
@@ -91,14 +89,14 @@ export function BoxStage({
       shake: () => box.current?.shake(),
       calm: () => box.current?.calm(),
       open: (item) => {
-        if (box.current !== null) return box.current.open({ id: item.id, tiers: tiersTo(item) })
+        if (box.current !== null) return box.current.open({ id: item.id, tiers: tiersTo(item) });
         // No box to play it on: it is open, and that is that.
-        heard.current.onPop()
-        heard.current.onShown()
+        heard.current.onPop();
+        heard.current.onShown();
       },
     }),
     [],
-  )
+  );
 
   return (
     <>
@@ -112,7 +110,7 @@ export function BoxStage({
         )}
       />
     </>
-  )
+  );
 }
 
 /**
@@ -125,41 +123,41 @@ export function BoxWindow({
   creature,
   onClose,
 }: {
-  agent: AgentSummary
-  creature: CreatureState
-  onClose: () => void
+  agent: AgentSummary;
+  creature: CreatureState;
+  onClose: () => void;
 }) {
-  const name = agent.name ?? "It"
-  const [stage, setStage] = useState<"shut" | "opening" | "burst" | "shown">("shut")
-  const [found, setFound] = useState<WearItem>()
-  const [problem, setProblem] = useState<string>()
+  const name = agent.name ?? "It";
+  const [stage, setStage] = useState<"shut" | "opening" | "burst" | "shown">("shut");
+  const [found, setFound] = useState<WearItem>();
+  const [problem, setProblem] = useState<string>();
   /** Which box this is, of the ones opened in this window: each gets a stage of its own. */
-  const [round, setRound] = useState(0)
-  const box = useRef<BoxHandle>(null)
-  const rarity = found === undefined ? undefined : rarityOf(found.rarity)
+  const [round, setRound] = useState(0);
+  const box = useRef<BoxHandle>(null);
+  const rarity = found === undefined ? undefined : rarityOf(found.rarity);
 
   const press = async () => {
-    if (stage !== "shut") return
-    setStage("opening")
-    setProblem(undefined)
-    box.current?.shake()
+    if (stage !== "shut") return;
+    setStage("opening");
+    setProblem(undefined);
+    box.current?.shake();
     try {
-      const id = await openBox(agent.id)
+      const id = await openBox(agent.id);
       // A thing this page has not heard of yet is still a thing: it is named, and not drawn.
-      const item = wearItem(id) ?? { id, slot: "hat", name: "Something new", rarity: "common" }
-      setFound(item)
-      box.current?.open(item)
+      const item = wearItem(id) ?? { id, slot: "hat", name: "Something new", rarity: "common" };
+      setFound(item);
+      box.current?.open(item);
     } catch (error) {
-      box.current?.calm()
-      setStage("shut")
-      setProblem(error instanceof Error ? error.message : "The box would not open.")
+      box.current?.calm();
+      setStage("shut");
+      setProblem(error instanceof Error ? error.message : "The box would not open.");
     }
-  }
+  };
   const again = () => {
-    setFound(undefined)
-    setStage("shut")
-    setRound(round + 1)
-  }
+    setFound(undefined);
+    setStage("shut");
+    setRound(round + 1);
+  };
 
   return (
     <Dialog open onOpenChange={(next) => (next ? undefined : onClose())}>
@@ -210,16 +208,15 @@ export function BoxWindow({
                 </span>
                 <DialogTitle className="text-lg">{found.name}</DialogTitle>
                 <DialogDescription className="mt-1">
-                  {SLOT_NAMES[found.slot].one} · {creature.owned.length} of {WEAR_ITEMS.length} in
-                  the wardrobe
+                  {SLOT_NAMES[found.slot].one} · {creature.owned.length} of {WEAR_ITEMS.length} in the wardrobe
                 </DialogDescription>
               </div>
             </div>
             <div className="relative mt-5 flex flex-wrap justify-center gap-2">
               <Button
                 onClick={() => {
-                  void wear(agent.id, { ...creature.outfit, [found.slot]: found.id })
-                  onClose()
+                  void wear(agent.id, { ...creature.outfit, [found.slot]: found.id });
+                  onClose();
                 }}
               >
                 Wear it
@@ -246,5 +243,5 @@ export function BoxWindow({
         )}
       </DialogContent>
     </Dialog>
-  )
+  );
 }

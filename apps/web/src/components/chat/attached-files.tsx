@@ -1,27 +1,27 @@
-import type { MessageImage } from "@do-computer/protocol"
-import { XIcon } from "@phosphor-icons/react"
-import { useMemo, useState } from "react"
+import type { MessageImage } from "@do-computer/protocol";
+import { XIcon } from "@phosphor-icons/react";
+import { useMemo, useState } from "react";
 import {
   Attachment,
   AttachmentAction,
   AttachmentActions,
   AttachmentMedia,
   AttachmentTrigger,
-} from "@/components/ui/attachment"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { PictureViewer } from "@/components/picture-viewer"
-import { Spinner } from "@/components/ui/spinner"
-import { pictureSrc } from "@/lib/pictures"
+} from "@/components/ui/attachment";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { PictureViewer } from "@/components/picture-viewer";
+import { Spinner } from "@/components/ui/spinner";
+import { pictureSrc } from "@/lib/pictures";
 
 /** Something attached to a message: a file in the library, a picture for the agent to look at, or both. */
 export type AttachedFile = {
-  id: string
-  name: string
+  id: string;
+  name: string;
   /** Whether it is in the library, and so can be named to the agent as a file. */
-  stored: boolean
-  image?: MessageImage
-}
+  stored: boolean;
+  image?: MessageImage;
+};
 
 /**
  * What is attached to the message being written, above the box. A picture is shown small, as
@@ -34,25 +34,22 @@ export function AttachedFiles({
   note,
   onRemove,
 }: {
-  files: AttachedFile[]
+  files: AttachedFile[];
   /** How many more are on their way. */
-  uploading: number
+  uploading: number;
   /** Something to say about the pictures, under them. */
-  note?: string | undefined
-  onRemove: (id: string) => void
+  note?: string | undefined;
+  onRemove: (id: string) => void;
 }) {
   // Made once for each picture, not on every key pressed in the box: they are long.
   const pictures = useMemo(
-    () =>
-      files.flatMap(({ id, name, image }) =>
-        image === undefined ? [] : [{ id, name, src: pictureSrc(image) }],
-      ),
+    () => files.flatMap(({ id, name, image }) => (image === undefined ? [] : [{ id, name, src: pictureSrc(image) }])),
     [files],
-  )
+  );
   // Which picture is large is kept after the dialog is shut, so that it does not empty as it fades.
-  const [large, setLarge] = useState<string>()
-  const [open, setOpen] = useState(false)
-  if (files.length === 0 && uploading === 0) return null
+  const [large, setLarge] = useState<string>();
+  const [open, setOpen] = useState(false);
+  if (files.length === 0 && uploading === 0) return null;
   return (
     <>
       <ul aria-label="Attached files" className="flex flex-wrap items-end gap-1.5 px-2">
@@ -67,8 +64,8 @@ export function AttachedFiles({
                 title={picture.name}
                 className="cursor-zoom-in rounded-lg focus-visible:ring-3 focus-visible:ring-ring/40"
                 onClick={() => {
-                  setLarge(picture.id)
-                  setOpen(true)
+                  setLarge(picture.id);
+                  setOpen(true);
                 }}
               />
               <AttachmentActions className="top-1.5! right-1.5!">
@@ -114,13 +111,7 @@ export function AttachedFiles({
           </li>
         )}
       </ul>
-      <PictureViewer
-        pictures={pictures}
-        id={large}
-        open={open}
-        onShow={setLarge}
-        onClose={() => setOpen(false)}
-      />
+      <PictureViewer pictures={pictures} id={large} open={open} onShow={setLarge} onClose={() => setOpen(false)} />
     </>
-  )
+  );
 }

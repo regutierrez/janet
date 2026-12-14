@@ -1,18 +1,18 @@
-import { type ReactNode, useCallback, useRef, useState } from "react"
-import { Alert, Modal, Platform, Pressable, TextInput, View } from "react-native"
-import { radius, useTheme } from "@/lib/theme"
-import { Button, Text } from "@/ui"
+import { type ReactNode, useCallback, useRef, useState } from "react";
+import { Alert, Modal, Platform, Pressable, TextInput, View } from "react-native";
+import { radius, useTheme } from "@/lib/theme";
+import { Button, Text } from "@/ui";
 
 type Ask = {
-  title: string
-  message?: string
+  title: string;
+  message?: string;
   /** What is in the field to begin with. */
-  value?: string
+  value?: string;
   /** The words of the button that goes ahead: "Create", "Rename". */
-  action: string
+  action: string;
   /** What the field is for, for someone who cannot see the title. */
-  label?: string
-}
+  label?: string;
+};
 
 /**
  * Ask for a line of text: a name for a new document, or a new name for an old one. On iOS it
@@ -20,14 +20,11 @@ type Ask = {
  * the screen must draw somewhere) is a small card over the page that asks the same.
  * Resolves with what was typed, or undefined if they thought better of it.
  */
-export function usePrompt(): [
-  ask: (options: Ask) => Promise<string | undefined>,
-  element: ReactNode,
-] {
-  const theme = useTheme()
-  const [asking, setAsking] = useState<Ask>()
-  const [typed, setTyped] = useState("")
-  const answer = useRef<(value: string | undefined) => void>(undefined)
+export function usePrompt(): [ask: (options: Ask) => Promise<string | undefined>, element: ReactNode] {
+  const theme = useTheme();
+  const [asking, setAsking] = useState<Ask>();
+  const [typed, setTyped] = useState("");
+  const answer = useRef<(value: string | undefined) => void>(undefined);
 
   const ask = useCallback((options: Ask) => {
     if (Platform.OS === "ios") {
@@ -41,22 +38,22 @@ export function usePrompt(): [
           ],
           "plain-text",
           options.value ?? "",
-        )
-      })
+        );
+      });
     }
     return new Promise<string | undefined>((resolve) => {
-      answer.current?.(undefined)
-      answer.current = resolve
-      setTyped(options.value ?? "")
-      setAsking(options)
-    })
-  }, [])
+      answer.current?.(undefined);
+      answer.current = resolve;
+      setTyped(options.value ?? "");
+      setAsking(options);
+    });
+  }, []);
 
   const settle = (value: string | undefined) => {
-    answer.current?.(value)
-    answer.current = undefined
-    setAsking(undefined)
-  }
+    answer.current?.(value);
+    answer.current = undefined;
+    setAsking(undefined);
+  };
 
   const element =
     asking === undefined ? null : (
@@ -111,7 +108,7 @@ export function usePrompt(): [
           </Pressable>
         </Pressable>
       </Modal>
-    )
+    );
 
-  return [ask, element]
+  return [ask, element];
 }

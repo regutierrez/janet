@@ -1,21 +1,21 @@
-import { useState } from "react"
-import { Modal, Pressable, View } from "react-native"
-import { radius, useTheme } from "@/lib/theme"
-import { Icon } from "./icon"
-import type { MenuItem, MenuProps } from "./menu-types"
-import { Text } from "./text"
+import { useState } from "react";
+import { Modal, Pressable, View } from "react-native";
+import { radius, useTheme } from "@/lib/theme";
+import { Icon } from "./icon";
+import type { MenuItem, MenuProps } from "./menu-types";
+import { Text } from "./text";
 
 const flat = (items: MenuItem[]): MenuItem[] =>
-  items.flatMap((item) => (item.children === undefined ? [item] : flat(item.children)))
+  items.flatMap((item) => (item.children === undefined ? [item] : flat(item.children)));
 
 /**
  * A menu on whatever is inside it. On iOS it is the system's own (see menu.ios.tsx). Here, where
  * there is none, it is a short list over the page.
  */
 export function Menu({ items, children, longPress = false, title, style, testID }: MenuProps) {
-  const theme = useTheme()
-  const [open, setOpen] = useState(false)
-  const show = () => setOpen(true)
+  const theme = useTheme();
+  const [open, setOpen] = useState(false);
+  const show = () => setOpen(true);
   return (
     <>
       <Pressable
@@ -56,8 +56,8 @@ export function Menu({ items, children, longPress = false, title, style, testID 
                 accessibilityState={{ disabled: item.disabled, checked: item.checked }}
                 disabled={item.disabled}
                 onPress={() => {
-                  setOpen(false)
-                  item.onPress?.()
+                  setOpen(false);
+                  item.onPress?.();
                 }}
                 style={{
                   flexDirection: "row",
@@ -71,15 +71,9 @@ export function Menu({ items, children, longPress = false, title, style, testID 
                 <Text style={{ flex: 1 }} tone={item.destructive ? "red" : "ink"}>
                   {item.title}
                 </Text>
-                {item.checked ? (
-                  <Icon name="check" size={18} color={theme.tint} weight="semibold" />
-                ) : null}
+                {item.checked ? <Icon name="check" size={18} color={theme.tint} weight="semibold" /> : null}
                 {item.icon === undefined ? null : (
-                  <Icon
-                    name={item.icon}
-                    size={18}
-                    color={item.destructive ? theme.red : theme.ink2}
-                  />
+                  <Icon name={item.icon} size={18} color={item.destructive ? theme.red : theme.ink2} />
                 )}
               </Pressable>
             ))}
@@ -87,5 +81,5 @@ export function Menu({ items, children, longPress = false, title, style, testID 
         </Pressable>
       </Modal>
     </>
-  )
+  );
 }

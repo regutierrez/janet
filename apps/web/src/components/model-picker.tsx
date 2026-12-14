@@ -1,6 +1,6 @@
-import { filterModels, type ModelOption } from "@do-computer/protocol"
-import { MagnifyingGlassIcon } from "@phosphor-icons/react"
-import { useMemo, useState } from "react"
+import { filterModels, type ModelOption } from "@do-computer/protocol";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { useMemo, useState } from "react";
 import {
   Combobox,
   ComboboxCollection,
@@ -11,21 +11,21 @@ import {
   ComboboxItem,
   ComboboxLabel,
   ComboboxList,
-} from "@/components/ui/combobox"
-import { InputGroupAddon } from "@/components/ui/input-group"
+} from "@/components/ui/combobox";
+import { InputGroupAddon } from "@/components/ui/input-group";
 
 /** How many matches are drawn at once. There are hundreds of models; typing narrows them. */
-const SHOWN = 60
+const SHOWN = 60;
 
 const perMillion = (cost: number) =>
-  cost === 0 ? "free" : `$${cost < 1 ? cost.toFixed(2) : cost.toFixed(cost < 10 ? 1 : 0)}`
+  cost === 0 ? "free" : `$${cost < 1 ? cost.toFixed(2) : cost.toFixed(cost < 10 ? 1 : 0)}`;
 
 const context = (tokens: number | undefined) =>
   tokens === undefined
     ? ""
     : tokens >= 1_000_000
       ? `${Math.round(tokens / 100_000) / 10}M context`
-      : `${Math.round(tokens / 1000)}K context`
+      : `${Math.round(tokens / 1000)}K context`;
 
 /**
  * What a model costs and can hold, in one short line. One that a subscription pays for has no
@@ -41,16 +41,14 @@ const facts = (model: ModelOption) =>
     context(model.contextWindow),
   ]
     .filter(Boolean)
-    .join(" · ")
+    .join(" · ");
 
 /** Models that come from one place, under what that place is called. */
-type Source = { value: string; items: ModelOption[] }
+type Source = { value: string; items: ModelOption[] };
 
 /** Where a model comes from: the deployment, or a provider the workspace is signed in to. */
 const sourceOf = (model: ModelOption) =>
-  model.signIn === undefined
-    ? "own"
-    : `${model.provider ?? ""}/${model.signIn.subscription ? "subscription" : "key"}`
+  model.signIn === undefined ? "own" : `${model.provider ?? ""}/${model.signIn.subscription ? "subscription" : "key"}`;
 
 /**
  * The models under where each comes from, the workspace's own sign-ins first. The same model
@@ -58,53 +56,53 @@ const sourceOf = (model: ModelOption) =>
  * two apart. Those from one place only are left as one list.
  */
 function bySource(models: readonly ModelOption[]): Source[] | undefined {
-  const found = new Map<string, ModelOption[]>()
+  const found = new Map<string, ModelOption[]>();
   for (const model of models) {
-    const key = sourceOf(model)
-    found.set(key, [...(found.get(key) ?? []), model])
+    const key = sourceOf(model);
+    found.set(key, [...(found.get(key) ?? []), model]);
   }
-  if (found.size < 2) return undefined
+  if (found.size < 2) return undefined;
   const name = (key: string, items: ModelOption[]) => {
-    const [first] = items
+    const [first] = items;
     if (key === "own") {
-      const through = [...new Set(items.map((model) => model.provider).filter(Boolean))]
-      return ["Janet", ...through].join(" · ")
+      const through = [...new Set(items.map((model) => model.provider).filter(Boolean))];
+      return ["Janet", ...through].join(" · ");
     }
-    const { subscription, by } = first!.signIn!
+    const { subscription, by } = first!.signIn!;
     return `${first!.provider ?? ""} ${subscription ? "subscription" : "key"}${
       by === null ? "" : ` · signed in by ${by}`
-    }`
-  }
+    }`;
+  };
   return [...found]
     .sort(([a], [b]) => Number(a === "own") - Number(b === "own"))
-    .map(([key, items]) => ({ value: name(key, items), items }))
+    .map(([key, items]) => ({ value: name(key, items), items }));
 }
 
-const flat = (source: Source) => source.items
+const flat = (source: Source) => source.items;
 
 /** What is left of the sources when everything that matches comes from one of them. */
 function oneSource(sources: readonly Source[], shown: readonly ModelOption[]): Source[] {
-  const [first] = shown
-  if (first === undefined) return []
-  const from = sources.find((source) => source.items.some((model) => model.id === first.id))
-  return [{ value: from?.value ?? "", items: [...shown] }]
+  const [first] = shown;
+  if (first === undefined) return [];
+  const from = sources.find((source) => source.items.some((model) => model.id === first.id));
+  return [{ value: from?.value ?? "", items: [...shown] }];
 }
 
 /** What is drawn of the models for what has been typed, and how many matches were left out. */
 function useShown(models: readonly ModelOption[], query: string) {
-  const matches = useMemo(() => filterModels(models, query), [models, query])
-  const sources = useMemo(() => bySource(models), [models])
+  const matches = useMemo(() => filterModels(models, query), [models, query]);
+  const sources = useMemo(() => bySource(models), [models]);
   // In the order they are drawn, which with sources is source by source.
   const ordered = useMemo(() => {
-    const grouped = sources === undefined ? undefined : bySource(matches)
-    return grouped === undefined ? matches : grouped.flatMap(flat)
-  }, [sources, matches])
-  const shown = useMemo(() => ordered.slice(0, SHOWN), [ordered])
+    const grouped = sources === undefined ? undefined : bySource(matches);
+    return grouped === undefined ? matches : grouped.flatMap(flat);
+  }, [sources, matches]);
+  const shown = useMemo(() => ordered.slice(0, SHOWN), [ordered]);
   const shownSources = useMemo(
     () => (sources === undefined ? undefined : (bySource(shown) ?? oneSource(sources, shown))),
     [sources, shown],
-  )
-  return { sources, shown, shownSources, more: matches.length - shown.length }
+  );
+  return { sources, shown, shownSources, more: matches.length - shown.length };
 }
 
 /** A model in the list. `brief` leaves its id out, where there is not the room across for both. */
@@ -113,18 +111,14 @@ const row = (brief: boolean) => (model: ModelOption) => (
     <span className="min-w-0 flex-1">
       <span className="flex items-baseline gap-2">
         <span className="truncate font-medium">{model.name}</span>
-        {model.recommended ? (
-          <span className="shrink-0 text-xs text-muted-foreground">suggested</span>
-        ) : null}
+        {model.recommended ? <span className="shrink-0 text-xs text-muted-foreground">suggested</span> : null}
       </span>
       <span className="block truncate text-xs text-muted-foreground">
-        {brief
-          ? facts(model)
-          : `${model.id.replace(/^openrouter\//, "")}${facts(model) ? ` · ${facts(model)}` : ""}`}
+        {brief ? facts(model) : `${model.id.replace(/^openrouter\//, "")}${facts(model) ? ` · ${facts(model)}` : ""}`}
       </span>
     </span>
   </ComboboxItem>
-)
+);
 
 /** The models that are drawn, under their sources where there are several, and what was left out. */
 function Rows({
@@ -134,11 +128,11 @@ function Rows({
   brief = false,
   className,
 }: {
-  label: string
-  shownSources: Source[] | undefined
-  more: number
-  brief?: boolean
-  className?: string
+  label: string;
+  shownSources: Source[] | undefined;
+  more: number;
+  brief?: boolean;
+  className?: string;
 }) {
   return (
     <>
@@ -153,12 +147,10 @@ function Rows({
             )}
       </ComboboxList>
       {more > 0 ? (
-        <p className="border-t px-4.5 py-2 text-xs text-muted-foreground">
-          {more} more. Type to narrow them down.
-        </p>
+        <p className="border-t px-4.5 py-2 text-xs text-muted-foreground">{more} more. Type to narrow them down.</p>
       ) : null}
     </>
-  )
+  );
 }
 
 /**
@@ -171,15 +163,15 @@ export function ModelPicker({
   value,
   onChange,
 }: {
-  label: string
-  models: readonly ModelOption[]
-  value: string
-  onChange: (id: string) => void
+  label: string;
+  models: readonly ModelOption[];
+  value: string;
+  onChange: (id: string) => void;
 }) {
-  const [open, setOpen] = useState(false)
-  const [query, setQuery] = useState("")
-  const current = models.find((model) => model.id === value)
-  const { sources, shown, shownSources, more } = useShown(models, query)
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const current = models.find((model) => model.id === value);
+  const { sources, shown, shownSources, more } = useShown(models, query);
 
   return (
     <div>
@@ -189,21 +181,21 @@ export function ModelPicker({
         filteredItems={shownSources ?? shown}
         value={current ?? null}
         onValueChange={(model) => {
-          if (model !== null) onChange(model.id)
+          if (model !== null) onChange(model.id);
         }}
         itemToStringLabel={(model) => model.name}
         itemToStringValue={(model) => model.id}
         isItemEqualToValue={(a, b) => a.id === b.id}
         open={open}
         onOpenChange={(next) => {
-          setOpen(next)
-          if (!next) setQuery("")
+          setOpen(next);
+          if (!next) setQuery("");
         }}
         // Closed, it shows the choice. Open, it is the search.
         inputValue={open ? query : (current?.name ?? value)}
         onInputValueChange={(next, details) => {
           // Only what is typed is a search: choosing a model writes its name here too.
-          if (details.reason === "input-change") setQuery(next)
+          if (details.reason === "input-change") setQuery(next);
         }}
         autoHighlight
       >
@@ -217,7 +209,7 @@ export function ModelPicker({
           onKeyDown={(event) => {
             // With the list closed, Escape is not the picker's to take: it is left for the
             // window the picker is in.
-            if (event.key === "Escape" && !open) event.preventBaseUIHandler()
+            if (event.key === "Escape" && !open) event.preventBaseUIHandler();
           }}
         />
         <ComboboxContent>
@@ -232,7 +224,7 @@ export function ModelPicker({
         </p>
       ) : null}
     </div>
-  )
+  );
 }
 
 /**
@@ -246,16 +238,16 @@ export function ModelList({
   onChange,
   className,
 }: {
-  label: string
-  models: readonly ModelOption[]
-  value: string
-  onChange: (id: string) => void
+  label: string;
+  models: readonly ModelOption[];
+  value: string;
+  onChange: (id: string) => void;
   /** For the list, which is what has a height to be given. */
-  className?: string
+  className?: string;
 }) {
-  const [query, setQuery] = useState("")
-  const current = models.find((model) => model.id === value)
-  const { sources, shown, shownSources, more } = useShown(models, query)
+  const [query, setQuery] = useState("");
+  const current = models.find((model) => model.id === value);
+  const { sources, shown, shownSources, more } = useShown(models, query);
   return (
     <Combobox
       inline
@@ -265,7 +257,7 @@ export function ModelList({
       filteredItems={shownSources ?? shown}
       value={current ?? null}
       onValueChange={(model) => {
-        if (model !== null) onChange(model.id)
+        if (model !== null) onChange(model.id);
       }}
       itemToStringLabel={(model) => model.name}
       itemToStringValue={(model) => model.id}
@@ -273,7 +265,7 @@ export function ModelList({
       inputValue={query}
       onInputValueChange={(next, details) => {
         // Only what is typed is a search: choosing a model writes its name here too.
-        if (details.reason === "input-change") setQuery(next)
+        if (details.reason === "input-change") setQuery(next);
       }}
       autoHighlight
     >
@@ -289,10 +281,8 @@ export function ModelList({
           <MagnifyingGlassIcon />
         </InputGroupAddon>
       </ComboboxInput>
-      {shown.length === 0 ? (
-        <p className="py-3 text-center text-sm text-muted-foreground">No model matches.</p>
-      ) : null}
+      {shown.length === 0 ? <p className="py-3 text-center text-sm text-muted-foreground">No model matches.</p> : null}
       <Rows label={label} shownSources={shownSources} more={more} brief className={className} />
     </Combobox>
-  )
+  );
 }

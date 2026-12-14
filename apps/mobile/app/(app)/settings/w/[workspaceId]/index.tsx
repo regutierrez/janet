@@ -4,36 +4,29 @@ import {
   JANET_PRIME_NAME,
   keepsSecrets,
   type WorkspaceSummary,
-} from "@do-computer/protocol"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams, useRouter } from "expo-router"
-import { useEffect, useState } from "react"
-import { ActivityIndicator } from "react-native"
-import { keys, useAgents, useMe, useWorkspaces } from "@/lib/queries"
-import { useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import {
-  type Change,
-  InvitationRow,
-  invitationsKey,
-  MemberRow,
-  SetUpPrime,
-  useChange,
-} from "@/settings/team"
-import { count } from "@/settings/who"
-import { confirm, Empty, Field, Row, Screen, Section, Text } from "@/ui"
+} from "@do-computer/protocol";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { ActivityIndicator } from "react-native";
+import { keys, useAgents, useMe, useWorkspaces } from "@/lib/queries";
+import { useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { type Change, InvitationRow, invitationsKey, MemberRow, SetUpPrime, useChange } from "@/settings/team";
+import { count } from "@/settings/who";
+import { confirm, Empty, Field, Row, Screen, Section, Text } from "@/ui";
 
 /** A team's name, to change in place. It is saved when the field is left or Return is pressed. */
 function Name({ workspace, change }: { workspace: WorkspaceSummary; change: Change }) {
-  const api = useSession().client.workspace(workspace.id)
-  const [name, setName] = useState(workspace.name)
+  const api = useSession().client.workspace(workspace.id);
+  const [name, setName] = useState(workspace.name);
   // Someone else renaming it shows here too.
-  useEffect(() => setName(workspace.name), [workspace.name])
+  useEffect(() => setName(workspace.name), [workspace.name]);
   const save = async () => {
-    const next = name.trim()
-    if (next === "" || next === workspace.name) return setName(workspace.name)
-    if (!(await change(() => api.update({ name: next })))) setName(workspace.name)
-  }
+    const next = name.trim();
+    if (next === "" || next === workspace.name) return setName(workspace.name);
+    if (!(await change(() => api.update({ name: next })))) setName(workspace.name);
+  };
   return (
     <Section>
       <Field
@@ -46,7 +39,7 @@ function Name({ workspace, change }: { workspace: WorkspaceSummary; change: Chan
         onBlur={() => void save()}
       />
     </Section>
-  )
+  );
 }
 
 /**
@@ -55,32 +48,32 @@ function Name({ workspace, change }: { workspace: WorkspaceSummary; change: Chan
  * person, its saved logins and cards.
  */
 export default function Workspace() {
-  const { workspaceId } = useLocalSearchParams<{ workspaceId: string }>()
-  const theme = useTheme()
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const { client } = useSession()
-  const me = useMe()
-  const workspaces = useWorkspaces()
-  const agents = useAgents()
-  const change = useChange()
-  const [leaving, setLeaving] = useState(false)
-  const workspace = workspaces.data?.workspaces.find((each) => each.id === workspaceId)
-  const team = workspace?.kind === "team"
-  const household = workspaceId === HOUSEHOLD_WORKSPACE_ID
-  const signIns = workspace !== undefined && canManageCredentials(workspace)
+  const { workspaceId } = useLocalSearchParams<{ workspaceId: string }>();
+  const theme = useTheme();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { client } = useSession();
+  const me = useMe();
+  const workspaces = useWorkspaces();
+  const agents = useAgents();
+  const change = useChange();
+  const [leaving, setLeaving] = useState(false);
+  const workspace = workspaces.data?.workspaces.find((each) => each.id === workspaceId);
+  const team = workspace?.kind === "team";
+  const household = workspaceId === HOUSEHOLD_WORKSPACE_ID;
+  const signIns = workspace !== undefined && canManageCredentials(workspace);
 
   const invitations = useQuery({
     queryKey: invitationsKey(workspaceId),
     queryFn: () => client.workspace(workspaceId).invitations(),
     enabled: team,
-  })
-  const computers = useQuery({ queryKey: keys.computers, queryFn: () => client.listComputers() })
+  });
+  const computers = useQuery({ queryKey: keys.computers, queryFn: () => client.listComputers() });
   const providers = useQuery({
     queryKey: keys.workspace(workspaceId, "model-providers"),
     queryFn: () => client.workspace(workspaceId).modelProviders(),
     enabled: signIns,
-  })
+  });
 
   if (workspace === undefined || me.data === undefined) {
     return (
@@ -92,36 +85,36 @@ export default function Workspace() {
           <Empty title="This workspace is gone.">You are no longer in it, or it was deleted.</Empty>
         )}
       </Screen>
-    )
+    );
   }
 
-  const admin = workspace.role !== "member"
+  const admin = workspace.role !== "member";
   const has = count(
     (agents.data ?? []).filter((agent) => agent.workspaceId === workspace.id).length,
     "Janet",
     "Janets",
-  )
+  );
   const signedIn = (providers.data ?? [])
     .filter((provider) => provider.signedIn !== null)
-    .map((provider) => provider.name)
-  const base = `/settings/w/${encodeURIComponent(workspace.id)}`
+    .map((provider) => provider.name);
+  const base = `/settings/w/${encodeURIComponent(workspace.id)}`;
 
   /** Leave or delete the team, then go back to the list it is no longer in. */
   const gone = async (work: () => Promise<unknown>) => {
-    setLeaving(true)
+    setLeaving(true);
     const done = await change(async () => {
-      await work()
-      await queryClient.invalidateQueries({ queryKey: keys.agents, exact: true })
-    })
-    setLeaving(false)
-    if (done) router.back()
-  }
+      await work();
+      await queryClient.invalidateQueries({ queryKey: keys.agents, exact: true });
+    });
+    setLeaving(false);
+    if (done) router.back();
+  };
 
   return (
     <Screen
       onRefresh={() => {
-        void workspaces.refetch()
-        if (team) void invitations.refetch()
+        void workspaces.refetch();
+        if (team) void invitations.refetch();
       }}
       refreshing={workspaces.isRefetching}
     >
@@ -145,13 +138,7 @@ export default function Workspace() {
           }
         >
           {workspace.members.map((member) => (
-            <MemberRow
-              key={member.id}
-              workspace={workspace}
-              member={member}
-              meId={me.data.user.id}
-              change={change}
-            />
+            <MemberRow key={member.id} workspace={workspace} member={member} meId={me.data.user.id} change={change} />
           ))}
           {admin ? (
             <Row
@@ -235,8 +222,8 @@ export default function Workspace() {
               const sure = await confirm({
                 title: `Delete ${workspace.name} for everyone in it?`,
                 action: "Delete",
-              })
-              if (sure) void gone(() => client.workspace(workspace.id).remove())
+              });
+              if (sure) void gone(() => client.workspace(workspace.id).remove());
             }}
           />
         </Section>
@@ -251,14 +238,14 @@ export default function Workspace() {
                 title: `Leave ${workspace.name}?`,
                 message: "You will lose its Janets and their chats.",
                 action: "Leave",
-              })
+              });
               if (sure) {
-                void gone(() => client.workspace(workspace.id).removeMember(me.data.user.id))
+                void gone(() => client.workspace(workspace.id).removeMember(me.data.user.id));
               }
             }}
           />
         </Section>
       )}
     </Screen>
-  )
+  );
 }

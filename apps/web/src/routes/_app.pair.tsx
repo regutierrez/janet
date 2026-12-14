@@ -1,63 +1,61 @@
-import { canConfigureAgent, HOUSEHOLD_WORKSPACE_ID } from "@do-computer/protocol"
-import { DesktopIcon, WarningIcon } from "@phosphor-icons/react"
-import { useMutation, useQuery } from "@tanstack/react-query"
-import { createFileRoute, Link } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
-import { AgentFace } from "@/components/agent-avatar"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { client } from "@/lib/client"
-import { agentsKey, computersKey } from "@/lib/collections"
-import { queryClient } from "@/lib/query"
-import { cn } from "@/lib/utils"
-import { useWorkspaces } from "@/lib/workspaces"
-import { settingsAddress } from "@/lib/settings"
+import { canConfigureAgent, HOUSEHOLD_WORKSPACE_ID } from "@do-computer/protocol";
+import { DesktopIcon, WarningIcon } from "@phosphor-icons/react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { AgentFace } from "@/components/agent-avatar";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { client } from "@/lib/client";
+import { agentsKey, computersKey } from "@/lib/collections";
+import { queryClient } from "@/lib/query";
+import { cn } from "@/lib/utils";
+import { useWorkspaces } from "@/lib/workspaces";
+import { settingsAddress } from "@/lib/settings";
 
 export const Route = createFileRoute("/_app/pair")({
   validateSearch: (search: Record<string, unknown>) => ({
     code: typeof search.code === "string" ? search.code : "",
   }),
   component: PairPage,
-})
+});
 
 /** What the choice of one's own workspace is called among the choices of a team. */
-const MINE = "mine"
+const MINE = "mine";
 
 /**
  * Where the link a daemon prints leads: the user agrees to pair that computer, and says whose it
  * is and which agents can use it.
  */
 function PairPage() {
-  const { code } = Route.useSearch()
+  const { code } = Route.useSearch();
   const pairing = useQuery({
     queryKey: ["pairing", code],
     queryFn: () => client.pairingRequest(code),
     retry: false,
     enabled: code !== "",
-  })
-  const agents = useQuery({ queryKey: agentsKey, queryFn: () => client.listAgents() })
-  const workspaces = useWorkspaces()?.workspaces ?? []
-  const teams = workspaces.filter((workspace) => workspace.kind === "team")
-  const own = workspaces.find((workspace) => workspace.kind === "personal")
+  });
+  const agents = useQuery({ queryKey: agentsKey, queryFn: () => client.listAgents() });
+  const workspaces = useWorkspaces()?.workspaces ?? [];
+  const teams = workspaces.filter((workspace) => workspace.kind === "team");
+  const own = workspaces.find((workspace) => workspace.kind === "personal");
   /** Whose it is to be. Undefined: the user's own. */
-  const [teamId, setTeamId] = useState<string>()
-  const [chosen, setChosen] = useState<readonly string[]>()
+  const [teamId, setTeamId] = useState<string>();
+  const [chosen, setChosen] = useState<readonly string[]>();
   // A personal computer can serve agents in any workspace, a team's only its own.
-  const household = workspaces.find((workspace) => workspace.id === HOUSEHOLD_WORKSPACE_ID)
+  const household = workspaces.find((workspace) => workspace.id === HOUSEHOLD_WORKSPACE_ID);
   const offered = (agents.data ?? []).filter(
-    (agent) =>
-      (teamId === undefined || agent.workspaceId === teamId) &&
-      canConfigureAgent(agent.id, household),
-  )
+    (agent) => (teamId === undefined || agent.workspaceId === teamId) && canConfigureAgent(agent.id, household),
+  );
   useEffect(() => {
     // With one agent there is nothing to choose between, so it is chosen.
     if (chosen === undefined && agents.data !== undefined) {
-      setChosen(agents.data.length === 1 ? [agents.data[0]!.id] : [])
+      setChosen(agents.data.length === 1 ? [agents.data[0]!.id] : []);
     }
-  }, [agents.data, chosen])
-  const agentIds = (chosen ?? []).filter((id) => offered.some((agent) => agent.id === id))
+  }, [agents.data, chosen]);
+  const agentIds = (chosen ?? []).filter((id) => offered.some((agent) => agent.id === id));
   const confirm = useMutation({
     mutationFn: () =>
       client.confirmPairing({
@@ -66,8 +64,8 @@ function PairPage() {
         ...(teamId === undefined ? {} : { workspaceId: teamId }),
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: computersKey }),
-  })
-  const first = agentIds[0] ?? agents.data?.[0]?.id
+  });
+  const first = agentIds[0] ?? agents.data?.[0]?.id;
 
   return (
     <main className="flex h-dvh items-center justify-center overflow-y-auto bg-frame p-4 sm:p-6">
@@ -82,8 +80,8 @@ function PairPage() {
                 : agentIds.length === 1
                   ? "Your Janet knows this computer as "
                   : "Your Janets know this computer as "}
-              <span className="font-mono text-foreground">{confirm.data.name}</span>. The daemon in
-              your terminal will connect in a moment; you can close this page.
+              <span className="font-mono text-foreground">{confirm.data.name}</span>. The daemon in your terminal will
+              connect in a moment; you can close this page.
             </p>
             {first ? (
               <Link
@@ -100,8 +98,8 @@ function PairPage() {
           <>
             <h1 className="text-2xl font-semibold tracking-tight">That code did not work</h1>
             <p className="text-sm text-muted-foreground">
-              It may have expired; codes last ten minutes. Run the install command again on the
-              computer to get a fresh link.
+              It may have expired; codes last ten minutes. Run the install command again on the computer to get a fresh
+              link.
             </p>
           </>
         ) : pairing.data === undefined ? null : (
@@ -144,8 +142,8 @@ function PairPage() {
                   className="gap-2"
                 >
                   {[own, ...teams].map((workspace) => {
-                    if (workspace === undefined) return null
-                    const id = workspace.kind === "personal" ? undefined : workspace.id
+                    if (workspace === undefined) return null;
+                    const id = workspace.kind === "personal" ? undefined : workspace.id;
                     return (
                       <label
                         key={workspace.id}
@@ -156,9 +154,7 @@ function PairPage() {
                       >
                         <RadioGroupItem value={id ?? MINE} className="mt-0.5" />
                         <span>
-                          <span className="font-medium">
-                            {workspace.kind === "personal" ? "Mine" : workspace.name}
-                          </span>
+                          <span className="font-medium">{workspace.kind === "personal" ? "Mine" : workspace.name}</span>
                           <span className="block text-muted-foreground">
                             {workspace.kind === "personal"
                               ? "Only you decide which Janets use it, in any of your workspaces."
@@ -168,7 +164,7 @@ function PairPage() {
                           </span>
                         </span>
                       </label>
-                    )
+                    );
                   })}
                 </RadioGroup>
               </fieldset>
@@ -186,11 +182,7 @@ function PairPage() {
                   <Checkbox
                     checked={agentIds.includes(agent.id)}
                     onCheckedChange={(checked) =>
-                      setChosen(
-                        checked
-                          ? [...agentIds, agent.id]
-                          : agentIds.filter((id) => id !== agent.id),
-                      )
+                      setChosen(checked ? [...agentIds, agent.id] : agentIds.filter((id) => id !== agent.id))
                     }
                   />
                   <AgentFace agent={agent} className="size-7" still />
@@ -203,8 +195,7 @@ function PairPage() {
                 </label>
               ))}
               <p className="text-xs text-muted-foreground">
-                You can change this later under Computers, and a Janet that is not connected can ask
-                you for it.
+                You can change this later under Computers, and a Janet that is not connected can ask you for it.
               </p>
             </fieldset>
             {confirm.isError ? (
@@ -219,5 +210,5 @@ function PairPage() {
         )}
       </div>
     </main>
-  )
+  );
 }

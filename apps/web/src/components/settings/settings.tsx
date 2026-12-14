@@ -1,4 +1,4 @@
-import { type AgentSummary, canConfigureAgent, type WorkspaceSummary } from "@do-computer/protocol"
+import { type AgentSummary, canConfigureAgent, type WorkspaceSummary } from "@do-computer/protocol";
 import {
   BellIcon,
   BookOpenIcon,
@@ -16,14 +16,14 @@ import {
   SquaresFourIcon,
   UserCircleIcon,
   UsersIcon,
-} from "@phosphor-icons/react"
-import { useLiveQuery } from "@tanstack/react-db"
-import { useSearch } from "@tanstack/react-router"
-import { AgentFace } from "@/components/agent-avatar"
-import { PersonFace } from "@/components/people"
-import { RowsPlaceholder } from "@/components/placeholders"
-import { WorkspaceMark } from "@/components/shell/workspace-menu"
-import { agentsCollection } from "@/lib/collections"
+} from "@phosphor-icons/react";
+import { useLiveQuery } from "@tanstack/react-db";
+import { useSearch } from "@tanstack/react-router";
+import { AgentFace } from "@/components/agent-avatar";
+import { PersonFace } from "@/components/people";
+import { RowsPlaceholder } from "@/components/placeholders";
+import { WorkspaceMark } from "@/components/shell/workspace-menu";
+import { agentsCollection } from "@/lib/collections";
 import {
   type AgentSection,
   type AppSearch,
@@ -33,36 +33,36 @@ import {
   useSettings,
   type WorkspaceSection,
   workspaceSections,
-} from "@/lib/settings"
-import { useWorkspaces } from "@/lib/workspaces"
-import { ComputersSettings } from "./computers.tsx"
-import { ConnectorsSettings } from "./connectors.tsx"
-import { GeneralSettings } from "./general.tsx"
-import { AgentsList, WorkspacesList } from "./lists.tsx"
-import { ModelsSettings, ServerModelsSettings } from "./models.tsx"
-import { NotificationsSettings } from "./notifications.tsx"
-import { PasswordsSettings } from "./passwords.tsx"
-import { PermissionsSettings } from "./permissions.tsx"
-import { type ProfileSection, ProfileSettings } from "./profile.tsx"
-import { SettingsDialog, type SettingsSection } from "./settings-dialog.tsx"
-import { SkillsSettings } from "./skills.tsx"
-import { SlackSettings } from "./slack.tsx"
-import { TeamSettings } from "./team.tsx"
-import { WaitlistSettings } from "./waitlist.tsx"
+} from "@/lib/settings";
+import { useWorkspaces } from "@/lib/workspaces";
+import { ComputersSettings } from "./computers.tsx";
+import { ConnectorsSettings } from "./connectors.tsx";
+import { GeneralSettings } from "./general.tsx";
+import { AgentsList, WorkspacesList } from "./lists.tsx";
+import { ModelsSettings, ServerModelsSettings } from "./models.tsx";
+import { NotificationsSettings } from "./notifications.tsx";
+import { PasswordsSettings } from "./passwords.tsx";
+import { PermissionsSettings } from "./permissions.tsx";
+import { type ProfileSection, ProfileSettings } from "./profile.tsx";
+import { SettingsDialog, type SettingsSection } from "./settings-dialog.tsx";
+import { SkillsSettings } from "./skills.tsx";
+import { SlackSettings } from "./slack.tsx";
+import { TeamSettings } from "./team.tsx";
+import { WaitlistSettings } from "./waitlist.tsx";
 
-type Me = { id: string; name: string; image?: string | null }
+type Me = { id: string; name: string; image?: string | null };
 
 const OWN: readonly SettingsSection<TopSection>[] = [
   { id: "general", label: "General", icon: <GearSixIcon /> },
   { id: "notifications", label: "Notifications", icon: <BellIcon /> },
   { id: "agents", label: "Janets", icon: <SmileyIcon /> },
   { id: "workspaces", label: "Workspaces", icon: <SquaresFourIcon /> },
-]
+];
 
 const SERVER: readonly SettingsSection<TopSection>[] = [
   { id: "server", label: "Global models", icon: <HardDrivesIcon /> },
   { id: "waitlist", label: "Waiting list", icon: <HourglassIcon /> },
-]
+];
 
 const AGENT: readonly SettingsSection<AgentSection>[] = [
   { id: "profile", label: "Profile", icon: <UserCircleIcon /> },
@@ -72,33 +72,28 @@ const AGENT: readonly SettingsSection<AgentSection>[] = [
   { id: "connectors", label: "Connectors", icon: <PlugsIcon /> },
   { id: "permissions", label: "Permissions", icon: <ShieldCheckIcon /> },
   { id: "usage", label: "Usage", icon: <ChartBarIcon /> },
-]
+];
 
 const WORKSPACE: readonly SettingsSection<WorkspaceSection>[] = [
   { id: "people", label: "People", icon: <UsersIcon /> },
   { id: "computers", label: "Computers", icon: <DesktopIcon /> },
   { id: "models", label: "Models", icon: <CpuIcon /> },
   { id: "passwords", label: "Passwords", icon: <KeyIcon /> },
-]
+];
 
-const PROFILE: ReadonlySet<string> = new Set<ProfileSection>([
-  "profile",
-  "memory",
-  "model",
-  "usage",
-])
+const PROFILE: ReadonlySet<string> = new Set<ProfileSection>(["profile", "memory", "model", "usage"]);
 
 type Props = {
-  me: Me
+  me: Me;
   /** Whether they look after the deployment, and so may set what it offers everyone. */
-  admin: boolean
+  admin: boolean;
   /** Whether the deployment has a waiting list, which those who look after it let people in off. */
-  waitlist: boolean
+  waitlist: boolean;
   /** The agent on screen, if there is one. */
-  agentId: string | undefined
+  agentId: string | undefined;
   /** The workspace on screen. */
-  workspace: WorkspaceSummary
-}
+  workspace: WorkspaceSummary;
+};
 
 /**
  * Everything there is to set, in one window over whatever page is showing: open when the address
@@ -107,9 +102,9 @@ type Props = {
  * in from the rest of the app (an agent's strip, the workspace's menu) go straight there.
  */
 export function Settings(props: Props) {
-  const search = useSearch({ from: "/_app" })
-  const place = search.settings === undefined ? undefined : parseSettings(search.settings)
-  return place === undefined ? null : <Open {...props} place={place} search={search} />
+  const search = useSearch({ from: "/_app" });
+  const place = search.settings === undefined ? undefined : parseSettings(search.settings);
+  return place === undefined ? null : <Open {...props} place={place} search={search} />;
 }
 
 function Open({
@@ -121,42 +116,36 @@ function Open({
   agentId: shown,
   workspace: current,
 }: Props & { place: SettingsPlace; search: AppSearch }) {
-  const { open, close } = useSettings()
-  const { data: agents, isLoading } = useLiveQuery((q) => q.from({ agent: agentsCollection }))
-  const state = useWorkspaces()
-  const workspaces = state?.workspaces ?? [current]
+  const { open, close } = useSettings();
+  const { data: agents, isLoading } = useLiveQuery((q) => q.from({ agent: agentsCollection }));
+  const state = useWorkspaces();
+  const workspaces = state?.workspaces ?? [current];
 
   if (place.at === "agent") {
-    const agent = agents?.find((entry) => entry.id === (place.agentId ?? shown))
+    const agent = agents?.find((entry) => entry.id === (place.agentId ?? shown));
     // Not here yet. One that is gone, or that was never theirs, leaves the list to choose from.
-    if (agent === undefined && agents === undefined) return null
-    const workspace = workspaces.find((entry) => entry.id === agent?.workspaceId)
+    if (agent === undefined && agents === undefined) return null;
+    const workspace = workspaces.find((entry) => entry.id === agent?.workspaceId);
     if (agent !== undefined && canConfigureAgent(agent.id, workspace)) {
-      return <OfAgent agent={agent} workspace={workspace} section={place.section} search={search} />
+      return <OfAgent agent={agent} workspace={workspace} section={place.section} search={search} />;
     }
   }
   if (place.at === "workspace") {
-    const workspace = workspaces.find((entry) => entry.id === (place.workspaceId ?? current.id))
-    if (workspace === undefined && state === undefined) return null
+    const workspace = workspaces.find((entry) => entry.id === (place.workspaceId ?? current.id));
+    if (workspace === undefined && state === undefined) return null;
     if (workspace !== undefined) {
-      return <OfWorkspace workspace={workspace} section={place.section} me={me} agentId={shown} />
+      return <OfWorkspace workspace={workspace} section={place.section} me={me} agentId={shown} />;
     }
   }
 
-  const server = SERVER.filter((entry) => entry.id !== "waitlist" || waitlist)
-  const asked = place.at === "top" ? place.section : place.at === "agent" ? "agents" : "workspaces"
-  const may = asked !== undefined && (admin || OWN.some((entry) => entry.id === asked))
-  const section: TopSection = may ? asked : "general"
+  const server = SERVER.filter((entry) => entry.id !== "waitlist" || waitlist);
+  const asked = place.at === "top" ? place.section : place.at === "agent" ? "agents" : "workspaces";
+  const may = asked !== undefined && (admin || OWN.some((entry) => entry.id === asked));
+  const section: TopSection = may ? asked : "general";
   return (
     <SettingsDialog
       onClose={close}
-      mark={
-        <PersonFace
-          person={{ id: me.id, name: me.name, image: me.image ?? null }}
-          title=""
-          className="size-8"
-        />
-      }
+      mark={<PersonFace person={{ id: me.id, name: me.name, image: me.image ?? null }} title="" className="size-8" />}
       name="Settings"
       kind={me.name}
       groups={[{ sections: OWN }, ...(admin ? [{ label: "Server", sections: server }] : [])]}
@@ -175,17 +164,12 @@ function Open({
         )
       ) : null}
       {section === "workspaces" ? (
-        <WorkspacesList
-          workspaces={workspaces}
-          invitations={state?.invitations ?? []}
-          agents={agents ?? []}
-          me={me}
-        />
+        <WorkspacesList workspaces={workspaces} invitations={state?.invitations ?? []} agents={agents ?? []} me={me} />
       ) : null}
       {section === "server" ? <ServerModelsSettings meId={me.id} /> : null}
       {section === "waitlist" ? <WaitlistSettings /> : null}
     </SettingsDialog>
-  )
+  );
 }
 
 /** Everything that sets up one agent, whichever page is showing under it. */
@@ -195,15 +179,15 @@ function OfAgent({
   section: asked,
   search,
 }: {
-  agent: AgentSummary
-  workspace: WorkspaceSummary | undefined
-  section: AgentSection | undefined
-  search: AppSearch
+  agent: AgentSummary;
+  workspace: WorkspaceSummary | undefined;
+  section: AgentSection | undefined;
+  search: AppSearch;
 }) {
-  const { open, close } = useSettings()
-  const section = asked ?? "profile"
+  const { open, close } = useSettings();
+  const section = asked ?? "profile";
   const at = (next?: AgentSection) =>
-    open({ at: "agent", agentId: agent.id, ...(next === undefined ? {} : { section: next }) })
+    open({ at: "agent", agentId: agent.id, ...(next === undefined ? {} : { section: next }) });
   return (
     <SettingsDialog
       onClose={close}
@@ -231,7 +215,7 @@ function OfAgent({
       {section === "slack" ? <SlackSettings agent={agent} onBack={() => at("connectors")} /> : null}
       {section === "permissions" ? <PermissionsSettings agentId={agent.id} /> : null}
     </SettingsDialog>
-  )
+  );
 }
 
 /**
@@ -244,24 +228,24 @@ function OfWorkspace({
   me,
   agentId,
 }: {
-  workspace: WorkspaceSummary
-  section: WorkspaceSection | undefined
-  me: Me
-  agentId: string | undefined
+  workspace: WorkspaceSummary;
+  section: WorkspaceSection | undefined;
+  me: Me;
+  agentId: string | undefined;
 }) {
-  const { open, close } = useSettings()
-  const team = workspace.kind === "team"
+  const { open, close } = useSettings();
+  const team = workspace.kind === "team";
   // One's own workspace has no people to set, so its settings start at the computers. Its
   // passwords are listed only where it keeps them and this person may see them.
-  const listed = workspaceSections(workspace)
-  const sections = WORKSPACE.filter((entry) => listed.includes(entry.id))
-  const section = sections.some((entry) => entry.id === asked) ? asked! : sections[0]!.id
+  const listed = workspaceSections(workspace);
+  const sections = WORKSPACE.filter((entry) => listed.includes(entry.id));
+  const section = sections.some((entry) => entry.id === asked) ? asked! : sections[0]!.id;
   const at = (next?: WorkspaceSection) =>
     open({
       at: "workspace",
       workspaceId: workspace.id,
       ...(next === undefined ? {} : { section: next }),
-    })
+    });
   return (
     <SettingsDialog
       onClose={close}
@@ -276,11 +260,9 @@ function OfWorkspace({
       onList={() => at()}
     >
       {section === "people" ? <TeamSettings workspace={workspace} /> : null}
-      {section === "computers" ? (
-        <ComputersSettings agentId={agentId} meId={me.id} workspaceId={workspace.id} />
-      ) : null}
+      {section === "computers" ? <ComputersSettings agentId={agentId} meId={me.id} workspaceId={workspace.id} /> : null}
       {section === "models" ? <ModelsSettings workspace={workspace} meId={me.id} /> : null}
       {section === "passwords" ? <PasswordsSettings workspace={workspace} /> : null}
     </SettingsDialog>
-  )
+  );
 }

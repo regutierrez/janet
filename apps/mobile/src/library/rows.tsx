@@ -1,35 +1,33 @@
-import type { LibraryFile, SiteSummary } from "@do-computer/protocol"
-import type { ReactNode } from "react"
-import { Platform, View } from "react-native"
-import { formatBytes } from "@/lib/files"
-import { useTheme } from "@/lib/theme"
-import { Icon, Menu, type MenuItem, Row, type SwipeAction, SwipeRow, Text } from "@/ui"
-import { formatWhen, KIND_ICON, kindOf, type FolderEntry } from "./model"
+import type { LibraryFile, SiteSummary } from "@do-computer/protocol";
+import type { ReactNode } from "react";
+import { Platform, View } from "react-native";
+import { formatBytes } from "@/lib/files";
+import { useTheme } from "@/lib/theme";
+import { Icon, Menu, type MenuItem, Row, type SwipeAction, SwipeRow, Text } from "@/ui";
+import { formatWhen, KIND_ICON, kindOf, type FolderEntry } from "./model";
 
 /** The mark on something shared with a link: a globe if anyone can open it, a link if not. */
 export function SharedMark({ site }: { site: Pick<SiteSummary, "public"> | undefined }) {
-  const theme = useTheme()
-  if (site === undefined) return null
+  const theme = useTheme();
+  if (site === undefined) return null;
   return (
     <View
       accessibilityRole="image"
-      accessibilityLabel={
-        site.public ? "Shared with anyone who has the link" : "Shared with a link"
-      }
+      accessibilityLabel={site.public ? "Shared with anyone who has the link" : "Shared with a link"}
     >
       <Icon name={site.public ? "globe" : "link"} size={15} color={theme.tint} weight="medium" />
     </View>
-  )
+  );
 }
 
 /** The mark on a file that is pinned to the Janet whose library this is. */
 export function PinnedMark({ name }: { name: string }) {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
     <View accessibilityRole="image" accessibilityLabel={`Pinned to ${name}`}>
       <Icon name="pin" size={15} color={theme.amber} weight="medium" />
     </View>
-  )
+  );
 }
 
 /**
@@ -43,12 +41,12 @@ export function Acted({
   swipe,
   children,
 }: {
-  name: string
-  menu: MenuItem[]
-  swipe: SwipeAction[]
-  children: (more: ReactNode) => ReactNode
+  name: string;
+  menu: MenuItem[];
+  swipe: SwipeAction[];
+  children: (more: ReactNode) => ReactNode;
 }) {
-  const theme = useTheme()
+  const theme = useTheme();
   const more =
     Platform.OS === "ios" || menu.length === 0 ? null : (
       <Menu items={menu} title={`More for ${name}`}>
@@ -56,8 +54,8 @@ export function Acted({
           <Icon name="more" size={20} color={theme.ink2} weight="medium" />
         </View>
       </Menu>
-    )
-  const row = <View style={{ backgroundColor: theme.card }}>{children(more)}</View>
+    );
+  const row = <View style={{ backgroundColor: theme.card }}>{children(more)}</View>;
   return (
     <SwipeRow actions={swipe}>
       {Platform.OS === "ios" && menu.length > 0 ? (
@@ -68,7 +66,7 @@ export function Acted({
         row
       )}
     </SwipeRow>
-  )
+  );
 }
 
 /** A folder, as the Files app lists one: its symbol in the tint, its name, how much is inside. */
@@ -79,13 +77,13 @@ export function FolderRow({
   swipe = [],
   onPress,
 }: {
-  folder: FolderEntry
-  site?: SiteSummary | undefined
-  menu?: MenuItem[]
-  swipe?: SwipeAction[]
-  onPress: () => void
+  folder: FolderEntry;
+  site?: SiteSummary | undefined;
+  menu?: MenuItem[];
+  swipe?: SwipeAction[];
+  onPress: () => void;
 }) {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
     <Acted name={folder.name} menu={menu} swipe={swipe}>
       {(more) => (
@@ -105,7 +103,7 @@ export function FolderRow({
         />
       )}
     </Acted>
-  )
+  );
 }
 
 /** A file: a symbol for its kind, its name, and under it how big, who made it and when. */
@@ -119,27 +117,25 @@ export function FileRow({
   swipe = [],
   onPress,
 }: {
-  file: LibraryFile
+  file: LibraryFile;
   /** What to call it where its name is not enough: its whole path among search results. */
-  title?: string
+  title?: string;
   /** Who last changed it. */
-  by?: string
-  site?: SiteSummary | undefined
+  by?: string;
+  site?: SiteSummary | undefined;
   /** The name of the Janet it is pinned to, when it is. */
-  pinnedTo?: string | undefined
-  menu?: MenuItem[]
-  swipe?: SwipeAction[]
-  onPress: () => void
+  pinnedTo?: string | undefined;
+  menu?: MenuItem[];
+  swipe?: SwipeAction[];
+  onPress: () => void;
 }) {
-  const theme = useTheme()
-  const line = [formatBytes(file.size), by, formatWhen(file.updatedAt)].filter(Boolean).join(" · ")
+  const theme = useTheme();
+  const line = [formatBytes(file.size), by, formatWhen(file.updatedAt)].filter(Boolean).join(" · ");
   return (
     <Acted name={file.name} menu={menu} swipe={swipe}>
       {(more) => (
         <Row
-          lead={
-            <Icon name={KIND_ICON[kindOf(file)]} size={26} color={theme.ink2} weight="regular" />
-          }
+          lead={<Icon name={KIND_ICON[kindOf(file)]} size={26} color={theme.ink2} weight="regular" />}
           title={title ?? file.name}
           subtitle={line}
           accessibilityLabel={`${title ?? file.name}${pinnedTo === undefined ? "" : ", pinned"}, ${line}`}
@@ -154,5 +150,5 @@ export function FileRow({
         />
       )}
     </Acted>
-  )
+  );
 }

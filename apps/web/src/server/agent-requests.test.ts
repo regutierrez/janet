@@ -1,11 +1,11 @@
-import { mkdtempSync } from "node:fs"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
-import { personalWorkspaceId } from "@do-computer/protocol"
-import { openNodeAppDatabase } from "@do-computer/runtime/node"
-import { beforeEach, describe, expect, it, vi } from "vitest"
-import { readConfig } from "./platform.ts"
-import { migrateAppDatabase } from "./schema.ts"
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { personalWorkspaceId } from "@do-computer/protocol";
+import { openNodeAppDatabase } from "@do-computer/runtime/node";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readConfig } from "./platform.ts";
+import { migrateAppDatabase } from "./schema.ts";
 
 /** What stands in for the platform: a real database, and agents and machines that take notes. */
 const world = vi.hoisted(() => ({
@@ -17,7 +17,7 @@ const world = vi.hoisted(() => ({
   failDestroy: false,
   failInit: false,
   household: null as string | null,
-}))
+}));
 
 vi.mock("#platform", () => ({
   getPlatform: () => ({
@@ -31,14 +31,14 @@ vi.mock("#platform", () => ({
     agents: {
       get: (agentId: string) => ({
         fetch: async (request: Request) => {
-          const path = new URL(request.url).pathname
-          world.household = request.headers.get("x-janet-household")
-          if (path === "/init" && world.failInit) return new Response(null, { status: 502 })
-          world.calls.push(`${request.method} ${agentId} ${path}`)
+          const path = new URL(request.url).pathname;
+          world.household = request.headers.get("x-janet-household");
+          if (path === "/init" && world.failInit) return new Response(null, { status: 502 });
+          world.calls.push(`${request.method} ${agentId} ${path}`);
           if (request.method !== "GET") {
-            world.bodies.push({ agentId, path, body: await request.json().catch(() => undefined) })
+            world.bodies.push({ agentId, path, body: await request.json().catch(() => undefined) });
           }
-          return Response.json({ agent: { id: agentId, name: null }, computers: [] })
+          return Response.json({ agent: { id: agentId, name: null }, computers: [] });
         },
       }),
     },
@@ -53,24 +53,23 @@ vi.mock("#platform", () => ({
           ? {
               home: "/home/daytona",
               destroy: async () => {
-                if (world.failDestroy) throw new Error("the provider is down")
-                world.destroyed.push(key)
+                if (world.failDestroy) throw new Error("the provider is down");
+                world.destroyed.push(key);
               },
             }
           : undefined,
     },
   }),
-}))
+}));
 
-const { addableKinds, addMachineFor, removeMachineFor } = await import("./computers.ts")
-const { createAgent, createAgentBeside, proxyToAgent, MAX_AGENTS_PER_WORKSPACE } =
-  await import("./agents.ts")
-const { computerDirectory } = await import("./computer-directory.ts")
-type Row = import("./computer-access.ts").ComputerRow
-type Db = import("@do-computer/runtime").AppDatabase
+const { addableKinds, addMachineFor, removeMachineFor } = await import("./computers.ts");
+const { createAgent, createAgentBeside, proxyToAgent, MAX_AGENTS_PER_WORKSPACE } = await import("./agents.ts");
+const { computerDirectory } = await import("./computer-directory.ts");
+type Row = import("./computer-access.ts").ComputerRow;
+type Db = import("@do-computer/runtime").AppDatabase;
 
-const db = () => world.db as Db
-const WORKSPACE = personalWorkspaceId("sawyer")
+const db = () => world.db as Db;
+const WORKSPACE = personalWorkspaceId("sawyer");
 
 async function agent(id: string, ownerId = "sawyer", workspaceId = personalWorkspaceId(ownerId)) {
   await db().run(
@@ -79,29 +78,27 @@ async function agent(id: string, ownerId = "sawyer", workspaceId = personalWorks
     ownerId,
     workspaceId,
     Date.now(),
-  )
+  );
 }
-const machines = () => db().all<Row>("SELECT * FROM dc_computers ORDER BY created_at, name")
+const machines = () => db().all<Row>("SELECT * FROM dc_computers ORDER BY created_at, name");
 
 beforeEach(async () => {
-  world.db = openNodeAppDatabase(
-    join(mkdtempSync(join(tmpdir(), "dc-requests-")), "app.sqlite"),
-  ).app
-  world.calls.length = 0
-  world.bodies.length = 0
-  world.destroyed.length = 0
-  world.failInit = false
-  world.failDestroy = false
-  await migrateAppDatabase(db())
+  world.db = openNodeAppDatabase(join(mkdtempSync(join(tmpdir(), "dc-requests-")), "app.sqlite")).app;
+  world.calls.length = 0;
+  world.bodies.length = 0;
+  world.destroyed.length = 0;
+  world.failInit = false;
+  world.failDestroy = false;
+  await migrateAppDatabase(db());
   // The accounts table is the sign-in library's, which these tests do without.
-  await db().run("CREATE TABLE user (id TEXT PRIMARY KEY, name TEXT, email TEXT, image TEXT)")
-  await db().run("INSERT INTO user (id, name, email) VALUES ('sawyer', 'Sawyer', 's@example.com')")
-  await agent("a1")
-  await agent("a2")
-})
+  await db().run("CREATE TABLE user (id TEXT PRIMARY KEY, name TEXT, email TEXT, image TEXT)");
+  await db().run("INSERT INTO user (id, name, email) VALUES ('sawyer', 'Sawyer', 's@example.com')");
+  await agent("a1");
+  await agent("a2");
+});
 
 describe("Janet Prime", () => {
-  const user = (id: string) => ({ id, email: id + "@example.com", name: id })
+  const user = (id: string) => ({ id, email: id + "@example.com", name: id });
   const create = (id: string, workspaceId = "household") =>
     createAgent(
       user(id),
@@ -109,79 +106,70 @@ describe("Janet Prime", () => {
         method: "POST",
         body: JSON.stringify({ workspaceId, prime: true }),
       }),
-    )
+    );
   beforeEach(async () => {
-    await db().run(
-      "INSERT INTO dc_workspaces VALUES ('household', 'Household', 'teal', 'sawyer', 1)",
-    )
+    await db().run("INSERT INTO dc_workspaces VALUES ('household', 'Household', 'teal', 'sawyer', 1)");
     await db().run(
       "INSERT INTO dc_members VALUES ('household', 'sawyer', 'owner', 1), ('household', 'maya', 'member', 2), ('household', 'jon', 'admin', 3)",
-    )
-  })
+    );
+  });
 
   it("reserves a single shared identity even when two admins set it up at once", async () => {
-    expect((await create("maya")).status).toBe(403)
-    expect((await create("nobody")).status).toBe(404)
-    expect((await create("sawyer", WORKSPACE)).status).toBe(400)
-    const answers = await Promise.all([create("sawyer"), create("jon")])
-    expect(answers.map((response) => response.status).sort()).toEqual([201, 409])
+    expect((await create("maya")).status).toBe(403);
+    expect((await create("nobody")).status).toBe(404);
+    expect((await create("sawyer", WORKSPACE)).status).toBe(400);
+    const answers = await Promise.all([create("sawyer"), create("jon")]);
+    expect(answers.map((response) => response.status).sort()).toEqual([201, 409]);
     expect(await db().all("SELECT id FROM dc_agents WHERE workspace_id = 'household'")).toEqual([
       { id: "janet-prime" },
-    ])
-  })
+    ]);
+  });
 
   it("releases a failed reservation for an admin to retry", async () => {
-    world.failInit = true
-    expect((await create("sawyer")).status).toBe(502)
-    world.failInit = false
-    expect((await create("jon")).status).toBe(201)
-  })
+    world.failInit = true;
+    expect((await create("sawyer")).status).toBe(502);
+    world.failInit = false;
+    expect((await create("jon")).status).toBe(201);
+  });
 
   it("uses the actual workspace, never a caller-supplied household header", async () => {
-    await agent("shared", "sawyer", "household")
+    await agent("shared", "sawyer", "household");
     for (const [id, flag] of [
       ["shared", "1"],
       ["a1", null],
     ] as const) {
       const request = new Request("http://app/", {
         headers: { "x-janet-household": flag ? "0" : "1" },
-      })
-      expect((await proxyToAgent(request, user("sawyer"), id, "")).status).toBe(200)
-      expect(world.household).toBe(flag)
+      });
+      expect((await proxyToAgent(request, user("sawyer"), id, "")).status).toBe(200);
+      expect(world.household).toBe(flag);
     }
-  })
+  });
 
   it("lets members talk but not change Prime or create a copy through another agent", async () => {
-    await agent("janet-prime", "sawyer", "household")
+    await agent("janet-prime", "sawyer", "household");
     const ask = (id: string, path: string, method: string, body: object) =>
-      proxyToAgent(
-        new Request("http://app/", { method, body: JSON.stringify(body) }),
-        user(id),
-        "janet-prime",
-        path,
-      )
-    expect((await ask("maya", "chats/1/messages", "POST", { text: "Hello" })).status).toBe(200)
-    expect((await ask("maya", "", "PATCH", { model: "other" })).status).toBe(403)
-    expect((await ask("maya", "skills/install", "POST", {})).status).toBe(403)
-    expect((await ask("maya", "approvals/rules", "PATCH", {})).status).toBe(403)
-    expect((await ask("maya", "approvals/1", "POST", { decision: "always" })).status).toBe(403)
-    expect((await ask("maya", "approvals/1", "POST", { decision: "once" })).status).toBe(200)
-    expect((await ask("jon", "", "PATCH", { soul: "Hello" })).status).toBe(200)
-    expect((await ask("nobody", "chats/1/messages", "POST", {})).status).toBe(404)
-    expect(
-      await createAgentBeside("janet-prime", { name: "JANET   Prime", by: "maya" }),
-    ).toHaveProperty("error")
-  })
-})
+      proxyToAgent(new Request("http://app/", { method, body: JSON.stringify(body) }), user(id), "janet-prime", path);
+    expect((await ask("maya", "chats/1/messages", "POST", { text: "Hello" })).status).toBe(200);
+    expect((await ask("maya", "", "PATCH", { model: "other" })).status).toBe(403);
+    expect((await ask("maya", "skills/install", "POST", {})).status).toBe(403);
+    expect((await ask("maya", "approvals/rules", "PATCH", {})).status).toBe(403);
+    expect((await ask("maya", "approvals/1", "POST", { decision: "always" })).status).toBe(403);
+    expect((await ask("maya", "approvals/1", "POST", { decision: "once" })).status).toBe(200);
+    expect((await ask("jon", "", "PATCH", { soul: "Hello" })).status).toBe(200);
+    expect((await ask("nobody", "chats/1/messages", "POST", {})).status).toBe(404);
+    expect(await createAgentBeside("janet-prime", { name: "JANET   Prime", by: "maya" })).toHaveProperty("error");
+  });
+});
 
 describe("an agent adding a machine", () => {
   it("can add every kind that agents can share", () => {
-    expect(addableKinds().map((kind) => kind.id)).toEqual(["daytona"])
-  })
+    expect(addableKinds().map((kind) => kind.id)).toEqual(["daytona"]);
+  });
 
   it("adds one to its workspace, open to its agents, for whoever it was working for", async () => {
-    const added = await addMachineFor("a1", { name: "Build Box", by: "sawyer" })
-    expect(added).toMatchObject({ name: "build-box", kind: "daytona" })
+    const added = await addMachineFor("a1", { name: "Build Box", by: "sawyer" });
+    expect(added).toMatchObject({ name: "build-box", kind: "daytona" });
     expect(await machines()).toMatchObject([
       {
         workspace_id: WORKSPACE,
@@ -192,65 +180,63 @@ describe("an agent adding a machine", () => {
         home: "/home/daytona",
         added_by_agent: "a1",
       },
-    ])
+    ]);
     // Every agent of the workspace is told what there is now.
-    expect(world.calls).toEqual(expect.arrayContaining(["PUT a1 /computers", "PUT a2 /computers"]))
+    expect(world.calls).toEqual(expect.arrayContaining(["PUT a1 /computers", "PUT a2 /computers"]));
     // A name that is taken gets a number, as it does from the app.
-    expect(await addMachineFor("a2", { name: "build box" })).toMatchObject({ name: "build-box-2" })
-  })
+    expect(await addMachineFor("a2", { name: "build box" })).toMatchObject({ name: "build-box-2" });
+  });
 
   it("makes it the agent's maker's where the person it worked for is not in the workspace", async () => {
-    await addMachineFor("a1", { by: "stranger" })
-    expect(await machines()).toMatchObject([{ owner_id: "sawyer", name: "computer" }])
-  })
+    await addMachineFor("a1", { by: "stranger" });
+    expect(await machines()).toMatchObject([{ owner_id: "sawyer", name: "computer" }]);
+  });
 
   it("refuses a kind there is not, and a machine too many", async () => {
     expect(await addMachineFor("a1", { kind: "just-bash" })).toEqual({
       error: 'There is no kind of machine "just-bash" to add. The kinds are: daytona.',
-    })
+    });
     expect(await addMachineFor("gone", {})).toEqual({
       error: "This Janet is not in a workspace any more.",
-    })
-    for (let n = 0; n < 10; n++) expect(await addMachineFor("a1", {})).not.toHaveProperty("error")
+    });
+    for (let n = 0; n < 10; n++) expect(await addMachineFor("a1", {})).not.toHaveProperty("error");
     expect(await addMachineFor("a1", {})).toMatchObject({
       error: expect.stringContaining("already has 10 machines"),
-    })
-  })
+    });
+  });
 
   it("is told which machines it added, and removes only those", async () => {
-    const mine = (await addMachineFor("a1", { name: "mine" })) as { id: string }
-    const other = (await addMachineFor("a2", { name: "other" })) as { id: string }
+    const mine = (await addMachineFor("a1", { name: "mine" })) as { id: string };
+    const other = (await addMachineFor("a2", { name: "other" })) as { id: string };
     const directory = computerDirectory(db(), {
       get: () => ({ fetch: async () => Response.json({}) }),
-    })
-    expect(
-      (await directory.list("a1")).map((computer) => [computer.name, computer.mine === true]),
-    ).toEqual([
+    });
+    expect((await directory.list("a1")).map((computer) => [computer.name, computer.mine === true])).toEqual([
       ["mine", true],
       ["other", false],
-    ])
+    ]);
 
     expect(await removeMachineFor("a1", other.id)).toMatchObject({
       error: expect.stringContaining("You can only remove a machine you added"),
-    })
-    await agent("elsewhere", "maya")
+    });
+    await agent("elsewhere", "maya");
     expect(await removeMachineFor("elsewhere", mine.id)).toEqual({
       error: "There is no such machine in your workspace.",
-    })
-    expect(world.destroyed).toEqual([])
+    });
+    expect(world.destroyed).toEqual([]);
 
     // One that could not be deleted at its provider is kept, so that it can be found again.
-    world.failDestroy = true
+    world.failDestroy = true;
     expect(await removeMachineFor("a1", mine.id)).toEqual({
       error: "The machine could not be deleted, so it was kept: the provider is down",
-    })
-    expect((await machines()).length).toBe(2)
-    world.failDestroy = false
-    expect(await removeMachineFor("a1", mine.id)).toEqual({ ok: true })
-    expect(world.destroyed).toEqual([mine.id])
-    expect((await machines()).map((row) => row.name)).toEqual(["other"])
-  })
-})
+    });
+    expect((await machines()).length).toBe(2);
+    world.failDestroy = false;
+    expect(await removeMachineFor("a1", mine.id)).toEqual({ ok: true });
+    expect(world.destroyed).toEqual([mine.id]);
+    expect((await machines()).map((row) => row.name)).toEqual(["other"]);
+  });
+});
 
 describe("an agent making another", () => {
   it("makes it in its own workspace, with the name and character asked for", async () => {
@@ -259,26 +245,28 @@ describe("an agent making another", () => {
       tagline: "Watches the news",
       personality: "You are brief.",
       by: "sawyer",
-    })
-    expect(made).toMatchObject({ name: "Scout" })
-    const id = (made as { id: string }).id
-    expect(await db().get("SELECT owner_id, workspace_id FROM dc_agents WHERE id = ?", id)).toEqual(
-      { owner_id: "sawyer", workspace_id: WORKSPACE },
-    )
-    expect(
-      world.bodies.find((sent) => sent.agentId === id && sent.path === "/init")?.body,
-    ).toMatchObject({ ownerId: "sawyer", team: null })
+    });
+    expect(made).toMatchObject({ name: "Scout" });
+    const id = (made as { id: string }).id;
+    expect(await db().get("SELECT owner_id, workspace_id FROM dc_agents WHERE id = ?", id)).toEqual({
+      owner_id: "sawyer",
+      workspace_id: WORKSPACE,
+    });
+    expect(world.bodies.find((sent) => sent.agentId === id && sent.path === "/init")?.body).toMatchObject({
+      ownerId: "sawyer",
+      team: null,
+    });
     expect(world.bodies.find((sent) => sent.agentId === id && sent.path === "/")?.body).toEqual({
       name: "Scout",
       tagline: "Watches the news",
       soul: "You are brief.",
-    })
-  })
+    });
+  });
 
   it("keeps to the number of agents a workspace can have", async () => {
-    for (let n = 2; n < MAX_AGENTS_PER_WORKSPACE; n++) await agent(`more-${n}`)
+    for (let n = 2; n < MAX_AGENTS_PER_WORKSPACE; n++) await agent(`more-${n}`);
     expect(await createAgentBeside("a1", { name: "Extra" })).toEqual({
       error: `The workspace already has ${MAX_AGENTS_PER_WORKSPACE} Janets, which is the most it can have.`,
-    })
-  })
-})
+    });
+  });
+});

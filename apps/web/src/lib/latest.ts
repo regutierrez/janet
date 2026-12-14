@@ -1,44 +1,40 @@
-import type { AgentLatest, AgentSummary, FeedEvent, Person } from "@do-computer/protocol"
-import { atom, getDefaultStore, useAtomValue } from "jotai"
-import { useEffect, useState } from "react"
-import { loadAgentOrder, takeAgentOrder } from "./agent-order.ts"
-import { client } from "./client.ts"
-import { agentsCollection, agentsKey } from "./collections.ts"
-import { queryClient } from "./query.ts"
+import type { AgentLatest, AgentSummary, FeedEvent, Person } from "@do-computer/protocol";
+import { atom, getDefaultStore, useAtomValue } from "jotai";
+import { useEffect, useState } from "react";
+import { loadAgentOrder, takeAgentOrder } from "./agent-order.ts";
+import { client } from "./client.ts";
+import { agentsCollection, agentsKey } from "./collections.ts";
+import { queryClient } from "./query.ts";
 
-const clock = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" })
-const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short" })
-const day = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" })
+const clock = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short" });
+const day = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 
-const startOfDay = (at: number) => new Date(at).setHours(0, 0, 0, 0)
+const startOfDay = (at: number) => new Date(at).setHours(0, 0, 0, 0);
 
 /** When something was said, as a list of conversations has it: now, 9:20 AM, Yesterday, Fri, Oct 2. */
 export function when(at: number, now: number): string {
-  if (now - at < 60_000) return "now"
+  if (now - at < 60_000) return "now";
   // Rounded, so that a day an hour short or an hour long is still one day.
-  const days = Math.round((startOfDay(now) - startOfDay(at)) / 86_400_000)
-  if (days <= 0) return clock.format(at)
-  if (days === 1) return "Yesterday"
-  if (days < 7) return weekday.format(at)
-  return day.format(at)
+  const days = Math.round((startOfDay(now) - startOfDay(at)) / 86_400_000);
+  if (days <= 0) return clock.format(at);
+  if (days === 1) return "Yesterday";
+  if (days < 7) return weekday.format(at);
+  return day.format(at);
 }
 
 /** An agent's latest line in words, with who or what it is from in front where that says something. */
-export function latestWords(
-  latest: AgentLatest,
-  meId: string,
-  people: ReadonlyMap<string, Person>,
-): string {
+export function latestWords(latest: AgentLatest, meId: string, people: ReadonlyMap<string, Person>): string {
   if (latest.kind === "said") {
-    if (latest.by === meId) return `You: ${latest.text}`
-    const name = latest.by === undefined ? undefined : people.get(latest.by)?.name.split(" ")[0]
-    return name === undefined ? latest.text : `${name}: ${latest.text}`
+    if (latest.by === meId) return `You: ${latest.text}`;
+    const name = latest.by === undefined ? undefined : people.get(latest.by)?.name.split(" ")[0];
+    return name === undefined ? latest.text : `${name}: ${latest.text}`;
   }
-  if (latest.from === undefined || latest.from === "") return latest.text
-  if (latest.kind === "scheduled") return `${latest.from}: ${latest.text}`
-  if (latest.kind === "agent") return `From ${latest.from}: ${latest.text}`
-  if (latest.kind === "slack") return `#${latest.from}: ${latest.text}`
-  return latest.text
+  if (latest.from === undefined || latest.from === "") return latest.text;
+  if (latest.kind === "scheduled") return `${latest.from}: ${latest.text}`;
+  if (latest.kind === "agent") return `From ${latest.from}: ${latest.text}`;
+  if (latest.kind === "slack") return `#${latest.from}: ${latest.text}`;
+  return latest.text;
 }
 
 /**
@@ -51,40 +47,40 @@ export function isUnread(
   meId: string,
   seenHere: number | undefined,
 ): boolean {
-  const { latest } = agent
-  if (latest === undefined) return false
-  if (latest.kind === "said" && latest.by === meId) return false
-  const seen = Math.max(agent.seenAt ?? 0, seenHere ?? 0)
-  return seen > 0 && latest.at > seen
+  const { latest } = agent;
+  if (latest === undefined) return false;
+  if (latest.kind === "said" && latest.by === meId) return false;
+  const seen = Math.max(agent.seenAt ?? 0, seenHere ?? 0);
+  return seen > 0 && latest.at > seen;
 }
 
 // The rules for the order of a workspace's agents are the phone's too, so they are shared.
-export { inOrder, latestFirst } from "@do-computer/protocol"
+export { inOrder, latestFirst } from "@do-computer/protocol";
 
-const store = getDefaultStore()
+const store = getDefaultStore();
 
 /**
  * When each agent was last looked at from this tab, by the server's clock. The list of agents
  * says the same once it is asked for again; until then this is ahead of it.
  */
-const seenHereAtom = atom<Readonly<Record<string, number>>>({})
+const seenHereAtom = atom<Readonly<Record<string, number>>>({});
 
-export const useSeenHere = () => useAtomValue(seenHereAtom)
+export const useSeenHere = () => useAtomValue(seenHereAtom);
 
 const note = (agentId: string, at: number) =>
-  store.set(seenHereAtom, (kept) => ({ ...kept, [agentId]: Math.max(kept[agentId] ?? 0, at) }))
+  store.set(seenHereAtom, (kept) => ({ ...kept, [agentId]: Math.max(kept[agentId] ?? 0, at) }));
 
 /** Whether the page is the one being looked at, and not behind another tab or a shut lid. */
 export function useVisible(): boolean {
   const [visible, setVisible] = useState(
     () => typeof document === "undefined" || document.visibilityState === "visible",
-  )
+  );
   useEffect(() => {
-    const changed = () => setVisible(document.visibilityState === "visible")
-    document.addEventListener("visibilitychange", changed)
-    return () => document.removeEventListener("visibilitychange", changed)
-  }, [])
-  return visible
+    const changed = () => setVisible(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", changed);
+    return () => document.removeEventListener("visibilitychange", changed);
+  }, []);
+  return visible;
 }
 
 /**
@@ -97,52 +93,52 @@ export function useMarkSeen(
   latestAt: number | undefined,
   seenAt: number | undefined,
 ): void {
-  const here = useSeenHere()
-  const visible = useVisible()
-  const seen = Math.max(seenAt ?? 0, agentId === undefined ? 0 : (here[agentId] ?? 0))
-  const due = agentId !== undefined && visible && (seen === 0 || (latestAt ?? 0) > seen)
+  const here = useSeenHere();
+  const visible = useVisible();
+  const seen = Math.max(seenAt ?? 0, agentId === undefined ? 0 : (here[agentId] ?? 0));
+  const due = agentId !== undefined && visible && (seen === 0 || (latestAt ?? 0) > seen);
   useEffect(() => {
-    if (!due || agentId === undefined) return
+    if (!due || agentId === undefined) return;
     // Noted before the server answers, as of the latest thing there is to have seen: this
     // clock is not the server's, and the mark must not be asked for twice while it is on its way.
-    note(agentId, Math.max(latestAt ?? 0, 1))
+    note(agentId, Math.max(latestAt ?? 0, 1));
     client
       .agent(agentId)
       .seen()
       .then(({ seenAt }) => note(agentId, seenAt))
       // It is said again the next time something comes, or the agent is opened.
-      .catch(() => {})
-  }, [due, agentId, latestAt])
+      .catch(() => {});
+  }, [due, agentId, latestAt]);
 }
 
 /** One that fails is asked for again the next time the feed connects, or the page is loaded. */
-const askAgain = () => void agentsCollection.utils.refetch().catch(() => {})
+const askAgain = () => void agentsCollection.utils.refetch().catch(() => {});
 
 /**
  * Put what the feed said of an agent into the list of agents, where every row is drawn from.
  * Into the list as it was fetched, under its own key and no other: the collection follows that.
  */
 function take(event: FeedEvent): void {
-  if (event.type === "order") return takeAgentOrder(event.workspaceId, event.ids)
-  const listed = queryClient.getQueryData<AgentSummary[]>(agentsKey)
+  if (event.type === "order") return takeAgentOrder(event.workspaceId, event.ids);
+  const listed = queryClient.getQueryData<AgentSummary[]>(agentsKey);
   // An agent the list does not have yet, made a moment ago by someone else or by another
   // agent: the list is asked for, which has it whole.
   if (listed === undefined || !listed.some((agent) => agent.id === event.agentId)) {
-    return askAgain()
+    return askAgain();
   }
   queryClient.setQueryData<AgentSummary[]>(
     agentsKey,
     listed.map((agent) => {
-      if (agent.id !== event.agentId) return agent
-      if (event.type === "seen") return { ...agent, seenAt: event.seenAt }
-      const { latest, working, asking } = event
-      return { ...agent, working, asking, ...(latest === undefined ? {} : { latest }) }
+      if (agent.id !== event.agentId) return agent;
+      if (event.type === "seen") return { ...agent, seenAt: event.seenAt };
+      const { latest, working, asking } = event;
+      return { ...agent, working, asking, ...(latest === undefined ? {} : { latest }) };
     }),
-  )
+  );
 }
 
 /** How lately the list has to have been asked for to be taken as it is when the feed connects. */
-const FRESH_MS = 3_000
+const FRESH_MS = 3_000;
 
 /**
  * Keep the list of agents current for as long as the component is mounted. Each agent says
@@ -156,14 +152,13 @@ export function useFeed(userId: string): void {
       event: take,
       connected: (again) => {
         // The first time, the page has usually just asked for the list itself, or is asking.
-        const list = queryClient.getQueryState(agentsKey)
-        const fresh =
-          list?.fetchStatus === "fetching" || Date.now() - (list?.dataUpdatedAt ?? 0) < FRESH_MS
-        if (again || !fresh) askAgain()
+        const list = queryClient.getQueryState(agentsKey);
+        const fresh = list?.fetchStatus === "fetching" || Date.now() - (list?.dataUpdatedAt ?? 0) < FRESH_MS;
+        if (again || !fresh) askAgain();
         // What was put in order elsewhere while it was down was said to nobody too.
-        if (again) void loadAgentOrder()
+        if (again) void loadAgentOrder();
       },
-    })
-    return () => feed.close()
-  }, [userId])
+    });
+    return () => feed.close();
+  }, [userId]);
 }

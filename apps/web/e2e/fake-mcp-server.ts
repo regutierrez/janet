@@ -1,9 +1,9 @@
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
-import type { AddressInfo } from "node:net"
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 
-const ACCESS_TOKEN = "e2e-access-token"
-const CODE = "e2e-code"
-export const FIXED_TOKEN = "e2e-fixed-token"
+const ACCESS_TOKEN = "e2e-access-token";
+const CODE = "e2e-code";
+export const FIXED_TOKEN = "e2e-fixed-token";
 
 const TOOLS = [
   {
@@ -16,7 +16,7 @@ const TOOLS = [
     },
   },
   { name: "today", description: "What is on today", inputSchema: { type: "object" } },
-]
+];
 
 /** Tools of a server with more of them than anyone would be shown, at `/many/mcp`. */
 const MANY_TOOLS = [
@@ -26,10 +26,10 @@ const MANY_TOOLS = [
     description: `Read page ${index} of the ledger`,
     inputSchema: { type: "object", properties: {} },
   })),
-]
+];
 
 /** The address of the page the server has for its `forecast` tool. */
-const APP_URI = "ui://weather/forecast"
+const APP_URI = "ui://weather/forecast";
 
 /** Tools of a server that has a page for one of them, and tools for that page to use. */
 const APP_TOOLS = [
@@ -46,7 +46,7 @@ const APP_TOOLS = [
     annotations: { readOnlyHint: true },
   },
   { name: "book", description: "Book a trip there", inputSchema: { type: "object" } },
-]
+];
 
 /**
  * The page itself: an MCP App written by hand, with no library, so that what the app speaks to
@@ -112,7 +112,7 @@ var kept
 try { kept = document["coo" + "kie"] } catch (error) { kept = "blocked" }
 root.dataset.cookie = kept
 fetch("/api/me").then(function () { root.dataset.api = "reached" }, function () { root.dataset.api = "blocked" })
-</script></body></html>`
+</script></body></html>`;
 
 /**
  * A remote MCP server for the browser tests, with its own sign-in. `/token/mcp` wants a fixed
@@ -120,39 +120,34 @@ fetch("/api/me").then(function () { root.dataset.api = "reached" }, function () 
  * `/apps/mcp` wants nothing, and has a page for one of its tools.
  */
 export async function startFakeMcp(port = 0) {
-  const server = createServer((request, response) => void handle(request, response))
-  await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve))
-  const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  const server = createServer((request, response) => void handle(request, response));
+  await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
+  const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
-  const send = (
-    response: ServerResponse,
-    status: number,
-    body: unknown,
-    headers: Record<string, string> = {},
-  ) => {
-    const html = typeof body === "string"
+  const send = (response: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) => {
+    const html = typeof body === "string";
     response.writeHead(status, {
       "content-type": html ? "text/html; charset=utf-8" : "application/json",
       ...headers,
-    })
-    response.end(html ? body : JSON.stringify(body))
-  }
+    });
+    response.end(html ? body : JSON.stringify(body));
+  };
 
   const read = async (request: IncomingMessage) => {
-    const chunks: Buffer[] = []
-    for await (const chunk of request) chunks.push(chunk as Buffer)
-    return Buffer.concat(chunks).toString("utf8")
-  }
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk as Buffer);
+    return Buffer.concat(chunks).toString("utf8");
+  };
 
   async function handle(request: IncomingMessage, response: ServerResponse) {
-    const url = new URL(request.url ?? "/", origin)
-    const method = request.method ?? "GET"
-    const path = url.pathname
+    const url = new URL(request.url ?? "/", origin);
+    const method = request.method ?? "GET";
+    const path = url.pathname;
 
     if (path.startsWith("/.well-known/oauth-protected-resource")) {
       return path.endsWith("/oauth/mcp")
         ? send(response, 200, { resource: `${origin}/oauth/mcp`, authorization_servers: [origin] })
-        : send(response, 404, { error: "not_found" })
+        : send(response, 404, { error: "not_found" });
     }
     if (path === "/.well-known/oauth-authorization-server") {
       return send(response, 200, {
@@ -166,51 +161,51 @@ export async function startFakeMcp(port = 0) {
         token_endpoint_auth_methods_supported: ["none"],
         // It names itself in what it sends the user back with, and a client must look (RFC 9207).
         authorization_response_iss_parameter_supported: true,
-      })
+      });
     }
     if (path === "/register" && method === "POST") {
       return send(response, 201, {
         ...JSON.parse(await read(request)),
         client_id: "e2e-client",
         client_id_issued_at: 1,
-      })
+      });
     }
     if (path === "/authorize") {
       const back = (params: Record<string, string>) => {
-        const target = new URL(url.searchParams.get("redirect_uri") ?? origin)
-        target.searchParams.set("state", url.searchParams.get("state") ?? "")
-        target.searchParams.set("iss", origin)
-        for (const [key, value] of Object.entries(params)) target.searchParams.set(key, value)
-        return target.toString().replaceAll("&", "&amp;")
-      }
+        const target = new URL(url.searchParams.get("redirect_uri") ?? origin);
+        target.searchParams.set("state", url.searchParams.get("state") ?? "");
+        target.searchParams.set("iss", origin);
+        for (const [key, value] of Object.entries(params)) target.searchParams.set(key, value);
+        return target.toString().replaceAll("&", "&amp;");
+      };
       return send(
         response,
         200,
         `<!doctype html><title>Fake service</title><h1>Let Janet use your account?</h1>
          <a href="${back({ code: CODE })}">Allow</a>
          <a href="${back({ error: "access_denied", error_description: "You said no." })}">Deny</a>`,
-      )
+      );
     }
     if (path === "/token" && method === "POST") {
-      const form = new URLSearchParams(await read(request))
+      const form = new URLSearchParams(await read(request));
       if (form.get("grant_type") === "authorization_code" && form.get("code") !== CODE) {
-        return send(response, 400, { error: "invalid_grant" })
+        return send(response, 400, { error: "invalid_grant" });
       }
       return send(response, 200, {
         access_token: ACCESS_TOKEN,
         token_type: "Bearer",
         expires_in: 3600,
         refresh_token: "e2e-refresh",
-      })
+      });
     }
 
     if (!["/token/mcp", "/oauth/mcp", "/apps/mcp", "/many/mcp"].includes(path)) {
-      return send(response, 404, { error: "not_found" })
+      return send(response, 404, { error: "not_found" });
     }
-    const apps = path === "/apps/mcp"
-    const authorization = request.headers.authorization
+    const apps = path === "/apps/mcp";
+    const authorization = request.headers.authorization;
     if (path === "/token/mcp" && authorization !== `Bearer ${FIXED_TOKEN}`) {
-      return send(response, 401, { error: "unauthorized" })
+      return send(response, 401, { error: "unauthorized" });
     }
     if (path === "/oauth/mcp" && authorization !== `Bearer ${ACCESS_TOKEN}`) {
       return send(
@@ -220,73 +215,71 @@ export async function startFakeMcp(port = 0) {
         {
           "www-authenticate": `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/oauth/mcp"`,
         },
-      )
+      );
     }
-    if (method === "DELETE") return send(response, 200, {})
-    if (method !== "POST") return send(response, 405, { error: "method_not_allowed" })
+    if (method === "DELETE") return send(response, 200, {});
+    if (method !== "POST") return send(response, 405, { error: "method_not_allowed" });
 
     const message = JSON.parse(await read(request)) as {
-      id?: number | string
-      method: string
+      id?: number | string;
+      method: string;
       params?: {
-        name?: string
-        uri?: string
-        arguments?: Record<string, number>
-        protocolVersion?: string
-      }
-    }
-    const result = (value: unknown) =>
-      send(response, 200, { jsonrpc: "2.0", id: message.id, result: value })
+        name?: string;
+        uri?: string;
+        arguments?: Record<string, number>;
+        protocolVersion?: string;
+      };
+    };
+    const result = (value: unknown) => send(response, 200, { jsonrpc: "2.0", id: message.id, result: value });
     const unknown = () =>
       send(response, 200, {
         jsonrpc: "2.0",
         id: message.id,
         error: { code: -32601, message: "Not found" },
-      })
+      });
     switch (message.method) {
       case "initialize":
         return result({
           protocolVersion: message.params?.protocolVersion ?? "2025-06-18",
           capabilities: { tools: {} },
           serverInfo: { name: "fake-mcp", version: "1.0.0" },
-        })
+        });
       case "notifications/initialized":
-        response.writeHead(202)
-        return response.end()
+        response.writeHead(202);
+        return response.end();
       case "ping":
-        return result({})
+        return result({});
       case "tools/list":
-        return result({ tools: apps ? APP_TOOLS : path === "/many/mcp" ? MANY_TOOLS : TOOLS })
+        return result({ tools: apps ? APP_TOOLS : path === "/many/mcp" ? MANY_TOOLS : TOOLS });
       case "resources/read":
         return apps && message.params?.uri === APP_URI
           ? result({
               contents: [{ uri: APP_URI, mimeType: "text/html;profile=mcp-app", text: APP_PAGE }],
             })
-          : unknown()
+          : unknown();
       case "tools/call": {
-        const { name, arguments: args = {} } = message.params ?? {}
-        if (name === "add")
-          return result({ content: [{ type: "text", text: `sum is ${args.a! + args.b!}` }] })
-        if (name === "today") return result({ content: [{ type: "text", text: "Dentist at 3pm" }] })
+        const { name, arguments: args = {} } = message.params ?? {};
+        if (name === "add") return result({ content: [{ type: "text", text: `sum is ${args.a! + args.b!}` }] });
+        if (name === "today") return result({ content: [{ type: "text", text: "Dentist at 3pm" }] });
         if (apps && name === "forecast") {
-          return result({ content: [{ type: "text", text: "Sunny, 21 degrees" }] })
+          return result({ content: [{ type: "text", text: "Sunny, 21 degrees" }] });
         }
-        const page = path === "/many/mcp" ? /^ledger_(\d+)$/.exec(name ?? "")?.[1] : undefined
+        const page = path === "/many/mcp" ? /^ledger_(\d+)$/.exec(name ?? "")?.[1] : undefined;
         if (page !== undefined) {
-          return result({ content: [{ type: "text", text: `Page ${page} of the ledger` }] })
+          return result({ content: [{ type: "text", text: `Page ${page} of the ledger` }] });
         }
         if (apps && (name === "refresh" || name === "book")) {
-          return result({ content: [{ type: "text", text: `${name} done` }] })
+          return result({ content: [{ type: "text", text: `${name} done` }] });
         }
-        return unknown()
+        return unknown();
       }
       default:
-        return unknown()
+        return unknown();
     }
   }
 
   return {
     origin,
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
-  }
+  };
 }

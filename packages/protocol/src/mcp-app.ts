@@ -10,89 +10,84 @@
  * whenever a tool might change something.
  */
 
-import type { Json, MessagePart, ToolPart } from "./chat.ts"
+import type { Json, MessagePart, ToolPart } from "./chat.ts";
 
 /** The version of the standard spoken here. */
-export const MCP_APP_PROTOCOL_VERSION = "2026-01-26"
+export const MCP_APP_PROTOCOL_VERSION = "2026-01-26";
 /** What a page that is an app says it is. */
-export const MCP_APP_MIME_TYPE = "text/html;profile=mcp-app"
+export const MCP_APP_MIME_TYPE = "text/html;profile=mcp-app";
 /** What a client says it takes, for a server to offer its pages at all. */
-export const MCP_APP_EXTENSION = "io.modelcontextprotocol/ui"
+export const MCP_APP_EXTENSION = "io.modelcontextprotocol/ui";
 /** The largest page that is kept. */
-export const MAX_MCP_APP_BYTES = 2 * 1024 * 1024
-export const MCP_APP_MIN_HEIGHT = 60
-export const MCP_APP_MAX_HEIGHT = 1600
+export const MAX_MCP_APP_BYTES = 2 * 1024 * 1024;
+export const MCP_APP_MIN_HEIGHT = 60;
+export const MCP_APP_MAX_HEIGHT = 1600;
 /** How tall an app's frame is until the app has said how tall it is. */
-export const MCP_APP_DEFAULT_HEIGHT = 280
+export const MCP_APP_DEFAULT_HEIGHT = 280;
 
 /** The other origins a page says it needs, by what for. Anything it does not name is blocked. */
 export type McpAppCsp = {
   /** Where its scripts may fetch from. */
-  connectDomains?: string[]
+  connectDomains?: string[];
   /** Where its scripts, styles, pictures, fonts and media may come from. */
-  resourceDomains?: string[]
+  resourceDomains?: string[];
   /** What it may frame. */
-  frameDomains?: string[]
-  baseUriDomains?: string[]
-}
+  frameDomains?: string[];
+  baseUriDomains?: string[];
+};
 
 /** What a tool's result carries for a client to show the server's page for it. */
 export type McpAppRef = {
   /** The page as it was when the tool was used: the name it is kept under. */
-  id: string
+  id: string;
   /** The connector whose server gave it. */
-  connectorId: string
-  connector: string
+  connectorId: string;
+  connector: string;
   /** The server's own name for the tool. */
-  tool: string
+  tool: string;
   /** The server's own address for the page: `ui://…`. */
-  uri: string
-  csp?: McpAppCsp
+  uri: string;
+  csp?: McpAppCsp;
   /** The page asks for a line round it, or says it wants none. Unsaid, the client decides. */
-  border?: boolean
-}
+  border?: boolean;
+};
 
 /** A tool's answer as MCP has it, which the page is told. */
 export type McpAppToolResult = {
-  content: Json[]
-  structuredContent?: { [key: string]: Json }
-  isError?: boolean
-}
+  content: Json[];
+  structuredContent?: { [key: string]: Json };
+  isError?: boolean;
+};
 
 /** What the details of a tool call hold when the tool has a page. */
-export type McpAppDetails = { app: McpAppRef; input: Json; result: McpAppToolResult }
+export type McpAppDetails = { app: McpAppRef; input: Json; result: McpAppToolResult };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 // Only a whole origin, with a `*.` in front of it at most: a keyword, a path, a quote or a
 // space could widen the policy it is written into, or end it.
-const ORIGIN = /^(?:https?|wss?):\/\/(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::\d{1,5})?$/i
-const MAX_ORIGINS = 24
+const ORIGIN = /^(?:https?|wss?):\/\/(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::\d{1,5})?$/i;
+const MAX_ORIGINS = 24;
 
 function origins(value: unknown): string[] | undefined {
-  if (!Array.isArray(value)) return undefined
+  if (!Array.isArray(value)) return undefined;
   const kept = value
     .filter((each): each is string => typeof each === "string" && each.length <= 200)
     .filter((each) => ORIGIN.test(each))
-    .slice(0, MAX_ORIGINS)
-  return kept.length === 0 ? undefined : kept
+    .slice(0, MAX_ORIGINS);
+  return kept.length === 0 ? undefined : kept;
 }
 
 /** The part of what a page says it needs that is well formed. */
 export function readMcpAppCsp(value: unknown): McpAppCsp | undefined {
-  if (!isObject(value)) return undefined
-  const csp: McpAppCsp = {}
-  for (const key of [
-    "connectDomains",
-    "resourceDomains",
-    "frameDomains",
-    "baseUriDomains",
-  ] as const) {
-    const kept = origins(value[key])
-    if (kept !== undefined) csp[key] = kept
+  if (!isObject(value)) return undefined;
+  const csp: McpAppCsp = {};
+  for (const key of ["connectDomains", "resourceDomains", "frameDomains", "baseUriDomains"] as const) {
+    const kept = origins(value[key]);
+    if (kept !== undefined) csp[key] = kept;
   }
-  return Object.keys(csp).length === 0 ? undefined : csp
+  return Object.keys(csp).length === 0 ? undefined : csp;
 }
 
 /**
@@ -102,9 +97,9 @@ export function readMcpAppCsp(value: unknown): McpAppCsp | undefined {
  * them from the app.
  */
 export function mcpAppContentSecurityPolicy(csp: McpAppCsp | undefined): string {
-  const from = (domains: string[] | undefined) => (domains ?? []).join(" ")
-  const or = (domains: string[] | undefined) => (domains?.length ? domains.join(" ") : "'none'")
-  const resources = from(csp?.resourceDomains)
+  const from = (domains: string[] | undefined) => (domains ?? []).join(" ");
+  const or = (domains: string[] | undefined) => (domains?.length ? domains.join(" ") : "'none'");
+  const resources = from(csp?.resourceDomains);
   return [
     "sandbox allow-scripts allow-forms",
     "default-src 'none'",
@@ -118,14 +113,14 @@ export function mcpAppContentSecurityPolicy(csp: McpAppCsp | undefined): string 
     "object-src 'none'",
     `base-uri ${or(csp?.baseUriDomains)}`,
     "form-action 'none'",
-  ].join("; ")
+  ].join("; ");
 }
 
 /** The page a tool says it has: `_meta.ui.resourceUri`, or the older flat name for it. */
 export function mcpAppUriOf(meta: unknown): string | undefined {
-  if (!isObject(meta)) return undefined
-  const uri = (isObject(meta.ui) ? meta.ui.resourceUri : undefined) ?? meta["ui/resourceUri"]
-  return typeof uri === "string" && uri.startsWith("ui://") && uri.length <= 2000 ? uri : undefined
+  if (!isObject(meta)) return undefined;
+  const uri = (isObject(meta.ui) ? meta.ui.resourceUri : undefined) ?? meta["ui/resourceUri"];
+  return typeof uri === "string" && uri.startsWith("ui://") && uri.length <= 2000 ? uri : undefined;
 }
 
 /**
@@ -133,22 +128,22 @@ export function mcpAppUriOf(meta: unknown): string | undefined {
  * for. A tool for pages alone is not one the agent is given.
  */
 export function mcpAppToolFor(meta: unknown): { model: boolean; app: boolean } {
-  const visibility = isObject(meta) && isObject(meta.ui) ? meta.ui.visibility : undefined
-  if (!Array.isArray(visibility)) return { model: true, app: true }
-  return { model: visibility.includes("model"), app: visibility.includes("app") }
+  const visibility = isObject(meta) && isObject(meta.ui) ? meta.ui.visibility : undefined;
+  if (!Array.isArray(visibility)) return { model: true, app: true };
+  return { model: visibility.includes("model"), app: visibility.includes("app") };
 }
 
 /** What a tool call's details say of the page to show for it, where they say it rightly. */
 export function readMcpApp(details: unknown): McpAppDetails | undefined {
-  if (!isObject(details) || !isObject(details.app) || !isObject(details.result)) return undefined
-  const { id, connectorId, connector, tool, uri, csp, border } = details.app
-  if (typeof id !== "string" || !/^[a-f0-9]{16,64}$/.test(id)) return undefined
-  if (typeof connectorId !== "string" || typeof connector !== "string") return undefined
+  if (!isObject(details) || !isObject(details.app) || !isObject(details.result)) return undefined;
+  const { id, connectorId, connector, tool, uri, csp, border } = details.app;
+  if (typeof id !== "string" || !/^[a-f0-9]{16,64}$/.test(id)) return undefined;
+  if (typeof connectorId !== "string" || typeof connector !== "string") return undefined;
   if (typeof tool !== "string" || typeof uri !== "string" || !uri.startsWith("ui://")) {
-    return undefined
+    return undefined;
   }
-  const kept = readMcpAppCsp(csp)
-  const { content, structuredContent, isError } = details.result
+  const kept = readMcpAppCsp(csp);
+  const { content, structuredContent, isError } = details.result;
   return {
     app: {
       id,
@@ -162,25 +157,20 @@ export function readMcpApp(details: unknown): McpAppDetails | undefined {
     input: (details.input ?? {}) as Json,
     result: {
       content: Array.isArray(content) ? (content as Json[]) : [],
-      ...(isObject(structuredContent)
-        ? { structuredContent: structuredContent as { [key: string]: Json } }
-        : {}),
+      ...(isObject(structuredContent) ? { structuredContent: structuredContent as { [key: string]: Json } } : {}),
       ...(isError === true ? { isError: true } : {}),
     },
-  }
+  };
 }
 
 /** Whether a part is a tool call that has a server's page to show for it. */
 export function isMcpApp(part: MessagePart): part is ToolPart {
-  return part.type === "tool" && part.status === "done" && readMcpApp(part.details) !== undefined
+  return part.type === "tool" && part.status === "done" && readMcpApp(part.details) !== undefined;
 }
 
 /** How tall an app's frame is, for a page that says it is `height` tall. */
 export function mcpAppFrameHeight(height: number | undefined): number {
-  return Math.min(
-    MCP_APP_MAX_HEIGHT,
-    Math.max(MCP_APP_MIN_HEIGHT, Math.round(height ?? MCP_APP_DEFAULT_HEIGHT)),
-  )
+  return Math.min(MCP_APP_MAX_HEIGHT, Math.max(MCP_APP_MIN_HEIGHT, Math.round(height ?? MCP_APP_DEFAULT_HEIGHT)));
 }
 
 /**
@@ -208,19 +198,17 @@ export const MCP_APP_STYLE_NAMES: Readonly<Record<string, string>> = {
   "--color-border-tertiary": "--border",
   "--color-border-danger": "--destructive",
   "--color-ring-primary": "--ring",
-}
+};
 
 /** An answer to something a page asked. */
-export const mcpAppResult = (id: string | number, result: unknown) =>
-  ({ jsonrpc: "2.0", id, result }) as const
+export const mcpAppResult = (id: string | number, result: unknown) => ({ jsonrpc: "2.0", id, result }) as const;
 
 /** The answer to something a page asked that was not done, with why. */
 export const mcpAppError = (id: string | number, message: string, code = -32000) =>
-  ({ jsonrpc: "2.0", id, error: { code, message } }) as const
+  ({ jsonrpc: "2.0", id, error: { code, message } }) as const;
 
 /** Something a page is told, which it does not answer. */
-export const mcpAppNotice = (method: string, params: unknown) =>
-  ({ jsonrpc: "2.0", method, params }) as const
+export const mcpAppNotice = (method: string, params: unknown) => ({ jsonrpc: "2.0", method, params }) as const;
 
 /** What a page says, read as one of the two things it can be: something asked, or something told. */
 export function readMcpAppMessage(
@@ -229,11 +217,11 @@ export function readMcpAppMessage(
   | { id: string | number; method: string; params: Record<string, unknown> }
   | { id?: undefined; method: string; params: Record<string, unknown> }
   | undefined {
-  if (!isObject(data) || data.jsonrpc !== "2.0" || typeof data.method !== "string") return undefined
-  const params = isObject(data.params) ? data.params : {}
-  if (data.id === undefined || data.id === null) return { method: data.method, params }
+  if (!isObject(data) || data.jsonrpc !== "2.0" || typeof data.method !== "string") return undefined;
+  const params = isObject(data.params) ? data.params : {};
+  if (data.id === undefined || data.id === null) return { method: data.method, params };
   if (typeof data.id !== "string" && !(typeof data.id === "number" && Number.isFinite(data.id))) {
-    return undefined
+    return undefined;
   }
-  return { id: data.id, method: data.method, params }
+  return { id: data.id, method: data.method, params };
 }

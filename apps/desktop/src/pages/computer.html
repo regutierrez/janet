@@ -2,10 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'"
-    />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'" />
     <link rel="stylesheet" href="pages.css" />
     <title>This Computer</title>
   </head>
@@ -13,9 +10,7 @@
     <main class="scrolls">
       <div>
         <h1>This computer</h1>
-        <p class="quiet">
-          Janets you connect to it can run commands and read and change files here, as you.
-        </p>
+        <p class="quiet">Janets you connect to it can run commands and read and change files here, as you.</p>
       </div>
       <section class="card">
         <div class="row">
@@ -43,9 +38,8 @@
           <span class="grow">
             <strong>The screen</strong>
             <span class="quiet small">
-              They work in your apps' windows behind whatever you have in front, so your mouse and
-              keyboard stay yours. For what cannot be done that way they take them for a moment. You
-              can pause or stop them at any time.
+              They work in your apps' windows behind whatever you have in front, so your mouse and keyboard stay yours.
+              For what cannot be done that way they take them for a moment. You can pause or stop them at any time.
             </span>
             <span id="screen-unavailable" class="quiet small" hidden></span>
           </span>
@@ -71,9 +65,8 @@
           <span class="grow">
             <strong>A browser</strong>
             <span class="quiet small">
-              They use your own Chrome when it is open and lets itself be used
-              (chrome://inspect/#remote-debugging), with everything you are signed in to. Otherwise
-              a browser of their own, which keeps its own sign-ins.
+              They use your own Chrome when it is open and lets itself be used (chrome://inspect/#remote-debugging),
+              with everything you are signed in to. Otherwise a browser of their own, which keeps its own sign-ins.
             </span>
           </span>
           <input id="browser" class="switch" type="checkbox" role="switch" />
@@ -84,8 +77,8 @@
             <span class="grow">
               <span id="disk-words"></span>
               <span id="disk-how" class="quiet">
-                Turn on Full Disk Access for Janet, and let macOS reopen it. Until then Janets
-                use a browser of their own.
+                Turn on Full Disk Access for Janet, and let macOS reopen it. Until then Janets use a browser of their
+                own.
               </span>
               <button id="disk" type="button">Open System Settings</button>
             </span>
@@ -97,8 +90,7 @@
         <input id="login" type="checkbox" />
         <span>Open Janet when I sign in to this computer</span>
         <span class="quiet small">
-          Janets can only reach this computer while Janet is running. Closing its window leaves
-          it running in the tray.
+          Janets can only reach this computer while Janet is running. Closing its window leaves it running in the tray.
         </span>
       </label>
       <div class="row small">
@@ -117,9 +109,7 @@
       </div>
       <h2>What happened here</h2>
       <ol id="log" class="log" aria-label="What the daemon did"></ol>
-      <p class="quiet small">
-        To take this computer away from your Janets for good, remove it under Computers.
-      </p>
+      <p class="quiet small">To take this computer away from your Janets for good, remove it under Computers.</p>
     </main>
     <script src="computer.js"></script>
   </body>

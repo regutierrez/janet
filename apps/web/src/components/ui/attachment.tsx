@@ -1,10 +1,10 @@
-import * as React from "react"
-import { mergeProps } from "@base-ui/react/merge-props"
-import { useRender } from "@base-ui/react/use-render"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "@/lib/utils"
+import * as React from "react";
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "@/lib/utils";
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button";
 
 const attachmentVariants = cva(
   "group/attachment relative flex w-fit max-w-full min-w-0 shrink-0 flex-wrap rounded-xl border bg-card text-card-foreground transition-colors focus-within:ring-1 focus-within:ring-ring/30 has-[>a,>button]:hover:bg-muted/50 data-[state=error]:border-destructive/30 data-[state=idle]:border-dashed",
@@ -22,7 +22,7 @@ const attachmentVariants = cva(
       },
     },
   },
-)
+);
 
 function Attachment({
   className,
@@ -32,7 +32,7 @@ function Attachment({
   ...props
 }: React.ComponentProps<"div"> &
   VariantProps<typeof attachmentVariants> & {
-    state?: "idle" | "uploading" | "processing" | "error" | "done"
+    state?: "idle" | "uploading" | "processing" | "error" | "done";
   }) {
   return (
     <div
@@ -43,7 +43,7 @@ function Attachment({
       className={cn(attachmentVariants({ size, orientation }), className)}
       {...props}
     />
-  )
+  );
 }
 
 const attachmentMediaVariants = cva(
@@ -60,7 +60,7 @@ const attachmentMediaVariants = cva(
       variant: "icon",
     },
   },
-)
+);
 
 function AttachmentMedia({
   className,
@@ -74,7 +74,7 @@ function AttachmentMedia({
       className={cn(attachmentMediaVariants({ variant }), className)}
       {...props}
     />
-  )
+  );
 }
 
 function AttachmentContent({ className, ...props }: React.ComponentProps<"div">) {
@@ -87,7 +87,7 @@ function AttachmentContent({ className, ...props }: React.ComponentProps<"div">)
       )}
       {...props}
     />
-  )
+  );
 }
 
 function AttachmentTitle({ className, ...props }: React.ComponentProps<"span">) {
@@ -100,7 +100,7 @@ function AttachmentTitle({ className, ...props }: React.ComponentProps<"span">) 
       )}
       {...props}
     />
-  )
+  );
 }
 
 function AttachmentDescription({ className, ...props }: React.ComponentProps<"span">) {
@@ -114,7 +114,7 @@ function AttachmentDescription({ className, ...props }: React.ComponentProps<"sp
       )}
       {...props}
     />
-  )
+  );
 }
 
 function AttachmentActions({ className, ...props }: React.ComponentProps<"div">) {
@@ -127,15 +127,10 @@ function AttachmentActions({ className, ...props }: React.ComponentProps<"div">)
       )}
       {...props}
     />
-  )
+  );
 }
 
-function AttachmentAction({
-  className,
-  variant,
-  size = "icon-xs",
-  ...props
-}: React.ComponentProps<typeof Button>) {
+function AttachmentAction({ className, variant, size = "icon-xs", ...props }: React.ComponentProps<typeof Button>) {
   return (
     <Button
       data-slot="attachment-action"
@@ -144,15 +139,10 @@ function AttachmentAction({
       className={cn(className)}
       {...props}
     />
-  )
+  );
 }
 
-function AttachmentTrigger({
-  className,
-  render,
-  type,
-  ...props
-}: useRender.ComponentProps<"button">) {
+function AttachmentTrigger({ className, render, type, ...props }: useRender.ComponentProps<"button">) {
   return useRender({
     defaultTagName: "button",
     props: mergeProps<"button">(
@@ -166,7 +156,7 @@ function AttachmentTrigger({
     state: {
       slot: "attachment-trigger",
     },
-  })
+  });
 }
 
 function AttachmentGroup({ className, ...props }: React.ComponentProps<"div">) {
@@ -179,7 +169,7 @@ function AttachmentGroup({ className, ...props }: React.ComponentProps<"div">) {
       )}
       {...props}
     />
-  )
+  );
 }
 
 export {
@@ -192,4 +182,4 @@ export {
   AttachmentActions,
   AttachmentAction,
   AttachmentTrigger,
-}
+};

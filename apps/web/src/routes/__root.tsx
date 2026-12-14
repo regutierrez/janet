@@ -1,14 +1,14 @@
-import { QueryClientProvider } from "@tanstack/react-query"
-import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router"
-import { useEffect } from "react"
-import { FRAME_INIT_SCRIPT } from "@/components/shell/app-skeleton"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import { WelcomeHost } from "@/components/welcome/host"
-import { BOOT_GUARD_SCRIPT, started } from "@/lib/boot"
-import { TITLE_BAR_INIT_SCRIPT } from "@/lib/desktop"
-import { queryClient } from "@/lib/query"
-import { THEME_INIT_SCRIPT } from "@/lib/theme"
-import appCss from "../styles.css?url"
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { FRAME_INIT_SCRIPT } from "@/components/shell/app-skeleton";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { WelcomeHost } from "@/components/welcome/host";
+import { BOOT_GUARD_SCRIPT, started } from "@/lib/boot";
+import { TITLE_BAR_INIT_SCRIPT } from "@/lib/desktop";
+import { queryClient } from "@/lib/query";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
+import appCss from "../styles.css?url";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -39,10 +39,10 @@ export const Route = createRootRoute({
     </main>
   ),
   shellComponent: RootDocument,
-})
+});
 
 function RootDocument({ children }: { children: React.ReactNode }) {
-  useEffect(started, [])
+  useEffect(started, []);
   return (
     // suppressHydrationWarning: the scripts in the head may change the class, and say how the
     // frame was left, before React hydrates.
@@ -57,11 +57,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="h-dvh overflow-hidden">
         {/* In the desktop app's window with no title bar: what the window is dragged by. */}
-        <div
-          aria-hidden
-          data-title-drag=""
-          className="fixed inset-x-0 top-0 hidden h-7 inset:block"
-        />
+        <div aria-hidden data-title-drag="" className="fixed inset-x-0 top-0 hidden h-7 inset:block" />
         <QueryClientProvider client={queryClient}>
           <TooltipProvider>
             {children}
@@ -71,5 +67,5 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <Scripts />
       </body>
     </html>
-  )
+  );
 }

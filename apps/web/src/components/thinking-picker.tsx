@@ -1,6 +1,6 @@
-import { nearestThinking, type ThinkingLevel } from "@do-computer/protocol"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { cn } from "@/lib/utils"
+import { nearestThinking, type ThinkingLevel } from "@do-computer/protocol";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { cn } from "@/lib/utils";
 
 /** What each level is called where a person reads it. */
 export const THINKING_LABELS: Record<ThinkingLevel, string> = {
@@ -11,7 +11,7 @@ export const THINKING_LABELS: Record<ThinkingLevel, string> = {
   high: "High",
   xhigh: "Extra high",
   max: "Max",
-}
+};
 
 /**
  * How hard an agent thinks before it answers: a row of the levels its model offers, which differ
@@ -25,16 +25,16 @@ export function ThinkingPicker({
   onChange,
   snug = false,
 }: {
-  label: string
+  label: string;
   /** What the chosen model offers, least first. Empty for one that does not reason. */
-  levels: readonly ThinkingLevel[]
+  levels: readonly ThinkingLevel[];
   /** What the agent was set to. Where the model lacks it, the nearest it has is shown chosen. */
-  value: ThinkingLevel
-  onChange: (level: ThinkingLevel) => void
+  value: ThinkingLevel;
+  onChange: (level: ThinkingLevel) => void;
   /** Where there is little room across: each level as wide as its word, not all alike. */
-  snug?: boolean
+  snug?: boolean;
 }) {
-  const chosen = nearestThinking(levels, value)
+  const chosen = nearestThinking(levels, value);
   return (
     <fieldset className="flex flex-col gap-1.5">
       <legend className="mb-1.5 text-sm font-medium">{label}</legend>
@@ -43,7 +43,7 @@ export function ThinkingPicker({
           value={chosen === undefined ? [] : [chosen]}
           // Pressing the level that is chosen leaves it chosen: there is always one.
           onValueChange={([level]) => {
-            if (level !== undefined) onChange(level as ThinkingLevel)
+            if (level !== undefined) onChange(level as ThinkingLevel);
           }}
           size="sm"
           spacing={1}
@@ -71,5 +71,5 @@ export function ThinkingPicker({
             : "How long it thinks before it answers. More is slower and costs more. Applies from its next reply."}
       </p>
     </fieldset>
-  )
+  );
 }

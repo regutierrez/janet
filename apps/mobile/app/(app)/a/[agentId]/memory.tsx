@@ -1,28 +1,25 @@
-import { Stack, useLocalSearchParams } from "expo-router"
-import { useEffect, useState } from "react"
-import { ActivityIndicator, View } from "react-native"
-import { useAgentPage, useSaveAgent } from "@/agent/agent"
-import { Empty, errorText, Field, HeaderItems, Screen, Section, Text } from "@/ui"
+import { Stack, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { useAgentPage, useSaveAgent } from "@/agent/agent";
+import { Empty, errorText, Field, HeaderItems, Screen, Section, Text } from "@/ui";
 
-type Form = { memory: string; user: string }
+type Form = { memory: string; user: string };
 
 /**
  * What the agent has learned and keeps between chats, and what it has been told about who it
  * works for. Both are plain notes, one entry per line, that can be read and put right here.
  */
 export default function AgentMemory() {
-  const { agentId } = useLocalSearchParams<{ agentId: string }>()
-  const { state, query } = useAgentPage(agentId)
-  const { save, saving } = useSaveAgent(agentId)
-  const [form, setForm] = useState<Form>()
+  const { agentId } = useLocalSearchParams<{ agentId: string }>();
+  const { state, query } = useAgentPage(agentId);
+  const { save, saving } = useSaveAgent(agentId);
+  const [form, setForm] = useState<Form>();
 
-  const dirty =
-    form !== undefined &&
-    state !== undefined &&
-    (form.memory !== state.memory || form.user !== state.user)
+  const dirty = form !== undefined && state !== undefined && (form.memory !== state.memory || form.user !== state.user);
   useEffect(() => {
-    if (!dirty && form !== undefined) setForm(undefined)
-  }, [dirty, form])
+    if (!dirty && form !== undefined) setForm(undefined);
+  }, [dirty, form]);
 
   if (state === undefined) {
     return (
@@ -34,17 +31,17 @@ export default function AgentMemory() {
           <ActivityIndicator style={{ marginTop: 80 }} />
         )}
       </Screen>
-    )
+    );
   }
 
   // What is on the page follows the agent, which writes here itself, until something is typed.
-  const shown: Form = dirty ? form : { memory: state.memory, user: state.user }
-  const over = shown.user.length > state.limits.user || shown.memory.length > state.limits.memory
+  const shown: Form = dirty ? form : { memory: state.memory, user: state.user };
+  const over = shown.user.length > state.limits.user || shown.memory.length > state.limits.memory;
   const submit = async () => {
-    const next = await save({ memory: shown.memory, user: shown.user })
-    if (next !== undefined) setForm(undefined)
-  }
-  const name = state.agent.name ?? "this Janet"
+    const next = await save({ memory: shown.memory, user: shown.user });
+    if (next !== undefined) setForm(undefined);
+  };
+  const name = state.agent.name ?? "this Janet";
 
   return (
     <Screen>
@@ -106,7 +103,7 @@ export default function AgentMemory() {
         />
       </Section>
     </Screen>
-  )
+  );
 }
 
 /** The words under a box of notes, and how much of its room is used: red once it is over. */
@@ -124,5 +121,5 @@ function Counted({ hint, length, limit }: { hint: string; length: number; limit:
         {length} / {limit}
       </Text>
     </View>
-  )
+  );
 }

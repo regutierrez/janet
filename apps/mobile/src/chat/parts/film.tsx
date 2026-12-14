@@ -1,10 +1,10 @@
-import { useEventListener } from "expo"
-import { useIsFocused } from "expo-router"
-import { useVideoPlayer, VideoView } from "expo-video"
-import { useEffect } from "react"
-import { View } from "react-native"
-import { radius } from "@/lib/theme"
-import { Unplayed, usePlayed, type Way } from "./played"
+import { useEventListener } from "expo";
+import { useIsFocused } from "expo-router";
+import { useVideoPlayer, VideoView } from "expo-video";
+import { useEffect } from "react";
+import { View } from "react-native";
+import { radius } from "@/lib/theme";
+import { Unplayed, usePlayed, type Way } from "./played";
 
 /**
  * A film, played where it is, with the controls the phone has for one. It is fitted inside a
@@ -24,28 +24,28 @@ export function Film({
   way,
   width = 320,
 }: {
-  src: string
-  name: string
-  onStale?: () => Promise<string | undefined>
-  way?: Way
-  width?: number
+  src: string;
+  name: string;
+  onStale?: () => Promise<string | undefined>;
+  way?: Way;
+  width?: number;
 }) {
-  const played = usePlayed(src, onStale)
-  const player = useVideoPlayer(played.address)
-  const focused = useIsFocused()
+  const played = usePlayed(src, onStale);
+  const player = useVideoPlayer(played.address);
+  const focused = useIsFocused();
   useEffect(() => {
-    if (!focused) player.pause()
-  }, [focused, player])
+    if (!focused) player.pause();
+  }, [focused, player]);
   useEventListener(player, "statusChange", ({ status }) => {
-    if (status === "error") return played.stopped(player.currentTime)
-    if (status !== "readyToPlay") return
-    const at = played.place()
-    if (at > 0) player.currentTime = at
-  })
+    if (status === "error") return played.stopped(player.currentTime);
+    if (status !== "readyToPlay") return;
+    const at = played.place();
+    if (at > 0) player.currentTime = at;
+  });
   useEventListener(player, "playingChange", ({ isPlaying }) => {
-    if (isPlaying) played.playing()
-  })
-  if (played.failed) return <Unplayed name={name} way={way} />
+    if (isPlaying) played.playing();
+  });
+  if (played.failed) return <Unplayed name={name} way={way} />;
   return (
     <View
       accessibilityLabel={name}
@@ -67,5 +67,5 @@ export function Film({
         style={{ width: "100%", height: "100%" }}
       />
     </View>
-  )
+  );
 }

@@ -1,19 +1,14 @@
-import {
-  canConfigureAgent,
-  HOUSEHOLD_WORKSPACE_ID,
-  JANET_PRIME_ID,
-  personalWorkspaceId,
-} from "@do-computer/protocol"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams, useRouter } from "expo-router"
-import { type ReactNode, useEffect, useState } from "react"
-import { ActivityIndicator, View } from "react-native"
-import { Problem, RadioRow } from "@/computers/shared"
-import { keys, useAgents, useMe, useWorkspaces } from "@/lib/queries"
-import { mono, radius, useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { Button, Field, haptic, HeaderItems, Icon, Row, Screen, Section, Text } from "@/ui"
-import { Avatar } from "@/ui/avatar"
+import { canConfigureAgent, HOUSEHOLD_WORKSPACE_ID, JANET_PRIME_ID, personalWorkspaceId } from "@do-computer/protocol";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { type ReactNode, useEffect, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { Problem, RadioRow } from "@/computers/shared";
+import { keys, useAgents, useMe, useWorkspaces } from "@/lib/queries";
+import { mono, radius, useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { Button, Field, haptic, HeaderItems, Icon, Row, Screen, Section, Text } from "@/ui";
+import { Avatar } from "@/ui/avatar";
 
 /** A title and a line under it, where a screen has something to say before its groups. */
 function Heading({ title, children }: { title: string; children: string }) {
@@ -26,7 +21,7 @@ function Heading({ title, children }: { title: string; children: string }) {
         {children}
       </Text>
     </View>
-  )
+  );
 }
 
 /** One thing the daemon said about its computer, in the fixed-width face. */
@@ -46,7 +41,7 @@ function Fact({ label, value }: { label: string; value: string }) {
         </Text>
       }
     />
-  )
+  );
 }
 
 /**
@@ -55,42 +50,40 @@ function Fact({ label, value }: { label: string; value: string }) {
  * with none, to type one.
  */
 export default function Pair() {
-  const params = useLocalSearchParams<{ code?: string }>()
-  const code = (params.code ?? "").trim()
-  const theme = useTheme()
-  const router = useRouter()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const me = useMe()
-  const [typed, setTyped] = useState("")
+  const params = useLocalSearchParams<{ code?: string }>();
+  const code = (params.code ?? "").trim();
+  const theme = useTheme();
+  const router = useRouter();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const me = useMe();
+  const [typed, setTyped] = useState("");
   const pairing = useQuery({
     queryKey: ["pairing", code],
     queryFn: () => client.pairingRequest(code),
     retry: false,
     enabled: code !== "",
-  })
-  const agents = useAgents()
-  const workspaces = useWorkspaces().data?.workspaces ?? []
-  const household = workspaces.find((workspace) => workspace.id === HOUSEHOLD_WORKSPACE_ID)
-  const teams = workspaces.filter((workspace) => workspace.kind === "team")
-  const own = workspaces.find((workspace) => workspace.kind === "personal")
+  });
+  const agents = useAgents();
+  const workspaces = useWorkspaces().data?.workspaces ?? [];
+  const household = workspaces.find((workspace) => workspace.id === HOUSEHOLD_WORKSPACE_ID);
+  const teams = workspaces.filter((workspace) => workspace.kind === "team");
+  const own = workspaces.find((workspace) => workspace.kind === "personal");
   /** Whose it is to be. Undefined: the person's own. */
-  const [teamId, setTeamId] = useState<string>()
-  const [chosen, setChosen] = useState<readonly string[]>()
+  const [teamId, setTeamId] = useState<string>();
+  const [chosen, setChosen] = useState<readonly string[]>();
   // One's own computer can serve any agent one can use; a team's serves the team's agents.
   const offered = (agents.data ?? []).filter(
-    (agent) =>
-      canConfigureAgent(agent.id, household) &&
-      (teamId === undefined || agent.workspaceId === teamId),
-  )
+    (agent) => canConfigureAgent(agent.id, household) && (teamId === undefined || agent.workspaceId === teamId),
+  );
   useEffect(() => {
     // Prime always needs an explicit choice, even if it is the only Janet.
-    const only = agents.data?.[0]
+    const only = agents.data?.[0];
     if (chosen === undefined && agents.data !== undefined) {
-      setChosen(agents.data.length === 1 && only && only.id !== JANET_PRIME_ID ? [only.id] : [])
+      setChosen(agents.data.length === 1 && only && only.id !== JANET_PRIME_ID ? [only.id] : []);
     }
-  }, [agents.data, chosen])
-  const agentIds = (chosen ?? []).filter((id) => offered.some((agent) => agent.id === id))
+  }, [agents.data, chosen]);
+  const agentIds = (chosen ?? []).filter((id) => offered.some((agent) => agent.id === id));
   const confirm = useMutation({
     mutationFn: () =>
       client.confirmPairing({
@@ -99,24 +92,24 @@ export default function Pair() {
         ...(teamId === undefined ? {} : { workspaceId: teamId }),
       }),
     onSuccess: () => {
-      haptic.done()
-      return queryClient.invalidateQueries({ queryKey: keys.computers })
+      haptic.done();
+      return queryClient.invalidateQueries({ queryKey: keys.computers });
     },
     onError: () => haptic.fail(),
-  })
+  });
 
-  const close = () => (router.canDismiss() ? router.dismiss() : router.replace("/"))
+  const close = () => (router.canDismiss() ? router.dismiss() : router.replace("/"));
   const enter = () => {
-    if (typed.trim() !== "") router.setParams({ code: typed.trim() })
-  }
+    if (typed.trim() !== "") router.setParams({ code: typed.trim() });
+  };
   /** The computers of the workspace it was given to, in the settings sheet. */
   const see = () => {
-    const workspaceId = teamId ?? own?.id ?? personalWorkspaceId(me.data?.user.id ?? "")
+    const workspaceId = teamId ?? own?.id ?? personalWorkspaceId(me.data?.user.id ?? "");
     // Back to that page where it is under this one; otherwise it takes this one's place.
-    router.dismissTo(`/settings/w/${encodeURIComponent(workspaceId)}/computers`)
-  }
+    router.dismissTo(`/settings/w/${encodeURIComponent(workspaceId)}/computers`);
+  };
 
-  let body: ReactNode
+  let body: ReactNode;
   if (confirm.isSuccess) {
     body = (
       <>
@@ -143,7 +136,7 @@ export default function Pair() {
           <Button title="See your computers" onPress={see} />
         </View>
       </>
-    )
+    );
   } else if (code === "") {
     body = (
       <>
@@ -167,34 +160,32 @@ export default function Pair() {
           <Button title="Continue" disabled={typed.trim() === ""} onPress={enter} />
         </View>
       </>
-    )
+    );
   } else if (pairing.isError) {
     body = (
       <>
         <Heading title="That code did not work">
-          It may have expired; codes last ten minutes. Run the install command again on the
-          computer to get a fresh link.
+          It may have expired; codes last ten minutes. Run the install command again on the computer to get a fresh
+          link.
         </Heading>
         <View style={{ marginHorizontal: 16 }}>
           <Button
             kind="grey"
             title="Enter another code"
             onPress={() => {
-              setTyped("")
-              router.setParams({ code: "" })
+              setTyped("");
+              router.setParams({ code: "" });
             }}
           />
         </View>
       </>
-    )
+    );
   } else if (pairing.data === undefined) {
-    body = <ActivityIndicator style={{ marginVertical: 48 }} />
+    body = <ActivityIndicator style={{ marginVertical: 48 }} />;
   } else {
     body = (
       <>
-        <Heading title="Connect this computer?">
-          Check that this is the machine you just ran the command on.
-        </Heading>
+        <Heading title="Connect this computer?">Check that this is the machine you just ran the command on.</Heading>
         <Section>
           <Fact label="Code" value={pairing.data.code} />
           <Fact label="Name" value={pairing.data.name} />
@@ -226,9 +217,9 @@ export default function Pair() {
         {teams.length === 0 ? null : (
           <Section title="Whose computer is it?">
             {[own, ...teams].map((workspace) => {
-              if (workspace === undefined) return null
+              if (workspace === undefined) return null;
               // One's own workspace is meant by naming no team.
-              const id = workspace.kind === "personal" ? undefined : workspace.id
+              const id = workspace.kind === "personal" ? undefined : workspace.id;
               return (
                 <RadioRow
                   key={workspace.id}
@@ -242,7 +233,7 @@ export default function Pair() {
                   disabled={confirm.isPending}
                   onPress={() => setTeamId(id)}
                 />
-              )
+              );
             })}
           </Section>
         )}
@@ -251,11 +242,7 @@ export default function Pair() {
           footer="You can change this later under Computers, and a Janet that is not connected can ask you for it."
         >
           {offered.length === 0 ? (
-            <Row
-              title={
-                <Text tone="ink2">{agents.data === undefined ? "Loading…" : "No Janets here yet"}</Text>
-              }
-            />
+            <Row title={<Text tone="ink2">{agents.data === undefined ? "Loading…" : "No Janets here yet"}</Text>} />
           ) : null}
           {offered.map((agent) => (
             <Row
@@ -280,10 +267,8 @@ export default function Pair() {
                 value: agentIds.includes(agent.id),
                 disabled: confirm.isPending,
                 onChange: (checked) => {
-                  haptic.tap()
-                  setChosen(
-                    checked ? [...agentIds, agent.id] : agentIds.filter((id) => id !== agent.id),
-                  )
+                  haptic.tap();
+                  setChosen(checked ? [...agentIds, agent.id] : agentIds.filter((id) => id !== agent.id));
                 },
               }}
             />
@@ -298,7 +283,7 @@ export default function Pair() {
           />
         </View>
       </>
-    )
+    );
   }
 
   return (
@@ -314,5 +299,5 @@ export default function Pair() {
       />
       {body}
     </Screen>
-  )
+  );
 }

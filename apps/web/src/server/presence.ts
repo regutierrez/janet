@@ -1,20 +1,20 @@
-import { getPlatform } from "#platform"
-import { CALLER_HEADER, encodeCaller } from "@do-computer/agent"
-import { isPersonalWorkspace, personalWorkspaceId } from "@do-computer/protocol"
-import { socketUser } from "./auth.ts"
-import { roleIn } from "./teams.ts"
+import { getPlatform } from "#platform";
+import { CALLER_HEADER, encodeCaller } from "@do-computer/agent";
+import { isPersonalWorkspace, personalWorkspaceId } from "@do-computer/protocol";
+import { socketUser } from "./auth.ts";
+import { roleIn } from "./teams.ts";
 
 /** Where a member's browser connects to say where it is and hear where the others are. */
-export const PRESENCE_PATH = "/api/presence/"
+export const PRESENCE_PATH = "/api/presence/";
 
 /** The team a presence request is for, or undefined when the path is not one. */
 export function presenceWorkspace(pathname: string): string | undefined {
-  if (!pathname.startsWith(PRESENCE_PATH)) return undefined
+  if (!pathname.startsWith(PRESENCE_PATH)) return undefined;
   try {
-    const workspaceId = decodeURIComponent(pathname.slice(PRESENCE_PATH.length))
-    return workspaceId === "" || workspaceId.includes("/") ? undefined : workspaceId
+    const workspaceId = decodeURIComponent(pathname.slice(PRESENCE_PATH.length));
+    return workspaceId === "" || workspaceId.includes("/") ? undefined : workspaceId;
   } catch {
-    return undefined
+    return undefined;
   }
 }
 
@@ -24,22 +24,19 @@ export function presenceWorkspace(pathname: string): string | undefined {
  * member's, not the person's own, or carries neither a ticket nor a cookie from the
  * app itself.
  */
-export async function admitToPresence(
-  request: Request,
-  workspaceId: string,
-): Promise<Request | undefined> {
-  const { db } = getPlatform()
+export async function admitToPresence(request: Request, workspaceId: string): Promise<Request | undefined> {
+  const { db } = getPlatform();
   // A cookie only from the app's own pages, or a ticket (auth.ts).
-  const user = await socketUser(request)
-  if (user === undefined) return undefined
+  const user = await socketUser(request);
+  if (user === undefined) return undefined;
   // A personal workspace has nobody to be present for: its address is its owner's own feed,
   // where they hear what their agents are up to, and nobody else's to join.
   if (isPersonalWorkspace(workspaceId)) {
-    if (workspaceId !== personalWorkspaceId(user.id)) return undefined
-  } else if ((await roleIn(db, user.id, workspaceId)) === undefined) return undefined
-  const headers = new Headers(request.headers)
-  headers.set(CALLER_HEADER, encodeCaller({ id: user.id, name: user.name }))
-  return new Request(request, { headers })
+    if (workspaceId !== personalWorkspaceId(user.id)) return undefined;
+  } else if ((await roleIn(db, user.id, workspaceId)) === undefined) return undefined;
+  const headers = new Headers(request.headers);
+  headers.set(CALLER_HEADER, encodeCaller({ id: user.id, name: user.name }));
+  return new Request(request, { headers });
 }
 
 const tell = (workspaceId: string, path: string, body?: unknown) =>
@@ -55,17 +52,17 @@ const tell = (workspaceId: string, path: string, body?: unknown) =>
     .then(
       () => undefined,
       () => undefined,
-    )
+    );
 
 /**
  * Tell everyone who has a team open that it changed: its people, its agents or its name. A
  * courtesy, so it never fails what caused it; a tab that misses it sees the change on its next visit.
  */
 export function announce(workspaceId: string): Promise<void> {
-  return isPersonalWorkspace(workspaceId) ? Promise.resolve() : tell(workspaceId, "/changed")
+  return isPersonalWorkspace(workspaceId) ? Promise.resolve() : tell(workspaceId, "/changed");
 }
 
 /** Let go of the open tabs of someone who is no longer in a team. */
 export function dismiss(workspaceId: string, userId: string): Promise<void> {
-  return tell(workspaceId, "/remove", { userId })
+  return tell(workspaceId, "/remove", { userId });
 }

@@ -1,9 +1,11 @@
-import theme from './markdown-built/theme.js';
+import theme from "./markdown-built/theme.js";
 
 // The app's own faces, as the React app's --font-sans and --font-mono. A shadow tree sees only
 // the page's faces, and Exact names the ones it declares for app.contract's `font`s itself
 // (ExactPlanStack…), so these are declared again under their own names (`faces`).
-export const css = theme + `
+export const css =
+  theme +
+  `
 :host{--font-sans:"Do Geist",ui-sans-serif,system-ui,sans-serif;--font-mono:"Do Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;display:block;min-width:0;max-width:100%;user-select:text}
 .md{font:inherit;font-family:var(--font-sans);font-size:1rem;line-height:1.65;color:var(--foreground);overflow-wrap:anywhere;min-width:0}
 .md *{box-sizing:border-box}.md.doc{font-size:.96875rem;line-height:1.7}.md.doc :is(h1,h2,h3,h4){letter-spacing:-.025em}.md.doc h1{font-size:1.875rem;line-height:1.25}.md.doc h2{margin-top:36px;font-size:1.25rem}.md.doc h3{margin-top:24px;font-size:1rem}.md.doc ul,.md.doc ol{padding-left:24px}.md.doc a{color:var(--primary)}.md.doc blockquote{padding-left:16px}.md.doc img{border-radius:12px;border:1px solid var(--border)}.md.doc hr{margin:28px 0}.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}
@@ -29,10 +31,15 @@ details{border-block:1px solid var(--border)}summary{cursor:pointer;font-weight:
 // The same files the app's build serves for its own fonts (assets/fonts), added to the page once.
 let faces = false;
 function addFaces() {
-  if (faces || typeof FontFace === 'undefined') return;
+  if (faces || typeof FontFace === "undefined") return;
   faces = true;
-  for (const [family, file] of [['Do Geist', 'Geist-Variable.ttf'], ['Do Geist Mono', 'GeistMono-Variable.ttf']]) {
-    const face = new FontFace(family, `url(${new URL(`assets/fonts/${file}`, document.baseURI)})`, { weight: '100 900' });
+  for (const [family, file] of [
+    ["Do Geist", "Geist-Variable.ttf"],
+    ["Do Geist Mono", "GeistMono-Variable.ttf"],
+  ]) {
+    const face = new FontFace(family, `url(${new URL(`assets/fonts/${file}`, document.baseURI)})`, {
+      weight: "100 900",
+    });
     document.fonts.add(face);
     face.load().catch(() => {});
   }
@@ -40,46 +47,63 @@ function addFaces() {
 
 export function shell(element) {
   addFaces();
-  const root = element.shadowRoot ?? element.attachShadow({ mode: 'open' });
-  const style = document.createElement('style'); style.textContent = css;
-  const body = document.createElement('div'); body.className = 'md';
+  const root = element.shadowRoot ?? element.attachShadow({ mode: "open" });
+  const style = document.createElement("style");
+  style.textContent = css;
+  const body = document.createElement("div");
+  body.className = "md";
   root.replaceChildren(style, body);
   return { root, body };
 }
 
 export function appearance(body, element, props) {
-  const dark = props.dark === undefined
-    ? (globalThis.exact?.systemScheme ?? getComputedStyle(element).colorScheme) === 'dark' || matchMedia('(prefers-color-scheme: dark)').matches
-    : props.dark === 'true';
-  const changed = body.classList.contains('dark') !== dark;
-  body.classList.toggle('dark', dark);
+  const dark =
+    props.dark === undefined
+      ? (globalThis.exact?.systemScheme ?? getComputedStyle(element).colorScheme) === "dark" ||
+        matchMedia("(prefers-color-scheme: dark)").matches
+      : props.dark === "true";
+  const changed = body.classList.contains("dark") !== dark;
+  body.classList.toggle("dark", dark);
   return changed;
 }
 
 export function themes(update) {
-  const media = matchMedia('(prefers-color-scheme: dark)');
-  media.addEventListener('change', update);
+  const media = matchMedia("(prefers-color-scheme: dark)");
+  media.addEventListener("change", update);
   const observer = new MutationObserver(update);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-scheme'] });
-  return () => { observer.disconnect(); media.removeEventListener('change', update); };
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-scheme"] });
+  return () => {
+    observer.disconnect();
+    media.removeEventListener("change", update);
+  };
 }
 
 const paths = {
-  copy: 'M6 6h8v9H6z M9 3h8v9',
-  wrap: 'M3 4h12M3 8h9a3 3 0 0 1 0 6H8m0-3-3 3 3 3',
-  code: 'm6 4-4 5 4 5m6-10 4 5-4 5',
+  copy: "M6 6h8v9H6z M9 3h8v9",
+  wrap: "M3 4h12M3 8h9a3 3 0 0 1 0 6H8m0-3-3 3 3 3",
+  code: "m6 4-4 5 4 5m6-10 4 5-4 5",
 };
 export function button(label, icon, run) {
-  const b = document.createElement('button'); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label);
+  const b = document.createElement("button");
+  b.type = "button";
+  b.title = label;
+  b.setAttribute("aria-label", label);
   if (paths[icon]) b.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${paths[icon]}"/></svg>`;
   else b.textContent = label;
-  b.addEventListener('click', e => { e.stopPropagation(); run(b); });
+  b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    run(b);
+  });
   return b;
 }
 
 export async function copy(text, b, event) {
   try {
     await navigator.clipboard.writeText(text);
-    b.setAttribute('aria-label', 'Copied'); b.title = 'Copied'; event(8, 'copied');
-  } catch { event(8, 'copy-failed'); }
+    b.setAttribute("aria-label", "Copied");
+    b.title = "Copied";
+    event(8, "copied");
+  } catch {
+    event(8, "copy-failed");
+  }
 }

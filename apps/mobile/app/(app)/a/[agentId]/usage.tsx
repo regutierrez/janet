@@ -1,35 +1,34 @@
-import type { AgentUsage } from "@do-computer/protocol"
-import { useQuery } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams } from "expo-router"
-import { useState } from "react"
-import { ActivityIndicator, StyleSheet } from "react-native"
-import { dollars, tokens } from "@/agent/usage"
-import { keys, useAgentLive } from "@/lib/queries"
-import { useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { Empty, errorText, Row, Screen, Section, Text } from "@/ui"
+import type { AgentUsage } from "@do-computer/protocol";
+import { useQuery } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, StyleSheet } from "react-native";
+import { dollars, tokens } from "@/agent/usage";
+import { keys, useAgentLive } from "@/lib/queries";
+import { useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { Empty, errorText, Row, Screen, Section, Text } from "@/ui";
 
 /** What the agent has spent on models. Read-only: it is a record, not a setting. */
 export default function Usage() {
-  const { agentId } = useLocalSearchParams<{ agentId: string }>()
-  const theme = useTheme()
-  const { client } = useSession()
-  useAgentLive(agentId)
+  const { agentId } = useLocalSearchParams<{ agentId: string }>();
+  const theme = useTheme();
+  const { client } = useSession();
+  useAgentLive(agentId);
   const usage = useQuery<AgentUsage>({
     queryKey: keys.usage(agentId),
     queryFn: () => client.agent(agentId).usage(),
-  })
-  const [refreshing, setRefreshing] = useState(false)
+  });
+  const [refreshing, setRefreshing] = useState(false);
 
   const refresh = async () => {
-    setRefreshing(true)
-    await usage.refetch()
-    setRefreshing(false)
-  }
+    setRefreshing(true);
+    await usage.refetch();
+    setRefreshing(false);
+  };
 
-  const data = usage.data
-  const scheduled =
-    data === undefined ? 0 : data.scheduled.inputTokens + data.scheduled.outputTokens
+  const data = usage.data;
+  const scheduled = data === undefined ? 0 : data.scheduled.inputTokens + data.scheduled.outputTokens;
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: "Usage" }} />
@@ -74,9 +73,9 @@ export default function Usage() {
         </>
       )}
     </Screen>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
   intro: { marginHorizontal: 32, marginBottom: 18 },
-})
+});

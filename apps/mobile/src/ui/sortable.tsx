@@ -1,6 +1,6 @@
-import { type ReactNode, useCallback, useEffect, useState } from "react"
-import { type LayoutChangeEvent, View } from "react-native"
-import { Gesture, GestureDetector } from "react-native-gesture-handler"
+import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type LayoutChangeEvent, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   type SharedValue,
   useAnimatedReaction,
@@ -8,22 +8,22 @@ import Animated, {
   useSharedValue,
   withSpring,
   withTiming,
-} from "react-native-reanimated"
-import { scheduleOnRN } from "react-native-worklets"
-import { useTheme } from "@/lib/theme"
-import { haptic } from "./haptics"
-import { Icon } from "./icon"
-import { heightOf, placeHeld, topOf } from "./sortable-places"
+} from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
+import { useTheme } from "@/lib/theme";
+import { haptic } from "./haptics";
+import { Icon } from "./icon";
+import { heightOf, placeHeld, topOf } from "./sortable-places";
 
 /** How long the rows that make room take to move, as a list on iOS does. */
-const MAKE_ROOM_MS = 200
+const MAKE_ROOM_MS = 200;
 
 type Shared = {
-  order: SharedValue<string[]>
-  heights: SharedValue<Record<string, number>>
-  held: SharedValue<string | null>
-  editing: SharedValue<boolean>
-}
+  order: SharedValue<string[]>;
+  heights: SharedValue<Record<string, number>>;
+  held: SharedValue<string | null>;
+  editing: SharedValue<boolean>;
+};
 
 /**
  * A list whose rows can be put in another order, as a list on iOS is in its edit mode: each row
@@ -46,51 +46,51 @@ export function Sortable({
   name,
   children,
 }: {
-  ids: readonly string[]
-  editing: boolean
-  onMove: (ids: string[]) => void
-  onHolding?: (holding: boolean) => void
+  ids: readonly string[];
+  editing: boolean;
+  onMove: (ids: string[]) => void;
+  onHolding?: (holding: boolean) => void;
   /** What a row is called, for what a screen reader says of its handle. */
-  name: (id: string) => string
-  children: (id: string, handle: ReactNode) => ReactNode
+  name: (id: string) => string;
+  children: (id: string, handle: ReactNode) => ReactNode;
 }) {
-  const order = useSharedValue<string[]>([...ids])
-  const heights = useSharedValue<Record<string, number>>({})
-  const held = useSharedValue<string | null>(null)
-  const editingNow = useSharedValue(editing)
-  const shared: Shared = { order, heights, held, editing: editingNow }
+  const order = useSharedValue<string[]>([...ids]);
+  const heights = useSharedValue<Record<string, number>>({});
+  const held = useSharedValue<string | null>(null);
+  const editingNow = useSharedValue(editing);
+  const shared: Shared = { order, heights, held, editing: editingNow };
   // How tall the list is, for the page to keep room for it while its rows are placed by hand.
-  const [measured, setMeasured] = useState<Record<string, number>>({})
+  const [measured, setMeasured] = useState<Record<string, number>>({});
 
-  const key = ids.join("\n")
+  const key = ids.join("\n");
   useEffect(() => {
     // What the list is now, from this phone or another device: unless a row is in the hand,
     // whose place is the finger's until it is let go.
-    if (held.value === null) order.value = key === "" ? [] : key.split("\n")
-  }, [key, held, order])
+    if (held.value === null) order.value = key === "" ? [] : key.split("\n");
+  }, [key, held, order]);
   useEffect(() => {
-    editingNow.value = editing
-  }, [editing, editingNow])
+    editingNow.value = editing;
+  }, [editing, editingNow]);
 
   const measure = useCallback(
     (id: string, height: number) => {
-      setMeasured((kept) => (kept[id] === height ? kept : { ...kept, [id]: height }))
-      heights.value = { ...heights.value, [id]: height }
+      setMeasured((kept) => (kept[id] === height ? kept : { ...kept, [id]: height }));
+      heights.value = { ...heights.value, [id]: height };
     },
     [heights],
-  )
+  );
 
   const moveBy = (id: string, by: number) => {
-    const from = ids.indexOf(id)
-    const to = Math.max(0, Math.min(ids.length - 1, from + by))
-    if (from === -1 || from === to) return
-    const next = ids.filter((each) => each !== id)
-    next.splice(to, 0, id)
-    haptic.tap()
-    onMove(next)
-  }
+    const from = ids.indexOf(id);
+    const to = Math.max(0, Math.min(ids.length - 1, from + by));
+    if (from === -1 || from === to) return;
+    const next = ids.filter((each) => each !== id);
+    next.splice(to, 0, id);
+    haptic.tap();
+    onMove(next);
+  };
 
-  const all = ids.every((id) => measured[id] !== undefined)
+  const all = ids.every((id) => measured[id] !== undefined);
   return (
     <View style={editing && all ? { height: heightOf(ids, measured) } : undefined}>
       {ids.map((id, index) => (
@@ -110,7 +110,7 @@ export function Sortable({
         </SortableRow>
       ))}
     </View>
-  )
+  );
 }
 
 function SortableRow({
@@ -125,81 +125,81 @@ function SortableRow({
   moveBy,
   children,
 }: {
-  id: string
-  shared: Shared
-  editing: boolean
-  measure: (id: string, height: number) => void
-  onMove: (ids: string[]) => void
-  onHolding: ((holding: boolean) => void) | undefined
-  label: string
-  place: string
-  moveBy: (by: number) => void
-  children: (id: string, handle: ReactNode) => ReactNode
+  id: string;
+  shared: Shared;
+  editing: boolean;
+  measure: (id: string, height: number) => void;
+  onMove: (ids: string[]) => void;
+  onHolding: ((holding: boolean) => void) | undefined;
+  label: string;
+  place: string;
+  moveBy: (by: number) => void;
+  children: (id: string, handle: ReactNode) => ReactNode;
 }) {
-  const theme = useTheme()
-  const { order, heights, held, editing: editingNow } = shared
+  const theme = useTheme();
+  const { order, heights, held, editing: editingNow } = shared;
   // Where the row is placed in edit mode: its place in the order, or the finger's while held.
-  const top = useSharedValue(0)
-  const lift = useSharedValue(0)
-  const from = useSharedValue(0)
-  const before = useSharedValue<string[]>([])
+  const top = useSharedValue(0);
+  const lift = useSharedValue(0);
+  const from = useSharedValue(0);
+  const before = useSharedValue<string[]>([]);
 
   useAnimatedReaction(
     () => topOf(order.value, heights.value, id),
     (now, was) => {
-      if (now === was || held.value === id) return
+      if (now === was || held.value === id) return;
       // Another row is in the hand: this one makes room. Otherwise it is simply where it is.
-      top.value = held.value === null ? now : withTiming(now, { duration: MAKE_ROOM_MS })
+      top.value = held.value === null ? now : withTiming(now, { duration: MAKE_ROOM_MS });
     },
-  )
+  );
 
   // Called from the UI thread, so they are this row's own functions and not the kit's.
   const lifted = () => {
-    onHolding?.(true)
-    haptic.medium()
-  }
-  const passed = () => haptic.tap()
+    onHolding?.(true);
+    haptic.medium();
+  };
+  const passed = () => haptic.tap();
   const done = (changed: boolean, next: string[]) => {
-    onHolding?.(false)
-    haptic.light()
-    if (changed) onMove(next)
-  }
+    onHolding?.(false);
+    haptic.light();
+    if (changed) onMove(next);
+  };
 
   const pan = Gesture.Pan()
     .enabled(editing)
     // A finger on the handle has taken the row up: there is nothing else for it to mean.
     .minDistance(0)
     .onStart(() => {
-      held.value = id
-      before.value = order.value
-      from.value = topOf(order.value, heights.value, id)
-      top.value = from.value
-      lift.value = withSpring(1, { damping: 18, stiffness: 260 })
-      scheduleOnRN(lifted)
+      held.value = id;
+      before.value = order.value;
+      from.value = topOf(order.value, heights.value, id);
+      top.value = from.value;
+      lift.value = withSpring(1, { damping: 18, stiffness: 260 });
+      scheduleOnRN(lifted);
     })
     .onUpdate((event) => {
-      const most = heightOf(order.value, heights.value) - (heights.value[id] ?? 0)
-      top.value = Math.max(0, Math.min(most, from.value + event.translationY))
-      const next = placeHeld(order.value, heights.value, id, top.value)
+      const most = heightOf(order.value, heights.value) - (heights.value[id] ?? 0);
+      top.value = Math.max(0, Math.min(most, from.value + event.translationY));
+      const next = placeHeld(order.value, heights.value, id, top.value);
       if (next.join("\n") !== order.value.join("\n")) {
-        order.value = next
-        scheduleOnRN(passed)
+        order.value = next;
+        scheduleOnRN(passed);
       }
     })
     .onFinalize(() => {
-      if (held.value !== id) return
-      const next = order.value
-      const changed = next.join("\n") !== before.value.join("\n")
+      if (held.value !== id) return;
+      const next = order.value;
+      const changed = next.join("\n") !== before.value.join("\n");
       top.value = withTiming(topOf(next, heights.value, id), { duration: MAKE_ROOM_MS }, () => {
-        held.value = null
-      })
-      lift.value = withTiming(0, { duration: MAKE_ROOM_MS })
-      scheduleOnRN(done, changed, next)
-    })
+        held.value = null;
+      });
+      lift.value = withTiming(0, { duration: MAKE_ROOM_MS });
+      scheduleOnRN(done, changed, next);
+    });
 
   // The row in the hand is raised off the page, as a card is: lighter, and with a shadow where
   // a shadow can be seen.
-  const { page, card } = theme
+  const { page, card } = theme;
   const style = useAnimatedStyle(() => {
     if (!editingNow.value) {
       return {
@@ -211,7 +211,7 @@ function SortableRow({
         transform: [{ scale: 1 }],
         shadowOpacity: 0,
         backgroundColor: page,
-      }
+      };
     }
     return {
       position: "absolute",
@@ -222,8 +222,8 @@ function SortableRow({
       transform: [{ scale: 1 + lift.value * 0.03 }],
       shadowOpacity: lift.value * 0.18,
       backgroundColor: held.value === id ? card : page,
-    }
-  })
+    };
+  });
 
   const handle = editing ? (
     <GestureDetector gesture={pan}>
@@ -237,8 +237,8 @@ function SortableRow({
           { name: "down", label: "Move down" },
         ]}
         onAccessibilityAction={(event) => {
-          if (event.nativeEvent.actionName === "up") moveBy(-1)
-          if (event.nativeEvent.actionName === "down") moveBy(1)
+          if (event.nativeEvent.actionName === "up") moveBy(-1);
+          if (event.nativeEvent.actionName === "down") moveBy(1);
         }}
         testID={`move-${id}`}
         style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
@@ -246,7 +246,7 @@ function SortableRow({
         <Icon name="reorder" size={22} color={theme.ink2} weight="medium" />
       </View>
     </GestureDetector>
-  ) : null
+  ) : null;
 
   return (
     <Animated.View
@@ -263,5 +263,5 @@ function SortableRow({
     >
       {children(id, handle)}
     </Animated.View>
-  )
+  );
 }

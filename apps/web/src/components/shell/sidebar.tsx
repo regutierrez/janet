@@ -1,72 +1,58 @@
-import type { WorkspaceSummary } from "@do-computer/protocol"
-import {
-  CaretUpDownIcon,
-  DesktopIcon,
-  GearIcon,
-  SignOutIcon,
-  UserPlusIcon,
-} from "@phosphor-icons/react"
-import { useState } from "react"
-import { useComputerRequests } from "@/components/computer-requests"
-import { PersonFace } from "@/components/people"
-import { InviteDialog } from "@/components/team/invite"
+import type { WorkspaceSummary } from "@do-computer/protocol";
+import { CaretUpDownIcon, DesktopIcon, GearIcon, SignOutIcon, UserPlusIcon } from "@phosphor-icons/react";
+import { useState } from "react";
+import { useComputerRequests } from "@/components/computer-requests";
+import { PersonFace } from "@/components/people";
+import { InviteDialog } from "@/components/team/invite";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Spinner } from "@/components/ui/spinner"
-import { authClient } from "@/lib/auth-client"
-import { forgetNotifications } from "@/lib/notifications"
-import { useSettings } from "@/lib/settings"
-import { cn } from "@/lib/utils"
-import { AgentList } from "./agent-list.tsx"
+} from "@/components/ui/dropdown-menu";
+import { Spinner } from "@/components/ui/spinner";
+import { authClient } from "@/lib/auth-client";
+import { forgetNotifications } from "@/lib/notifications";
+import { useSettings } from "@/lib/settings";
+import { cn } from "@/lib/utils";
+import { AgentList } from "./agent-list.tsx";
 
-type Me = { id: string; name: string; email: string; image?: string | null }
+type Me = { id: string; name: string; email: string; image?: string | null };
 
 /**
  * How the sidebar is drawn: as a column of faces, or opened out into the whole list. Either way
  * the faces are in the one place, so that opening it moves none of them.
  */
-export type Drawn = "rail" | "open"
+export type Drawn = "rail" | "open";
 
 /**
  * The user's own menu, at the foot of the sidebar: the way into the settings, asking people in
  * to a team, and signing out.
  */
-function AccountMenu({
-  workspace,
-  me,
-  narrow,
-}: {
-  workspace: WorkspaceSummary
-  me: Me
-  narrow: Drawn
-}) {
-  const rail = narrow === "rail"
-  const { open: openSettings } = useSettings()
-  const [inviting, setInviting] = useState(false)
-  const team = workspace.kind === "team"
-  const person = { id: me.id, name: me.name, image: me.image ?? null }
+function AccountMenu({ workspace, me, narrow }: { workspace: WorkspaceSummary; me: Me; narrow: Drawn }) {
+  const rail = narrow === "rail";
+  const { open: openSettings } = useSettings();
+  const [inviting, setInviting] = useState(false);
+  const team = workspace.kind === "team";
+  const person = { id: me.id, name: me.name, image: me.image ?? null };
   // Agents asking for a computer of theirs, in whichever workspace: answered under Computers.
-  const asking = useComputerRequests().filter((request) => request.canAnswer).length
+  const asking = useComputerRequests().filter((request) => request.canAnswer).length;
 
   // From the press until the sign-in page takes this one's place.
-  const [leaving, setLeaving] = useState(false)
+  const [leaving, setLeaving] = useState(false);
   const signOut = async () => {
-    setLeaving(true)
+    setLeaving(true);
     try {
-      await forgetNotifications()
-      await authClient.signOut()
+      await forgetNotifications();
+      await authClient.signOut();
     } catch {
       // It did not go through. They are still signed in, and can ask again.
-      return setLeaving(false)
+      return setLeaving(false);
     }
     // The page is loaded again, so that nothing of the session is left in it.
-    window.location.assign("/login")
-  }
+    window.location.assign("/login");
+  };
 
   return (
     // The face is under the Janets' own, whether or not its name is beside it.
@@ -89,20 +75,13 @@ function AccountMenu({
           </span>
           {rail ? null : (
             <>
-              <span className="min-w-0 flex-1 truncate text-sm">
-                {leaving ? "Signing out…" : me.name}
-              </span>
+              <span className="min-w-0 flex-1 truncate text-sm">{leaving ? "Signing out…" : me.name}</span>
               {leaving ? (
                 <Spinner className="size-3.5 shrink-0 text-muted-foreground" />
               ) : asking > 0 ? (
-                <span
-                  title="A Janet is asking to use a computer"
-                  className="size-2 shrink-0 rounded-full bg-notice"
-                />
+                <span title="A Janet is asking to use a computer" className="size-2 shrink-0 rounded-full bg-notice" />
               ) : null}
-              {leaving ? null : (
-                <CaretUpDownIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-              )}
+              {leaving ? null : <CaretUpDownIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
             </>
           )}
         </DropdownMenuTrigger>
@@ -117,9 +96,7 @@ function AccountMenu({
           <DropdownMenuSeparator />
           {asking > 0 ? (
             <DropdownMenuItem
-              onClick={() =>
-                openSettings({ at: "workspace", workspaceId: workspace.id, section: "computers" })
-              }
+              onClick={() => openSettings({ at: "workspace", workspaceId: workspace.id, section: "computers" })}
             >
               <DesktopIcon />
               <span className="flex-1">
@@ -142,11 +119,9 @@ function AccountMenu({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      {team ? (
-        <InviteDialog workspace={workspace} open={inviting} onOpenChange={setInviting} />
-      ) : null}
+      {team ? <InviteDialog workspace={workspace} open={inviting} onOpenChange={setInviting} /> : null}
     </div>
-  )
+  );
 }
 
 /**
@@ -163,15 +138,15 @@ export function Sidebar({
   onNavigate,
   className,
 }: {
-  workspace: WorkspaceSummary
+  workspace: WorkspaceSummary;
   /** Whether that is known to be the workspace. Until it is, its place is held and not named. */
-  settled?: boolean
-  me: Me
+  settled?: boolean;
+  me: Me;
   /** The agent whose page is open, which the address says before the agent itself is here. */
-  agentId: string | undefined
-  drawn: Drawn
-  onNavigate?: () => void
-  className?: string
+  agentId: string | undefined;
+  drawn: Drawn;
+  onNavigate?: () => void;
+  className?: string;
 }) {
   return (
     // With no title bar the column is wider, for the window's buttons, and everything in it
@@ -199,5 +174,5 @@ export function Sidebar({
       </div>
       <AccountMenu workspace={workspace} me={me} narrow={drawn} />
     </div>
-  )
+  );
 }

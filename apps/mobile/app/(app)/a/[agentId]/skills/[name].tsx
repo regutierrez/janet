@@ -1,48 +1,48 @@
-import { useQuery } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams, useRouter } from "expo-router"
-import { useState } from "react"
-import { ActivityIndicator, View } from "react-native"
-import { skillKey, sourceWords, useSkillActions, useSkills } from "@/agent/skills"
-import { useAgentLive } from "@/lib/queries"
-import { mono, useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { Empty, errorText, Row, Screen, Section, Text } from "@/ui"
+import { useQuery } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { skillKey, sourceWords, useSkillActions, useSkills } from "@/agent/skills";
+import { useAgentLive } from "@/lib/queries";
+import { mono, useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { Empty, errorText, Row, Screen, Section, Text } from "@/ui";
 
 /**
  * One skill, to read: what it is for, whether it is in use, and each of its files as it is
  * written. What the web shows when a skill's card is opened with "Read".
  */
 export default function Skill() {
-  const { agentId, name } = useLocalSearchParams<{ agentId: string; name: string }>()
-  const theme = useTheme()
-  const router = useRouter()
-  const { client } = useSession()
-  useAgentLive(agentId)
-  const skills = useSkills(agentId)
-  const { setEnabled, remove } = useSkillActions(agentId)
-  const [removing, setRemoving] = useState(false)
-  const [refreshing, setRefreshing] = useState(false)
+  const { agentId, name } = useLocalSearchParams<{ agentId: string; name: string }>();
+  const theme = useTheme();
+  const router = useRouter();
+  const { client } = useSession();
+  useAgentLive(agentId);
+  const skills = useSkills(agentId);
+  const { setEnabled, remove } = useSkillActions(agentId);
+  const [removing, setRemoving] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const skill = skills.data?.find((each) => each.name === name)
+  const skill = skills.data?.find((each) => each.name === name);
   const detail = useQuery({
     queryKey: skillKey(agentId, { name, updatedAt: skill?.updatedAt ?? 0 }),
     queryFn: () => client.agent(agentId).skill(name),
     enabled: skill !== undefined,
-  })
+  });
 
   const refresh = async () => {
-    setRefreshing(true)
-    await Promise.all([skills.refetch(), detail.refetch()])
-    setRefreshing(false)
-  }
+    setRefreshing(true);
+    await Promise.all([skills.refetch(), detail.refetch()]);
+    setRefreshing(false);
+  };
 
   const deleteIt = async () => {
-    if (skill === undefined || removing) return
-    setRemoving(true)
-    const gone = await remove(skill)
-    setRemoving(false)
-    if (gone) router.back()
-  }
+    if (skill === undefined || removing) return;
+    setRemoving(true);
+    const gone = await remove(skill);
+    setRemoving(false);
+    if (gone) router.back();
+  };
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
@@ -86,10 +86,7 @@ export default function Skill() {
             Object.entries(detail.data.contents).map(([path, content]) => (
               <Section key={path} title={path}>
                 <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
-                  <Text
-                    selectable
-                    style={{ fontFamily: mono, fontSize: 13, lineHeight: 18, letterSpacing: 0 }}
-                  >
+                  <Text selectable style={{ fontFamily: mono, fontSize: 13, lineHeight: 18, letterSpacing: 0 }}>
                     {content}
                   </Text>
                 </View>
@@ -109,5 +106,5 @@ export default function Skill() {
         </>
       )}
     </Screen>
-  )
+  );
 }

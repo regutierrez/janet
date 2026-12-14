@@ -1,42 +1,39 @@
-import type { LibraryFile } from "@do-computer/protocol"
-import { Stack, useLocalSearchParams, useRouter } from "expo-router"
-import { useState } from "react"
-import { ActivityIndicator } from "react-native"
-import { pick } from "@/lib/attach"
-import { useTheme } from "@/lib/theme"
-import { contentsOf, dirOf, matching, nameOf } from "@/library/model"
-import { FileRow, FolderRow } from "@/library/rows"
-import { useLibrary } from "@/library/use-library"
-import { Empty, errorText, Field, haptic, HeaderItems, Icon, Row, Screen, Section } from "@/ui"
+import type { LibraryFile } from "@do-computer/protocol";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator } from "react-native";
+import { pick } from "@/lib/attach";
+import { useTheme } from "@/lib/theme";
+import { contentsOf, dirOf, matching, nameOf } from "@/library/model";
+import { FileRow, FolderRow } from "@/library/rows";
+import { useLibrary } from "@/library/use-library";
+import { Empty, errorText, Field, haptic, HeaderItems, Icon, Row, Screen, Section } from "@/ui";
 
 /**
  * Choose a file of the library to go with the message being written in a chat (`?chatId=`).
  * Folders open in place; the file chosen waits with the chat's message, and this closes.
  */
 export default function Pick() {
-  const theme = useTheme()
-  const router = useRouter()
-  const { agentId, chatId } = useLocalSearchParams<{ agentId: string; chatId?: string }>()
-  const library = useLibrary(agentId)
-  const [dir, setDir] = useState("")
-  const [search, setSearch] = useState("")
+  const theme = useTheme();
+  const router = useRouter();
+  const { agentId, chatId } = useLocalSearchParams<{ agentId: string; chatId?: string }>();
+  const library = useLibrary(agentId);
+  const [dir, setDir] = useState("");
+  const [search, setSearch] = useState("");
 
-  const wanted = search.trim()
-  const here = contentsOf(library.files, dir)
-  const found = wanted === "" ? [] : matching(library.files, wanted)
+  const wanted = search.trim();
+  const here = contentsOf(library.files, dir);
+  const found = wanted === "" ? [] : matching(library.files, wanted);
   const choose = (file: LibraryFile) => {
-    if (chatId !== undefined && chatId !== "") pick(chatId, file)
-    haptic.tap()
-    router.back()
-  }
+    if (chatId !== undefined && chatId !== "") pick(chatId, file);
+    haptic.tap();
+    router.back();
+  };
 
   return (
     <Screen>
       <Stack.Screen options={{ title: dir === "" ? "From the library" : nameOf(dir) }} />
-      <HeaderItems
-        placement="left"
-        items={[{ text: "Cancel", label: "Cancel", onPress: () => router.back() }]}
-      />
+      <HeaderItems placement="left" items={[{ text: "Cancel", label: "Cancel", onPress: () => router.back() }]} />
       <Section>
         <Field
           placeholder="Filter files"
@@ -90,17 +87,12 @@ export default function Pick() {
                 <FolderRow key={folder.path} folder={folder} onPress={() => setDir(folder.path)} />
               ))}
               {here.files.map((file) => (
-                <FileRow
-                  key={file.id}
-                  file={file}
-                  by={library.by(file.updatedBy, file)}
-                  onPress={() => choose(file)}
-                />
+                <FileRow key={file.id} file={file} by={library.by(file.updatedBy, file)} onPress={() => choose(file)} />
               ))}
             </Section>
           )}
         </>
       )}
     </Screen>
-  )
+  );
 }

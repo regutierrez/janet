@@ -1,6 +1,6 @@
-import type { TreatKind } from "@do-computer/protocol"
-import { useMemo } from "react"
-import { cn } from "@/lib/utils"
+import type { TreatKind } from "@do-computer/protocol";
+import { useMemo } from "react";
+import { cn } from "@/lib/utils";
 
 /** The colors the little pictures are drawn in, each by the letter that stands for it. */
 const INK: Record<string, string> = {
@@ -21,7 +21,7 @@ const INK: Record<string, string> = {
   c: "#2bb5a8",
   d: "#1f8a80",
   h: "#ffffff",
-}
+};
 
 /** Each picture as rows of letters: a letter is a square of that color, a dot is nothing. */
 const ART = {
@@ -93,9 +93,9 @@ const ART = {
     "..kkkkkkkkkk..",
   ],
   spark: ["..y..", "..y..", "yyhyy", "..y..", "..y.."],
-} satisfies Record<string, string[]>
+} satisfies Record<string, string[]>;
 
-export type PixelArt = keyof typeof ART | TreatKind
+export type PixelArt = keyof typeof ART | TreatKind;
 
 /** The color of a treat's crumbs. */
 export const CRUMB: Record<TreatKind, string> = {
@@ -103,25 +103,25 @@ export const CRUMB: Record<TreatKind, string> = {
   cookie: INK.t!,
   apple: INK.r!,
   donut: INK.p!,
-}
+};
 
 /**
  * One of the little pictures that go with the creature: a treat, its box, a sparkle. Drawn in
  * squares, as the creature is, at whatever size it is given.
  */
 export function Pixels({ art, className }: { art: PixelArt; className?: string }) {
-  const rows = ART[art]
+  const rows = ART[art];
   // One path for each color: every square of it, row by row.
   const paths = useMemo(() => {
-    const byColor = new Map<string, string>()
+    const byColor = new Map<string, string>();
     rows.forEach((row, y) => {
       for (let x = 0; x < row.length; x++) {
-        const color = INK[row[x]!]
-        if (color !== undefined) byColor.set(color, `${byColor.get(color) ?? ""}M${x} ${y}h1v1h-1z`)
+        const color = INK[row[x]!];
+        if (color !== undefined) byColor.set(color, `${byColor.get(color) ?? ""}M${x} ${y}h1v1h-1z`);
       }
-    })
-    return [...byColor]
-  }, [rows])
+    });
+    return [...byColor];
+  }, [rows]);
   return (
     <svg
       aria-hidden
@@ -133,5 +133,5 @@ export function Pixels({ art, className }: { art: PixelArt; className?: string }
         <path key={color} fill={color} d={d} />
       ))}
     </svg>
-  )
+  );
 }

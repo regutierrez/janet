@@ -4,18 +4,18 @@ import {
   type ApprovalsState,
   canConfigureAgent,
   CARD_CODE,
-} from "@do-computer/protocol"
-import { ShieldCheckIcon } from "@phosphor-icons/react"
-import { useMutation, useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { client } from "@/lib/client"
-import { approvalsKey } from "@/lib/collections"
-import { queryClient } from "@/lib/query"
-import { useWorkspaceOfAgent } from "@/lib/workspaces"
+} from "@do-computer/protocol";
+import { ShieldCheckIcon } from "@phosphor-icons/react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { client } from "@/lib/client";
+import { approvalsKey } from "@/lib/collections";
+import { queryClient } from "@/lib/query";
+import { useWorkspaceOfAgent } from "@/lib/workspaces";
 
 function RequestCard({
   agentId,
@@ -23,31 +23,27 @@ function RequestCard({
   request,
   here,
 }: {
-  agentId: string
-  agentName: string
-  request: ApprovalRequest
+  agentId: string;
+  agentName: string;
+  request: ApprovalRequest;
   /** Whether the request came from the chat on screen. */
-  here: boolean
+  here: boolean;
 }) {
-  const team = useWorkspaceOfAgent(agentId)
+  const team = useWorkspaceOfAgent(agentId);
   // What a yes has to come with, where the request wants something: a card's security code.
   // It is held here until it is sent, and no longer.
-  const [typed, setTyped] = useState("")
+  const [typed, setTyped] = useState("");
   const answer = useMutation({
     mutationFn: (decision: ApprovalDecision) =>
       client
         .agent(agentId)
-        .answerApproval(
-          request.id,
-          decision,
-          request.wants === undefined || decision === "deny" ? undefined : typed,
-        ),
+        .answerApproval(request.id, decision, request.wants === undefined || decision === "deny" ? undefined : typed),
     onSettled: () => {
-      setTyped("")
-      return queryClient.invalidateQueries({ queryKey: approvalsKey(agentId) })
+      setTyped("");
+      return queryClient.invalidateQueries({ queryKey: approvalsKey(agentId) });
     },
-  })
-  const ready = request.wants === undefined || CARD_CODE.test(typed)
+  });
+  const ready = request.wants === undefined || CARD_CODE.test(typed);
   return (
     <li className="flex flex-col gap-2.5 rounded-2xl bg-card p-3.5 shadow-raised">
       <div className="flex items-start gap-2.5">
@@ -105,7 +101,7 @@ function RequestCard({
             value={typed}
             onChange={(event) => setTyped(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && ready) answer.mutate("once")
+              if (event.key === "Enter" && ready) answer.mutate("once");
             }}
             className="w-24 font-mono"
           />
@@ -117,40 +113,24 @@ function RequestCard({
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button
-          size="sm"
-          disabled={answer.isPending || !ready}
-          onClick={() => answer.mutate("once")}
-        >
+        <Button size="sm" disabled={answer.isPending || !ready} onClick={() => answer.mutate("once")}>
           Allow once
         </Button>
         {/* Asked about every time, "always" changes nothing. */}
         {request.onceOnly || !canConfigureAgent(agentId, team) ? null : (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={answer.isPending}
-            onClick={() => answer.mutate("always")}
-          >
+          <Button size="sm" variant="outline" disabled={answer.isPending} onClick={() => answer.mutate("always")}>
             Always allow
           </Button>
         )}
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={answer.isPending}
-          onClick={() => answer.mutate("deny")}
-        >
+        <Button size="sm" variant="ghost" disabled={answer.isPending} onClick={() => answer.mutate("deny")}>
           Don’t allow
         </Button>
         {team?.kind === "team" ? (
-          <span className="ml-auto self-center text-xs text-muted-foreground">
-            Anyone in {team.name} can answer
-          </span>
+          <span className="ml-auto self-center text-xs text-muted-foreground">Anyone in {team.name} can answer</span>
         ) : null}
       </div>
     </li>
-  )
+  );
 }
 
 /**
@@ -162,21 +142,18 @@ export function PendingApprovals({
   agentName,
   chatId,
 }: {
-  agentId: string
-  agentName: string
-  chatId: string
+  agentId: string;
+  agentName: string;
+  chatId: string;
 }) {
   const { data } = useQuery<ApprovalsState>({
     queryKey: approvalsKey(agentId),
     queryFn: () => client.agent(agentId).approvals(),
-  })
-  const pending = data?.pending ?? []
-  if (pending.length === 0) return null
+  });
+  const pending = data?.pending ?? [];
+  if (pending.length === 0) return null;
   return (
-    <ul
-      aria-label="Waiting for your OK"
-      className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 pb-2"
-    >
+    <ul aria-label="Waiting for your OK" className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 pb-2">
       {pending.map((request) => (
         <RequestCard
           key={request.id}
@@ -187,5 +164,5 @@ export function PendingApprovals({
         />
       ))}
     </ul>
-  )
+  );
 }

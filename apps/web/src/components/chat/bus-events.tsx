@@ -1,11 +1,11 @@
-import type { NoticePart } from "@do-computer/protocol"
-import { CaretRightIcon, ClockIcon, KeyIcon, SlackLogoIcon } from "@phosphor-icons/react"
-import { Link } from "@tanstack/react-router"
-import { useContext } from "react"
-import { Button } from "@/components/ui/button"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { Markdown } from "./markdown.tsx"
-import { AgentIdContext } from "./sent-file.tsx"
+import type { NoticePart } from "@do-computer/protocol";
+import { CaretRightIcon, ClockIcon, KeyIcon, SlackLogoIcon } from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
+import { useContext } from "react";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Markdown } from "./markdown.tsx";
+import { AgentIdContext } from "./sent-file.tsx";
 
 /**
  * An event the main chat was told of, where it is a message bus: what a run of an automation
@@ -13,10 +13,9 @@ import { AgentIdContext } from "./sent-file.tsx"
  * Drawn in the chat where it was told, as the other events are.
  */
 export function BusEvent({ part }: { part: NoticePart }) {
-  const agentId = useContext(AgentIdContext)
-  const name = <span className="font-medium text-foreground">{part.text}</span>
-  const Icon =
-    part.kind === "automation" ? ClockIcon : part.kind === "asked" ? KeyIcon : SlackLogoIcon
+  const agentId = useContext(AgentIdContext);
+  const name = <span className="font-medium text-foreground">{part.text}</span>;
+  const Icon = part.kind === "automation" ? ClockIcon : part.kind === "asked" ? KeyIcon : SlackLogoIcon;
   const said =
     part.kind === "automation" ? (
       <>
@@ -28,15 +27,10 @@ export function BusEvent({ part }: { part: NoticePart }) {
       </>
     ) : (
       <>A thread in Slack, {name}, told it something</>
-    )
-  const open =
-    part.kind === "automation"
-      ? "View run"
-      : part.kind === "asked"
-        ? "Open its chat"
-        : "Open thread"
+    );
+  const open = part.kind === "automation" ? "View run" : part.kind === "asked" ? "Open its chat" : "Open thread";
   // What it asked for is said in the line; what the others said is shown open, and can be folded.
-  const detail = part.kind === "asked" ? undefined : part.detail
+  const detail = part.kind === "asked" ? undefined : part.detail;
   return (
     <div data-event={part.kind} className="border-l-2 py-0.5 pl-3 text-sm text-muted-foreground">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -77,5 +71,5 @@ export function BusEvent({ part }: { part: NoticePart }) {
         </Collapsible>
       )}
     </div>
-  )
+  );
 }

@@ -8,24 +8,24 @@ import {
   WEAR_SLOTS,
   type WearItem,
   type WearSlot,
-} from "@do-computer/protocol"
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router"
-import { useCallback, useMemo, useState } from "react"
-import { ActivityIndicator, FlatList, Pressable, useWindowDimensions, View } from "react-native"
-import { Pixels } from "@/creature/pixels"
-import { useCreatureStage } from "@/creature/stage"
-import { boxProgress, foundLine, SLOT_NAMES, useCare, useCreature } from "@/creature/state"
-import { STILL, Wearing } from "@/creature/stills"
-import { useAgentLive, useAgentSummary } from "@/lib/queries"
-import { radius, useAgentAccent, useTheme } from "@/lib/theme"
-import { haptic, Icon, Segmented, Text } from "@/ui"
-import { Avatar } from "@/ui/avatar"
+} from "@do-computer/protocol";
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
+import { ActivityIndicator, FlatList, Pressable, useWindowDimensions, View } from "react-native";
+import { Pixels } from "@/creature/pixels";
+import { useCreatureStage } from "@/creature/stage";
+import { boxProgress, foundLine, SLOT_NAMES, useCare, useCreature } from "@/creature/state";
+import { STILL, Wearing } from "@/creature/stills";
+import { useAgentLive, useAgentSummary } from "@/lib/queries";
+import { radius, useAgentAccent, useTheme } from "@/lib/theme";
+import { haptic, Icon, Segmented, Text } from "@/ui";
+import { Avatar } from "@/ui/avatar";
 
 /** The room at the page's sides, and between two tiles. */
-const EDGE = 16
-const GAP = 8
+const EDGE = 16;
+const GAP = 8;
 /** The square a treat or the box is pressed in, beside the creature. */
-const SIDE = 60
+const SIDE = 60;
 
 /** One thing in the wardrobe: the creature wearing it if it has been found, and a blank if not. */
 function Tile({
@@ -37,18 +37,18 @@ function Tile({
   ring,
   onPick,
 }: {
-  agent: Pick<AgentSummary, "id" | "avatar">
+  agent: Pick<AgentSummary, "id" | "avatar">;
   /** Undefined for the tile that takes off what is worn there. */
-  item: WearItem | undefined
-  owned: boolean
-  worn: boolean
-  width: number
+  item: WearItem | undefined;
+  owned: boolean;
+  worn: boolean;
+  width: number;
   /** The agent's accent, around the one that is on. */
-  ring: string
-  onPick: () => void
+  ring: string;
+  onPick: () => void;
 }) {
-  const theme = useTheme()
-  const rarity = item === undefined ? undefined : rarityOf(item.rarity)
+  const theme = useTheme();
+  const rarity = item === undefined ? undefined : rarityOf(item.rarity);
   const frame = {
     width,
     minHeight: STILL + 58,
@@ -58,7 +58,7 @@ function Tile({
     borderColor: "transparent",
     overflow: "hidden",
     alignItems: "center",
-  } as const
+  } as const;
   const foot =
     rarity === undefined ? null : (
       <View
@@ -71,7 +71,7 @@ function Tile({
           backgroundColor: rarity.color,
         }}
       />
-    )
+    );
   if (!owned && rarity !== undefined) {
     return (
       <View
@@ -84,7 +84,7 @@ function Tile({
         </Text>
         {foot}
       </View>
-    )
+    );
   }
   return (
     <Pressable
@@ -108,7 +108,7 @@ function Tile({
       </View>
       {foot}
     </Pressable>
-  )
+  );
 }
 
 /**
@@ -121,22 +121,22 @@ function Care({
   creature,
   now,
 }: {
-  agent: AgentSummary
-  creature: CreatureState
+  agent: AgentSummary;
+  creature: CreatureState;
   /** The time the page was come to: how long until the next box is counted from it. */
-  now: number
+  now: number;
 }) {
-  const theme = useTheme()
-  const router = useRouter()
-  const window = useWindowDimensions()
-  const accent = useAgentAccent(agent)
-  const size = Math.max(120, Math.min(176, window.width - 2 * (EDGE + SIDE + 6)))
-  const { stage, kind, busy, give } = useCreatureStage({ agent, creature, size })
-  const name = agent.name ?? "New Janet"
-  const boxes = creature.boxes
+  const theme = useTheme();
+  const router = useRouter();
+  const window = useWindowDimensions();
+  const accent = useAgentAccent(agent);
+  const size = Math.max(120, Math.min(176, window.width - 2 * (EDGE + SIDE + 6)));
+  const { stage, kind, busy, give } = useCreatureStage({ agent, creature, size });
+  const name = agent.name ?? "New Janet";
+  const boxes = creature.boxes;
   const coming = hasEverything(creature.owned)
     ? "The wardrobe has everything there is"
-    : `The next box turns up in about ${boxProgress(creature, now).left}`
+    : `The next box turns up in about ${boxProgress(creature, now).left}`;
   const beside = ({ pressed }: { pressed: boolean }) =>
     ({
       width: SIDE,
@@ -145,12 +145,10 @@ function Care({
       alignItems: "center",
       justifyContent: "center",
       opacity: pressed ? 0.6 : 1,
-    }) as const
+    }) as const;
   return (
     <View style={{ alignItems: "center", paddingTop: 4 }}>
-      <View
-        style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 6 }}
-      >
+      <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 6 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Give ${name} a treat`}
@@ -166,11 +164,7 @@ function Care({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
-            boxes > 1
-              ? `Open one of ${name}'s ${boxes} boxes`
-              : boxes === 1
-                ? `Open ${name}'s box`
-                : coming
+            boxes > 1 ? `Open one of ${name}'s ${boxes} boxes` : boxes === 1 ? `Open ${name}'s box` : coming
           }
           accessibilityState={{ disabled: boxes === 0 }}
           disabled={boxes === 0}
@@ -207,7 +201,7 @@ function Care({
         {foundLine(creature, now)}
       </Text>
     </View>
-  )
+  );
 }
 
 /** What each rarity's color means, under the tiles. */
@@ -234,7 +228,7 @@ function Legend() {
         </View>
       ))}
     </View>
-  )
+  );
 }
 
 /**
@@ -245,50 +239,50 @@ function Legend() {
  * outfit is the agent's, and everyone sees it.
  */
 export default function WardrobePage() {
-  const { agentId } = useLocalSearchParams<{ agentId: string }>()
-  const theme = useTheme()
-  const window = useWindowDimensions()
-  const agent = useAgentSummary(agentId)
-  useAgentLive(agentId)
-  const accent = useAgentAccent(agent)
-  const hatched = agent?.hatched === true
-  const creature = useCreature(agentId, hatched)
-  const care = useCare(agentId)
-  const [slot, setSlot] = useState<WearSlot>("hat")
+  const { agentId } = useLocalSearchParams<{ agentId: string }>();
+  const theme = useTheme();
+  const window = useWindowDimensions();
+  const agent = useAgentSummary(agentId);
+  useAgentLive(agentId);
+  const accent = useAgentAccent(agent);
+  const hatched = agent?.hatched === true;
+  const creature = useCreature(agentId, hatched);
+  const care = useCare(agentId);
+  const [slot, setSlot] = useState<WearSlot>("hat");
   // How long until its next box is read when the page is come to, and not kept ticking.
-  const [now, setNow] = useState(() => Date.now())
-  useFocusEffect(useCallback(() => setNow(Date.now()), []))
+  const [now, setNow] = useState(() => Date.now());
+  useFocusEffect(useCallback(() => setNow(Date.now()), []));
 
-  const have = creature?.owned
-  const outfit = creature?.outfit
-  const owned = useMemo(() => new Set(have ?? []), [have])
+  const have = creature?.owned;
+  const outfit = creature?.outfit;
+  const owned = useMemo(() => new Set(have ?? []), [have]);
   // "Nothing" first; then what it has, in the order of the catalog; then what it has not,
   // commonest first.
   const tiles = useMemo(() => {
-    const here = WEAR_ITEMS.filter((item) => item.slot === slot)
-    const rank = (item: WearItem) => RARITIES.findIndex((rarity) => rarity.id === item.rarity)
+    const here = WEAR_ITEMS.filter((item) => item.slot === slot);
+    const rank = (item: WearItem) => RARITIES.findIndex((rarity) => rarity.id === item.rarity);
     return [
       undefined,
       ...here.filter((item) => owned.has(item.id)),
       ...here.filter((item) => !owned.has(item.id)).sort((a, b) => rank(a) - rank(b)),
-    ]
-  }, [slot, owned])
+    ];
+  }, [slot, owned]);
   const slots = useMemo(
     () =>
       WEAR_SLOTS.map((place) => {
-        const here = WEAR_ITEMS.filter((item) => item.slot === place)
-        const found = here.filter((item) => owned.has(item.id)).length
-        return { value: place, label: `${SLOT_NAMES[place].many} ${found}/${here.length}` }
+        const here = WEAR_ITEMS.filter((item) => item.slot === place);
+        const found = here.filter((item) => owned.has(item.id)).length;
+        return { value: place, label: `${SLOT_NAMES[place].many} ${found}/${here.length}` };
       }),
     [owned],
-  )
-  const tileWidth = Math.floor((window.width - 2 * EDGE - 2 * GAP) / 3)
-  const ring = accent.a
+  );
+  const tileWidth = Math.floor((window.width - 2 * EDGE - 2 * GAP) / 3);
+  const ring = accent.a;
   // Made anew only when what a tile shows has changed: the list draws its tiles again when it is.
   const renderItem = useCallback(
     ({ item }: { item: WearItem | undefined }) => {
-      if (agent === undefined || outfit === undefined) return null
-      const worn = outfit[slot] === item?.id
+      if (agent === undefined || outfit === undefined) return null;
+      const worn = outfit[slot] === item?.id;
       return (
         <Tile
           agent={agent}
@@ -299,17 +293,17 @@ export default function WardrobePage() {
           ring={ring}
           // Picked while it is on, it comes off.
           onPick={() => {
-            haptic.tap()
-            const { [slot]: _off, ...rest } = outfit
-            void care.wear(worn || item === undefined ? rest : { ...rest, [slot]: item.id })
+            haptic.tap();
+            const { [slot]: _off, ...rest } = outfit;
+            void care.wear(worn || item === undefined ? rest : { ...rest, [slot]: item.id });
           }}
         />
-      )
+      );
     },
     [agent, outfit, slot, owned, tileWidth, ring, care],
-  )
+  );
 
-  const bar = <Stack.Screen options={{ title: "" }} />
+  const bar = <Stack.Screen options={{ title: "" }} />;
   if (agent === undefined || (hatched && creature === undefined)) {
     return (
       <View
@@ -323,7 +317,7 @@ export default function WardrobePage() {
         {bar}
         <ActivityIndicator />
       </View>
-    )
+    );
   }
   if (creature === undefined) {
     return (
@@ -342,7 +336,7 @@ export default function WardrobePage() {
           {agent.name ?? "New Janet"} has not hatched yet.
         </Text>
       </View>
-    )
+    );
   }
 
   return (
@@ -374,5 +368,5 @@ export default function WardrobePage() {
         renderItem={renderItem}
       />
     </>
-  )
+  );
 }

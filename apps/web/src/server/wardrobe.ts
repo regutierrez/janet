@@ -1,4 +1,4 @@
-import { getPlatform } from "#platform"
+import { getPlatform } from "#platform";
 import {
   BOX_EVERY_MS,
   type CreatureOwn,
@@ -7,10 +7,10 @@ import {
   parseOutfit,
   rollItem,
   wearItem,
-} from "@do-computer/protocol"
-import type { AppDatabase } from "@do-computer/runtime"
-import { callAgent, fail, json } from "./agents.ts"
-import type { AgentAccess } from "./teams.ts"
+} from "@do-computer/protocol";
+import type { AppDatabase } from "@do-computer/runtime";
+import { callAgent, fail, json } from "./agents.ts";
+import type { AgentAccess } from "./teams.ts";
 
 /**
  * A workspace's wardrobe, which every one of its Janets wears from. A box turns up for them six
@@ -19,35 +19,32 @@ import type { AgentAccess } from "./teams.ts"
  * is something the wardrobe does not have yet, and once it is in, every Janet there can wear it,
  * two at once if they like. Kept here and not by an agent, since it is no one agent's.
  */
-export type Wardrobe = Pick<CreatureState, "boxes" | "shared" | "nextBoxAt" | "owned" | "foundBy">
+export type Wardrobe = Pick<CreatureState, "boxes" | "shared" | "nextBoxAt" | "owned" | "foundBy">;
 
-type Row = { boxes: number; shared: number; next_box_at: number | null; version: number }
-type ItemRow = { item_id: string; found_by: string | null }
+type Row = { boxes: number; shared: number; next_box_at: number | null; version: number };
+type ItemRow = { item_id: string; found_by: string | null };
 
 /** How many times a box is tried again that another was opened beside. */
-const TRIES = 8
+const TRIES = 8;
 
-const every = () => Math.max(1, getPlatform().config.boxEveryMs ?? BOX_EVERY_MS)
+const every = () => Math.max(1, getPlatform().config.boxEveryMs ?? BOX_EVERY_MS);
 
 /** What an agent's creature keeps of its own, and what it had found before there was a wardrobe. */
-type AgentCreature = CreatureOwn & { before?: { owned: string[]; shared: number } }
+type AgentCreature = CreatureOwn & { before?: { owned: string[]; shared: number } };
 
 async function agentCreature(agentId: string): Promise<AgentCreature | undefined> {
-  const response = await callAgent(agentId, "/creature").catch(() => undefined)
-  return response?.ok ? ((await response.json()) as AgentCreature) : undefined
+  const response = await callAgent(agentId, "/creature").catch(() => undefined);
+  return response?.ok ? ((await response.json()) as AgentCreature) : undefined;
 }
 
 const readRow = (db: AppDatabase, workspaceId: string) =>
-  db.get<Row>(
-    "SELECT boxes, shared, next_box_at, version FROM dc_wardrobes WHERE workspace_id = ?",
-    workspaceId,
-  )
+  db.get<Row>("SELECT boxes, shared, next_box_at, version FROM dc_wardrobes WHERE workspace_id = ?", workspaceId);
 
 const readItems = (db: AppDatabase, workspaceId: string) =>
   db.all<ItemRow>(
     "SELECT item_id, found_by FROM dc_wardrobe_items WHERE workspace_id = ? ORDER BY found_at, rowid",
     workspaceId,
-  )
+  );
 
 /**
  * Make the workspace's wardrobe if it has none, with a box waiting, as a welcome. Into it goes
@@ -55,19 +52,19 @@ const readItems = (db: AppDatabase, workspaceId: string) =>
  * them to have found a thing as who found it, and the boxes other people's treats had made them.
  */
 async function ensure(db: AppDatabase, workspaceId: string, now: number): Promise<void> {
-  if ((await readRow(db, workspaceId)) !== undefined) return
+  if ((await readRow(db, workspaceId)) !== undefined) return;
   const agents = await db.all<{ id: string }>(
     "SELECT id FROM dc_agents WHERE workspace_id = ? ORDER BY created_at",
     workspaceId,
-  )
-  const found = new Map<string, string>()
-  let shared = 0
+  );
+  const found = new Map<string, string>();
+  let shared = 0;
   for (const { id } of agents) {
-    const before = (await agentCreature(id))?.before
-    if (before === undefined) continue
-    shared += before.shared
+    const before = (await agentCreature(id))?.before;
+    if (before === undefined) continue;
+    shared += before.shared;
     for (const item of before.owned) {
-      if (wearItem(item) !== undefined && !found.has(item)) found.set(item, id)
+      if (wearItem(item) !== undefined && !found.has(item)) found.set(item, id);
     }
   }
   // Two requests can get here at once: whichever is first makes it, and the other adds nothing.
@@ -82,7 +79,7 @@ async function ensure(db: AppDatabase, workspaceId: string, now: number): Promis
               VALUES (?, ?, ?, ?)`,
       params: [workspaceId, item, agentId, now + order],
     })),
-  ])
+  ]);
 }
 
 /**
@@ -92,13 +89,13 @@ async function ensure(db: AppDatabase, workspaceId: string, now: number): Promis
  * going has it start then, and a wait longer than the whole of one is cut to it.
  */
 async function boxDue(db: AppDatabase, workspaceId: string, now: number): Promise<void> {
-  const row = await readRow(db, workspaceId)
-  if (row === undefined) return
-  const owned = (await readItems(db, workspaceId)).map((item) => item.item_id)
+  const row = await readRow(db, workspaceId);
+  if (row === undefined) return;
+  const owned = (await readItems(db, workspaceId)).map((item) => item.item_id);
   // Once everything is found there is nothing for another box to hold.
-  if (row.boxes > row.shared || hasEverything(owned)) return
-  const long = row.next_box_at === null || row.next_box_at > now + every()
-  if (!long && now < row.next_box_at!) return
+  if (row.boxes > row.shared || hasEverything(owned)) return;
+  const long = row.next_box_at === null || row.next_box_at > now + every();
+  if (!long && now < row.next_box_at!) return;
   // Only if nothing changed since it was read; what did is looked at again the next time.
   await db.run(
     `UPDATE dc_wardrobes SET boxes = ?, next_box_at = ?, version = version + 1
@@ -107,18 +104,18 @@ async function boxDue(db: AppDatabase, workspaceId: string, now: number): Promis
     long ? now + every() : row.next_box_at,
     workspaceId,
     row.version,
-  )
+  );
 }
 
 /** The workspace's wardrobe, made if it has none, with any box that has come due. */
 export async function wardrobeOf(workspaceId: string): Promise<Wardrobe> {
-  const { db } = getPlatform()
-  const now = Date.now()
-  await ensure(db, workspaceId, now)
-  await boxDue(db, workspaceId, now)
-  const row = (await readRow(db, workspaceId))!
-  const items = await readItems(db, workspaceId)
-  const shared = Math.min(row.shared, row.boxes)
+  const { db } = getPlatform();
+  const now = Date.now();
+  await ensure(db, workspaceId, now);
+  await boxDue(db, workspaceId, now);
+  const row = (await readRow(db, workspaceId))!;
+  const items = await readItems(db, workspaceId);
+  const shared = Math.min(row.shared, row.boxes);
   return {
     boxes: row.boxes,
     shared,
@@ -128,7 +125,7 @@ export async function wardrobeOf(workspaceId: string): Promise<Wardrobe> {
     foundBy: Object.fromEntries(
       items.flatMap((item) => (item.found_by === null ? [] : [[item.item_id, item.found_by]])),
     ),
-  }
+  };
 }
 
 /**
@@ -143,30 +140,30 @@ export async function openWardrobeBox(
   agentId: string,
   random: () => number = Math.random,
 ): Promise<string | undefined> {
-  const { db } = getPlatform()
-  const now = Date.now()
-  await ensure(db, workspaceId, now)
-  await boxDue(db, workspaceId, now)
+  const { db } = getPlatform();
+  const now = Date.now();
+  await ensure(db, workspaceId, now);
+  await boxDue(db, workspaceId, now);
   for (let attempt = 0; attempt < TRIES; attempt++) {
-    const row = await readRow(db, workspaceId)
-    if (row === undefined || row.boxes <= 0) return undefined
-    const owned = (await readItems(db, workspaceId)).map((item) => item.item_id)
-    const item = rollItem(owned, random)
-    const unchanged = [workspaceId, row.version] as const
+    const row = await readRow(db, workspaceId);
+    if (row === undefined || row.boxes <= 0) return undefined;
+    const owned = (await readItems(db, workspaceId)).map((item) => item.item_id);
+    const item = rollItem(owned, random);
+    const unchanged = [workspaceId, row.version] as const;
     if (item === undefined) {
       await db.run(
         "UPDATE dc_wardrobes SET boxes = 0, shared = 0, version = version + 1 WHERE workspace_id = ? AND version = ?",
         ...unchanged,
-      )
-      return undefined
+      );
+      return undefined;
     }
-    const shared = Math.min(row.shared, row.boxes)
-    const boxes = row.boxes - 1
-    const nextShared = Math.min(shared, boxes)
+    const shared = Math.min(row.shared, row.boxes);
+    const boxes = row.boxes - 1;
+    const nextShared = Math.min(shared, boxes);
     // The wait for the next starts as the workspace's own box is opened.
-    const next = boxes === shared ? now + every() : row.next_box_at
+    const next = boxes === shared ? now + every() : row.next_box_at;
     // Both, or neither if anything changed since it was read.
-    const box = crypto.randomUUID()
+    const box = crypto.randomUUID();
     await db.batch([
       {
         sql: `INSERT OR IGNORE INTO dc_wardrobe_items (workspace_id, item_id, found_by, found_at, box)
@@ -178,15 +175,15 @@ export async function openWardrobeBox(
                 WHERE workspace_id = ? AND version = ?`,
         params: [boxes, nextShared, next, ...unchanged],
       },
-    ])
+    ]);
     const put = await db.get<{ box: string | null }>(
       "SELECT box FROM dc_wardrobe_items WHERE workspace_id = ? AND item_id = ?",
       workspaceId,
       item.id,
-    )
-    if (put?.box === box) return item.id
+    );
+    if (put?.box === box) return item.id;
   }
-  throw new Error("The box could not be opened for others opening theirs. Try it again.")
+  throw new Error("The box could not be opened for others opening theirs. Try it again.");
 }
 
 /**
@@ -197,25 +194,19 @@ export async function openWardrobeBox(
 export async function tellWardrobeChanged(workspaceId: string): Promise<void> {
   const agents = await getPlatform()
     .db.all<{ id: string }>("SELECT id FROM dc_agents WHERE workspace_id = ?", workspaceId)
-    .catch((): { id: string }[] => [])
+    .catch((): { id: string }[] => []);
   await Promise.all(
-    agents.map(({ id }) =>
-      callAgent(id, "/creature/wardrobe", { method: "POST" }).catch(() => undefined),
-    ),
-  )
+    agents.map(({ id }) => callAgent(id, "/creature/wardrobe", { method: "POST" }).catch(() => undefined)),
+  );
 }
 
 /** Put things in the workspace's wardrobe that came from somewhere other than a box. */
-export async function addToWardrobe(
-  workspaceId: string,
-  items: readonly string[],
-  foundBy: string,
-): Promise<void> {
-  const known = items.filter((item) => wearItem(item) !== undefined)
-  if (known.length === 0) return
-  const { db } = getPlatform()
-  const now = Date.now()
-  await ensure(db, workspaceId, now)
+export async function addToWardrobe(workspaceId: string, items: readonly string[], foundBy: string): Promise<void> {
+  const known = items.filter((item) => wearItem(item) !== undefined);
+  if (known.length === 0) return;
+  const { db } = getPlatform();
+  const now = Date.now();
+  await ensure(db, workspaceId, now);
   await db.batch([
     ...known.map((item) => ({
       sql: `INSERT OR IGNORE INTO dc_wardrobe_items (workspace_id, item_id, found_by, found_at)
@@ -226,46 +217,46 @@ export async function addToWardrobe(
       sql: "UPDATE dc_wardrobes SET version = version + 1 WHERE workspace_id = ?",
       params: [workspaceId],
     },
-  ])
-  await tellWardrobeChanged(workspaceId)
+  ]);
+  await tellWardrobeChanged(workspaceId);
 }
 
 /** Boxes that treats on a Janet's own page filled, for its workspace. */
 export async function addSharedBoxes(workspaceId: string, count: number): Promise<void> {
-  if (count <= 0) return
-  const { db } = getPlatform()
-  await ensure(db, workspaceId, Date.now())
+  if (count <= 0) return;
+  const { db } = getPlatform();
+  await ensure(db, workspaceId, Date.now());
   await db.run(
     `UPDATE dc_wardrobes SET boxes = boxes + ?, shared = shared + ?, version = version + 1
       WHERE workspace_id = ?`,
     count,
     count,
     workspaceId,
-  )
-  await tellWardrobeChanged(workspaceId)
+  );
+  await tellWardrobeChanged(workspaceId);
 }
 
 /** Whether the workspace's wardrobe has everything there is, which is when treats fill no box. */
 export async function wardrobeIsFull(workspaceId: string): Promise<boolean> {
-  return hasEverything((await wardrobeOf(workspaceId)).owned)
+  return hasEverything((await wardrobeOf(workspaceId)).owned);
 }
 
 /** An agent's creature, with its workspace's wardrobe. */
 async function creatureOf(access: AgentAccess): Promise<CreatureState | undefined> {
-  const own = await agentCreature(access.id)
-  if (own === undefined) return undefined
+  const own = await agentCreature(access.id);
+  if (own === undefined) return undefined;
   return {
     fed: own.fed,
     joy: own.joy,
     outfit: own.outfit,
     ...(await wardrobeOf(access.workspaceId)),
-  }
+  };
 }
 
 const answer = async (access: AgentAccess) => {
-  const creature = await creatureOf(access)
-  return creature === undefined ? fail(502, "The Janet could not be reached.") : json(creature)
-}
+  const creature = await creatureOf(access);
+  return creature === undefined ? fail(502, "The Janet could not be reached.") : json(creature);
+};
 
 /**
  * `/api/agents/:id/creature…`: its creature, which the agent keeps what is its own of, and its
@@ -277,38 +268,38 @@ export async function creatureRoute(
   method: string,
   body: ArrayBuffer | undefined,
 ): Promise<Response> {
-  const [, what] = route
-  if (route.length > 2) return fail(404, "Not found")
-  if (what === undefined && method === "GET") return answer(access)
+  const [, what] = route;
+  if (route.length > 2) return fail(404, "Not found");
+  if (what === undefined && method === "GET") return answer(access);
   if (what === "feed" && method === "POST") {
-    const response = await callAgent(access.id, "/creature/feed", { method: "POST" })
-    if (!response.ok) return response
-    return answer(access)
+    const response = await callAgent(access.id, "/creature/feed", { method: "POST" });
+    if (!response.ok) return response;
+    return answer(access);
   }
   if (what === "open" && method === "POST") {
-    const item = await openWardrobeBox(access.workspaceId, access.id)
-    if (item === undefined) return fail(409, "There is no box to open", "no_box")
-    await tellWardrobeChanged(access.workspaceId)
-    const creature = await creatureOf(access)
-    if (creature === undefined) return fail(502, "The Janet could not be reached.")
-    return json({ item, creature })
+    const item = await openWardrobeBox(access.workspaceId, access.id);
+    if (item === undefined) return fail(409, "There is no box to open", "no_box");
+    await tellWardrobeChanged(access.workspaceId);
+    const creature = await creatureOf(access);
+    if (creature === undefined) return fail(502, "The Janet could not be reached.");
+    return json({ item, creature });
   }
   if (what === "outfit" && method === "PUT") {
-    let input: { outfit?: unknown }
+    let input: { outfit?: unknown };
     try {
-      input = JSON.parse(new TextDecoder().decode(body ?? new ArrayBuffer(0)))
+      input = JSON.parse(new TextDecoder().decode(body ?? new ArrayBuffer(0)));
     } catch {
-      return fail(400, "That is not an outfit.")
+      return fail(400, "That is not an outfit.");
     }
-    const parsed = parseOutfit(input?.outfit, (await wardrobeOf(access.workspaceId)).owned)
-    if ("error" in parsed) return fail(400, parsed.error)
+    const parsed = parseOutfit(input?.outfit, (await wardrobeOf(access.workspaceId)).owned);
+    if ("error" in parsed) return fail(400, parsed.error);
     const response = await callAgent(access.id, "/creature/outfit", {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ outfit: parsed.outfit }),
-    })
-    if (!response.ok) return response
-    return answer(access)
+    });
+    if (!response.ok) return response;
+    return answer(access);
   }
-  return fail(404, "Not found")
+  return fail(404, "Not found");
 }

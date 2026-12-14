@@ -1,77 +1,75 @@
-import { canConfigureAgent, HOUSEHOLD_WORKSPACE_ID } from "@do-computer/protocol"
-import { useQueryClient } from "@tanstack/react-query"
-import { useRouter } from "expo-router"
-import { useState } from "react"
-import { ActivityIndicator, View } from "react-native"
-import { useAgents, useMe, useWorkspaces } from "@/lib/queries"
-import { setAgentId } from "@/lib/session"
-import { useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { forgetPush, useNotificationsState } from "@/settings/notifications"
-import { count } from "@/settings/who"
-import { Button, confirm, Face, HeaderItems, Row, Screen, Section, Text, Tile } from "@/ui"
-import { Avatar } from "@/ui/avatar"
+import { canConfigureAgent, HOUSEHOLD_WORKSPACE_ID } from "@do-computer/protocol";
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { useAgents, useMe, useWorkspaces } from "@/lib/queries";
+import { setAgentId } from "@/lib/session";
+import { useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { forgetPush, useNotificationsState } from "@/settings/notifications";
+import { count } from "@/settings/who";
+import { Button, confirm, Face, HeaderItems, Row, Screen, Section, Text, Tile } from "@/ui";
+import { Avatar } from "@/ui/avatar";
 
 /** The address of the server without its scheme: "do.computer". */
 const hostOf = (server: string) => {
   try {
-    return new URL(server).host
+    return new URL(server).host;
   } catch {
-    return server
+    return server;
   }
-}
+};
 
 /**
  * The first page of the settings sheet: what is the person's own, then the workspaces and the
  * agents to go inside, in the order of the web's one settings window.
  */
 export default function Settings() {
-  const theme = useTheme()
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const { client, auth, server } = useSession()
-  const me = useMe()
-  const workspaces = useWorkspaces()
-  const agents = useAgents()
-  const [notifications] = useNotificationsState()
-  const [leaving, setLeaving] = useState(false)
+  const theme = useTheme();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { client, auth, server } = useSession();
+  const me = useMe();
+  const workspaces = useWorkspaces();
+  const agents = useAgents();
+  const [notifications] = useNotificationsState();
+  const [leaving, setLeaving] = useState(false);
 
   /** Close the sheet, then go somewhere in the app behind it. */
   const leaveFor = (href: string) => {
-    router.dismiss()
-    router.push(href as never)
-  }
+    router.dismiss();
+    router.push(href as never);
+  };
 
   const signOut = async () => {
-    if (!(await confirm({ title: "Sign out of Janet?", action: "Sign out" }))) return
-    setLeaving(true)
+    if (!(await confirm({ title: "Sign out of Janet?", action: "Sign out" }))) return;
+    setLeaving(true);
     // While the session still stands: the server is told to stop notifying this phone.
-    await forgetPush(client)
-    await auth.signOut().catch(() => {})
-    queryClient.clear()
-    setAgentId(null)
+    await forgetPush(client);
+    await auth.signOut().catch(() => {});
+    queryClient.clear();
+    setAgentId(null);
     // The server's address is kept, so that signing in again starts from it.
-    router.replace("/connect")
-  }
+    router.replace("/connect");
+  };
 
-  const user = me.data?.user
-  const list = workspaces.data?.workspaces ?? []
-  const invitations = workspaces.data?.invitations ?? []
-  const household = list.find((workspace) => workspace.id === HOUSEHOLD_WORKSPACE_ID)
+  const user = me.data?.user;
+  const list = workspaces.data?.workspaces ?? [];
+  const invitations = workspaces.data?.invitations ?? [];
+  const household = list.find((workspace) => workspace.id === HOUSEHOLD_WORKSPACE_ID);
   // Only agents whose settings this person can open.
   const place = (workspaceId: string | undefined) => {
-    const at = list.findIndex((workspace) => workspace.id === workspaceId)
-    return at === -1 ? list.length : at
-  }
+    const at = list.findIndex((workspace) => workspace.id === workspaceId);
+    return at === -1 ? list.length : at;
+  };
   const inOrder = (agents.data ?? [])
     .filter((agent) => canConfigureAgent(agent.id, household))
-    .sort((a, b) => place(a.workspaceId) - place(b.workspaceId))
+    .sort((a, b) => place(a.workspaceId) - place(b.workspaceId));
 
   return (
     <Screen>
-      <HeaderItems
-        items={[{ label: "Done", text: "Done", prominent: true, onPress: () => router.dismiss() }]}
-      />
+      <HeaderItems items={[{ label: "Done", text: "Done", prominent: true, onPress: () => router.dismiss() }]} />
       {user === undefined ? (
         <ActivityIndicator style={{ marginVertical: 24 }} />
       ) : (
@@ -115,23 +113,21 @@ export default function Settings() {
             (agents.data ?? []).filter((agent) => agent.workspaceId === workspace.id).length,
             "Janet",
             "Janets",
-          )
-          const team = workspace.kind === "team"
+          );
+          const team = workspace.kind === "team";
           return (
             <Row
               key={workspace.id}
               lead={<Tile name={workspace.name} color={team ? workspace.color : theme.tint} />}
               title={workspace.name}
               subtitle={
-                team
-                  ? `Team · ${count(workspace.members.length, "person", "people")} · ${has}`
-                  : `Only you · ${has}`
+                team ? `Team · ${count(workspace.members.length, "person", "people")} · ${has}` : `Only you · ${has}`
               }
               accessibilityLabel={`${workspace.name}: workspace settings`}
               go
               onPress={() => router.push(`/settings/w/${encodeURIComponent(workspace.id)}`)}
             />
-          )
+          );
         })}
         {invitations.map((invitation) => (
           <Row
@@ -139,14 +135,7 @@ export default function Settings() {
             lead={<Tile name={invitation.workspace.name} color={invitation.workspace.color} />}
             title={invitation.workspace.name}
             subtitle={`${invitation.invitedBy.name} invited you`}
-            tail={
-              <Button
-                kind="grey"
-                size="small"
-                title="View"
-                onPress={() => leaveFor(`/invite/${invitation.id}`)}
-              />
-            }
+            tail={<Button kind="grey" size="small" title="View" onPress={() => leaveFor(`/invite/${invitation.id}`)} />}
           />
         ))}
         <Row title="New team" tone="tint" onPress={() => leaveFor("/new-team")} />
@@ -158,7 +147,14 @@ export default function Settings() {
             key={agent.id}
             lead={
               <View style={{ width: 34, height: 34 }}>
-                <Avatar avatar={agent.avatar} seed={agent.id} outfit={agent.outfit} size={34} hatched={agent.hatched} still />
+                <Avatar
+                  avatar={agent.avatar}
+                  seed={agent.id}
+                  outfit={agent.outfit}
+                  size={34}
+                  hatched={agent.hatched}
+                  still
+                />
               </View>
             }
             title={agent.name ?? "New Janet"}
@@ -188,5 +184,5 @@ export default function Settings() {
         <Row title="Sign out" tone="red" busy={leaving} onPress={() => void signOut()} />
       </Section>
     </Screen>
-  )
+  );
 }

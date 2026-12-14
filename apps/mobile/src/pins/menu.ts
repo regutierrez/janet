@@ -1,12 +1,12 @@
-import { type LibraryListing, pinnedEntries } from "@do-computer/protocol"
-import { useQuery } from "@tanstack/react-query"
-import { useRouter } from "expo-router"
-import { Platform } from "react-native"
-import { keys } from "@/lib/queries"
-import { useSession } from "@/lib/use-session"
-import type { MenuItem } from "@/ui"
-import { pinnedMenuItems } from "./model"
-import { usePins } from "./pins"
+import { type LibraryListing, pinnedEntries } from "@do-computer/protocol";
+import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
+import { Platform } from "react-native";
+import { keys } from "@/lib/queries";
+import { useSession } from "@/lib/use-session";
+import type { MenuItem } from "@/ui";
+import { pinnedMenuItems } from "./model";
+import { usePins } from "./pins";
 
 /**
  * What is pinned to a Janet, as a menu of its own in its chat's More, so that a pin opens from
@@ -14,16 +14,16 @@ import { usePins } from "./pins"
  * pin whose file is gone is there, and cannot be pressed.
  */
 export function usePinnedMenu(agentId: string): MenuItem[] {
-  const { client } = useSession()
-  const router = useRouter()
-  const pins = usePins(agentId)
-  const some = pins !== undefined && pins.length > 0
+  const { client } = useSession();
+  const router = useRouter();
+  const pins = usePins(agentId);
+  const some = pins !== undefined && pins.length > 0;
   const listing = useQuery<LibraryListing>({
     queryKey: keys.library(agentId),
     queryFn: () => client.agent(agentId).libraryListing(),
     enabled: some,
-  }).data
-  if (!some || listing === undefined) return []
+  }).data;
+  if (!some || listing === undefined) return [];
   return [
     {
       title: "Pinned",
@@ -32,5 +32,5 @@ export function usePinnedMenu(agentId: string): MenuItem[] {
         router.push(`/a/${agentId}/library/${file.id}`),
       ),
     },
-  ]
+  ];
 }

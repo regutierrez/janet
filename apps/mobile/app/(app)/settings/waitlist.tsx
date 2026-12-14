@@ -1,35 +1,34 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ActivityIndicator, View } from "react-native"
-import { useSession } from "@/lib/use-session"
-import { Button, errorText, haptic, Row, Screen, Section, tell, Text } from "@/ui"
-import { Avatar } from "@/ui/avatar"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ActivityIndicator, View } from "react-native";
+import { useSession } from "@/lib/use-session";
+import { Button, errorText, haptic, Row, Screen, Section, tell, Text } from "@/ui";
+import { Avatar } from "@/ui/avatar";
 
-const waitlistKey = ["waitlist"] as const
+const waitlistKey = ["waitlist"] as const;
 
-const joined = (at: number) =>
-  new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })
+const joined = (at: number) => new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 /**
  * Who has made an account and is waiting to be let in, for whoever looks after a deployment
  * that has a waiting list. Letting someone in is all there is to do here.
  */
 export default function Waitlist() {
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const list = useQuery({ queryKey: waitlistKey, queryFn: () => client.waitlist.list() })
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const list = useQuery({ queryKey: waitlistKey, queryFn: () => client.waitlist.list() });
   const admit = useMutation({
     mutationFn: (userId: string) => client.waitlist.admit(userId),
     onSuccess: () => haptic.done(),
     onError: (error) => tell("That did not work", errorText(error)),
     onSettled: () => queryClient.invalidateQueries({ queryKey: waitlistKey }),
-  })
-  const data = list.data
-  const people = data?.people ?? []
+  });
+  const data = list.data;
+  const people = data?.people ?? [];
   return (
     <Screen onRefresh={() => void list.refetch()} refreshing={list.isRefetching}>
       <Text variant="subhead" tone="ink2" style={{ marginHorizontal: 32, marginBottom: 18 }}>
-        Anyone can make an account and hatch a Janet. The app itself is for you, the people you
-        invite to a team, and whoever you let in here.
+        Anyone can make an account and hatch a Janet. The app itself is for you, the people you invite to a team, and
+        whoever you let in here.
       </Text>
       {data === undefined && !list.isError ? <ActivityIndicator style={{ marginBottom: 18 }} /> : null}
       <Text
@@ -85,5 +84,5 @@ export default function Waitlist() {
         ))}
       </Section>
     </Screen>
-  )
+  );
 }

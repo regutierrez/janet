@@ -1,4 +1,4 @@
-import type { AgentState } from "@do-computer/client"
+import type { AgentState } from "@do-computer/client";
 import {
   type Avatar,
   type ChatSummary,
@@ -6,46 +6,40 @@ import {
   type NoticePart,
   type SubagentStatus,
   type ToolPart,
-} from "@do-computer/protocol"
-import {
-  CaretRightIcon,
-  CheckCircleIcon,
-  StopCircleIcon,
-  WarningCircleIcon,
-  XIcon,
-} from "@phosphor-icons/react"
-import { useLiveQuery } from "@tanstack/react-db"
-import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
-import { useAtomValue } from "jotai"
-import { useContext, useMemo, useState } from "react"
-import { AgentAvatar } from "@/components/agent-avatar"
-import { Button } from "@/components/ui/button"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { Spinner } from "@/components/ui/spinner"
-import { client } from "@/lib/client"
-import { agentKey, agentsCollection } from "@/lib/collections"
-import { IDLE, type MascotMood, mascotMoodAtom } from "@/lib/mascot"
-import { queryClient } from "@/lib/query"
-import { cn } from "@/lib/utils"
-import { Markdown } from "./markdown.tsx"
-import { AgentIdContext } from "./sent-file.tsx"
+} from "@do-computer/protocol";
+import { CaretRightIcon, CheckCircleIcon, StopCircleIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
+import { useLiveQuery } from "@tanstack/react-db";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useAtomValue } from "jotai";
+import { useContext, useMemo, useState } from "react";
+import { AgentAvatar } from "@/components/agent-avatar";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Spinner } from "@/components/ui/spinner";
+import { client } from "@/lib/client";
+import { agentKey, agentsCollection } from "@/lib/collections";
+import { IDLE, type MascotMood, mascotMoodAtom } from "@/lib/mascot";
+import { queryClient } from "@/lib/query";
+import { cn } from "@/lib/utils";
+import { Markdown } from "./markdown.tsx";
+import { AgentIdContext } from "./sent-file.tsx";
 
 /**
  * What a sub-agent's creature grows from. It has no look of its own on record: its shape comes
  * from which sub-agent it is, so it is the same creature wherever it is drawn.
  */
-export const subagentSeed = (agentId: string, chatId: string) => `${agentId}/sub/${chatId}`
+export const subagentSeed = (agentId: string, chatId: string) => `${agentId}/sub/${chatId}`;
 
 /**
  * A sub-agent's look: its own shape, in the color of the Janet it works for, so that it reads as
  * that Janet's helper and never as another Janet.
  */
 function useSubagentAvatar(agentId: string, chatId: string): Avatar {
-  const { data: agents } = useLiveQuery((q) => q.from({ agent: agentsCollection }))
-  const parent = agents?.find((agent) => agent.id === agentId)
-  const color = (parent?.avatar ?? defaultAvatar(agentId)).color
-  return useMemo(() => ({ color, seed: subagentSeed(agentId, chatId) }), [color, agentId, chatId])
+  const { data: agents } = useLiveQuery((q) => q.from({ agent: agentsCollection }));
+  const parent = agents?.find((agent) => agent.id === agentId);
+  const color = (parent?.avatar ?? defaultAvatar(agentId)).color;
+  return useMemo(() => ({ color, seed: subagentSeed(agentId, chatId) }), [color, agentId, chatId]);
 }
 
 const WORDS: Record<SubagentStatus, string> = {
@@ -54,19 +48,18 @@ const WORDS: Record<SubagentStatus, string> = {
   done: "Reported back",
   stopped: "Stopped",
   failed: "Did not finish",
-}
+};
 
 /** How a sub-agent is getting on, in a word or two. */
-export const subagentWords = (status: SubagentStatus | undefined) => WORDS[status ?? "done"]
+export const subagentWords = (status: SubagentStatus | undefined) => WORDS[status ?? "done"];
 
-export const isAtWork = (status: SubagentStatus | undefined) =>
-  status === "working" || status === "waiting"
+export const isAtWork = (status: SubagentStatus | undefined) => status === "working" || status === "waiting";
 
 const MOODS: Partial<Record<SubagentStatus, MascotMood>> = {
   working: { state: "thinking" },
   waiting: { state: "waiting" },
   failed: { state: "error" },
-}
+};
 
 /** A sub-agent's creature, small. It moves while it is at work and holds still once it is not. */
 export function SubagentFace({
@@ -75,12 +68,12 @@ export function SubagentFace({
   status,
   className,
 }: {
-  agentId: string
-  chatId: string
-  status: SubagentStatus | undefined
-  className?: string
+  agentId: string;
+  chatId: string;
+  status: SubagentStatus | undefined;
+  className?: string;
 }) {
-  const avatar = useSubagentAvatar(agentId, chatId)
+  const avatar = useSubagentAvatar(agentId, chatId);
   return (
     <AgentAvatar
       avatar={avatar}
@@ -90,38 +83,30 @@ export function SubagentFace({
       quiet
       still={!isAtWork(status)}
     />
-  )
+  );
 }
 
 /** A sub-agent's creature, large, doing what its chat on screen says it is doing. */
-export function SubagentHero({
-  agentId,
-  chatId,
-  className,
-}: {
-  agentId: string
-  chatId: string
-  className?: string
-}) {
-  const seed = subagentSeed(agentId, chatId)
-  const avatar = useSubagentAvatar(agentId, chatId)
-  const mood = useAtomValue(mascotMoodAtom(seed))
-  return <AgentAvatar avatar={avatar} seed={seed} className={className} mood={mood} pettable />
+export function SubagentHero({ agentId, chatId, className }: { agentId: string; chatId: string; className?: string }) {
+  const seed = subagentSeed(agentId, chatId);
+  const avatar = useSubagentAvatar(agentId, chatId);
+  const mood = useAtomValue(mascotMoodAtom(seed));
+  return <AgentAvatar avatar={avatar} seed={seed} className={className} mood={mood} pettable />;
 }
 
 function StatusMark({ status }: { status: SubagentStatus | undefined }) {
-  const tone = "size-4 shrink-0 text-muted-foreground"
+  const tone = "size-4 shrink-0 text-muted-foreground";
   switch (status) {
     case "working":
-      return <Spinner className={tone} />
+      return <Spinner className={tone} />;
     case "waiting":
-      return <span className="mx-1 size-2 shrink-0 animate-pulse rounded-full bg-amber-500" />
+      return <span className="mx-1 size-2 shrink-0 animate-pulse rounded-full bg-amber-500" />;
     case "stopped":
-      return <StopCircleIcon className={tone} />
+      return <StopCircleIcon className={tone} />;
     case "failed":
-      return <WarningCircleIcon className="size-4 shrink-0 text-destructive" />
+      return <WarningCircleIcon className="size-4 shrink-0 text-destructive" />;
     default:
-      return <CheckCircleIcon className={tone} />
+      return <CheckCircleIcon className={tone} />;
   }
 }
 
@@ -130,34 +115,34 @@ function useChats(agentId: string): ChatSummary[] {
   const { data } = useQuery<AgentState>({
     queryKey: agentKey(agentId),
     queryFn: () => client.agent(agentId).state(),
-  })
-  return data?.chats ?? []
+  });
+  return data?.chats ?? [];
 }
 
 /** The sub-agents started in one chat, oldest first. */
 export function useSubagents(agentId: string, parentId: string): ChatSummary[] {
-  const chats = useChats(agentId)
+  const chats = useChats(agentId);
   return useMemo(
     () =>
       chats
         .filter((chat) => chat.kind === "subagent" && chat.parentId === parentId)
         .sort((a, b) => a.createdAt - b.createdAt),
     [chats, parentId],
-  )
+  );
 }
 
 /** Stop a sub-agent. Its agent is told that it was stopped. */
 export async function stopSubagent(agentId: string, chatId: string): Promise<void> {
   try {
-    await client.agent(agentId).abort(chatId)
+    await client.agent(agentId).abort(chatId);
   } finally {
-    await queryClient.invalidateQueries({ queryKey: agentKey(agentId) })
+    await queryClient.invalidateQueries({ queryKey: agentKey(agentId) });
   }
 }
 
 /** The way to stop a sub-agent that is at work. It turns while the sub-agent is being told. */
 function StopSubagent({ agentId, subagent }: { agentId: string; subagent: ChatSummary }) {
-  const [stopping, setStopping] = useState(false)
+  const [stopping, setStopping] = useState(false);
   return (
     <Button
       variant="ghost"
@@ -167,27 +152,21 @@ function StopSubagent({ agentId, subagent }: { agentId: string; subagent: ChatSu
       disabled={stopping}
       aria-busy={stopping}
       onClick={() => {
-        setStopping(true)
+        setStopping(true);
         // Stopped, it is no longer at work and this is gone. Still at work, it can be asked again.
         void stopSubagent(agentId, subagent.id)
           .catch(() => {})
-          .finally(() => setStopping(false))
+          .finally(() => setStopping(false));
       }}
       className="mr-1.5 text-muted-foreground hover:text-destructive"
     >
       {stopping ? <Spinner className="size-3.5" /> : <XIcon className="size-3.5" />}
     </Button>
-  )
+  );
 }
 
 /** A chat's sub-agents as a list: each opens its own chat, and one at work can be stopped. */
-export function SubagentRows({
-  agentId,
-  subagents,
-}: {
-  agentId: string
-  subagents: ChatSummary[]
-}) {
+export function SubagentRows({ agentId, subagents }: { agentId: string; subagents: ChatSummary[] }) {
   return (
     <ul aria-label="Sub-agents" className="flex flex-col gap-0.5">
       {subagents.map((subagent) => (
@@ -197,12 +176,7 @@ export function SubagentRows({
             params={{ agentId, chatId: subagent.id }}
             className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2.5 py-1.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
           >
-            <SubagentFace
-              agentId={agentId}
-              chatId={subagent.id}
-              status={subagent.status}
-              className="size-8"
-            />
+            <SubagentFace agentId={agentId} chatId={subagent.id} status={subagent.status} className="size-8" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm">{subagent.title}</span>
               {/* At work, the mark at the end says so: words are for what wants saying. */}
@@ -219,24 +193,16 @@ export function SubagentRows({
             {/* At work, its creature moving says so, beside the way to stop it. */}
             {subagent.status === "working" ? null : <StatusMark status={subagent.status} />}
           </Link>
-          {isAtWork(subagent.status) ? (
-            <StopSubagent agentId={agentId} subagent={subagent} />
-          ) : null}
+          {isAtWork(subagent.status) ? <StopSubagent agentId={agentId} subagent={subagent} /> : null}
         </li>
       ))}
     </ul>
-  )
+  );
 }
 
 /** A chat's sub-agents as small creatures standing by the agent's own. The newest few. */
-export function SubagentBrood({
-  agentId,
-  subagents,
-}: {
-  agentId: string
-  subagents: ChatSummary[]
-}) {
-  if (subagents.length === 0) return null
+export function SubagentBrood({ agentId, subagents }: { agentId: string; subagents: ChatSummary[] }) {
+  if (subagents.length === 0) return null;
   return (
     <div className="-mt-3 flex justify-center gap-1">
       {subagents.slice(-5).map((subagent) => (
@@ -248,25 +214,20 @@ export function SubagentBrood({
           aria-label={`Open ${subagent.title}`}
           className="rounded-xl p-0.5 outline-none hover:bg-surface focus-visible:ring-3 focus-visible:ring-ring/40"
         >
-          <SubagentFace
-            agentId={agentId}
-            chatId={subagent.id}
-            status={subagent.status}
-            className="size-10"
-          />
+          <SubagentFace agentId={agentId} chatId={subagent.id} status={subagent.status} className="size-10" />
         </Link>
       ))}
     </div>
-  )
+  );
 }
 
 /** Where the agent started a sub-agent, in its message: a way into the sub-agent's chat. */
 export function SubagentChip({ part }: { part: ToolPart }) {
-  const agentId = useContext(AgentIdContext)
-  const chats = useChats(agentId ?? "")
-  if (agentId === undefined) return null
-  const { chatId, title } = part.details as { chatId: string; title: string }
-  const status = chats.find((chat) => chat.id === chatId)?.status
+  const agentId = useContext(AgentIdContext);
+  const chats = useChats(agentId ?? "");
+  if (agentId === undefined) return null;
+  const { chatId, title } = part.details as { chatId: string; title: string };
+  const status = chats.find((chat) => chat.id === chatId)?.status;
   return (
     <Link
       to="/a/$agentId/c/$chatId"
@@ -279,7 +240,7 @@ export function SubagentChip({ part }: { part: ToolPart }) {
       <span className="sr-only">{subagentWords(status).toLowerCase()}</span>
       <StatusMark status={status} />
     </Link>
-  )
+  );
 }
 
 /**
@@ -287,9 +248,9 @@ export function SubagentChip({ part }: { part: ToolPart }) {
  * says what came of it in its own words.
  */
 export function SubagentWord({ part }: { part: NoticePart }) {
-  const agentId = useContext(AgentIdContext)
-  if (agentId === undefined) return null
-  const name = <span className="font-medium text-foreground">{part.text}</span>
+  const agentId = useContext(AgentIdContext);
+  if (agentId === undefined) return null;
+  const name = <span className="font-medium text-foreground">{part.text}</span>;
   return (
     <div className="border-l-2 py-0.5 pl-3 text-sm text-muted-foreground">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -345,5 +306,5 @@ export function SubagentWord({ part }: { part: NoticePart }) {
         </Collapsible>
       )}
     </div>
-  )
+  );
 }

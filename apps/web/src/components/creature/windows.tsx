@@ -1,10 +1,10 @@
-import type { AgentSummary } from "@do-computer/protocol"
-import { useAtom } from "jotai"
-import { useEffect } from "react"
-import { creatureBoxAtom, creatureWardrobeAtom, useCreature } from "@/lib/creature"
-import { useCanConfigureAgent } from "@/lib/workspaces"
-import { BoxWindow } from "./box-window.tsx"
-import { WardrobeWindow } from "./wardrobe-window.tsx"
+import type { AgentSummary } from "@do-computer/protocol";
+import { useAtom } from "jotai";
+import { useEffect } from "react";
+import { creatureBoxAtom, creatureWardrobeAtom, useCreature } from "@/lib/creature";
+import { useCanConfigureAgent } from "@/lib/workspaces";
+import { BoxWindow } from "./box-window.tsx";
+import { WardrobeWindow } from "./wardrobe-window.tsx";
 
 /**
  * The creature's windows, over whichever of its agent's pages is showing: its wardrobe, and a box
@@ -13,26 +13,24 @@ import { WardrobeWindow } from "./wardrobe-window.tsx"
  * there once the box is done with.
  */
 export function CreatureWindows({ agent }: { agent: AgentSummary }) {
-  const [wardrobe, setWardrobe] = useAtom(creatureWardrobeAtom)
-  const [box, setBox] = useAtom(creatureBoxAtom)
-  const canConfigure = useCanConfigureAgent()
-  const creature = useCreature(agent.id, canConfigure && agent.hatched && (wardrobe || box))
+  const [wardrobe, setWardrobe] = useAtom(creatureWardrobeAtom);
+  const [box, setBox] = useAtom(creatureBoxAtom);
+  const canConfigure = useCanConfigureAgent();
+  const creature = useCreature(agent.id, canConfigure && agent.hatched && (wardrobe || box));
   // Another agent's pages start with nothing open over them.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the agent is what it is closed for
   useEffect(() => {
-    setWardrobe(false)
-    setBox(false)
-  }, [agent.id, setWardrobe, setBox])
-  if (!canConfigure || creature === undefined) return null
-  const opening = box ? (
-    <BoxWindow agent={agent} creature={creature} onClose={() => setBox(false)} />
-  ) : null
-  if (!wardrobe) return opening
+    setWardrobe(false);
+    setBox(false);
+  }, [agent.id, setWardrobe, setBox]);
+  if (!canConfigure || creature === undefined) return null;
+  const opening = box ? <BoxWindow agent={agent} creature={creature} onClose={() => setBox(false)} /> : null;
+  if (!wardrobe) return opening;
   // The box is inside the wardrobe and not beside it: a press in a window beside it would be a
   // press outside the wardrobe, which shuts it.
   return (
     <WardrobeWindow agent={agent} creature={creature} onClose={() => setWardrobe(false)}>
       {opening}
     </WardrobeWindow>
-  )
+  );
 }

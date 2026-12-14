@@ -1,38 +1,30 @@
-import { CheckIcon, CopyIcon } from "@phosphor-icons/react"
-import { Link } from "@tanstack/react-router"
-import {
-  Children,
-  type ComponentProps,
-  isValidElement,
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-} from "react"
-import ReactMarkdown, { type Components } from "react-markdown"
-import remarkGfm from "remark-gfm"
-import { agentPrompt, GUIDES, type Guide, headingId, pictureOf } from "@/lib/docs"
-import type { FrontDoor } from "@/lib/front-door"
-import { DOWNLOADS, REPOSITORY } from "@/lib/project"
+import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
+import { Children, type ComponentProps, isValidElement, type ReactNode, useEffect, useRef, useState } from "react";
+import ReactMarkdown, { type Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { agentPrompt, GUIDES, type Guide, headingId, pictureOf } from "@/lib/docs";
+import type { FrontDoor } from "@/lib/front-door";
+import { DOWNLOADS, REPOSITORY } from "@/lib/project";
 
-const plugins = [remarkGfm]
+const plugins = [remarkGfm];
 
 /** The words of a piece of Markdown, without what marks them up. */
 function textOf(node: ReactNode): string {
-  if (typeof node === "string" || typeof node === "number") return String(node)
-  if (Array.isArray(node)) return node.map(textOf).join("")
-  if (isValidElement<{ children?: ReactNode }>(node)) return textOf(node.props.children)
-  return ""
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (isValidElement<{ children?: ReactNode }>(node)) return textOf(node.props.children);
+  return "";
 }
 
 /** Copy something, and say for a moment that it was. */
 function useCopy(): [copied: boolean, copy: (text: string) => void] {
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
-    if (!copied) return
-    const timer = setTimeout(() => setCopied(false), 1600)
-    return () => clearTimeout(timer)
-  }, [copied])
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1600);
+    return () => clearTimeout(timer);
+  }, [copied]);
   return [
     copied,
     (text) => {
@@ -42,14 +34,14 @@ function useCopy(): [copied: boolean, copy: (text: string) => void] {
         .then(
           () => setCopied(true),
           () => {},
-        )
+        );
     },
-  ]
+  ];
 }
 
 /** A block of commands, with a button that copies it. */
 function Commands({ children }: ComponentProps<"pre">) {
-  const [copied, copy] = useCopy()
+  const [copied, copy] = useCopy();
   return (
     <div className="dx-code">
       <pre>{children}</pre>
@@ -62,13 +54,13 @@ function Commands({ children }: ComponentProps<"pre">) {
         {copied ? <CheckIcon weight="bold" /> : <CopyIcon />}
       </button>
     </div>
-  )
+  );
 }
 
 /** A step to the person's own hands is written `**Needs you:**`, and shown as a mark. */
-const NEEDS = "Needs you:"
+const NEEDS = "Needs you:";
 /** How to tell a step worked is a paragraph that starts with this, and is shown with a tick. */
-const CHECK = "Check: "
+const CHECK = "Check: ";
 
 /**
  * What a guide's Markdown is drawn with. Everything a guide shows is ordinary Markdown in its
@@ -78,45 +70,41 @@ const components: Components = {
   h2: ({ children }) => <h2 id={headingId(textOf(children))}>{children}</h2>,
   pre: Commands,
   strong: ({ children }) =>
-    textOf(children) === NEEDS ? (
-      <span className="dx-needs">Needs you</span>
-    ) : (
-      <strong>{children}</strong>
-    ),
+    textOf(children) === NEEDS ? <span className="dx-needs">Needs you</span> : <strong>{children}</strong>,
   p: ({ children }) => {
-    const [first, ...rest] = Children.toArray(children)
-    if (typeof first !== "string" || !first.startsWith(CHECK)) return <p>{children}</p>
+    const [first, ...rest] = Children.toArray(children);
+    if (typeof first !== "string" || !first.startsWith(CHECK)) return <p>{children}</p>;
     return (
       <p className="dx-check">
         <span className="sr-only">{CHECK}</span>
         {first.slice(CHECK.length)}
         {rest}
       </p>
-    )
+    );
   },
   // A picture is named by its place beside the guide, and shown from where the app keeps it.
   // It is smaller here than it was taken, so pressing it opens it whole.
   img: ({ src, alt = "" }) => {
-    const named = typeof src === "string" ? src : ""
-    const at = pictureOf(named) ?? named
+    const named = typeof src === "string" ? src : "";
+    const at = pictureOf(named) ?? named;
     return (
       <a className="dx-picture" href={at} target="_blank" rel="noreferrer">
         <img src={at} alt={alt} />
       </a>
-    )
+    );
   },
   a: ({ href = "", children }) => {
     // Another guide, written the way it is linked on GitHub: by its file.
-    const guide = /^(?:\.\/)?([a-z0-9-]+)\.md(#.*)?$/.exec(href)
-    if (guide !== null) return <a href={`/docs/${guide[1]}${guide[2] ?? ""}`}>{children}</a>
-    if (href.startsWith("#")) return <a href={href}>{children}</a>
+    const guide = /^(?:\.\/)?([a-z0-9-]+)\.md(#.*)?$/.exec(href);
+    if (guide !== null) return <a href={`/docs/${guide[1]}${guide[2] ?? ""}`}>{children}</a>;
+    if (href.startsWith("#")) return <a href={href}>{children}</a>;
     return (
       <a href={href} target="_blank" rel="noreferrer">
         {children}
       </a>
-    )
+    );
   },
-}
+};
 
 /** Every guide, and under the open one its sections, the one being read marked. */
 function Guides({ guide, at }: { guide: Guide; at: string | undefined }) {
@@ -131,11 +119,7 @@ function Guides({ guide, at }: { guide: Guide; at: string | undefined }) {
             </Link>
             <div className="dx-parts">
               {other.sections.map((section) => (
-                <a
-                  key={section.id}
-                  href={`#${section.id}`}
-                  aria-current={section.id === at ? "location" : undefined}
-                >
+                <a key={section.id} href={`#${section.id}`} aria-current={section.id === at ? "location" : undefined}>
                   {section.title}
                 </a>
               ))}
@@ -148,7 +132,7 @@ function Guides({ guide, at }: { guide: Guide; at: string | undefined }) {
         ),
       )}
     </nav>
-  )
+  );
 }
 
 /** What the card beside a guide says: whose agent the words are for, and what it then does. */
@@ -157,30 +141,30 @@ function handOffOf(guide: Guide): { title: string; lead: string } {
     return {
       title: "Have an agent set it up",
       lead: "Paste this into Claude Code, Codex or any agent with a terminal. It asks you for the few things only you can give.",
-    }
+    };
   }
   if (guide.slug === "apps") {
     return {
       title: "Or ask your Janet",
       lead: "Say this to your Janet. It asks to add Apps, and a Sign in button appears beside the chat.",
-    }
+    };
   }
   return {
     title: "Have an agent follow it",
     lead: "Paste this into Claude Code, Codex or any agent with a terminal. It asks you for the few things only you can give.",
-  }
+  };
 }
 
 /** The way to hand a guide to an agent: the words to give it, and the file itself. */
 function HandOff({ guide, origin }: { guide: Guide; origin: string }) {
-  const [promptCopied, copyPrompt] = useCopy()
-  const [pageCopied, copyPage] = useCopy()
-  const { title, lead } = handOffOf(guide)
-  const prompt = agentPrompt(origin, guide)
-  const file = `${guide.slug}.md`
+  const [promptCopied, copyPrompt] = useCopy();
+  const [pageCopied, copyPage] = useCopy();
+  const { title, lead } = handOffOf(guide);
+  const prompt = agentPrompt(origin, guide);
+  const file = `${guide.slug}.md`;
   // The address is kept in two pieces that each stay whole, so that it breaks before the file.
-  const address = `${origin}/docs/${file}`
-  const [before, after] = prompt.split(address)
+  const address = `${origin}/docs/${file}`;
+  const [before, after] = prompt.split(address);
   return (
     <div className="dx-card">
       <h2>{title}</h2>
@@ -209,7 +193,7 @@ function HandOff({ guide, origin }: { guide: Guide; origin: string }) {
         <a href={`/docs/${file}`}>View as Markdown</a>
       </div>
     </div>
-  )
+  );
 }
 
 /**
@@ -218,25 +202,25 @@ function HandOff({ guide, origin }: { guide: Guide; origin: string }) {
  * day and by night, and is what scrolls, since the app's own pages never scroll the window.
  */
 export function Docs({ guide, door, origin }: { guide: Guide; door: FrontDoor; origin: string }) {
-  const scroller = useRef<HTMLElement>(null)
-  const menu = useRef<HTMLDetailsElement>(null)
+  const scroller = useRef<HTMLElement>(null);
+  const menu = useRef<HTMLDetailsElement>(null);
   /** The section being read: the last one whose heading has reached the top. */
-  const [at, setAt] = useState<string>()
+  const [at, setAt] = useState<string>();
   useEffect(() => {
-    const page = scroller.current
-    if (page === null) return
+    const page = scroller.current;
+    if (page === null) return;
     const read = () => {
-      let found: string | undefined
+      let found: string | undefined;
       for (const section of guide.sections) {
-        const heading = document.getElementById(section.id)
-        if (heading !== null && heading.getBoundingClientRect().top < 150) found = section.id
+        const heading = document.getElementById(section.id);
+        if (heading !== null && heading.getBoundingClientRect().top < 150) found = section.id;
       }
-      setAt(found)
-    }
-    read()
-    page.addEventListener("scroll", read, { passive: true })
-    return () => page.removeEventListener("scroll", read)
-  }, [guide])
+      setAt(found);
+    };
+    read();
+    page.addEventListener("scroll", read, { passive: true });
+    return () => page.removeEventListener("scroll", read);
+  }, [guide]);
 
   return (
     <main className="dx" ref={scroller}>
@@ -279,7 +263,7 @@ export function Docs({ guide, door, origin }: { guide: Guide; door: FrontDoor; o
         <div
           onClick={(event) => {
             if (event.target instanceof HTMLAnchorElement && menu.current !== null) {
-              menu.current.open = false
+              menu.current.open = false;
             }
           }}
         >
@@ -322,5 +306,5 @@ export function Docs({ guide, door, origin }: { guide: Guide; door: FrontDoor; o
         <Link to="/login">Sign in</Link>
       </footer>
     </main>
-  )
+  );
 }

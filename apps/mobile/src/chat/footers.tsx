@@ -1,9 +1,9 @@
-import type { Person } from "@do-computer/protocol"
-import type { ReactNode } from "react"
-import { View } from "react-native"
-import { radius, useTheme } from "@/lib/theme"
-import { Button, Faces, Glass, Text } from "@/ui"
-import { names } from "./chats"
+import type { Person } from "@do-computer/protocol";
+import type { ReactNode } from "react";
+import { View } from "react-native";
+import { radius, useTheme } from "@/lib/theme";
+import { Button, Faces, Glass, Text } from "@/ui";
+import { names } from "./chats";
 
 /**
  * Where the message box would be in a chat that is read here and not written in: who does
@@ -14,9 +14,9 @@ export function ReadOnlyFoot({
   words,
   action,
 }: {
-  face?: ReactNode
-  words: string
-  action?: { title: string; onPress: () => void } | undefined
+  face?: ReactNode;
+  words: string;
+  action?: { title: string; onPress: () => void } | undefined;
 }) {
   return (
     <Glass
@@ -44,13 +44,13 @@ export function ReadOnlyFoot({
         />
       )}
     </Glass>
-  )
+  );
 }
 
 /** Who else in the team is writing in this chat right now. */
 export function TypingLine({ people }: { people: readonly Person[] }) {
-  const theme = useTheme()
-  if (people.length === 0) return null
+  const theme = useTheme();
+  if (people.length === 0) return null;
   return (
     <View
       accessibilityRole="text"
@@ -62,5 +62,5 @@ export function TypingLine({ people }: { people: readonly Person[] }) {
         {names(people)} {people.length === 1 ? "is" : "are"} typing…
       </Text>
     </View>
-  )
+  );
 }

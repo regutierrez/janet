@@ -88,7 +88,7 @@ import {
   type WorkspaceRole,
   type WorkspacesState,
   type WorkspaceSummary,
-} from "@do-computer/protocol"
+} from "@do-computer/protocol";
 
 export class ApiError extends Error {
   constructor(
@@ -96,7 +96,7 @@ export class ApiError extends Error {
     message: string,
     readonly code?: string,
   ) {
-    super(message)
+    super(message);
   }
 }
 
@@ -108,152 +108,147 @@ import {
   type StreamStatus,
   type Subscription,
   whenUnattended,
-} from "./attention.ts"
-import { createFollowing, type SocketConstructor } from "./follow.ts"
-export {
-  type AppDisplayMode,
-  type AppHostContext,
-  type AppHostOptions,
-  createAppHost,
-} from "./app-host.ts"
+} from "./attention.ts";
+import { createFollowing, type SocketConstructor } from "./follow.ts";
+export { type AppDisplayMode, type AppHostContext, type AppHostOptions, createAppHost } from "./app-host.ts";
 
-export type { Attention, StreamStatus, Subscription } from "./attention.ts"
-export type { SocketConstructor, SocketLike } from "./follow.ts"
-export * from "./call.ts"
-export { type Heard, pieces, readVoiceEvent, voiceClose, voiceReply } from "./call-events.ts"
-export { playCallScript } from "./call-script.ts"
-export { addWords, NOTHING_SAID, type Said, takePause, takePauses, turnDone } from "./call-said.ts"
+export type { Attention, StreamStatus, Subscription } from "./attention.ts";
+export type { SocketConstructor, SocketLike } from "./follow.ts";
+export * from "./call.ts";
+export { type Heard, pieces, readVoiceEvent, voiceClose, voiceReply } from "./call-events.ts";
+export { playCallScript } from "./call-script.ts";
+export { addWords, NOTHING_SAID, type Said, takePause, takePauses, turnDone } from "./call-said.ts";
 
 export type ClientOptions = {
   /** Origin of the deployment, or "" for same-origin requests from the web app. */
-  readonly baseUrl: string
+  readonly baseUrl: string;
   /** `fetch` to use. Pass `expo/fetch` on React Native, whose global fetch cannot stream. */
-  readonly fetch?: typeof fetch
+  readonly fetch?: typeof fetch;
   /** Extra headers per request, for example a session cookie on platforms without a cookie jar. */
-  readonly headers?: () => Record<string, string> | Promise<Record<string, string>>
+  readonly headers?: () => Record<string, string> | Promise<Record<string, string>>;
   /**
    * Whether the platform's own cookie jar is used. Default `include`; pass `omit` when `headers`
    * carries the session, so it is not sent twice.
    */
-  readonly credentials?: RequestCredentials
+  readonly credentials?: RequestCredentials;
   /**
    * Whether anyone is looking, where the platform can tell: a browser's tab can be hidden. A
    * stream nobody has looked at for a while is let go of, and asked for again when someone
    * does. Without this, streams are kept for as long as they are subscribed to.
    */
-  readonly attention?: Attention
+  readonly attention?: Attention;
   /** How long nobody has to have been looking before a stream is let go of. Default a minute. */
-  readonly restAfterMs?: number
+  readonly restAfterMs?: number;
   /**
    * Follow agents over WebSockets where they can be had, and over event streams where not. A
    * socket does not keep an agent in memory on the server as a stream does. Needs a platform
    * whose WebSockets carry the session, which is a browser on the app's own address, or a
    * `webSocket` that sends it.
    */
-  readonly sockets?: boolean
+  readonly sockets?: boolean;
   /**
    * `WebSocket` to use, for following agents, for presence and for the feed. Default: the
    * platform's. A phone passes one that sends its session cookie, which its own does not.
    */
-  readonly webSocket?: SocketConstructor
-}
+  readonly webSocket?: SocketConstructor;
+};
 
 export type Me = {
-  user: { id: string; email: string; name: string; image?: string | null }
-  google: boolean
-  github: boolean
-  signup: "open" | "invite" | "waitlist"
+  user: { id: string; email: string; name: string; image?: string | null };
+  google: boolean;
+  github: boolean;
+  signup: "open" | "invite" | "waitlist";
   /** Whether they may sign the deployment itself in to model providers, for everyone's agents. */
-  admin?: boolean
+  admin?: boolean;
   /** They have an account and are on the waiting list: the app itself is not theirs to use yet. */
-  waiting?: boolean
+  waiting?: boolean;
   /** The Janet they hatched or claimed, until it is their agent. */
-  dood?: Dood
-}
+  dood?: Dood;
+};
 
 /** Someone on the waiting list, as those who run the deployment see them. */
 export type WaitingPerson = {
-  id: string
-  name: string
-  email: string
-  joinedAt: number
-  dood: { id: string; name: string; color: string; seed: string } | null
-}
+  id: string;
+  name: string;
+  email: string;
+  joinedAt: number;
+  dood: { id: string; name: string; color: string; seed: string } | null;
+};
 
 /** Everything about one agent that is not a chat transcript. */
 export type AgentState = {
-  agent: AgentSummary
+  agent: AgentSummary;
   /** The user's IANA timezone as the agent knows it. */
-  timezone: string | null
+  timezone: string | null;
   /** The team that shares it, by name. Null: it is one person's. */
-  team?: string | null
-  soul: string
-  user: string
-  memory: string
-  limits: { memory: number; user: number }
-  chats: ChatSummary[]
-}
+  team?: string | null;
+  soul: string;
+  user: string;
+  memory: string;
+  limits: { memory: number; user: number };
+  chats: ChatSummary[];
+};
 
 export type AgentPatch = {
-  name?: string
-  tagline?: string
-  avatar?: Avatar
-  soul?: string
-  user?: string
-  memory?: string
-  model?: string
+  name?: string;
+  tagline?: string;
+  avatar?: Avatar;
+  soul?: string;
+  user?: string;
+  memory?: string;
+  model?: string;
   /** How hard it thinks before it answers. Applies from its next reply. */
-  thinking?: ThinkingLevel
-  timezone?: string
+  thinking?: ThinkingLevel;
+  timezone?: string;
   /** Its owner has watched it hatch. There is no putting it back in its egg. */
-  hatched?: true
+  hatched?: true;
   /** The voice it speaks in on a call. Null: the one picked for it by its id. */
-  voice?: string | null
-}
+  voice?: string | null;
+};
 
 /** A computer waiting to be paired, as shown to the user before they agree. */
 export type PairingRequest = {
-  code: string
-  name: string
-  platform: string
-  hostname: string
-  home: string
-  readOnly: boolean
-}
+  code: string;
+  name: string;
+  platform: string;
+  hostname: string;
+  home: string;
+  readOnly: boolean;
+};
 
 /** A place in a team's presence: say where this tab is, and stop. */
-export type PresenceLink = Subscription & { update(where: PresenceUpdate): void }
+export type PresenceLink = Subscription & { update(where: PresenceUpdate): void };
 
 /** How often a presence socket is pinged, so that whatever is between it and the server keeps it. */
-const PRESENCE_PING_MS = 30_000
+const PRESENCE_PING_MS = 30_000;
 
 /** How long a stream may say nothing, heartbeats included, before it is taken for lost. */
-const STREAM_SILENCE_MS = 3 * SSE_HEARTBEAT_MS
+const STREAM_SILENCE_MS = 3 * SSE_HEARTBEAT_MS;
 
 export function createClient(options: ClientOptions) {
-  const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis)
+  const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
 
   async function send(path: string, init: RequestInit = {}): Promise<Response> {
-    const headers = new Headers(init.headers)
+    const headers = new Headers(init.headers);
     for (const [name, value] of Object.entries((await options.headers?.()) ?? {})) {
-      headers.set(name, value)
+      headers.set(name, value);
     }
     if (init.body !== undefined && !headers.has("content-type")) {
-      headers.set("content-type", "application/json")
+      headers.set("content-type", "application/json");
     }
     return doFetch(`${options.baseUrl}${path}`, {
       credentials: options.credentials ?? "include",
       ...init,
       headers,
-    })
+    });
   }
 
   async function request<T>(path: string, init?: RequestInit): Promise<T> {
-    const response = await send(path, init)
+    const response = await send(path, init);
     if (!response.ok) {
-      let body: Partial<ApiErrorBody> & { message?: string } = {}
+      let body: Partial<ApiErrorBody> & { message?: string } = {};
       try {
-        body = await response.json()
+        body = await response.json();
       } catch {
         // Not every failure has a JSON body.
       }
@@ -261,15 +256,14 @@ export function createClient(options: ClientOptions) {
         response.status,
         body.error ?? body.message ?? `Request failed (${response.status})`,
         body.code,
-      )
+      );
     }
-    return (await response.json()) as T
+    return (await response.json()) as T;
   }
 
   const post = <T>(path: string, body?: unknown) =>
-    request<T>(path, { method: "POST", body: JSON.stringify(body ?? {}) })
-  const patch = <T>(path: string, body: unknown) =>
-    request<T>(path, { method: "PATCH", body: JSON.stringify(body) })
+    request<T>(path, { method: "POST", body: JSON.stringify(body ?? {}) });
+  const patch = <T>(path: string, body: unknown) => request<T>(path, { method: "PATCH", body: JSON.stringify(body) });
 
   /**
    * Follow a server-sent event stream until closed, reconnecting with backoff. Every connection
@@ -282,70 +276,70 @@ export function createClient(options: ClientOptions) {
     onEvent: (event: T) => void,
     onStatus?: (status: StreamStatus) => void,
   ): Subscription {
-    const controller = new AbortController()
-    let attempt = 0
+    const controller = new AbortController();
+    let attempt = 0;
     const run = async () => {
-      onStatus?.("connecting")
+      onStatus?.("connecting");
       while (!controller.signal.aborted) {
         // Each connection can be given up by itself, without closing the subscription.
-        const lost = new AbortController()
-        const give = () => lost.abort()
-        controller.signal.addEventListener("abort", give)
-        let silence: ReturnType<typeof setTimeout> | undefined
+        const lost = new AbortController();
+        const give = () => lost.abort();
+        controller.signal.addEventListener("abort", give);
+        let silence: ReturnType<typeof setTimeout> | undefined;
         // A connection can die without ending: a laptop that slept, a network that changed.
         // The server is never this quiet, so one that is has gone, and is asked for again.
         // That goes for one that was never answered too: a server that is stuck says nothing.
         const hear = () => {
-          clearTimeout(silence)
-          silence = setTimeout(() => lost.abort(), STREAM_SILENCE_MS)
-        }
-        hear()
+          clearTimeout(silence);
+          silence = setTimeout(() => lost.abort(), STREAM_SILENCE_MS);
+        };
+        hear();
         // A stream nobody is looking at is let go of. Whoever comes back gets where things
         // stand from the first event of the next connection, as after any other break.
-        let resting = false
-        const attention = options.attention
+        let resting = false;
+        const attention = options.attention;
         const unrest =
           attention === undefined
             ? undefined
             : whenUnattended(attention, options.restAfterMs ?? REST_AFTER_MS, () => {
-                resting = true
-                lost.abort()
-              })
+                resting = true;
+                lost.abort();
+              });
         try {
           const response = await send(path, {
             headers: { accept: "text/event-stream" },
             signal: lost.signal,
-          })
+          });
           // A refused stream will be refused again; only transport failures are retried.
           if (response.status >= 400 && response.status < 500) {
-            onStatus?.("closed")
-            return
+            onStatus?.("closed");
+            return;
           }
-          if (!response.ok || response.body === null) throw new Error(`HTTP ${response.status}`)
-          attempt = 0
-          onStatus?.("open")
-          hear()
-          for await (const event of readSse<T>(response.body, hear)) onEvent(event)
+          if (!response.ok || response.body === null) throw new Error(`HTTP ${response.status}`);
+          attempt = 0;
+          onStatus?.("open");
+          hear();
+          for await (const event of readSse<T>(response.body, hear)) onEvent(event);
         } catch {
           // Fall through to reconnect.
         } finally {
-          clearTimeout(silence)
-          unrest?.()
-          controller.signal.removeEventListener("abort", give)
+          clearTimeout(silence);
+          unrest?.();
+          controller.signal.removeEventListener("abort", give);
         }
-        if (controller.signal.aborted) break
+        if (controller.signal.aborted) break;
         if (resting && options.attention !== undefined) {
           // Not a failure, so it is not said to be one, and there is nothing to back off from.
-          await attended(options.attention, controller.signal)
-          continue
+          await attended(options.attention, controller.signal);
+          continue;
         }
-        onStatus?.("reconnecting")
-        await new Promise((resolve) => setTimeout(resolve, reconnectDelay(attempt++)))
+        onStatus?.("reconnecting");
+        await new Promise((resolve) => setTimeout(resolve, reconnectDelay(attempt++)));
       }
-      onStatus?.("closed")
-    }
-    void run()
-    return { close: () => controller.abort() }
+      onStatus?.("closed");
+    };
+    void run();
+    return { close: () => controller.abort() };
   }
 
   /** A chat by its event stream: its state as a client holds it, after every change. */
@@ -355,28 +349,27 @@ export function createClient(options: ClientOptions) {
     onState: (state: ChatState) => void,
     onStatus?: (status: StreamStatus) => void,
   ): Subscription => {
-    let state = EMPTY_CHAT
+    let state = EMPTY_CHAT;
     return stream<ChatEvent>(
       `/api/agents/${encodeURIComponent(agentId)}/chats/${chatId}/events`,
       (event) => {
-        state = reduceChat(state, event)
-        onState(state)
+        state = reduceChat(state, event);
+        onState(state);
       },
       onStatus,
-    )
-  }
+    );
+  };
   const agentStream = (
     agentId: string,
     onEvent: (event: AgentEvent) => void,
     onStatus?: (status: StreamStatus) => void,
-  ): Subscription =>
-    stream<AgentEvent>(`/api/agents/${encodeURIComponent(agentId)}/events`, onEvent, onStatus)
+  ): Subscription => stream<AgentEvent>(`/api/agents/${encodeURIComponent(agentId)}/events`, onEvent, onStatus);
 
-  const webSocket = options.webSocket ?? (globalThis as { WebSocket?: SocketConstructor }).WebSocket
+  const webSocket = options.webSocket ?? (globalThis as { WebSocket?: SocketConstructor }).WebSocket;
   // Presence and the feed are sockets of their own. They are opened with the same constructor,
   // so that a platform whose sockets do not carry the session can pass one that does.
-  const Socket = webSocket as unknown as typeof WebSocket
-  const OPEN = 1
+  const Socket = webSocket as unknown as typeof WebSocket;
+  const OPEN = 1;
   const following =
     options.sockets !== true || webSocket === undefined
       ? undefined
@@ -387,15 +380,15 @@ export function createClient(options: ClientOptions) {
           restAfterMs: options.restAfterMs,
           probe: async (agentId) => {
             try {
-              const response = await send(`/api/agents/${encodeURIComponent(agentId)}`)
-              void response.body?.cancel().catch(() => {})
-              return response.status
+              const response = await send(`/api/agents/${encodeURIComponent(agentId)}`);
+              void response.body?.cancel().catch(() => {});
+              return response.status;
             } catch {
-              return undefined
+              return undefined;
             }
           },
           streams: { agent: agentStream, chat: chatStream },
-        })
+        });
 
   return {
     // Both take a signal, so that a page which waits for them can stop waiting.
@@ -403,13 +396,11 @@ export function createClient(options: ClientOptions) {
     /** Janets: creatures hatched with no account, on pages anyone can open. */
     doods: {
       make: (dood: NewDood) => post<MadeDood>("/api/doods", dood),
-      get: async (id: string) =>
-        (await request<{ dood: Dood }>(`/api/doods/${encodeURIComponent(id)}`)).dood,
+      get: async (id: string) => (await request<{ dood: Dood }>(`/api/doods/${encodeURIComponent(id)}`)).dood,
       pat: async (id: string, pats: number) =>
         (await post<{ dood: Dood }>(`/api/doods/${encodeURIComponent(id)}/pats`, { pats })).dood,
       /** Refused with the code `treat_given` where they have given it one today. */
-      treat: async (id: string) =>
-        (await post<{ dood: Dood }>(`/api/doods/${encodeURIComponent(id)}/treat`)).dood,
+      treat: async (id: string) => (await post<{ dood: Dood }>(`/api/doods/${encodeURIComponent(id)}/treat`)).dood,
       claim: async (id: string, key?: string) =>
         (await post<{ dood: Dood }>(`/api/doods/${encodeURIComponent(id)}/claim`, { key })).dood,
       /** It becomes their agent. Answers with the agent's id. */
@@ -438,9 +429,7 @@ export function createClient(options: ClientOptions) {
     models: async (workspaceId?: string) =>
       (
         await request<{ models: ModelOption[] }>(
-          workspaceId === undefined
-            ? "/api/models"
-            : `/api/models?workspaceId=${encodeURIComponent(workspaceId)}`,
+          workspaceId === undefined ? "/api/models" : `/api/models?workspaceId=${encodeURIComponent(workspaceId)}`,
         )
       ).models,
     /** The signed-in user's account settings. */
@@ -468,8 +457,7 @@ export function createClient(options: ClientOptions) {
     createWorkspace: (input: CreateWorkspaceRequest) =>
       post<{ workspace: WorkspaceSummary; invited?: InviteResult }>("/api/workspaces", input),
     /** What an invitation is to, by the token in its link or by its id. */
-    invitation: (key: string) =>
-      request<InvitationPreview>(`/api/invitations/${encodeURIComponent(key)}`),
+    invitation: (key: string) => request<InvitationPreview>(`/api/invitations/${encodeURIComponent(key)}`),
     acceptInvitation: (key: string) =>
       post<{ workspaceId: string }>(`/api/invitations/${encodeURIComponent(key)}/accept`),
     declineInvitation: (invitationId: string) =>
@@ -478,7 +466,7 @@ export function createClient(options: ClientOptions) {
       }),
 
     workspace(workspaceId: string) {
-      const base = `/api/workspaces/${encodeURIComponent(workspaceId)}`
+      const base = `/api/workspaces/${encodeURIComponent(workspaceId)}`;
       return {
         update: (change: UpdateWorkspaceRequest) => patch<{ ok: true }>(base, change),
         /**
@@ -490,19 +478,15 @@ export function createClient(options: ClientOptions) {
           (
             await request<{ ids: string[] | null }>(`${base}/agent-order`, {
               method: ids === null ? "DELETE" : "PUT",
-              ...(ids === null
-                ? {}
-                : { body: JSON.stringify({ ids, ...(options.carried ? { carried: true } : {}) }) }),
+              ...(ids === null ? {} : { body: JSON.stringify({ ids, ...(options.carried ? { carried: true } : {}) }) }),
             })
           ).ids,
         /** What the workspace has chosen for all its agents. */
         options: () => request<WorkspaceOptions>(`${base}/settings`),
-        setOptions: (change: { showBrowser?: boolean }) =>
-          patch<{ ok: true }>(`${base}/settings`, change),
+        setOptions: (change: { showBrowser?: boolean }) => patch<{ ok: true }>(`${base}/settings`, change),
         /** Delete the team. It has to be empty of agents. */
         remove: () => request<{ ok: true }>(base, { method: "DELETE" }),
-        invitations: async () =>
-          (await request<{ invitations: Invitation[] }>(`${base}/invitations`)).invitations,
+        invitations: async () => (await request<{ invitations: Invitation[] }>(`${base}/invitations`)).invitations,
         invite: (input: InviteRequest) => post<InviteResult>(`${base}/invitations`, input),
         /** Send an invitation again. It gets a new link, and the old one stops working. */
         renewInvitation: (invitationId: string) =>
@@ -519,10 +503,10 @@ export function createClient(options: ClientOptions) {
         /** Change a login's name, username or sites, or give it a new password. */
         changeSavedLogin: async (loginId: string, input: ChangeLoginRequest) =>
           (
-            await request<{ login: SavedLogin }>(
-              `${base}/passwords/${encodeURIComponent(loginId)}`,
-              { method: "PATCH", body: JSON.stringify(input) },
-            )
+            await request<{ login: SavedLogin }>(`${base}/passwords/${encodeURIComponent(loginId)}`, {
+              method: "PATCH",
+              body: JSON.stringify(input),
+            })
           ).login,
         removeSavedLogin: (loginId: string) =>
           request<{ ok: true }>(`${base}/passwords/${encodeURIComponent(loginId)}`, {
@@ -531,22 +515,19 @@ export function createClient(options: ClientOptions) {
         /** The cards the workspace keeps for its Janets to pay with. No numbers, and no codes. */
         savedCards: async () => (await request<SavedCardsState>(`${base}/cards`)).cards,
         /** Save a card. Its number goes to where it is kept, and is never sent back. */
-        saveCard: async (input: SaveCardRequest) =>
-          (await post<{ card: SavedCard }>(`${base}/cards`, input)).card,
+        saveCard: async (input: SaveCardRequest) => (await post<{ card: SavedCard }>(`${base}/cards`, input)).card,
         removeSavedCard: (cardId: string) =>
           request<{ ok: true }>(`${base}/cards/${encodeURIComponent(cardId)}`, {
             method: "DELETE",
           }),
         /** The model providers there are, and which the workspace is signed in to. */
-        modelProviders: async () =>
-          (await request<ModelProvidersState>(`${base}/model-providers`)).providers,
+        modelProviders: async () => (await request<ModelProvidersState>(`${base}/model-providers`)).providers,
         /** Sign the workspace out of a provider. Its agents can no longer run on its models. */
         signOutOfModelProvider: async (providerId: string) =>
           (
-            await request<ModelProvidersState>(
-              `${base}/model-providers/${encodeURIComponent(providerId)}`,
-              { method: "DELETE" },
-            )
+            await request<ModelProvidersState>(`${base}/model-providers/${encodeURIComponent(providerId)}`, {
+              method: "DELETE",
+            })
           ).providers,
         /**
          * Start signing the workspace in to a provider, with a subscription or a key. What
@@ -567,18 +548,13 @@ export function createClient(options: ClientOptions) {
             )
           ).login,
         answerModelLogin: async (loginId: string, input: AnswerModelLoginRequest) =>
-          (
-            await post<{ login: ModelLogin }>(
-              `${base}/model-logins/${encodeURIComponent(loginId)}/answer`,
-              input,
-            )
-          ).login,
+          (await post<{ login: ModelLogin }>(`${base}/model-logins/${encodeURIComponent(loginId)}/answer`, input))
+            .login,
         cancelModelLogin: async (loginId: string) =>
           (
-            await request<{ login: ModelLogin }>(
-              `${base}/model-logins/${encodeURIComponent(loginId)}`,
-              { method: "DELETE" },
-            )
+            await request<{ login: ModelLogin }>(`${base}/model-logins/${encodeURIComponent(loginId)}`, {
+              method: "DELETE",
+            })
           ).login,
         setRole: (userId: string, role: WorkspaceRole) =>
           patch<{ ok: true }>(`${base}/members/${encodeURIComponent(userId)}`, { role }),
@@ -593,58 +569,58 @@ export function createClient(options: ClientOptions) {
          * a platform with WebSockets that carry the session: a browser, or one given `webSocket`.
          */
         presence(onEvent: (event: PresenceEvent) => void): PresenceLink {
-          let socket: WebSocket | undefined
-          let where: PresenceUpdate | undefined
-          let closed = false
-          let attempt = 0
-          let ping: ReturnType<typeof setInterval> | undefined
-          let retry: ReturnType<typeof setTimeout> | undefined
-          const origin = options.baseUrl === "" ? globalThis.location.origin : options.baseUrl
-          const url = `${origin.replace(/^http/, "ws")}/api/presence/${encodeURIComponent(workspaceId)}`
+          let socket: WebSocket | undefined;
+          let where: PresenceUpdate | undefined;
+          let closed = false;
+          let attempt = 0;
+          let ping: ReturnType<typeof setInterval> | undefined;
+          let retry: ReturnType<typeof setTimeout> | undefined;
+          const origin = options.baseUrl === "" ? globalThis.location.origin : options.baseUrl;
+          const url = `${origin.replace(/^http/, "ws")}/api/presence/${encodeURIComponent(workspaceId)}`;
           const connect = () => {
-            if (closed) return
-            const current = new Socket(url)
-            socket = current
+            if (closed) return;
+            const current = new Socket(url);
+            socket = current;
             current.onopen = () => {
-              attempt = 0
-              if (where !== undefined) current.send(JSON.stringify(where))
-              ping = setInterval(() => current.send(PING_FRAME), PRESENCE_PING_MS)
-            }
+              attempt = 0;
+              if (where !== undefined) current.send(JSON.stringify(where));
+              ping = setInterval(() => current.send(PING_FRAME), PRESENCE_PING_MS);
+            };
             current.onmessage = (message) => {
               try {
-                const event = JSON.parse(String(message.data)) as PresenceEvent
-                if (event.type === "presence" || event.type === "changed") onEvent(event)
+                const event = JSON.parse(String(message.data)) as PresenceEvent;
+                if (event.type === "presence" || event.type === "changed") onEvent(event);
               } catch {
                 // Not for us.
               }
-            }
+            };
             current.onclose = (event) => {
-              clearInterval(ping)
-              if (socket === current) socket = undefined
+              clearInterval(ping);
+              if (socket === current) socket = undefined;
               // Nobody is here as far as this tab can tell, until it is back.
-              onEvent({ type: "presence", here: [] })
+              onEvent({ type: "presence", here: [] });
               // Let go because they are no longer in the team: what they have of it is stale.
-              if (event.code === 4403) onEvent({ type: "changed" })
+              if (event.code === 4403) onEvent({ type: "changed" });
               // Turned away for good: signed out, or no longer in the team.
-              if (closed || event.code === 4401 || event.code === 4403) return
-              retry = setTimeout(connect, reconnectDelay(attempt++))
-            }
-          }
-          connect()
+              if (closed || event.code === 4401 || event.code === 4403) return;
+              retry = setTimeout(connect, reconnectDelay(attempt++));
+            };
+          };
+          connect();
           return {
             update(next) {
-              where = next
-              if (socket?.readyState === OPEN) socket.send(JSON.stringify(next))
+              where = next;
+              if (socket?.readyState === OPEN) socket.send(JSON.stringify(next));
             },
             close() {
-              closed = true
-              clearTimeout(retry)
-              clearInterval(ping)
-              socket?.close()
+              closed = true;
+              clearTimeout(retry);
+              clearInterval(ping);
+              socket?.close();
             },
-          }
+          };
         },
-      }
+      };
     },
     /**
      * Hear what the user's agents are up to as it happens: the latest from each, whether it is
@@ -659,72 +635,69 @@ export function createClient(options: ClientOptions) {
       userId: string,
       on: { event: (event: FeedEvent) => void; connected: (again: boolean) => void },
     ): { close(): void } {
-      let socket: WebSocket | undefined
-      let closed = false
-      let attempt = 0
-      let again = false
-      let ping: ReturnType<typeof setInterval> | undefined
-      let retry: ReturnType<typeof setTimeout> | undefined
-      const origin = options.baseUrl === "" ? globalThis.location.origin : options.baseUrl
+      let socket: WebSocket | undefined;
+      let closed = false;
+      let attempt = 0;
+      let again = false;
+      let ping: ReturnType<typeof setInterval> | undefined;
+      let retry: ReturnType<typeof setTimeout> | undefined;
+      const origin = options.baseUrl === "" ? globalThis.location.origin : options.baseUrl;
       // A person's feed is at the presence address of their own workspace.
-      const url = `${origin.replace(/^http/, "ws")}/api/presence/${encodeURIComponent(personalWorkspaceId(userId))}`
+      const url = `${origin.replace(/^http/, "ws")}/api/presence/${encodeURIComponent(personalWorkspaceId(userId))}`;
       const connect = () => {
-        if (closed) return
-        const current = new Socket(url)
-        socket = current
+        if (closed) return;
+        const current = new Socket(url);
+        socket = current;
         current.onopen = () => {
-          attempt = 0
-          ping = setInterval(() => current.send(PING_FRAME), PRESENCE_PING_MS)
-          on.connected(again)
-          again = true
-        }
+          attempt = 0;
+          ping = setInterval(() => current.send(PING_FRAME), PRESENCE_PING_MS);
+          on.connected(again);
+          again = true;
+        };
         current.onmessage = (message) => {
           try {
-            const event = JSON.parse(String(message.data)) as FeedEvent
+            const event = JSON.parse(String(message.data)) as FeedEvent;
             if (event.type === "agent" || event.type === "seen" || event.type === "order") {
-              on.event(event)
+              on.event(event);
             }
           } catch {
             // Not for us.
           }
-        }
+        };
         current.onclose = (event) => {
-          clearInterval(ping)
-          if (socket === current) socket = undefined
+          clearInterval(ping);
+          if (socket === current) socket = undefined;
           // Turned away for good: signed out.
-          if (closed || event.code === 4401) return
-          retry = setTimeout(connect, reconnectDelay(attempt++))
-        }
-      }
-      connect()
+          if (closed || event.code === 4401) return;
+          retry = setTimeout(connect, reconnectDelay(attempt++));
+        };
+      };
+      connect();
       return {
         close() {
-          closed = true
-          clearTimeout(retry)
-          clearInterval(ping)
-          socket?.close()
+          closed = true;
+          clearTimeout(retry);
+          clearInterval(ping);
+          socket?.close();
         },
-      }
+      };
     },
     /**
      * Delete an agent for good, with its memory, chats, schedules and skills. The machines of
      * its workspace that only it can use are deleted with it unless `keepComputers` is set.
      */
     deleteAgent: (agentId: string, options: { keepComputers?: boolean } = {}) =>
-      request<{ ok: true }>(
-        `/api/agents/${agentId}${options.keepComputers === true ? "?computers=keep" : ""}`,
-        { method: "DELETE" },
-      ),
+      request<{ ok: true }>(`/api/agents/${agentId}${options.keepComputers === true ? "?computers=keep" : ""}`, {
+        method: "DELETE",
+      }),
     /** Register this device for push notifications, with the token its push service issued. */
-    registerPush: (token: string, platform: string) =>
-      post<{ ok: true }>("/api/push/register", { token, platform }),
+    registerPush: (token: string, platform: string) => post<{ ok: true }>("/api/push/register", { token, platform }),
     /** Forget a device: by its token, or for a browser by its subscription's address. */
     unregisterPush: (token: string) => post<{ ok: true }>("/api/push/unregister", { token }),
     /** The key a browser subscribes to its push service with. */
     pushKey: () => request<{ key: string }>("/api/push/key"),
     /** Register this browser for notifications, with the subscription its push service gave it. */
-    registerBrowser: (subscription: PushSubscriptionJSON) =>
-      post<{ ok: true }>("/api/push/register", { subscription }),
+    registerBrowser: (subscription: PushSubscriptionJSON) => post<{ ok: true }>("/api/push/register", { subscription }),
     /** Send this browser a notification now. `ok` is whether its push service took it. */
     testPush: (endpoint: string) => post<{ ok: boolean }>("/api/push/test", { endpoint }),
     /** Turn a short recording into text. `type` is the recording's media type. */
@@ -736,11 +709,9 @@ export function createClient(options: ClientOptions) {
           headers: { "content-type": audio.type },
         })
       ).text,
-    listComputers: async () =>
-      (await request<{ computers: ComputerSummary[] }>("/api/computers")).computers,
+    listComputers: async () => (await request<{ computers: ComputerSummary[] }>("/api/computers")).computers,
     /** Add a machine to a workspace, for its agents to work on. It is made when first used. */
-    addComputer: (input: AddComputerRequest) =>
-      post<{ computerId: string; name: string }>("/api/computers", input),
+    addComputer: (input: AddComputerRequest) => post<{ computerId: string; name: string }>("/api/computers", input),
     /** Say who can use a machine of a workspace: every agent of it, or the ones connected to it. */
     setComputerAccess: (computerId: string, access: "open" | "chosen") =>
       patch<{ ok: true }>(`/api/computers/${encodeURIComponent(computerId)}`, { access }),
@@ -772,19 +743,17 @@ export function createClient(options: ClientOptions) {
         { method: "PUT" },
       ),
     disconnectComputer: (computerId: string, agentId: string) =>
-      request<{ ok: true }>(
-        `/api/computers/${encodeURIComponent(computerId)}/agents/${encodeURIComponent(agentId)}`,
-        { method: "DELETE" },
-      ),
+      request<{ ok: true }>(`/api/computers/${encodeURIComponent(computerId)}/agents/${encodeURIComponent(agentId)}`, {
+        method: "DELETE",
+      }),
     /** What the user's agents are waiting to hear about computers they asked to use. */
-    computerRequests: async () =>
-      (await request<{ requests: ComputerRequest[] }>("/api/computers/requests")).requests,
+    computerRequests: async () => (await request<{ requests: ComputerRequest[] }>("/api/computers/requests")).requests,
     /** Say yes or no to an agent that asked for a computer. */
     answerComputerRequest: (requestId: string, approve: boolean) =>
       post<{ ok: true }>(`/api/computers/requests/${encodeURIComponent(requestId)}`, { approve }),
 
     agent(agentId: string) {
-      const base = `/api/agents/${encodeURIComponent(agentId)}`
+      const base = `/api/agents/${encodeURIComponent(agentId)}`;
       return {
         state: () => request<AgentState>(base),
         update: (change: AgentPatch) => patch<AgentState>(base, change),
@@ -801,8 +770,7 @@ export function createClient(options: ClientOptions) {
         /** Whether whoever is signed in can call the agent out loud, and in which voice. */
         calls: () => request<CallsState>(`${base}/calls`),
         /** Start a call in a chat: the device's offer goes up, the provider's answer comes back. */
-        startCall: async (input: StartCallRequest) =>
-          (await post<StartCallResponse>(`${base}/calls`, input)).call,
+        startCall: async (input: StartCallRequest) => (await post<StartCallResponse>(`${base}/calls`, input)).call,
         /** Tell the server what was said on a call since it was last told. */
         callSaid: (callId: string, lines: CallLine[]) =>
           post<{ ok: true }>(`${base}/calls/${encodeURIComponent(callId)}/lines`, { lines }),
@@ -826,8 +794,7 @@ export function createClient(options: ClientOptions) {
             `${base}/jobs/${encodeURIComponent(jobId)}/output${from === undefined ? "" : `?from=${from}`}`,
           ),
         /** The address of the picture the agent kept of how a step on a screen or in a browser ended. */
-        shotUrl: (shotId: string) =>
-          `${options.baseUrl}${base}/shots/${encodeURIComponent(shotId)}`,
+        shotUrl: (shotId: string) => `${options.baseUrl}${base}/shots/${encodeURIComponent(shotId)}`,
         /**
          * How a computer's screen, or the browser on it, looks now, while the agent is using it.
          * Waits a few seconds for a picture newer than number `after`. Nothing is shown of one
@@ -840,21 +807,15 @@ export function createClient(options: ClientOptions) {
           ),
         /** Pause the agent on a computer's screen or browser, or let it carry on. */
         hold: (computerId: string, what: UseWhat, held: boolean) =>
-          post<{ ok: true }>(
-            `${base}/use/hold?computer=${encodeURIComponent(computerId)}&what=${what}`,
-            { held },
-          ),
+          post<{ ok: true }>(`${base}/use/hold?computer=${encodeURIComponent(computerId)}&what=${what}`, { held }),
         /** Stop a background command. The agent is told that someone stopped it. */
-        stopJob: (jobId: string) =>
-          post<{ ok: true }>(`${base}/jobs/${encodeURIComponent(jobId)}/stop`),
+        stopJob: (jobId: string) => post<{ ok: true }>(`${base}/jobs/${encodeURIComponent(jobId)}/stop`),
         /**
          * Messages of a chat from before `before`, a message id: what a summary or a fresh start
          * moved out of the live transcript.
          */
         earlier: (chatId: string, before: string) =>
-          request<ChatHistoryPage>(
-            `${base}/chats/${chatId}/history?before=${encodeURIComponent(before)}`,
-          ),
+          request<ChatHistoryPage>(`${base}/chats/${chatId}/history?before=${encodeURIComponent(before)}`),
         /** Start the chat's context over. Earlier messages stay readable; memory is unaffected. */
         resetChat: (chatId: string) => post<{ ok: true }>(`${base}/chats/${chatId}/reset`),
         /** Search everything said in the agent's chats. */
@@ -862,14 +823,12 @@ export function createClient(options: ClientOptions) {
           request<{ hits: HistoryHit[]; complete: boolean; partial: boolean }>(
             `${base}/search?q=${encodeURIComponent(query)}`,
           ),
-        schedules: async () =>
-          (await request<{ schedules: ScheduleSummary[] }>(`${base}/schedules`)).schedules,
+        schedules: async () => (await request<{ schedules: ScheduleSummary[] }>(`${base}/schedules`)).schedules,
         updateSchedule: (scheduleId: string, change: UpdateScheduleRequest) =>
           patch<ScheduleSummary>(`${base}/schedules/${scheduleId}`, change),
         removeSchedule: (scheduleId: string) =>
           request<{ ok: true }>(`${base}/schedules/${scheduleId}`, { method: "DELETE" }),
-        runSchedule: (scheduleId: string) =>
-          post<{ ok: true }>(`${base}/schedules/${scheduleId}/run`),
+        runSchedule: (scheduleId: string) => post<{ ok: true }>(`${base}/schedules/${scheduleId}/run`),
         skills: async () => (await request<{ skills: SkillSummary[] }>(`${base}/skills`)).skills,
         skill: (name: string) => request<SkillDetail>(`${base}/skills/${encodeURIComponent(name)}`),
         setSkillEnabled: (name: string, enabled: boolean) =>
@@ -877,13 +836,10 @@ export function createClient(options: ClientOptions) {
         removeSkill: (name: string) =>
           request<{ ok: true }>(`${base}/skills/${encodeURIComponent(name)}`, { method: "DELETE" }),
         installSkill: (url: string) => post<SkillSummary>(`${base}/skills/install`, { url }),
-        connectors: async () =>
-          (await request<{ connectors: ConnectorSummary[] }>(`${base}/connectors`)).connectors,
+        connectors: async () => (await request<{ connectors: ConnectorSummary[] }>(`${base}/connectors`)).connectors,
         /** Add a connector. If `authorizationUrl` comes back, send the user there to sign in. */
-        addConnector: (input: AddConnectorRequest) =>
-          post<ConnectorResult>(`${base}/connectors`, input),
-        reconnectConnector: (connectorId: string) =>
-          post<ConnectorResult>(`${base}/connectors/${connectorId}/connect`),
+        addConnector: (input: AddConnectorRequest) => post<ConnectorResult>(`${base}/connectors`, input),
+        reconnectConnector: (connectorId: string) => post<ConnectorResult>(`${base}/connectors/${connectorId}/connect`),
         setConnectorEnabled: (connectorId: string, enabled: boolean) =>
           patch<ConnectorSummary>(`${base}/connectors/${connectorId}`, { enabled }),
         removeConnector: (connectorId: string) =>
@@ -906,11 +862,9 @@ export function createClient(options: ClientOptions) {
         appRead: (connectorId: string, uri: string) =>
           post<{ contents: Json[] }>(`${base}/connectors/${connectorId}/app-read`, { uri }),
         /** Say no, for now, to signing in to a connector the agent added. The agent is told. */
-        dismissConnector: (connectorId: string) =>
-          post<{ ok: true }>(`${base}/connectors/${connectorId}/dismiss`),
+        dismissConnector: (connectorId: string) => post<{ ok: true }>(`${base}/connectors/${connectorId}/dismiss`),
         /** The secrets the agent has asked someone to type, and not been answered about. */
-        secretRequests: async () =>
-          (await request<{ requests: SecretRequest[] }>(`${base}/secrets`)).requests,
+        secretRequests: async () => (await request<{ requests: SecretRequest[] }>(`${base}/secrets`)).requests,
         /**
          * Give the secrets the agent asked for. They are saved where it asked and are never
          * part of a chat: the agent is told only that they were saved.
@@ -981,23 +935,16 @@ export function createClient(options: ClientOptions) {
           `${options.baseUrl}/d/${agentId}/${view}/${path.split("/").map(encodeURIComponent).join("/")}`,
         /** A file's content as text, as it is now or as it was at `rev`. */
         libraryText: async (fileId: string, rev?: number) => {
-          const response = await send(
-            `${base}/library/${fileId}${rev === undefined ? "" : `?rev=${rev}`}`,
-          )
-          if (!response.ok) throw new ApiError(response.status, "The file could not be read.")
-          return response.text()
+          const response = await send(`${base}/library/${fileId}${rev === undefined ? "" : `?rev=${rev}`}`);
+          if (!response.ok) throw new ApiError(response.status, "The file could not be read.");
+          return response.text();
         },
-        removeLibraryFile: (fileId: string) =>
-          request<{ ok: true }>(`${base}/library/${fileId}`, { method: "DELETE" }),
+        removeLibraryFile: (fileId: string) => request<{ ok: true }>(`${base}/library/${fileId}`, { method: "DELETE" }),
         /**
          * Put a file in the library. From a chat it goes with the uploads; `dir` names another
          * folder, and "" the top.
          */
-        upload: (
-          file: { name: string; type: string; body: BodyInit },
-          chatId?: string,
-          dir?: string,
-        ) =>
+        upload: (file: { name: string; type: string; body: BodyInit }, chatId?: string, dir?: string) =>
           request<LibraryFile>(
             `${base}/library?name=${encodeURIComponent(file.name)}${chatId ? `&chat=${chatId}` : ""}${
               dir === undefined ? "" : `&dir=${encodeURIComponent(dir)}`
@@ -1020,14 +967,11 @@ export function createClient(options: ClientOptions) {
          * changed since that revision, and saves nothing.
          */
         writeLibraryFile: (fileId: string, content: BodyInit, rev?: number) =>
-          request<LibraryFile>(
-            `${base}/library/${fileId}${rev === undefined ? "" : `?rev=${rev}`}`,
-            {
-              method: "PUT",
-              body: content,
-              headers: { "content-type": "application/octet-stream" },
-            },
-          ),
+          request<LibraryFile>(`${base}/library/${fileId}${rev === undefined ? "" : `?rev=${rev}`}`, {
+            method: "PUT",
+            body: content,
+            headers: { "content-type": "application/octet-stream" },
+          }),
         /** Rename a file, or move it to another folder, by giving its whole new path. */
         moveLibraryFile: (fileId: string, path: string) =>
           request<LibraryFile>(`${base}/library/${fileId}`, {
@@ -1035,8 +979,7 @@ export function createClient(options: ClientOptions) {
             body: JSON.stringify({ path }),
           }),
         libraryVersions: async (fileId: string) =>
-          (await request<{ versions: LibraryVersion[] }>(`${base}/library/${fileId}/versions`))
-            .versions,
+          (await request<{ versions: LibraryVersion[] }>(`${base}/library/${fileId}/versions`)).versions,
         /** Make an earlier content the current one. */
         revertLibraryFile: (fileId: string, rev: number) =>
           post<LibraryFile>(`${base}/library/${fileId}/revert`, { rev }),
@@ -1075,8 +1018,7 @@ export function createClient(options: ClientOptions) {
             })
           ).site,
         /** Stop sharing a site. Its files stay in the library. */
-        removeSite: (siteId: string) =>
-          request<{ ok: true }>(`${base}/sites/${siteId}`, { method: "DELETE" }),
+        removeSite: (siteId: string) => request<{ ok: true }>(`${base}/sites/${siteId}`, { method: "DELETE" }),
         /** A site's address, for sending to someone. */
         siteUrl: (siteId: string) => `${options.baseUrl}${sitePath(siteId)}`,
         /** Calls `onState` with each new state of the chat, starting from its current one. */
@@ -1087,17 +1029,17 @@ export function createClient(options: ClientOptions) {
         ): Subscription {
           return following === undefined
             ? chatStream(agentId, chatId, onState, onStatus)
-            : following.watchChat(agentId, chatId, onState, onStatus)
+            : following.watchChat(agentId, chatId, onState, onStatus);
         },
         /** Calls `onEvent` when something about the agent changed and should be refetched. */
         watch: (onEvent: (event: AgentEvent) => void, onStatus?: (status: StreamStatus) => void) =>
           following === undefined
             ? agentStream(agentId, onEvent, onStatus)
             : following.watch(agentId, onEvent, onStatus),
-      }
+      };
     },
-  }
+  };
 }
 
-export type Client = ReturnType<typeof createClient>
-export type AgentClient = ReturnType<Client["agent"]>
+export type Client = ReturnType<typeof createClient>;
+export type AgentClient = ReturnType<Client["agent"]>;

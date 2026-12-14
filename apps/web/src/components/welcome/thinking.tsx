@@ -3,47 +3,46 @@ import {
   type ModelOption,
   type ModelProvider,
   personalWorkspaceId,
-} from "@do-computer/protocol"
-import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react"
-import { useQuery } from "@tanstack/react-query"
-import { useEffect, useId, useMemo, useRef, useState } from "react"
-import { Loads } from "@/components/loads"
-import { CardsPlaceholder } from "@/components/placeholders"
-import { ModelProviderList, ModelSignIn, type Scope, short } from "@/components/settings/models"
-import { Button } from "@/components/ui/button"
+} from "@do-computer/protocol";
+import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Loads } from "@/components/loads";
+import { CardsPlaceholder } from "@/components/placeholders";
+import { ModelProviderList, ModelSignIn, type Scope, short } from "@/components/settings/models";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { client } from "@/lib/client"
-import { modelProvidersKey, workspaceModelsKey } from "@/lib/collections"
-import { cn } from "@/lib/utils"
-import { type Source, sources } from "@/lib/welcome-models"
+} from "@/components/ui/dropdown-menu";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { client } from "@/lib/client";
+import { modelProvidersKey, workspaceModelsKey } from "@/lib/collections";
+import { cn } from "@/lib/utils";
+import { type Source, sources } from "@/lib/welcome-models";
 
 /** What a model is called, without the maker's name that a catalog of many makers puts first. */
-const called = (model: ModelOption) => model.name.replace(/^[^:]{1,24}:\s+/, "")
+const called = (model: ModelOption) => model.name.replace(/^[^:]{1,24}:\s+/, "");
 
-type Account = { provider: ModelProvider; method: ModelLoginMethod }
+type Account = { provider: ModelProvider; method: ModelLoginMethod };
 
 /** A provider's sign-in with an account, by what the account is called. */
 const account = (providers: readonly ModelProvider[] | undefined, called: RegExp, id?: string) => {
   for (const provider of providers ?? []) {
-    if (id !== undefined && provider.id !== id) continue
-    const method = provider.methods.find((way) => way.type === "oauth" && called.test(way.label))
-    if (method !== undefined) return { provider, method }
+    if (id !== undefined && provider.id !== id) continue;
+    const method = provider.methods.find((way) => way.type === "oauth" && called.test(way.label));
+    if (method !== undefined) return { provider, method };
   }
-  return undefined
-}
+  return undefined;
+};
 
 /** A line of the card: somewhere to think from that can be chosen, or one to sign in to first. */
-type Choice =
-  { source: Source; title: string } | { says: string; found: Account; source?: undefined }
+type Choice = { source: Source; title: string } | { says: string; found: Account; source?: undefined };
 
-const ROW = "flex w-full items-center gap-3 px-3 py-2.5 text-left not-last:border-b"
+const ROW = "flex w-full items-center gap-3 px-3 py-2.5 text-left not-last:border-b";
 
 /**
  * Somewhere the agent can think from, as one of the card's choices: what it is called, the
@@ -56,15 +55,15 @@ function From({
   first,
   onModel,
 }: {
-  title: string
-  source: Source
+  title: string;
+  source: Source;
   /** The one of its models that choosing it would use. */
-  model: ModelOption
+  model: ModelOption;
   /** Whether it is what the card opens on. */
-  first: boolean
-  onModel: (id: string) => void
+  first: boolean;
+  onModel: (id: string) => void;
 }) {
-  const id = useId()
+  const id = useId();
   return (
     <label className={cn(ROW, "cursor-pointer hover:bg-accent/60 has-data-checked:bg-accent/60")}>
       <RadioGroupItem
@@ -109,11 +108,9 @@ function From({
           )}
         </span>
       </span>
-      {source.tag === undefined ? null : (
-        <span className="shrink-0 text-xs text-muted-foreground">{source.tag}</span>
-      )}
+      {source.tag === undefined ? null : <span className="shrink-0 text-xs text-muted-foreground">{source.tag}</span>}
     </label>
-  )
+  );
 }
 
 /**
@@ -130,14 +127,14 @@ export function Thinking({
   problem,
   onChosen,
 }: {
-  meId: string
+  meId: string;
   /** What the agent is called. */
-  name: string
+  name: string;
   /** The model it was made with. */
-  current: string
-  busy: boolean
-  problem: React.ReactNode
-  onChosen: (model: string) => void
+  current: string;
+  busy: boolean;
+  problem: React.ReactNode;
+  onChosen: (model: string) => void;
 }) {
   const workspace = useMemo<Scope>(
     () => ({
@@ -147,78 +144,76 @@ export function Thinking({
       role: "owner",
     }),
     [meId],
-  )
+  );
   const { data: models } = useQuery({
     queryKey: workspaceModelsKey(workspace.id),
     queryFn: () => client.models(workspace.id),
-  })
+  });
   const { data: providers } = useQuery({
     queryKey: modelProvidersKey(workspace.id),
     queryFn: () => client.workspace(workspace.id).modelProviders(),
-  })
+  });
   /** Where it thinks from, once that was chosen or signed in to. */
-  const [from, setFrom] = useState<string>()
+  const [from, setFrom] = useState<string>();
   /** The model of each place that was changed from the one it starts on. */
-  const [changed, setChanged] = useState<Record<string, string>>({})
-  const [more, setMore] = useState(false)
-  const [signingIn, setSigningIn] = useState<Account>()
+  const [changed, setChanged] = useState<Record<string, string>>({});
+  const [more, setMore] = useState(false);
+  const [signingIn, setSigningIn] = useState<Account>();
 
-  const offered = useMemo(() => sources(models ?? [], current), [models, current])
+  const offered = useMemo(() => sources(models ?? [], current), [models, current]);
   // Signing in to something is saying what to think with: it is chosen, on its first model.
-  const known = useRef<Set<string> | undefined>(undefined)
+  const known = useRef<Set<string> | undefined>(undefined);
   useEffect(() => {
-    if (models === undefined) return
-    const keys = new Set(offered.map((source) => source.key))
-    const fresh = offered.find(
-      (source) => known.current !== undefined && !known.current.has(source.key),
-    )
-    known.current = keys
-    if (fresh === undefined) return
-    setFrom(fresh.key)
+    if (models === undefined) return;
+    const keys = new Set(offered.map((source) => source.key));
+    const fresh = offered.find((source) => known.current !== undefined && !known.current.has(source.key));
+    known.current = keys;
+    if (fresh === undefined) return;
+    setFrom(fresh.key);
     // What was opened to sign in has done what it was opened for.
-    setMore(false)
-  }, [models, offered])
+    setMore(false);
+  }, [models, offered]);
 
   // What was chosen may be gone, as when a sign-in was undone: then it is where the agent's
   // own model comes from, or the first there is.
   const chosen =
     offered.find((source) => source.key === from) ??
     offered.find((source) => source.models.some((model) => model.id === current)) ??
-    offered[0]
+    offered[0];
   const modelOf = (source: Source) =>
     source.models.find((model) => model.id === changed[source.key]) ??
-    source.models.find((model) => model.id === source.first)!
-  const picked = chosen === undefined ? undefined : modelOf(chosen)
+    source.models.find((model) => model.id === source.first)!;
+  const picked = chosen === undefined ? undefined : modelOf(chosen);
 
   // The one chosen is in sight, in a list that is longer than it shows.
-  const list = useRef<HTMLFormElement>(null)
+  const list = useRef<HTMLFormElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: each time another is chosen
   useEffect(() => {
-    list.current?.querySelector('[aria-checked="true"]')?.scrollIntoView({ block: "nearest" })
-  }, [chosen?.key])
+    list.current?.querySelector('[aria-checked="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [chosen?.key]);
 
   // What is included first, then the two accounts most people have, each in one place whether
   // or not it is signed in to yet, then whatever else was signed in to.
-  const choices: Choice[] = []
-  const included = offered.find((source) => source.key === "own")
-  if (included !== undefined) choices.push({ source: included, title: included.label })
+  const choices: Choice[] = [];
+  const included = offered.find((source) => source.key === "own");
+  if (included !== undefined) choices.push({ source: included, title: included.label });
   for (const { says, found } of [
     { says: "ChatGPT", found: account(providers, /chatgpt/i) },
     { says: "Claude", found: account(providers, /claude/i, "anthropic") },
   ]) {
-    if (found === undefined) continue
-    const { signedIn } = found.provider
-    const source = offered.find((one) => one.provider === found.provider.name)
+    if (found === undefined) continue;
+    const { signedIn } = found.provider;
+    const source = offered.find((one) => one.provider === found.provider.name);
     if (source !== undefined) {
       // Signed in to with a key, it is the provider that is, not the subscription.
-      choices.push({ source, title: signedIn?.type === "oauth" ? says : source.label })
+      choices.push({ source, title: signedIn?.type === "oauth" ? says : source.label });
     } else if (signedIn === null) {
-      choices.push({ says, found })
+      choices.push({ says, found });
     }
   }
   for (const source of offered) {
     if (!choices.some((choice) => choice.source === source)) {
-      choices.push({ source, title: source.label })
+      choices.push({ source, title: source.label });
     }
   }
 
@@ -235,9 +230,9 @@ export function Thinking({
               ref={list}
               id="welcome-model"
               onSubmit={(event) => {
-                event.preventDefault()
+                event.preventDefault();
                 if (event.target === event.currentTarget && picked !== undefined) {
-                  onChosen(picked.id)
+                  onChosen(picked.id);
                 }
               }}
             />
@@ -256,8 +251,8 @@ export function Thinking({
                 model={modelOf(choice.source)}
                 first={choice.source === chosen}
                 onModel={(id) => {
-                  setChanged((before) => ({ ...before, [choice.source.key]: id }))
-                  setFrom(choice.source.key)
+                  setChanged((before) => ({ ...before, [choice.source.key]: id }));
+                  setFrom(choice.source.key);
                 }}
               />
             ) : (
@@ -266,10 +261,7 @@ export function Thinking({
                 key={choice.says}
                 type="button"
                 aria-label={`Sign in with ${choice.says}`}
-                className={cn(
-                  ROW,
-                  "group cursor-pointer outline-none hover:bg-accent/60 focus-visible:bg-accent/60",
-                )}
+                className={cn(ROW, "group cursor-pointer outline-none hover:bg-accent/60 focus-visible:bg-accent/60")}
                 onClick={() => setSigningIn(choice.found)}
               >
                 <span aria-hidden className="size-4 shrink-0 rounded-full bg-input/90" />
@@ -297,11 +289,7 @@ export function Thinking({
         aria-expanded={more}
         onClick={() => setMore(!more)}
       >
-        {more ? (
-          <CaretDownIcon data-icon="inline-start" />
-        ) : (
-          <CaretRightIcon data-icon="inline-start" />
-        )}
+        {more ? <CaretDownIcon data-icon="inline-start" /> : <CaretRightIcon data-icon="inline-start" />}
         Other providers
       </Button>
       {more ? (
@@ -314,8 +302,8 @@ export function Thinking({
             <ModelProviderList workspace={workspace} meId={meId} />
           </Loads>
           <p className="pt-2 text-xs text-muted-foreground">
-            A subscription or a key of your own. What {name} uses then counts against your account
-            there, and nobody is shown the key again.
+            A subscription or a key of your own. What {name} uses then counts against your account there, and nobody is
+            shown the key again.
           </p>
         </section>
       ) : null}
@@ -336,5 +324,5 @@ export function Thinking({
         />
       )}
     </div>
-  )
+  );
 }

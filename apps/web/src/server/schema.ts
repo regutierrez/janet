@@ -1,4 +1,4 @@
-import type { AppDatabase } from "@do-computer/runtime"
+import type { AppDatabase } from "@do-computer/runtime";
 
 /** Ordered schema history of the app database. Append; never edit a shipped entry. */
 const MIGRATIONS: readonly (readonly string[])[] = [
@@ -321,12 +321,12 @@ const MIGRATIONS: readonly (readonly string[])[] = [
       PRIMARY KEY (workspace_id, item_id)
     )`,
   ],
-]
+];
 
-const VERSION_KEY = "schema_version"
+const VERSION_KEY = "schema_version";
 
 export async function readMeta(db: AppDatabase, key: string): Promise<string | undefined> {
-  return (await db.get<{ value: string }>("SELECT value FROM dc_meta WHERE key = ?", key))?.value
+  return (await db.get<{ value: string }>("SELECT value FROM dc_meta WHERE key = ?", key))?.value;
 }
 
 export async function writeMeta(db: AppDatabase, key: string, value: string): Promise<void> {
@@ -334,7 +334,7 @@ export async function writeMeta(db: AppDatabase, key: string, value: string): Pr
     "INSERT INTO dc_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
     key,
     value,
-  )
+  );
 }
 
 /**
@@ -345,10 +345,10 @@ export async function writeMeta(db: AppDatabase, key: string, value: string): Pr
  * or two isolates. A migration that fails because another ran it meanwhile is passed over.
  */
 export async function migrateAppDatabase(db: AppDatabase, upTo = MIGRATIONS.length): Promise<void> {
-  await db.run("CREATE TABLE IF NOT EXISTS dc_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
-  const version = async () => Number((await readMeta(db, VERSION_KEY)) ?? "0")
-  const target = Math.min(upTo, MIGRATIONS.length)
-  let current = await version()
+  await db.run("CREATE TABLE IF NOT EXISTS dc_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+  const version = async () => Number((await readMeta(db, VERSION_KEY)) ?? "0");
+  const target = Math.min(upTo, MIGRATIONS.length);
+  let current = await version();
   while (current < target) {
     try {
       await db.batch([
@@ -357,12 +357,12 @@ export async function migrateAppDatabase(db: AppDatabase, upTo = MIGRATIONS.leng
           sql: "INSERT INTO dc_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
           params: [VERSION_KEY, String(current + 1)],
         },
-      ])
-      current++
+      ]);
+      current++;
     } catch (error) {
-      const reached = await version()
-      if (reached <= current) throw error
-      current = reached
+      const reached = await version();
+      if (reached <= current) throw error;
+      current = reached;
     }
   }
 }

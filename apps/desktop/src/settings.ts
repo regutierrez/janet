@@ -1,48 +1,48 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import * as path from "node:path"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import * as path from "node:path";
 
 /** What the app remembers between runs. */
 export type Settings = {
   /** The deployment the window shows and this computer is paired with. Absent until chosen. */
-  server?: string
+  server?: string;
   /**
    * Whether that deployment is the app's own: Janet run by the app, on this computer.
    * `server` is then its address here.
    */
-  local: boolean
+  local: boolean;
   /**
    * The port the app's own server listens on, chosen the first time and kept: what the window
    * remembers and this computer's pairing go by the address.
    */
-  localPort?: number
+  localPort?: number;
   /** Whether the app's own server is served to its owner's other devices, over Tailscale. */
-  tailnet: boolean
+  tailnet: boolean;
   /** Whether the owner wants agents to be able to use this computer. */
-  share: boolean
+  share: boolean;
   /** Asked for when sharing: agents can read files here and nothing more. */
-  readOnly: boolean
+  readOnly: boolean;
   /** Whether the app starts when its owner signs in to the computer. */
-  openAtLogin: boolean
+  openAtLogin: boolean;
   /** Whether agents may see this computer's screen and use its mouse and keyboard. */
-  screen: boolean
+  screen: boolean;
   /** Whether agents may use a browser on this computer. */
-  browser: boolean
+  browser: boolean;
   /**
    * Whether the first run is over: its owner has been shown the app and asked whether agents
    * may work on this computer. Until then the window opens on the deployment's welcome.
    */
-  welcomed: boolean
+  welcomed: boolean;
   /**
    * When the app last restarted itself to update with no window showing, if it has. One that
    * starts a moment after that shows none either.
    */
-  restarted?: number
+  restarted?: number;
   /**
    * The deployment whose pages were found to make no room for a window with no title bar, if
    * the one the app is set to is such a one. Its window keeps its title bar.
    */
-  titleBarFor?: string
-}
+  titleBarFor?: string;
+};
 
 // The screen is everything its owner can see and do, so it is asked for. A browser is what a
 // computer with agents on it is mostly for, and is theirs until it is taken away.
@@ -55,22 +55,21 @@ export const DEFAULTS: Settings = {
   screen: false,
   browser: true,
   welcomed: false,
-}
+};
 
 export function loadSettings(file: string): Settings {
   try {
-    const parsed = JSON.parse(readFileSync(file, "utf8")) as Partial<Settings>
-    const server =
-      typeof parsed.server === "string" && parsed.server !== "" ? parsed.server : undefined
+    const parsed = JSON.parse(readFileSync(file, "utf8")) as Partial<Settings>;
+    const server = typeof parsed.server === "string" && parsed.server !== "" ? parsed.server : undefined;
     const localPort =
       typeof parsed.localPort === "number" &&
       Number.isInteger(parsed.localPort) &&
       parsed.localPort > 0 &&
       parsed.localPort < 65536
         ? parsed.localPort
-        : undefined
+        : undefined;
     // The app's own server is at the port it was given. Without one there is none to be its own.
-    const local = parsed.local === true && localPort !== undefined && server !== undefined
+    const local = parsed.local === true && localPort !== undefined && server !== undefined;
     return {
       ...(server === undefined ? {} : { server }),
       local,
@@ -86,14 +85,14 @@ export function loadSettings(file: string): Settings {
       welcomed: parsed.welcomed === undefined ? server !== undefined : parsed.welcomed === true,
       ...(typeof parsed.restarted === "number" ? { restarted: parsed.restarted } : {}),
       ...(typeof parsed.titleBarFor === "string" ? { titleBarFor: parsed.titleBarFor } : {}),
-    }
+    };
   } catch {
     // Missing or unreadable: a first run.
-    return { ...DEFAULTS }
+    return { ...DEFAULTS };
   }
 }
 
 export function saveSettings(file: string, settings: Settings): void {
-  mkdirSync(path.dirname(file), { recursive: true })
-  writeFileSync(file, `${JSON.stringify(settings, null, 2)}\n`)
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(settings, null, 2)}\n`);
 }

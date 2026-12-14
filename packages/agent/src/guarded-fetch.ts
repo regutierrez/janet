@@ -1,7 +1,2 @@
 // The guard lives with the runtime, where the sandbox can use it too.
-export {
-  BlockedAddressError,
-  checkAddress,
-  guardedFetch,
-  isPrivateHost,
-} from "@do-computer/runtime"
+export { BlockedAddressError, checkAddress, guardedFetch, isPrivateHost } from "@do-computer/runtime";

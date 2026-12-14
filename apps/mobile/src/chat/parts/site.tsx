@@ -1,23 +1,21 @@
-import { sharedSite, type SiteSummary, type ToolPart } from "@do-computer/protocol"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import * as Clipboard from "expo-clipboard"
-import { useRouter } from "expo-router"
-import { memo, useEffect, useRef, useState } from "react"
-import { Linking, View } from "react-native"
-import { keys } from "@/lib/queries"
-import { mono, useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { Button, errorText, haptic, Icon, tell, Text } from "@/ui"
-import { useSites } from "./file"
-import { shownAddress } from "./logic"
-import { Card, ChipIcon, RoundButton, useChatScope } from "./shared"
+import { sharedSite, type SiteSummary, type ToolPart } from "@do-computer/protocol";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import * as Clipboard from "expo-clipboard";
+import { useRouter } from "expo-router";
+import { memo, useEffect, useRef, useState } from "react";
+import { Linking, View } from "react-native";
+import { keys } from "@/lib/queries";
+import { mono, useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { Button, errorText, haptic, Icon, tell, Text } from "@/ui";
+import { useSites } from "./file";
+import { shownAddress } from "./logic";
+import { Card, ChipIcon, RoundButton, useChatScope } from "./shared";
 
 /** Who a site that is not public is open to, in a few words, as the web says it. */
 function useAudience(): string {
-  const { workspace } = useChatScope()
-  return workspace === undefined || workspace.kind === "personal"
-    ? "Only you"
-    : `${workspace.name} only`
+  const { workspace } = useChatScope();
+  return workspace === undefined || workspace.kind === "personal" ? "Only you" : `${workspace.name} only`;
 }
 
 /**
@@ -25,52 +23,51 @@ function useAudience(): string {
  * to change that. It says how the site stands today, not how it stood when it was shared.
  */
 export const SiteCard = memo(function SiteCard({ part }: { part: ToolPart }) {
-  const then = sharedSite(part)
-  const { agentId, accent } = useChatScope()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const router = useRouter()
-  const theme = useTheme()
-  const audience = useAudience()
-  const sites = useSites(agentId)
-  const [copied, setCopied] = useState(false)
+  const then = sharedSite(part);
+  const { agentId, accent } = useChatScope();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const theme = useTheme();
+  const audience = useAudience();
+  const sites = useSites(agentId);
+  const [copied, setCopied] = useState(false);
   // The same place shared again after it was stopped is a site with another address.
-  const known =
-    sites?.find((site) => site.id === then.id) ?? sites?.find((site) => site.path === then.path)
+  const known = sites?.find((site) => site.id === then.id) ?? sites?.find((site) => site.path === then.path);
   // What is known may be from before the agent did this: ask again, once for each thing it did.
-  const asked = useRef("")
+  const asked = useRef("");
   useEffect(() => {
-    if (sites === undefined || asked.current === part.toolCallId) return
-    if (known !== undefined && known.updatedAt >= then.updatedAt) return
-    asked.current = part.toolCallId
-    void queryClient.invalidateQueries({ queryKey: keys.sites(agentId) })
-  }, [sites, known, then.updatedAt, part.toolCallId, agentId, queryClient])
+    if (sites === undefined || asked.current === part.toolCallId) return;
+    if (known !== undefined && known.updatedAt >= then.updatedAt) return;
+    asked.current = part.toolCallId;
+    void queryClient.invalidateQueries({ queryKey: keys.sites(agentId) });
+  }, [sites, known, then.updatedAt, part.toolCallId, agentId, queryClient]);
   const share = useMutation({
     mutationFn: () => client.agent(agentId).shareSite(then.path, then.title),
     onSuccess: (site) => {
-      haptic.done()
+      haptic.done();
       queryClient.setQueryData<SiteSummary[]>(keys.sites(agentId), (current) =>
         current === undefined
           ? current
           : current.some((entry) => entry.id === site.id)
             ? current.map((entry) => (entry.id === site.id ? site : entry))
             : [site, ...current],
-      )
+      );
     },
     onError: (error) => tell("It could not be shared", errorText(error)),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: keys.sites(agentId) }),
-  })
+  });
   // Until the list is here, it is shown as the agent left it.
-  const site = sites === undefined ? then : known
-  const url = client.agent(agentId).siteUrl((site ?? then).id)
+  const site = sites === undefined ? then : known;
+  const url = client.agent(agentId).siteUrl((site ?? then).id);
 
   const copy = () => {
     void Clipboard.setStringAsync(url).then(() => {
-      haptic.done()
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1_500)
-    })
-  }
+      haptic.done();
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1_500);
+    });
+  };
 
   return (
     <Card style={{ padding: 10, gap: 10 }}>
@@ -101,11 +98,7 @@ export const SiteCard = memo(function SiteCard({ part }: { part: ToolPart }) {
                   backgroundColor: site.public ? accent.soft : theme.fill,
                 }}
               >
-                <Icon
-                  name={site.public ? "globe" : "lock"}
-                  size={10}
-                  color={site.public ? accent.ink : theme.ink2}
-                />
+                <Icon name={site.public ? "globe" : "lock"} size={10} color={site.public ? accent.ink : theme.ink2} />
                 <Text variant="caption" weight="500" color={site.public ? accent.ink : theme.ink2}>
                   {site.public ? "Public" : audience}
                 </Text>
@@ -140,23 +133,15 @@ export const SiteCard = memo(function SiteCard({ part }: { part: ToolPart }) {
             size="small"
             onPress={copy}
           />
-          <Button
-            title="Open"
-            icon="arrowUpRight"
-            kind="line"
-            size="small"
-            onPress={() => void Linking.openURL(url)}
-          />
+          <Button title="Open" icon="arrowUpRight" kind="line" size="small" onPress={() => void Linking.openURL(url)} />
           <View style={{ flex: 1 }} />
           <RoundButton
             icon="people"
             label="Who can open it"
-            onPress={() =>
-              router.push(`/a/${agentId}/library/share?path=${encodeURIComponent(site.path)}`)
-            }
+            onPress={() => router.push(`/a/${agentId}/library/share?path=${encodeURIComponent(site.path)}`)}
           />
         </View>
       )}
     </Card>
-  )
-})
+  );
+});

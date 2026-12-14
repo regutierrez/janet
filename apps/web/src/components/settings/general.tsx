@@ -1,28 +1,28 @@
-import type { UserSettings } from "@do-computer/protocol"
-import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query"
-import { Loads } from "@/components/loads"
-import { FormPlaceholder } from "@/components/placeholders"
-import { useEffect, useState } from "react"
-import { ComputerPicker } from "@/components/computer-picker"
-import { ModelPicker } from "@/components/model-picker"
-import { Button } from "@/components/ui/button"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { client } from "@/lib/client"
-import { computerKindsKey, modelsKey, settingsKey } from "@/lib/collections"
-import { queryClient } from "@/lib/query"
-import { chosenTheme, setTheme, type ThemeChoice } from "@/lib/theme"
+import type { UserSettings } from "@do-computer/protocol";
+import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { Loads } from "@/components/loads";
+import { FormPlaceholder } from "@/components/placeholders";
+import { useEffect, useState } from "react";
+import { ComputerPicker } from "@/components/computer-picker";
+import { ModelPicker } from "@/components/model-picker";
+import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { client } from "@/lib/client";
+import { computerKindsKey, modelsKey, settingsKey } from "@/lib/collections";
+import { queryClient } from "@/lib/query";
+import { chosenTheme, setTheme, type ThemeChoice } from "@/lib/theme";
 
 function DefaultModel({ settings }: { settings: UserSettings }) {
   const { data: models } = useQuery({
     queryKey: modelsKey,
     queryFn: () => client.models(),
     staleTime: Number.POSITIVE_INFINITY,
-  })
+  });
   const save = useMutation({
     mutationFn: (defaultModel: string | null) => client.updateSettings({ defaultModel }),
     onSuccess: (next) => queryClient.setQueryData(settingsKey, next),
-  })
-  const shown = save.isPending ? save.variables : settings.defaultModel
+  });
+  const shown = save.isPending ? save.variables : settings.defaultModel;
   return (
     <section aria-labelledby="default-model" className="flex flex-col gap-3 border-t pt-6">
       <div>
@@ -30,8 +30,7 @@ function DefaultModel({ settings }: { settings: UserSettings }) {
           Default model
         </h2>
         <p className="text-sm text-muted-foreground">
-          The model a new Janet of yours starts on. Janets you already have keep theirs; change one in
-          its own settings.
+          The model a new Janet of yours starts on. Janets you already have keep theirs; change one in its own settings.
         </p>
       </div>
       {models === undefined ? null : (
@@ -66,7 +65,7 @@ function DefaultModel({ settings }: { settings: UserSettings }) {
         </>
       )}
     </section>
-  )
+  );
 }
 
 function DefaultComputer({ settings }: { settings: UserSettings }) {
@@ -74,16 +73,16 @@ function DefaultComputer({ settings }: { settings: UserSettings }) {
     queryKey: computerKindsKey,
     queryFn: () => client.computerKinds(),
     staleTime: Number.POSITIVE_INFINITY,
-  })
+  });
   // What was just picked, shown at once and until the server has answered either way.
-  const [picked, setPicked] = useState<string>()
+  const [picked, setPicked] = useState<string>();
   const save = useMutation({
     mutationFn: (defaultComputer: string | null) => client.updateSettings({ defaultComputer }),
     onSuccess: (next) => queryClient.setQueryData(settingsKey, next),
     onSettled: () => setPicked(undefined),
-  })
+  });
   // With one kind there is nothing to choose.
-  if (computers === undefined || computers.kinds.length < 2) return null
+  if (computers === undefined || computers.kinds.length < 2) return null;
   return (
     <section aria-labelledby="default-computer" className="flex flex-col gap-3 border-t pt-6">
       <div>
@@ -91,22 +90,19 @@ function DefaultComputer({ settings }: { settings: UserSettings }) {
           Default computer
         </h2>
         <p className="text-sm text-muted-foreground">
-          The kind of computer a workspace is given when you make a Janet in one that has none the
-          Janet could use. A workspace that already has a computer keeps it, and more are added under
-          Computers.
+          The kind of computer a workspace is given when you make a Janet in one that has none the Janet could use. A
+          workspace that already has a computer keeps it, and more are added under Computers.
         </p>
       </div>
       <ComputerPicker
         label="Default computer"
         kinds={computers.kinds}
         value={picked ?? settings.defaultComputer ?? settings.deploymentDefaultComputer}
-        note={(kind) =>
-          kind.id === settings.deploymentDefaultComputer ? "this server’s default" : undefined
-        }
+        note={(kind) => (kind.id === settings.deploymentDefaultComputer ? "this server’s default" : undefined)}
         // Choosing the server's own default is choosing to follow it.
         onChange={(kind) => {
-          setPicked(kind)
-          save.mutate(kind === settings.deploymentDefaultComputer ? null : kind)
+          setPicked(kind);
+          save.mutate(kind === settings.deploymentDefaultComputer ? null : kind);
         }}
       />
       {save.isSuccess && !save.isPending ? (
@@ -120,20 +116,20 @@ function DefaultComputer({ settings }: { settings: UserSettings }) {
         </p>
       ) : null}
     </section>
-  )
+  );
 }
 
 const THEMES: readonly { id: ThemeChoice; label: string }[] = [
   { id: "light", label: "Light" },
   { id: "dark", label: "Dark" },
   { id: "system", label: "System" },
-]
+];
 
 /** Light or dark, or whichever the device is set to. Kept by this browser, not by the account. */
 function Theme() {
   // What this browser has kept is only known once the page is in it.
-  const [chosen, setChosen] = useState<ThemeChoice>()
-  useEffect(() => setChosen(chosenTheme()), [])
+  const [chosen, setChosen] = useState<ThemeChoice>();
+  useEffect(() => setChosen(chosenTheme()), []);
   return (
     <section aria-labelledby="theme" className="flex flex-col gap-3 border-t pt-6">
       <div>
@@ -150,10 +146,10 @@ function Theme() {
         value={chosen === undefined ? [] : [chosen]}
         // Pressing the one that is chosen leaves it chosen: there is always a theme.
         onValueChange={([next]) => {
-          const theme = THEMES.find((entry) => entry.id === next)
-          if (theme === undefined) return
-          setTheme(theme.id)
-          setChosen(theme.id)
+          const theme = THEMES.find((entry) => entry.id === next);
+          if (theme === undefined) return;
+          setTheme(theme.id);
+          setChosen(theme.id);
         }}
       >
         {THEMES.map((theme) => (
@@ -163,7 +159,7 @@ function Theme() {
         ))}
       </ToggleGroup>
     </section>
-  )
+  );
 }
 
 /** What is the user's own, whichever workspace or agent is on screen. */
@@ -173,8 +169,8 @@ export function GeneralSettings() {
       <div>
         <h2 className="text-lg font-semibold tracking-tight">General</h2>
         <p className="text-sm text-muted-foreground">
-          Yours, whichever workspace you are in. What one Janet is like is set on that Janet, and what
-          a workspace has is set on the workspace.
+          Yours, whichever workspace you are in. What one Janet is like is set on that Janet, and what a workspace has
+          is set on the workspace.
         </p>
       </div>
       <Theme />
@@ -182,7 +178,7 @@ export function GeneralSettings() {
         <Defaults />
       </Loads>
     </div>
-  )
+  );
 }
 
 /** The settings themselves, which wait for what the account has set. */
@@ -190,11 +186,11 @@ function Defaults() {
   const { data: settings } = useSuspenseQuery<UserSettings>({
     queryKey: settingsKey,
     queryFn: () => client.settings(),
-  })
+  });
   return (
     <>
       <DefaultModel settings={settings} />
       <DefaultComputer settings={settings} />
     </>
-  )
+  );
 }

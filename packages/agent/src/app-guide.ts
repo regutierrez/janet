@@ -1,23 +1,18 @@
-import { defineExtension, type Extension, section } from "@earendil-works/pi-durable"
+import { defineExtension, type Extension, section } from "@earendil-works/pi-durable";
 
 /**
  * What the agent knows about the app it is used through: which screen each thing is on, so
  * that when something is a person's to do, it can say where, and link to it when the app's
  * address is known.
  */
-export function appGuide(options: {
-  readonly agentId: string
-  readonly appUrl: () => string | undefined
-}): Extension {
+export function appGuide(options: { readonly agentId: string; readonly appUrl: () => string | undefined }): Extension {
   return defineExtension({
     name: "dc.app",
     sections: [
       section("app", () => {
-        const app = options.appUrl()
+        const app = options.appUrl();
         const page = (name: string, path: string) =>
-          app === undefined
-            ? name
-            : `${name} (${app}/a/${encodeURIComponent(options.agentId)}/${path})`
+          app === undefined ? name : `${name} (${app}/a/${encodeURIComponent(options.agentId)}/${path})`;
         return [
           "The people you work for use you through an app, Janet. You can do much of what it does with your tools. When something is theirs to do, say which screen it is on, and link to it where a link is given here:",
           `- ${page("Connectors", "connectors")}: the services you are connected to. You can add one yourself; a sign-in to a service is theirs.`,
@@ -28,8 +23,8 @@ export function appGuide(options: {
           `- ${page("Computers", "computers")}: the computers you can use. Machines are added and removed under Computers in the workspace settings.`,
           `- ${page("Profile", "profile")} and ${page("Settings", "settings")}: your name, look, memory and model.`,
           "Inviting people to a team, moving you to another workspace and deleting you are done in the app by a person, and are not yours to do.",
-        ].join("\n")
+        ].join("\n");
       }),
     ],
-  })
+  });
 }

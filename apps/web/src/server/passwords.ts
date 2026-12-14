@@ -1,10 +1,10 @@
-import { getPlatform } from "#platform"
-import { CALLER_HEADER, encodeCaller } from "@do-computer/agent"
-import { fail } from "./agents.ts"
-import type { SessionUser } from "./auth.ts"
-import type { SecretKind } from "@do-computer/protocol"
-import { hasSaved } from "./passwords-directory.ts"
-import { mayManageCredentials, roleIn } from "./teams.ts"
+import { getPlatform } from "#platform";
+import { CALLER_HEADER, encodeCaller } from "@do-computer/agent";
+import { fail } from "./agents.ts";
+import type { SessionUser } from "./auth.ts";
+import type { SecretKind } from "@do-computer/protocol";
+import { hasSaved } from "./passwords-directory.ts";
+import { mayManageCredentials, roleIn } from "./teams.ts";
 
 /**
  * Saved logins: what a workspace keeps for its Janets to sign in to websites with. They are
@@ -14,12 +14,8 @@ import { mayManageCredentials, roleIn } from "./teams.ts"
  */
 
 /** Call the vault of a workspace. The path is `/passwords` or `/cards` and what follows. */
-function callVault(
-  workspaceId: string,
-  path: string,
-  init?: RequestInit & { by?: SessionUser },
-): Promise<Response> {
-  const { by, ...rest } = init ?? {}
+function callVault(workspaceId: string, path: string, init?: RequestInit & { by?: SessionUser }): Promise<Response> {
+  const { by, ...rest } = init ?? {};
   return getPlatform()
     .modelAccess.get(workspaceId)
     .fetch(
@@ -28,12 +24,10 @@ function callVault(
         // Built from nothing, so that who is asking is only ever what this gateway says.
         headers: {
           "content-type": "application/json",
-          ...(by === undefined
-            ? {}
-            : { [CALLER_HEADER]: encodeCaller({ id: by.id, name: by.name }) }),
+          ...(by === undefined ? {} : { [CALLER_HEADER]: encodeCaller({ id: by.id, name: by.name }) }),
         },
       }),
-    )
+    );
 }
 
 /**
@@ -47,36 +41,32 @@ async function inVault(
   handle: () => Promise<Response>,
   kind: SecretKind = "passwords",
 ): Promise<Response> {
-  const { db, config } = getPlatform()
-  const role = await roleIn(db, user.id, workspaceId)
+  const { db, config } = getPlatform();
+  const role = await roleIn(db, user.id, workspaceId);
   if (
     role === undefined ||
     !mayManageCredentials(workspaceId, role) ||
     !(await hasSaved(db, config, workspaceId, kind))
   ) {
-    return fail(404, "Not found")
+    return fail(404, "Not found");
   }
-  return handle()
+  return handle();
 }
 
 /** The logins a workspace has saved: everything of each but its password. */
 export function listSavedLogins(user: SessionUser, workspaceId: string): Promise<Response> {
-  return inVault(user, workspaceId, () => callVault(workspaceId, "/passwords"))
+  return inVault(user, workspaceId, () => callVault(workspaceId, "/passwords"));
 }
 
 /** Save a login for all the workspace's Janets. */
-export function saveLogin(
-  user: SessionUser,
-  request: Request,
-  workspaceId: string,
-): Promise<Response> {
+export function saveLogin(user: SessionUser, request: Request, workspaceId: string): Promise<Response> {
   return inVault(user, workspaceId, async () =>
     callVault(workspaceId, "/passwords", {
       method: "POST",
       body: await request.text(),
       by: user,
     }),
-  )
+  );
 }
 
 /** Change a login's name, username or sites, or give it a new password. */
@@ -92,48 +82,35 @@ export function changeSavedLogin(
       body: await request.text(),
       by: user,
     }),
-  )
+  );
 }
 
-export function removeSavedLogin(
-  user: SessionUser,
-  workspaceId: string,
-  loginId: string,
-): Promise<Response> {
+export function removeSavedLogin(user: SessionUser, workspaceId: string, loginId: string): Promise<Response> {
   return inVault(user, workspaceId, () =>
     callVault(workspaceId, `/passwords/${encodeURIComponent(loginId)}`, { method: "DELETE" }),
-  )
+  );
 }
 
 /** The cards a workspace has saved: everything of each but its number, of which the last four digits. */
 export function listSavedCards(user: SessionUser, workspaceId: string): Promise<Response> {
-  return inVault(user, workspaceId, () => callVault(workspaceId, "/cards"), "cards")
+  return inVault(user, workspaceId, () => callVault(workspaceId, "/cards"), "cards");
 }
 
 /** Save a card. Its security code is not asked for, and would not be kept. */
-export function saveCard(
-  user: SessionUser,
-  request: Request,
-  workspaceId: string,
-): Promise<Response> {
+export function saveCard(user: SessionUser, request: Request, workspaceId: string): Promise<Response> {
   return inVault(
     user,
     workspaceId,
-    async () =>
-      callVault(workspaceId, "/cards", { method: "POST", body: await request.text(), by: user }),
+    async () => callVault(workspaceId, "/cards", { method: "POST", body: await request.text(), by: user }),
     "cards",
-  )
+  );
 }
 
-export function removeSavedCard(
-  user: SessionUser,
-  workspaceId: string,
-  cardId: string,
-): Promise<Response> {
+export function removeSavedCard(user: SessionUser, workspaceId: string, cardId: string): Promise<Response> {
   return inVault(
     user,
     workspaceId,
     () => callVault(workspaceId, `/cards/${encodeURIComponent(cardId)}`, { method: "DELETE" }),
     "cards",
-  )
+  );
 }

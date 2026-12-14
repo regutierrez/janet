@@ -1,14 +1,14 @@
-import { useRef, useState } from "react"
-import { InputAccessoryView, Platform, Pressable, TextInput, View } from "react-native"
-import { mono, useTheme } from "@/lib/theme"
-import { Button, Glass, haptic, Icon, Text } from "@/ui"
-import { applyFormat, FORMATS, type Selection } from "./model"
+import { useRef, useState } from "react";
+import { InputAccessoryView, Platform, Pressable, TextInput, View } from "react-native";
+import { mono, useTheme } from "@/lib/theme";
+import { Button, Glass, haptic, Icon, Text } from "@/ui";
+import { applyFormat, FORMATS, type Selection } from "./model";
 
-const ACCESSORY = "library-format"
+const ACCESSORY = "library-format";
 
 /** The row of buttons that write Markdown's common marks around what is chosen. */
 function FormatBar({ onFormat }: { onFormat: (before: string, after: string) => void }) {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
     <View style={{ paddingHorizontal: 12, paddingVertical: 6 }}>
       <Glass
@@ -26,8 +26,8 @@ function FormatBar({ onFormat }: { onFormat: (before: string, after: string) => 
             accessibilityRole="button"
             accessibilityLabel={title}
             onPress={() => {
-              haptic.tap()
-              onFormat(before, after)
+              haptic.tap();
+              onFormat(before, after);
             }}
             style={({ pressed }) => ({
               flex: 1,
@@ -42,7 +42,7 @@ function FormatBar({ onFormat }: { onFormat: (before: string, after: string) => 
         ))}
       </Glass>
     </View>
-  )
+  );
 }
 
 /**
@@ -57,27 +57,27 @@ export function Editor({
   label,
   autoFocus = false,
 }: {
-  text: string
-  onChange: (text: string) => void
-  markdown: boolean
-  label: string
-  autoFocus?: boolean
+  text: string;
+  onChange: (text: string) => void;
+  markdown: boolean;
+  label: string;
+  autoFocus?: boolean;
 }) {
-  const theme = useTheme()
-  const field = useRef<TextInput>(null)
-  const chosen = useRef<Selection>({ start: text.length, end: text.length })
+  const theme = useTheme();
+  const field = useRef<TextInput>(null);
+  const chosen = useRef<Selection>({ start: text.length, end: text.length });
   // Only set for the moment after a format button, to leave what was wrapped chosen.
-  const [forced, setForced] = useState<Selection>()
+  const [forced, setForced] = useState<Selection>();
 
   const format = (before: string, after: string) => {
-    const next = applyFormat(text, chosen.current, before, after)
-    chosen.current = next.selection
-    onChange(next.text)
-    setForced(next.selection)
-    field.current?.focus()
-  }
+    const next = applyFormat(text, chosen.current, before, after);
+    chosen.current = next.selection;
+    onChange(next.text);
+    setForced(next.selection);
+    field.current?.focus();
+  };
 
-  const bar = markdown ? <FormatBar onFormat={format} /> : null
+  const bar = markdown ? <FormatBar onFormat={format} /> : null;
   return (
     <View style={{ flex: 1 }}>
       {Platform.OS === "ios" ? null : bar}
@@ -94,8 +94,8 @@ export function Editor({
         onChangeText={onChange}
         selection={forced}
         onSelectionChange={(event) => {
-          chosen.current = event.nativeEvent.selection
-          if (forced !== undefined) setForced(undefined)
+          chosen.current = event.nativeEvent.selection;
+          if (forced !== undefined) setForced(undefined);
         }}
         inputAccessoryViewID={Platform.OS === "ios" && markdown ? ACCESSORY : undefined}
         selectionColor={theme.tint}
@@ -124,7 +124,7 @@ export function Editor({
         </InputAccessoryView>
       ) : null}
     </View>
-  )
+  );
 }
 
 /** The words that say a file changed underneath an edit, and the two ways to settle it. */
@@ -133,11 +133,11 @@ export function Conflict({
   onTheirs,
   onMine,
 }: {
-  agentName: string
-  onTheirs: () => void
-  onMine: () => void
+  agentName: string;
+  onTheirs: () => void;
+  onMine: () => void;
 }) {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
     <View
       accessibilityRole="alert"
@@ -154,15 +154,9 @@ export function Conflict({
         {agentName} changed this file while you were editing it. Your changes are not saved.
       </Text>
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Button
-          kind="line"
-          size="medium"
-          title="Show theirs"
-          onPress={onTheirs}
-          style={{ flex: 1 }}
-        />
+        <Button kind="line" size="medium" title="Show theirs" onPress={onTheirs} style={{ flex: 1 }} />
         <Button size="medium" title="Keep mine" onPress={onMine} style={{ flex: 1 }} />
       </View>
     </View>
-  )
+  );
 }

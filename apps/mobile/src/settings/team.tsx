@@ -8,28 +8,16 @@ import {
   type WorkspaceMember,
   type WorkspaceRole,
   type WorkspaceSummary,
-} from "@do-computer/protocol"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useRouter } from "expo-router"
-import { useState } from "react"
-import { View } from "react-native"
-import { keys } from "@/lib/queries"
-import { useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import {
-  Button,
-  confirm,
-  errorText,
-  Face,
-  haptic,
-  Icon,
-  Menu,
-  type MenuItem,
-  Row,
-  tell,
-  Text,
-} from "@/ui"
-import { CopyLink } from "./who"
+} from "@do-computer/protocol";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { View } from "react-native";
+import { keys } from "@/lib/queries";
+import { useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { Button, confirm, errorText, Face, haptic, Icon, Menu, type MenuItem, Row, tell, Text } from "@/ui";
+import { CopyLink } from "./who";
 
 /** The server reserves Prime's identity and sends it back named and hatched. */
 export function SetUpPrime({
@@ -37,30 +25,30 @@ export function SetUpPrime({
   agents,
   inSettings = false,
 }: {
-  workspace: WorkspaceSummary
-  agents: readonly AgentSummary[] | undefined
-  inSettings?: boolean
+  workspace: WorkspaceSummary;
+  agents: readonly AgentSummary[] | undefined;
+  inSettings?: boolean;
 }) {
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const router = useRouter()
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const router = useRouter();
   const setup = useMutation({
     mutationFn: () => client.makeAgent(workspace.id, true),
     onSuccess: ({ agent, chat }) => {
       queryClient.setQueryData<AgentSummary[]>(keys.agents, (listed) =>
         listed?.some((entry) => entry.id === agent.id) ? listed : [...(listed ?? []), agent],
-      )
-      if (chat !== undefined) queryClient.setQueryData(keys.mainChat(agent.id), chat)
-      haptic.done()
-      if (inSettings) router.dismiss()
-      router.push(`/a/${agent.id}`)
+      );
+      if (chat !== undefined) queryClient.setQueryData(keys.mainChat(agent.id), chat);
+      haptic.done();
+      if (inSettings) router.dismiss();
+      router.push(`/a/${agent.id}`);
     },
     onError: (error) => tell(`${JANET_PRIME_NAME} could not be set up`, errorText(error)),
     // Another admin may have made it first.
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.agents, exact: true }),
-  })
-  if (!isHouseholdAdmin(workspace) || agents === undefined) return null
-  if (agents.some((agent) => agent.id === JANET_PRIME_ID)) return null
+  });
+  if (!isHouseholdAdmin(workspace) || agents === undefined) return null;
+  if (agents.some((agent) => agent.id === JANET_PRIME_ID)) return null;
   return (
     <Button
       title={`Set up ${JANET_PRIME_NAME}`}
@@ -71,40 +59,40 @@ export function SetUpPrime({
       onPress={() => setup.mutate()}
       style={{ alignSelf: "flex-start" }}
     />
-  )
+  );
 }
 
 export const ROLE_WORDS: Record<WorkspaceRole, string> = {
   owner: "Owner",
   admin: "Admin",
   member: "Member",
-}
+};
 
-const day = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" })
+const day = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 
 /** Under what name a team's open invitations are kept. */
-export const invitationsKey = (workspaceId: string) => keys.workspace(workspaceId, "invitations")
+export const invitationsKey = (workspaceId: string) => keys.workspace(workspaceId, "invitations");
 
-export type Change = (work: () => Promise<unknown>) => Promise<boolean>
+export type Change = (work: () => Promise<unknown>) => Promise<boolean>;
 
 /**
  * Run something that changes a team, ask for the workspaces again, and say what went wrong if
  * it did not work. Resolves true when it worked.
  */
 export function useChange(): Change {
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
   return async (work) => {
     try {
-      await work()
-      await queryClient.invalidateQueries({ queryKey: keys.workspaces, exact: true })
-      haptic.done()
-      return true
+      await work();
+      await queryClient.invalidateQueries({ queryKey: keys.workspaces, exact: true });
+      haptic.done();
+      return true;
     } catch (error) {
-      haptic.fail()
-      tell("That did not work", errorText(error, "That did not work. Try again."))
-      return false
+      haptic.fail();
+      tell("That did not work", errorText(error, "That did not work. Try again."));
+      return false;
     }
-  }
+  };
 }
 
 /**
@@ -117,25 +105,25 @@ export function MemberRow({
   meId,
   change,
 }: {
-  workspace: WorkspaceSummary
-  member: WorkspaceMember
-  meId: string
-  change: Change
+  workspace: WorkspaceSummary;
+  member: WorkspaceMember;
+  meId: string;
+  change: Change;
 }) {
-  const theme = useTheme()
-  const api = useSession().client.workspace(workspace.id)
-  const mine = member.id === meId
-  const canSetRole = workspace.role === "owner" && !mine
+  const theme = useTheme();
+  const api = useSession().client.workspace(workspace.id);
+  const mine = member.id === meId;
+  const canSetRole = workspace.role === "owner" && !mine;
   const canRemove =
     !mine &&
     member.role !== "owner" &&
-    (workspace.role === "owner" || (workspace.role === "admin" && member.role === "member"))
+    (workspace.role === "owner" || (workspace.role === "admin" && member.role === "member"));
 
   const setRole = (role: WorkspaceRole) => {
-    if (role === member.role) return
-    haptic.tap()
-    void change(() => api.setRole(member.id, role))
-  }
+    if (role === member.role) return;
+    haptic.tap();
+    void change(() => api.setRole(member.id, role));
+  };
   const items: MenuItem[] = [
     ...(canSetRole
       ? [
@@ -157,8 +145,8 @@ export function MemberRow({
                 message: "You will become an admin.",
                 action: "Hand it over",
                 destructive: false,
-              })
-              if (sure) void change(() => api.setRole(member.id, "owner"))
+              });
+              if (sure) void change(() => api.setRole(member.id, "owner"));
             },
           },
         ]
@@ -173,13 +161,13 @@ export function MemberRow({
               const sure = await confirm({
                 title: `Remove ${member.name} from ${workspace.name}?`,
                 action: "Remove",
-              })
-              if (sure) void change(() => api.removeMember(member.id))
+              });
+              if (sure) void change(() => api.removeMember(member.id));
             },
           },
         ]
       : []),
-  ]
+  ];
   return (
     <Row
       lead={<Face person={member} size={34} />}
@@ -201,7 +189,7 @@ export function MemberRow({
         )
       }
     />
-  )
+  );
 }
 
 /**
@@ -214,17 +202,17 @@ export function InvitationRow({
   admin,
   change,
 }: {
-  workspace: WorkspaceSummary
-  invitation: Invitation
-  admin: boolean
-  change: Change
+  workspace: WorkspaceSummary;
+  invitation: Invitation;
+  admin: boolean;
+  change: Change;
 }) {
-  const theme = useTheme()
-  const queryClient = useQueryClient()
-  const api = useSession().client.workspace(workspace.id)
-  const [renewed, setRenewed] = useState<SentInvitation>()
-  const refresh = () => queryClient.invalidateQueries({ queryKey: invitationsKey(workspace.id) })
-  const address = invitation.email ?? `@${invitation.githubLogin}`
+  const theme = useTheme();
+  const queryClient = useQueryClient();
+  const api = useSession().client.workspace(workspace.id);
+  const [renewed, setRenewed] = useState<SentInvitation>();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: invitationsKey(workspace.id) });
+  const address = invitation.email ?? `@${invitation.githubLogin}`;
   const items: MenuItem[] = [
     ...(renewed === undefined
       ? [
@@ -233,8 +221,8 @@ export function InvitationRow({
             icon: "refresh" as const,
             onPress: () =>
               void change(async () => {
-                setRenewed(await api.renewInvitation(invitation.id))
-                await refresh()
+                setRenewed(await api.renewInvitation(invitation.id));
+                await refresh();
               }),
           },
         ]
@@ -248,15 +236,15 @@ export function InvitationRow({
           title: `Withdraw the invitation to ${address}?`,
           message: "Its link will stop working.",
           action: "Withdraw",
-        })
-        if (!sure) return
+        });
+        if (!sure) return;
         void change(async () => {
-          await api.withdrawInvitation(invitation.id)
-          await refresh()
-        })
+          await api.withdrawInvitation(invitation.id);
+          await refresh();
+        });
       },
     },
-  ]
+  ];
   return (
     <Row
       icon={[invitation.email === null ? "person" : "mail", "#8b949a"]}
@@ -273,9 +261,7 @@ export function InvitationRow({
       tail={
         admin ? (
           <>
-            {renewed === undefined ? null : (
-              <CopyLink link={renewed.link} label={`Copy the link for ${address}`} />
-            )}
+            {renewed === undefined ? null : <CopyLink link={renewed.link} label={`Copy the link for ${address}`} />}
             <Menu items={items} title={address}>
               <View accessibilityLabel={`Invitation to ${address}`} style={{ padding: 6 }}>
                 <Icon name="more" size={20} color={theme.ink2} weight="medium" />
@@ -285,5 +271,5 @@ export function InvitationRow({
         ) : undefined
       }
     />
-  )
+  );
 }

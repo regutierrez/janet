@@ -1,11 +1,11 @@
-import { pinned, pinStanding, pinTitle, type ToolPart } from "@do-computer/protocol"
-import { useRouter } from "expo-router"
-import { memo } from "react"
-import { View } from "react-native"
-import { mono, useTheme } from "@/lib/theme"
-import { usePinning } from "@/pins/pins"
-import { Button, haptic, Text } from "@/ui"
-import { Card, ChipIcon, useChatScope } from "./shared"
+import { pinned, pinStanding, pinTitle, type ToolPart } from "@do-computer/protocol";
+import { useRouter } from "expo-router";
+import { memo } from "react";
+import { View } from "react-native";
+import { mono, useTheme } from "@/lib/theme";
+import { usePinning } from "@/pins/pins";
+import { Button, haptic, Text } from "@/ui";
+import { Card, ChipIcon, useChatScope } from "./shared";
 
 /**
  * Something the Janet pinned, where it pinned it: what it is, the way to open it, and the way to
@@ -13,14 +13,14 @@ import { Card, ChipIcon, useChatScope } from "./shared"
  * off since, it offers to put it back under the title the Janet gave it.
  */
 export const PinCard = memo(function PinCard({ part }: { part: ToolPart }) {
-  const then = pinned(part)
-  const { agentId, canConfigure } = useChatScope()
-  const router = useRouter()
-  const theme = useTheme()
-  const { name, pins, pending, pin, unpin } = usePinning(agentId)
-  const now = pinStanding(then, pins)
-  const title = pinTitle(now ?? then.pin, then.file)
-  const headline = now === undefined ? `${title} is no longer pinned` : `${name} pinned ${title}`
+  const then = pinned(part);
+  const { agentId, canConfigure } = useChatScope();
+  const router = useRouter();
+  const theme = useTheme();
+  const { name, pins, pending, pin, unpin } = usePinning(agentId);
+  const now = pinStanding(then, pins);
+  const title = pinTitle(now ?? then.pin, then.file);
+  const headline = now === undefined ? `${title} is no longer pinned` : `${name} pinned ${title}`;
   return (
     <Card style={{ padding: 10, gap: 10, alignSelf: "flex-start", maxWidth: "100%" }}>
       <View
@@ -33,10 +33,7 @@ export const PinCard = memo(function PinCard({ part }: { part: ToolPart }) {
           <Text variant="subhead" weight="600" numberOfLines={2}>
             {headline}
           </Text>
-          <Text
-            numberOfLines={1}
-            style={{ fontFamily: mono, fontSize: 12, lineHeight: 17, color: theme.ink2 }}
-          >
+          <Text numberOfLines={1} style={{ fontFamily: mono, fontSize: 12, lineHeight: 17, color: theme.ink2 }}>
             {then.file.path}
           </Text>
         </View>
@@ -61,8 +58,8 @@ export const PinCard = memo(function PinCard({ part }: { part: ToolPart }) {
             size="small"
             accessibilityLabel={`Open ${title}`}
             onPress={() => {
-              haptic.tap()
-              router.push(`/a/${agentId}/library/${now.fileId}`)
+              haptic.tap();
+              router.push(`/a/${agentId}/library/${now.fileId}`);
             }}
           />
           {canConfigure ? (
@@ -79,5 +76,5 @@ export const PinCard = memo(function PinCard({ part }: { part: ToolPart }) {
         </View>
       )}
     </Card>
-  )
-})
+  );
+});

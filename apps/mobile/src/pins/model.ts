@@ -1,21 +1,21 @@
 // What the phone works out from what is pinned to a Janet: what pressing a file's pin does, and
 // how the pins are offered as a menu. Nothing here draws or asks the server.
-import { type LibraryFile, type Pin, type PinnedEntry, pinOf } from "@do-computer/protocol"
-import { KIND_ICON, kindOf } from "@/library/model"
-import type { IconName } from "@/ui/icons"
-import type { MenuItem } from "@/ui/menu-types"
+import { type LibraryFile, type Pin, type PinnedEntry, pinOf } from "@do-computer/protocol";
+import { KIND_ICON, kindOf } from "@/library/model";
+import type { IconName } from "@/ui/icons";
+import type { MenuItem } from "@/ui/menu-types";
 
 /** How a file's pin stands, and the words and symbol of the press that changes it. */
 export type PinChoice = {
-  pinned: boolean
+  pinned: boolean;
   /** The file the pin is kept under, which is what is unpinned: it may be of the same place. */
-  fileId: string
+  fileId: string;
   /** For a menu, which says whose pin it is: "Pin to Juniper", "Unpin from Juniper". */
-  title: string
+  title: string;
   /** For a swipe, where there is room for one word. */
-  short: "Pin" | "Unpin"
-  icon: IconName
-}
+  short: "Pin" | "Unpin";
+  icon: IconName;
+};
 
 /**
  * What pressing a file's pin would do: pin it to the Janet, or take its pin off. A file from
@@ -26,8 +26,8 @@ export function pinChoice(
   file: { id: string; path?: string | undefined },
   name: string,
 ): PinChoice | undefined {
-  if (file.path === undefined) return undefined
-  const mine = pinOf(pins, { id: file.id, path: file.path })
+  if (file.path === undefined) return undefined;
+  const mine = pinOf(pins, { id: file.id, path: file.path });
   return mine === undefined
     ? { pinned: false, fileId: file.id, title: `Pin to ${name}`, short: "Pin", icon: "pin" }
     : {
@@ -36,7 +36,7 @@ export function pinChoice(
         title: `Unpin from ${name}`,
         short: "Unpin",
         icon: "pinSlash",
-      }
+      };
 }
 
 /**
@@ -57,5 +57,5 @@ export function pinnedMenuItems(
           icon: KIND_ICON[kindOf(file)],
           onPress: () => open(file),
         },
-  )
+  );
 }

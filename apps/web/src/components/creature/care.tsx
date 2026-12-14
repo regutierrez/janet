@@ -1,30 +1,24 @@
-import {
-  type AgentSummary,
-  type CreatureState,
-  hasEverything,
-  topTreat,
-  type TreatKind,
-} from "@do-computer/protocol"
-import { useSetAtom } from "jotai"
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
-import { createPortal } from "react-dom"
-import { PetHeart } from "@/components/agent-avatar"
-import { boxProgress, creatureBoxAtom, feedCreature, useCreature } from "@/lib/creature"
-import { biteMascot, cheerMascot, offerMascot, prefersCalm } from "@/lib/mascot"
-import type { Heart } from "@/lib/use-petting"
-import { cn } from "@/lib/utils"
-import { CRUMB, Pixels } from "./pixels.tsx"
+import { type AgentSummary, type CreatureState, hasEverything, topTreat, type TreatKind } from "@do-computer/protocol";
+import { useSetAtom } from "jotai";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { PetHeart } from "@/components/agent-avatar";
+import { boxProgress, creatureBoxAtom, feedCreature, useCreature } from "@/lib/creature";
+import { biteMascot, cheerMascot, offerMascot, prefersCalm } from "@/lib/mascot";
+import type { Heart } from "@/lib/use-petting";
+import { cn } from "@/lib/utils";
+import { CRUMB, Pixels } from "./pixels.tsx";
 
 /** How far a treat is moved before that is carrying it and not a press. */
-const CARRIED_PX = 8
+const CARRIED_PX = 8;
 /** How many bites a treat is eaten in, and how long each takes. */
-const BITES = 3
-const BITE_MS = 300
+const BITES = 3;
+const BITE_MS = 300;
 /** How much of a treat is left after each bite. */
-const LEFT = [1, 0.8, 0.55, 0.3]
+const LEFT = [1, 0.8, 0.55, 0.3];
 
-type Held = { kind: TreatKind; x: number; y: number; eating: boolean; bites: number }
-type Crumb = { id: number; x: number; y: number; dx: number; dy: number; color: string }
+type Held = { kind: TreatKind; x: number; y: number; eating: boolean; bites: number };
+type Crumb = { id: number; x: number; y: number; dx: number; dy: number; color: string };
 
 /**
  * Giving the creature a treat: carried to its mouth with the pointer, or sent there by pressing
@@ -32,58 +26,54 @@ type Crumb = { id: number; x: number; y: number; dx: number; dy: number; color: 
  * it in a few bites, and is pleased. `box` is the element the creature is drawn in, which is how
  * its mouth is found.
  */
-function useTreats(
-  agentId: string,
-  creature: CreatureState | undefined,
-  box: React.RefObject<HTMLElement | null>,
-) {
-  const [held, setHeld] = useState<Held | null>(null)
-  const [crumbs, setCrumbs] = useState<Crumb[]>([])
-  const [hearts, setHearts] = useState<Heart[]>([])
-  const carry = useRef({ x: 0, y: 0, moved: false, near: false, pointer: 0 })
-  const count = useRef(0)
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+function useTreats(agentId: string, creature: CreatureState | undefined, box: React.RefObject<HTMLElement | null>) {
+  const [held, setHeld] = useState<Held | null>(null);
+  const [crumbs, setCrumbs] = useState<Crumb[]>([]);
+  const [hearts, setHearts] = useState<Heart[]>([]);
+  const carry = useRef({ x: 0, y: 0, moved: false, near: false, pointer: 0 });
+  const count = useRef(0);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(
     () => () => {
-      for (const timer of timers.current) clearTimeout(timer)
-      offerMascot(agentId, false)
+      for (const timer of timers.current) clearTimeout(timer);
+      offerMascot(agentId, false);
     },
     [agentId],
-  )
+  );
 
   /** Where its mouth is on the page, and how near counts as at it. */
   const mouth = useCallback(() => {
-    const rect = box.current?.getBoundingClientRect()
-    if (rect === undefined || rect.width === 0) return undefined
+    const rect = box.current?.getBoundingClientRect();
+    if (rect === undefined || rect.width === 0) return undefined;
     return {
       x: rect.left + rect.width / 2,
       y: rect.top + rect.height * 0.7,
       reach: rect.width * 0.6,
-    }
-  }, [box])
+    };
+  }, [box]);
   const at = (x: number, y: number) => {
-    const to = mouth()
-    return to !== undefined && Math.hypot(x - to.x, y - to.y) < to.reach
-  }
+    const to = mouth();
+    return to !== undefined && Math.hypot(x - to.x, y - to.y) < to.reach;
+  };
 
   const eat = (kind: TreatKind, from: { x: number; y: number }) => {
-    const to = mouth()
-    if (to === undefined) return setHeld(null)
-    void feedCreature(agentId)
-    offerMascot(agentId, true)
+    const to = mouth();
+    if (to === undefined) return setHeld(null);
+    void feedCreature(agentId);
+    offerMascot(agentId, true);
     // Drawn where it was let go, and then sent to the mouth, so that it is seen to travel.
-    setHeld({ kind, ...from, eating: true, bites: 0 })
-    const later = (run: () => void, ms: number) => timers.current.push(setTimeout(run, ms))
-    later(() => setHeld((treat) => (treat === null ? treat : { ...treat, x: to.x, y: to.y })), 20)
+    setHeld({ kind, ...from, eating: true, bites: 0 });
+    const later = (run: () => void, ms: number) => timers.current.push(setTimeout(run, ms));
+    later(() => setHeld((treat) => (treat === null ? treat : { ...treat, x: to.x, y: to.y })), 20);
     for (let bite = 1; bite <= BITES; bite++) {
       later(() => {
-        biteMascot(agentId)
-        setHeld((treat) => (treat === null ? treat : { ...treat, bites: bite }))
-        if (prefersCalm()) return
+        biteMascot(agentId);
+        setHeld((treat) => (treat === null ? treat : { ...treat, bites: bite }));
+        if (prefersCalm()) return;
         setCrumbs((all) => [
           ...all,
           ...[0, 1, 2, 3].map((): Crumb => {
-            const angle = Math.random() * Math.PI
+            const angle = Math.random() * Math.PI;
             return {
               id: count.current++,
               x: to.x,
@@ -91,119 +81,116 @@ function useTreats(
               dx: Math.round(Math.cos(angle) * 34),
               dy: Math.round(Math.sin(angle) * 18 + 26),
               color: CRUMB[kind],
-            }
+            };
           }),
-        ])
-      }, bite * BITE_MS)
+        ]);
+      }, bite * BITE_MS);
     }
     later(
       () => {
-        setHeld(null)
-        cheerMascot(agentId)
+        setHeld(null);
+        cheerMascot(agentId);
         setHearts((all) => [
           ...all,
           ...[0.3, 0.52, 0.72].map((x, index): Heart => {
-            const id = count.current++
-            return { id, x, y: 0.3 - 0.06 * (index % 2), drift: index - 1 }
+            const id = count.current++;
+            return { id, x, y: 0.3 - 0.06 * (index % 2), drift: index - 1 };
           }),
-        ])
+        ]);
       },
       (BITES + 0.8) * BITE_MS,
-    )
-  }
+    );
+  };
 
-  const busy = held !== null
-  const carrying = held !== null && !held.eating
+  const busy = held !== null;
+  const carrying = held !== null && !held.eating;
   /** What the pointer does with the treat it picked up. */
   const hand = {
     move: (event: PointerEvent) => {
-      if (held === null || held.eating) return
-      const from = carry.current
+      if (held === null || held.eating) return;
+      const from = carry.current;
       if (Math.abs(event.clientX - from.x) + Math.abs(event.clientY - from.y) > CARRIED_PX) {
-        from.moved = true
+        from.moved = true;
       }
-      const near = at(event.clientX, event.clientY)
+      const near = at(event.clientX, event.clientY);
       if (near !== from.near) {
-        from.near = near
-        offerMascot(agentId, near)
+        from.near = near;
+        offerMascot(agentId, near);
       }
-      setHeld({ ...held, x: event.clientX, y: event.clientY })
+      setHeld({ ...held, x: event.clientX, y: event.clientY });
     },
     up: (event: PointerEvent) => {
-      if (held === null || held.eating) return
-      const from = { x: event.clientX, y: event.clientY }
+      if (held === null || held.eating) return;
+      const from = { x: event.clientX, y: event.clientY };
       // Let go on the creature, it is eaten. Pressed and not carried, it goes there by itself.
-      if (at(from.x, from.y) || !carry.current.moved) return eat(held.kind, from)
-      offerMascot(agentId, false)
-      setHeld(null)
+      if (at(from.x, from.y) || !carry.current.moved) return eat(held.kind, from);
+      offerMascot(agentId, false);
+      setHeld(null);
     },
     cancel: () => {
-      if (held === null || held.eating) return
-      offerMascot(agentId, false)
-      setHeld(null)
+      if (held === null || held.eating) return;
+      offerMascot(agentId, false);
+      setHeld(null);
     },
-  }
-  const heard = useRef(hand)
-  heard.current = hand
+  };
+  const heard = useRef(hand);
+  heard.current = hand;
   // The treat is followed from the window, and not from the button it was taken from: a button
   // that is made anew while a treat is carried takes the pointer's capture with it, and the treat
   // then hangs where it was let go.
   useEffect(() => {
-    if (!carrying) return
-    const own = (event: PointerEvent) => event.pointerId === carry.current.pointer
-    const move = (event: PointerEvent) => (own(event) ? heard.current.move(event) : undefined)
-    const up = (event: PointerEvent) => (own(event) ? heard.current.up(event) : undefined)
-    const cancel = (event: PointerEvent) => (own(event) ? heard.current.cancel() : undefined)
+    if (!carrying) return;
+    const own = (event: PointerEvent) => event.pointerId === carry.current.pointer;
+    const move = (event: PointerEvent) => (own(event) ? heard.current.move(event) : undefined);
+    const up = (event: PointerEvent) => (own(event) ? heard.current.up(event) : undefined);
+    const cancel = (event: PointerEvent) => (own(event) ? heard.current.cancel() : undefined);
     // A window that is left with the button down is not told when it comes up.
-    const left = () => heard.current.cancel()
-    window.addEventListener("pointermove", move, true)
-    window.addEventListener("pointerup", up, true)
-    window.addEventListener("pointercancel", cancel, true)
-    window.addEventListener("blur", left)
+    const left = () => heard.current.cancel();
+    window.addEventListener("pointermove", move, true);
+    window.addEventListener("pointerup", up, true);
+    window.addEventListener("pointercancel", cancel, true);
+    window.addEventListener("blur", left);
     return () => {
-      window.removeEventListener("pointermove", move, true)
-      window.removeEventListener("pointerup", up, true)
-      window.removeEventListener("pointercancel", cancel, true)
-      window.removeEventListener("blur", left)
-    }
-  }, [carrying])
+      window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("pointerup", up, true);
+      window.removeEventListener("pointercancel", cancel, true);
+      window.removeEventListener("blur", left);
+    };
+  }, [carrying]);
 
   const handlers = {
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
-      if (busy || creature === undefined || event.button !== 0) return
-      event.preventDefault()
-      event.currentTarget.setPointerCapture(event.pointerId)
+      if (busy || creature === undefined || event.button !== 0) return;
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
       carry.current = {
         x: event.clientX,
         y: event.clientY,
         moved: false,
         near: false,
         pointer: event.pointerId,
-      }
-      const kind = topTreat(agentId, creature)
-      setHeld({ kind, x: event.clientX, y: event.clientY, eating: false, bites: 0 })
+      };
+      const kind = topTreat(agentId, creature);
+      setHeld({ kind, x: event.clientX, y: event.clientY, eating: false, bites: 0 });
     },
     // The pointer's own press is handled above; this is the keyboard's.
     onClick: (event: React.MouseEvent<HTMLElement>) => {
-      if (event.detail !== 0 || busy || creature === undefined) return
-      const rect = event.currentTarget.getBoundingClientRect()
+      if (event.detail !== 0 || busy || creature === undefined) return;
+      const rect = event.currentTarget.getBoundingClientRect();
       eat(topTreat(agentId, creature), {
         x: rect.left + rect.width / 2,
         y: rect.top + rect.height / 2,
-      })
+      });
     },
-  }
+  };
   return {
     held,
     crumbs,
     hearts,
     handlers,
     crumbGone: (id: number) => setCrumbs((all) => all.filter((crumb) => crumb.id !== id)),
-    heartGone: useCallback(
-      (id: number) => setHearts((all) => all.filter((heart) => heart.id !== id)),
-      [],
-    ),
-  }
+    heartGone: useCallback((id: number) => setHearts((all) => all.filter((heart) => heart.id !== id)), []),
+  };
 }
 
 /**
@@ -217,23 +204,23 @@ export function CreatureCare({
   children,
   className,
 }: {
-  agent: Pick<AgentSummary, "id" | "name" | "hatched">
+  agent: Pick<AgentSummary, "id" | "name" | "hatched">;
   /** The creature, drawn however whoever shows it wants it. */
-  children: ReactNode
-  className?: string
+  children: ReactNode;
+  className?: string;
 }) {
-  const creature = useCreature(agent.id, agent.hatched)
-  const box = useRef<HTMLSpanElement>(null)
-  const treats = useTreats(agent.id, creature, box)
-  const openBox = useSetAtom(creatureBoxAtom)
-  const name = agent.name ?? "it"
-  const boxes = creature?.boxes ?? 0
-  const next = boxProgress(creature ?? {})
+  const creature = useCreature(agent.id, agent.hatched);
+  const box = useRef<HTMLSpanElement>(null);
+  const treats = useTreats(agent.id, creature, box);
+  const openBox = useSetAtom(creatureBoxAtom);
+  const name = agent.name ?? "it";
+  const boxes = creature?.boxes ?? 0;
+  const next = boxProgress(creature ?? {});
   const coming =
     creature !== undefined && hasEverything(creature.owned)
       ? "The wardrobe has everything there is"
-      : `The next box turns up in about ${next.left}`
-  const { held } = treats
+      : `The next box turns up in about ${next.left}`;
+  const { held } = treats;
   return (
     <span ref={box} className={cn("relative inline-block", className)}>
       {children}
@@ -253,11 +240,7 @@ export function CreatureCare({
           <button
             type="button"
             aria-label={
-              boxes > 1
-                ? `Open one of ${name}'s ${boxes} boxes`
-                : boxes === 1
-                  ? `Open ${name}'s box`
-                  : coming
+              boxes > 1 ? `Open one of ${name}'s ${boxes} boxes` : boxes === 1 ? `Open ${name}'s box` : coming
             }
             aria-disabled={boxes === 0}
             title={
@@ -337,5 +320,5 @@ export function CreatureCare({
             document.body,
           )}
     </span>
-  )
+  );
 }

@@ -4,10 +4,10 @@ import {
   isHouseholdAdmin,
   isPersonalWorkspace,
   JANET_PRIME_ID,
-} from "@do-computer/protocol"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams } from "expo-router"
-import { ActivityIndicator, View } from "react-native"
+} from "@do-computer/protocol";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { ActivityIndicator, View } from "react-native";
 import {
   connectable,
   HOUSEHOLD_MACHINE_NOTE,
@@ -18,37 +18,37 @@ import {
   useAgentsById,
   useComputers,
   useRefresh,
-} from "@/computers/shared"
-import { keys, useMe, useWorkspaces } from "@/lib/queries"
-import { mono } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { Button, Empty, haptic, Row, Screen, Section, Text } from "@/ui"
-import { Avatar } from "@/ui/avatar"
+} from "@/computers/shared";
+import { keys, useMe, useWorkspaces } from "@/lib/queries";
+import { mono } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { Button, Empty, haptic, Row, Screen, Section, Text } from "@/ui";
+import { Avatar } from "@/ui/avatar";
 
 /**
  * The agents that work on one computer, each with the folder it has there, and the ones that
  * could: connected and disconnected one by one where the computer is for chosen agents.
  */
 export default function ComputerAgents() {
-  const { computerId } = useLocalSearchParams<{ workspaceId: string; computerId: string }>()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const computers = useComputers()
-  const agents = useAgentsById()
-  const me = useMe()
-  const workspaces = useWorkspaces().data?.workspaces ?? []
-  const computer = computers.data?.find((each) => each.id === computerId)
-  const refresh = useRefresh(() => computers.refetch())
-  const settled = () => queryClient.invalidateQueries({ queryKey: keys.computers })
+  const { computerId } = useLocalSearchParams<{ workspaceId: string; computerId: string }>();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const computers = useComputers();
+  const agents = useAgentsById();
+  const me = useMe();
+  const workspaces = useWorkspaces().data?.workspaces ?? [];
+  const computer = computers.data?.find((each) => each.id === computerId);
+  const refresh = useRefresh(() => computers.refetch());
+  const settled = () => queryClient.invalidateQueries({ queryKey: keys.computers });
   const connect = useMutation({
     mutationFn: (agentId: string) => client.connectComputer(computerId, agentId),
     onSuccess: () => haptic.done(),
     onSettled: settled,
-  })
+  });
   const disconnect = useMutation({
     mutationFn: (agentId: string) => client.disconnectComputer(computerId, agentId),
     onSettled: settled,
-  })
+  });
 
   if (computer === undefined) {
     return (
@@ -60,30 +60,23 @@ export default function ComputerAgents() {
           <Empty title="That computer is gone">It was removed, or is no longer shared with you.</Empty>
         )}
       </Screen>
-    )
+    );
   }
 
-  const chosen = isChosen(computer)
-  const personal = isPersonalWorkspace(computer.workspaceId)
-  const teams = workspaces.filter((workspace) => workspace.kind === "team")
-  const team = workspaces.find((workspace) => workspace.id === computer.workspaceId)
-  const everyone = `Every Janet in ${personal ? "your workspace" : (team?.name ?? "the team")}`
-  const household = workspaces.find((entry) => entry.id === HOUSEHOLD_WORKSPACE_ID)
-  const managesPrime = isHouseholdAdmin(household)
-  const mine = computer.pairedBy.id === me.data?.user.id
-  const offered = connectable(computer, agents, managesPrime)
-  const busy = connect.isPending || disconnect.isPending
+  const chosen = isChosen(computer);
+  const personal = isPersonalWorkspace(computer.workspaceId);
+  const teams = workspaces.filter((workspace) => workspace.kind === "team");
+  const team = workspaces.find((workspace) => workspace.id === computer.workspaceId);
+  const everyone = `Every Janet in ${personal ? "your workspace" : (team?.name ?? "the team")}`;
+  const household = workspaces.find((entry) => entry.id === HOUSEHOLD_WORKSPACE_ID);
+  const managesPrime = isHouseholdAdmin(household);
+  const mine = computer.pairedBy.id === me.data?.user.id;
+  const offered = connectable(computer, agents, managesPrime);
+  const busy = connect.isPending || disconnect.isPending;
   const face = (agent: AgentSummary | undefined) =>
     agent === undefined ? undefined : (
-      <Avatar
-        avatar={agent.avatar}
-        seed={agent.id}
-        outfit={agent.outfit}
-        size={32}
-        hatched={agent.hatched}
-        still
-      />
-    )
+      <Avatar avatar={agent.avatar} seed={agent.id} outfit={agent.outfit} size={32} hatched={agent.hatched} still />
+    );
 
   return (
     <Screen {...refresh}>
@@ -107,14 +100,12 @@ export default function ComputerAgents() {
       >
         {computer.agentIds.length === 0 ? <Row title={<Text tone="ink2">None yet</Text>} /> : null}
         {computer.agentIds.map((id) => {
-          const agent = agents.get(id)
-          const name = agent?.name ?? "New Janet"
-          const folder = computer.folders.find((entry) => entry.agentId === id)?.path
+          const agent = agents.get(id);
+          const name = agent?.name ?? "New Janet";
+          const folder = computer.folders.find((entry) => entry.agentId === id)?.path;
           // Whoever paired a computer can always withdraw it.
           const removable =
-            id === JANET_PRIME_ID
-              ? (chosen || householdMachine(computer)) && (managesPrime || mine)
-              : chosen
+            id === JANET_PRIME_ID ? (chosen || householdMachine(computer)) && (managesPrime || mine) : chosen;
           return (
             <Row
               key={id}
@@ -149,7 +140,7 @@ export default function ComputerAgents() {
                 ) : undefined
               }
             />
-          )
+          );
         })}
       </Section>
 
@@ -182,5 +173,5 @@ export default function ComputerAgents() {
         </Section>
       )}
     </Screen>
-  )
+  );
 }

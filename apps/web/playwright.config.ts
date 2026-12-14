@@ -1,4 +1,4 @@
-import { defineConfig } from "@playwright/test"
+import { defineConfig } from "@playwright/test";
 
 /**
  * Browser tests against the built Node server. Each file of tests is given a server of its own
@@ -39,4 +39,4 @@ export default defineConfig({
     { name: "web", testIgnore: "mobile.spec.ts" },
     { name: "mobile", testMatch: "mobile.spec.ts" },
   ],
-})
+});

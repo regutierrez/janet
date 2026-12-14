@@ -1,14 +1,8 @@
-import {
-  type ExecOptions,
-  type ExecOutcome,
-  type Sandbox,
-  SandboxError,
-  type SandboxErrorCode,
-} from "../index.ts"
-import { shellFs } from "../shell-fs.ts"
-import { DEFAULT_HOME, type ExecLine, type ExecRequest } from "./machine.ts"
-import { execDeadline } from "../remote.ts"
-import { START_TIMEOUT_MS, SETUP_TIMEOUT_MS, EXEC_GRACE_MS } from "./deadline.ts"
+import { type ExecOptions, type ExecOutcome, type Sandbox, SandboxError, type SandboxErrorCode } from "../index.ts";
+import { shellFs } from "../shell-fs.ts";
+import { DEFAULT_HOME, type ExecLine, type ExecRequest } from "./machine.ts";
+import { execDeadline } from "../remote.ts";
+import { START_TIMEOUT_MS, SETUP_TIMEOUT_MS, EXEC_GRACE_MS } from "./deadline.ts";
 
 export {
   type ContainerLike,
@@ -19,16 +13,16 @@ export {
   DEFAULT_INSTANCE,
   type MachineConfig,
   type MachineStore,
-} from "./machine.ts"
+} from "./machine.ts";
 
 export type ContainerSandboxClientOptions = {
-  readonly id: string
+  readonly id: string;
   /** Send a request to this agent's sandbox object. */
-  readonly fetch: (request: Request) => Promise<Response>
-  readonly home?: string
+  readonly fetch: (request: Request) => Promise<Response>;
+  readonly home?: string;
   /** Whether the machine was given internet access, to describe it truthfully. Default true. */
-  readonly network?: boolean
-}
+  readonly network?: boolean;
+};
 
 /** The machine could not be reached or started; not a failure of one command or file. */
 export class ContainerUnavailable extends Error {}
@@ -37,27 +31,27 @@ async function* lines(
   body: ReadableStream<Uint8Array>,
   setCancel: (cancel: () => void) => void,
 ): AsyncGenerator<ExecLine> {
-  const reader = body.getReader()
+  const reader = body.getReader();
   setCancel(() => {
-    void reader.cancel().catch(() => {})
-    reader.releaseLock()
-  })
-  const decoder = new TextDecoder()
-  let buffer = ""
+    void reader.cancel().catch(() => {});
+    reader.releaseLock();
+  });
+  const decoder = new TextDecoder();
+  let buffer = "";
   try {
     for (;;) {
-      const { done, value } = await reader.read()
-      if (done) break
-      buffer += decoder.decode(value, { stream: true })
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
       for (let end = buffer.indexOf("\n"); end !== -1; end = buffer.indexOf("\n")) {
-        const line = buffer.slice(0, end)
-        buffer = buffer.slice(end + 1)
-        if (line !== "") yield JSON.parse(line) as ExecLine
+        const line = buffer.slice(0, end);
+        buffer = buffer.slice(end + 1);
+        if (line !== "") yield JSON.parse(line) as ExecLine;
       }
     }
   } finally {
-    void reader.cancel().catch(() => {})
-    reader.releaseLock()
+    void reader.cancel().catch(() => {});
+    reader.releaseLock();
   }
 }
 
@@ -67,47 +61,47 @@ async function* lines(
  * this side holds no state and costs nothing until something runs.
  */
 export function containerSandbox(options: ContainerSandboxClientOptions): Sandbox {
-  const home = options.home ?? DEFAULT_HOME
+  const home = options.home ?? DEFAULT_HOME;
   const call = async (path: string, init: RequestInit, file?: string): Promise<Response> => {
-    const response = await options.fetch(new Request(`http://sandbox${path}`, init))
-    if (response.ok) return response
-    const body = (await response.json().catch(() => ({}))) as { error?: string; code?: string }
-    const message = body.error ?? `The computer answered with an error (${response.status}).`
+    const response = await options.fetch(new Request(`http://sandbox${path}`, init));
+    if (response.ok) return response;
+    const body = (await response.json().catch(() => ({}))) as { error?: string; code?: string };
+    const message = body.error ?? `The computer answered with an error (${response.status}).`;
     if (file !== undefined && body.code !== undefined) {
-      throw new SandboxError(body.code as SandboxErrorCode, message, file)
+      throw new SandboxError(body.code as SandboxErrorCode, message, file);
     }
-    throw new ContainerUnavailable(message)
-  }
+    throw new ContainerUnavailable(message);
+  };
   const post = (path: string, value: unknown) =>
     call(path, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(value),
-    })
+    });
 
   const exec = async (command: string, execOptions: ExecOptions = {}): Promise<ExecOutcome> => {
-    execOptions.signal?.throwIfAborted()
-    const id = crypto.randomUUID()
-    let settled = false
-    let cancelRead: (() => void) | undefined
-    let reject: (error: unknown) => void = () => {}
-    let timer: ReturnType<typeof setTimeout> | undefined
+    execOptions.signal?.throwIfAborted();
+    const id = crypto.randomUUID();
+    let settled = false;
+    let cancelRead: (() => void) | undefined;
+    let reject: (error: unknown) => void = () => {};
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const stopped = new Promise<never>((_, fail) => {
-      reject = fail
-    })
+      reject = fail;
+    });
     const stop = (reason: unknown) => {
-      void post("/abort", { id }).catch(() => {})
+      void post("/abort", { id }).catch(() => {});
       try {
-        cancelRead?.()
+        cancelRead?.();
       } catch {}
-      reject(reason)
-    }
-    const abort = () => stop(execOptions.signal?.reason ?? new Error("Command aborted"))
-    execOptions.signal?.addEventListener("abort", abort, { once: true })
+      reject(reason);
+    };
+    const abort = () => stop(execOptions.signal?.reason ?? new Error("Command aborted"));
+    execOptions.signal?.addEventListener("abort", abort, { once: true });
     timer = setTimeout(
       () => stop(new ContainerUnavailable("Timed out waiting for the computer")),
       START_TIMEOUT_MS + SETUP_TIMEOUT_MS + execDeadline(execOptions.timeoutMs) + EXEC_GRACE_MS,
-    )
+    );
     const run = (async () => {
       const response = await post("/exec", {
         id,
@@ -115,34 +109,34 @@ export function containerSandbox(options: ContainerSandboxClientOptions): Sandbo
         cwd: execOptions.cwd,
         env: execOptions.env === undefined ? undefined : { ...execOptions.env },
         timeoutMs: execOptions.timeoutMs,
-      } satisfies ExecRequest)
+      } satisfies ExecRequest);
       if (settled) {
-        void response.body?.cancel().catch(() => {})
-        throw new ContainerUnavailable("Command is no longer being awaited")
+        void response.body?.cancel().catch(() => {});
+        throw new ContainerUnavailable("Command is no longer being awaited");
       }
-      let output = ""
+      let output = "";
       for await (const line of lines(response.body!, (cancel) => {
-        cancelRead = cancel
+        cancelRead = cancel;
       })) {
         if ("output" in line) {
-          output += line.output
-          if (!settled && !execOptions.signal?.aborted) execOptions.onOutput?.(line.output)
+          output += line.output;
+          if (!settled && !execOptions.signal?.aborted) execOptions.onOutput?.(line.output);
         } else {
-          execOptions.signal?.throwIfAborted()
-          return { exitCode: line.exitCode, output, timedOut: line.timedOut }
+          execOptions.signal?.throwIfAborted();
+          return { exitCode: line.exitCode, output, timedOut: line.timedOut };
         }
       }
-      execOptions.signal?.throwIfAborted()
-      throw new ContainerUnavailable("The computer stopped before the command finished.")
-    })()
+      execOptions.signal?.throwIfAborted();
+      throw new ContainerUnavailable("The computer stopped before the command finished.");
+    })();
     try {
-      return await Promise.race([run, stopped])
+      return await Promise.race([run, stopped]);
     } finally {
-      settled = true
-      clearTimeout(timer)
-      execOptions.signal?.removeEventListener("abort", abort)
+      settled = true;
+      clearTimeout(timer);
+      execOptions.signal?.removeEventListener("abort", abort);
     }
-  }
+  };
 
   return {
     id: `cloudflare:${options.id}`,
@@ -156,17 +150,11 @@ export function containerSandbox(options: ContainerSandboxClientOptions): Sandbo
     fs: shellFs(exec, {
       readFile: async (path) =>
         new Uint8Array(
-          await (
-            await call(`/file?path=${encodeURIComponent(path)}`, { method: "GET" }, path)
-          ).arrayBuffer(),
+          await (await call(`/file?path=${encodeURIComponent(path)}`, { method: "GET" }, path)).arrayBuffer(),
         ),
       writeFile: async (path, data) => {
-        await call(
-          `/file?path=${encodeURIComponent(path)}`,
-          { method: "PUT", body: data.slice().buffer },
-          path,
-        )
+        await call(`/file?path=${encodeURIComponent(path)}`, { method: "PUT", body: data.slice().buffer }, path);
       },
     }),
-  }
+  };
 }

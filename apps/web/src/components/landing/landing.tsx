@@ -1,11 +1,5 @@
-import type { MascotState, MascotVariant } from "@do-computer/mascot"
-import {
-  AVATAR_COLORS,
-  type Outfit,
-  rarityOf,
-  type WearItem,
-  wearItem,
-} from "@do-computer/protocol"
+import type { MascotState, MascotVariant } from "@do-computer/mascot";
+import { AVATAR_COLORS, type Outfit, rarityOf, type WearItem, wearItem } from "@do-computer/protocol";
 import {
   ArrowUpRightIcon,
   BrowserIcon,
@@ -13,38 +7,33 @@ import {
   DeviceMobileIcon,
   GithubLogoIcon,
   NotePencilIcon,
-} from "@phosphor-icons/react"
-import { Link } from "@tanstack/react-router"
-import { useEffect, useRef, useState } from "react"
-import { AgentAvatar } from "@/components/agent-avatar"
-import { type BoxHandle, BoxStage } from "@/components/creature/box-window"
-import { cheerMascot } from "@/lib/mascot"
-import { DOWNLOADS, REPOSITORY } from "@/lib/project"
-import { cn } from "@/lib/utils"
+} from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { AgentAvatar } from "@/components/agent-avatar";
+import { type BoxHandle, BoxStage } from "@/components/creature/box-window";
+import { cheerMascot } from "@/lib/mascot";
+import { DOWNLOADS, REPOSITORY } from "@/lib/project";
+import { cn } from "@/lib/utils";
 
 /** What a creature is shown doing: how it holds itself, and the line that says so. */
-type Step = readonly [
-  state: MascotState,
-  variant: MascotVariant | undefined,
-  says: string,
-  about?: string,
-]
+type Step = readonly [state: MascotState, variant: MascotVariant | undefined, says: string, about?: string];
 
 type Character = {
-  name: string
+  name: string;
   /** What it is grown from, where that is not its name. */
-  seed?: string
-  color: string
-  wear?: Outfit
+  seed?: string;
+  color: string;
+  wear?: Outfit;
   /** The job it stands for, and that job in a line. */
-  job: string
-  about: string
+  job: string;
+  about: string;
   /** What it was asked, which the steps are its answer to. */
-  ask?: string
-  steps: readonly Step[]
+  ask?: string;
+  steps: readonly Step[];
   /** Not out of its egg: the one a visitor would get. */
-  egg?: boolean
-}
+  egg?: boolean;
+};
 
 /**
  * Who can be chosen. The page calls an agent a Janet. Each of these stands for something the one
@@ -152,21 +141,21 @@ const ROSTER: readonly Character[] = [
     steps: [["idle", undefined, "Waiting for you"]],
     egg: true,
   },
-]
+];
 
 /** How long the large one does each thing, and how long each is the large one. */
-const STEP_MS = 2_600
-const TURN_MS = 7_800
+const STEP_MS = 2_600;
+const TURN_MS = 7_800;
 
 /** A number that goes round, one on every so often, until it is stopped. */
 function useRound(count: number, ms: number, stopped = false): [number, (at: number) => void] {
-  const [at, setAt] = useState(0)
+  const [at, setAt] = useState(0);
   useEffect(() => {
-    if (stopped || count < 2) return
-    const timer = setInterval(() => setAt((now) => (now + 1) % count), ms)
-    return () => clearInterval(timer)
-  }, [count, ms, stopped])
-  return [at % count, setAt]
+    if (stopped || count < 2) return;
+    const timer = setInterval(() => setAt((now) => (now + 1) % count), ms);
+    return () => clearInterval(timer);
+  }, [count, ms, stopped]);
+  return [at % count, setAt];
 }
 
 /** One of them, by the name it has on this page. */
@@ -179,13 +168,13 @@ function Creature({
   quiet = false,
   className,
 }: {
-  name: string
-  seed?: string
-  color: string
-  wear?: Outfit
-  egg?: boolean
-  quiet?: boolean
-  className?: string
+  name: string;
+  seed?: string;
+  color: string;
+  wear?: Outfit;
+  egg?: boolean;
+  quiet?: boolean;
+  className?: string;
 }) {
   return (
     <AgentAvatar
@@ -197,7 +186,7 @@ function Creature({
       pettable={!quiet}
       className={className}
     />
-  )
+  );
 }
 
 function GitHubLink({ className, children }: { className?: string; children: React.ReactNode }) {
@@ -206,7 +195,7 @@ function GitHubLink({ className, children }: { className?: string; children: Rea
       <GithubLogoIcon weight="fill" />
       {children}
     </a>
-  )
+  );
 }
 
 /** The one small way in that is left while nobody new can sign up. */
@@ -215,22 +204,14 @@ function HaveAccess() {
     <p className="lp-have">
       Already have access? <Link to="/login">Sign in</Link>
     </p>
-  )
+  );
 }
 
 /**
  * The way in, or while nobody new can sign up, that it is coming and the one small way left.
  * Where there is a waiting list the way in is open: what is behind it is a Janet, and a wait.
  */
-function WayIn({
-  open,
-  waitlist,
-  children,
-}: {
-  open: boolean
-  waitlist?: boolean
-  children?: React.ReactNode
-}) {
+function WayIn({ open, waitlist, children }: { open: boolean; waitlist?: boolean; children?: React.ReactNode }) {
   return open ? (
     <div className="lp-cta">
       <Link to="/welcome" className="lp-button lp-dark">
@@ -238,9 +219,7 @@ function WayIn({
       </Link>
       {children}
       {waitlist ? (
-        <p className="lp-have lp-wait">
-          The app has a waiting list. Your Janet keeps your place in it.
-        </p>
+        <p className="lp-have lp-wait">The app has a waiting list. Your Janet keeps your place in it.</p>
       ) : null}
     </div>
   ) : (
@@ -251,32 +230,24 @@ function WayIn({
       </p>
       <HaveAccess />
     </div>
-  )
+  );
 }
 
 /** The pictures of the app, and what each is a picture of. */
 const VIEWS = [
-  [
-    "chat",
-    "Chat",
-    "A real conversation: a trip planned, a document written, a reminder set for Mondays.",
-  ],
-  [
-    "library",
-    "Library",
-    "What it writes is yours: documents and pages you can read, edit and share.",
-  ],
+  ["chat", "Chat", "A real conversation: a trip planned, a document written, a reminder set for Mondays."],
+  ["library", "Library", "What it writes is yours: documents and pages you can read, edit and share."],
   ["automations", "Automations", "Everything it does on a schedule, in one list you can pause."],
-] as const
+] as const;
 
 /**
  * The app itself, in a window whose tabs change the picture. On a phone the window would be too
  * small to read: its tabs stay, and a phone is the picture.
  */
 function TheApp() {
-  const [chosen, setChosen] = useState(false)
-  const [at, show] = useRound(VIEWS.length, 6_500, chosen)
-  const [view, label] = VIEWS[at]!
+  const [chosen, setChosen] = useState(false);
+  const [at, show] = useRound(VIEWS.length, 6_500, chosen);
+  const [view, label] = VIEWS[at]!;
   return (
     <div className="lp-shots" id="the-app">
       <div className="lp-window">
@@ -292,8 +263,8 @@ function TheApp() {
                 role="tab"
                 aria-selected={index === at}
                 onClick={() => {
-                  setChosen(true)
-                  show(index)
+                  setChosen(true);
+                  show(index);
                 }}
               >
                 {name}
@@ -301,12 +272,7 @@ function TheApp() {
             ))}
           </div>
         </div>
-        <img
-          src={`/landing/${view}.jpg`}
-          alt={`Janet: ${label}`}
-          width={2040}
-          height={1350}
-        />
+        <img src={`/landing/${view}.jpg`} alt={`Janet: ${label}`} width={2040} height={1350} />
       </div>
       <div className="lp-phone">
         <img
@@ -326,7 +292,7 @@ function TheApp() {
         ))}
       </div>
     </div>
-  )
+  );
 }
 
 /**
@@ -334,21 +300,21 @@ function TheApp() {
  * large, and is each of the eight in turn until somebody chooses; the eight are under it.
  */
 function Hero({ open, waitlist }: { open: boolean; waitlist: boolean }) {
-  const [chosen, setChosen] = useState(false)
-  const [at, pick] = useRound(ROSTER.length, TURN_MS, chosen)
-  const character = ROSTER[at]!
-  const [doing, restart] = useRound(character.steps.length, STEP_MS)
+  const [chosen, setChosen] = useState(false);
+  const [at, pick] = useRound(ROSTER.length, TURN_MS, chosen);
+  const character = ROSTER[at]!;
+  const [doing, restart] = useRound(character.steps.length, STEP_MS);
   const choose = (index: number) => {
-    setChosen(true)
-    pick(index)
-  }
+    setChosen(true);
+    pick(index);
+  };
   // biome-ignore lint/correctness/useExhaustiveDependencies: whoever becomes the large one starts from the top, with a hop
   useEffect(() => {
-    restart(0)
-    cheerMascot("landing:stage")
-  }, [at])
-  const step = character.steps[doing] ?? character.steps[0]!
-  const tint = AVATAR_COLORS.find((color) => color.id === character.color)?.hex
+    restart(0);
+    cheerMascot("landing:stage");
+  }, [at]);
+  const step = character.steps[doing] ?? character.steps[0]!;
+  const tint = AVATAR_COLORS.find((color) => color.id === character.color)?.hex;
 
   return (
     <section className="lp-hero">
@@ -362,8 +328,8 @@ function Hero({ open, waitlist }: { open: boolean; waitlist: boolean }) {
           </a>
           <h1>Meet your Janet.</h1>
           <p className="lp-sub">
-            An open source assistant with a computer of its own. Ask in plain words, and it comes
-            back with the work done.
+            An open source assistant with a computer of its own. Ask in plain words, and it comes back with the work
+            done.
           </p>
           <WayIn open={open} waitlist={waitlist}>
             <a className="lp-button" href={DOWNLOADS} target="_blank" rel="noreferrer">
@@ -388,11 +354,7 @@ function Hero({ open, waitlist }: { open: boolean; waitlist: boolean }) {
               pettable
               className="lp-stage-creature"
             />
-            <p
-              key={`${at}:${doing}`}
-              className="lp-doing"
-              data-quiet={step[0] === "idle" || step[0] === "asleep"}
-            >
+            <p key={`${at}:${doing}`} className="lp-doing" data-quiet={step[0] === "idle" || step[0] === "asleep"}>
               <i />
               <span>
                 {step[2]}
@@ -405,8 +367,7 @@ function Hero({ open, waitlist }: { open: boolean; waitlist: boolean }) {
           <div className="lp-about">
             {ROSTER.map((each, index) => (
               <p key={each.name} data-shown={index === at} aria-hidden={index !== at}>
-                <b>{each.egg ? "Your Janet." : `${each.name}, ${each.job.toLowerCase()}.`}</b>{" "}
-                {each.about}
+                <b>{each.egg ? "Your Janet." : `${each.name}, ${each.job.toLowerCase()}.`}</b> {each.about}
               </p>
             ))}
           </div>
@@ -419,7 +380,7 @@ function Hero({ open, waitlist }: { open: boolean; waitlist: boolean }) {
                 aria-pressed={index === at}
                 onClick={() => choose(index)}
                 onPointerEnter={(event) => {
-                  if (event.pointerType === "mouse") choose(index)
+                  if (event.pointerType === "mouse") choose(index);
                 }}
               >
                 <Creature
@@ -439,13 +400,13 @@ function Hero({ open, waitlist }: { open: boolean; waitlist: boolean }) {
       </div>
       <TheApp />
     </section>
-  )
+  );
 }
 
 /** A picture that plays through its steps: where it is now, and whether a step has been reached. */
 function usePlay(steps: number, ms: number): [at: number, reached: (step: number) => boolean] {
-  const [at] = useRound(steps, ms)
-  return [at, (step) => at >= step]
+  const [at] = useRound(steps, ms);
+  return [at, (step) => at >= step];
 }
 
 /** Where the pointer is on the page it is reading, and what the agent says it is doing there. */
@@ -455,13 +416,13 @@ const ERRAND = [
   ["third", "Comparing nine of them"],
   ["rest", "Writing tablets.md"],
   ["rest", "Done. It is in your library."],
-] as const
+] as const;
 
 /** Its own computer: a browser it clicks through, and the commands it runs under it. */
 function ComputerPicture() {
-  const [at, reached] = usePlay(ERRAND.length, 2_600)
-  const [where, says] = ERRAND[at]!
-  const done = at === ERRAND.length - 1
+  const [at, reached] = usePlay(ERRAND.length, 2_600);
+  const [where, says] = ERRAND[at]!;
+  const done = at === ERRAND.length - 1;
   return (
     <div className="lp-ui lp-computer">
       <p className="lp-ui-bar">
@@ -481,19 +442,13 @@ function ComputerPicture() {
         </p>
         <div className="lp-browser-page">
           <p className="lp-field">best e-ink tablets</p>
-          {["The nine best e-ink tablets", "Paper tablets, compared", "Which one to write on"].map(
-            (title, row) => (
-              <p
-                key={title}
-                className="lp-result"
-                data-lit={(row === 0 && at === 1) || (row === 2 && at === 2)}
-              >
-                <b>{title}</b>
-                <i />
-                <i />
-              </p>
-            ),
-          )}
+          {["The nine best e-ink tablets", "Paper tablets, compared", "Which one to write on"].map((title, row) => (
+            <p key={title} className="lp-result" data-lit={(row === 0 && at === 1) || (row === 2 && at === 2)}>
+              <b>{title}</b>
+              <i />
+              <i />
+            </p>
+          ))}
         </div>
         <span className="lp-pointer" data-at={where}>
           <svg viewBox="0 0 16 16" role="presentation">
@@ -510,12 +465,12 @@ function ComputerPicture() {
         <span data-shown={reached(3)}>{"  "}wrote library/tablets.md</span>
       </pre>
     </div>
-  )
+  );
 }
 
 /** What the phone in a pocket shows while it works: the time, and what it is sent when it is done. */
 function AwayPicture() {
-  const [at, reached] = usePlay(4, 2_800)
+  const [at, reached] = usePlay(4, 2_800);
   return (
     <div className="lp-lock">
       <p className="lp-lock-date">Friday, March 6</p>
@@ -541,7 +496,7 @@ function AwayPicture() {
         </p>
       </div>
     </div>
-  )
+  );
 }
 
 /** What the first job on the list says as its time comes round. */
@@ -550,11 +505,11 @@ const MORNING = [
   ["Reading the news", "08:00", "running"],
   ["Writing brief.md", "08:01", "running"],
   ["In your inbox", "Done", "done"],
-] as const
+] as const;
 
 function PlanPicture() {
-  const [at] = usePlay(MORNING.length, 2_600)
-  const [says, when, state] = MORNING[at]!
+  const [at] = usePlay(MORNING.length, 2_600);
+  const [says, when, state] = MORNING[at]!;
   return (
     <div className="lp-ui lp-plan">
       <p className="lp-ui-label">Running</p>
@@ -584,12 +539,12 @@ function PlanPicture() {
         <time>In 3 weeks</time>
       </p>
     </div>
-  )
+  );
 }
 
 /** Something said once, kept, and used weeks later. */
 function MemoryPicture() {
-  const [, reached] = usePlay(4, 2_600)
+  const [, reached] = usePlay(4, 2_600);
   return (
     <div className="lp-chat">
       <p className="lp-bubble lp-you">Dana signs off on copy. Invoices go out on the 1st.</p>
@@ -604,7 +559,7 @@ function MemoryPicture() {
         Copy is with Dana for sign-off, and the invoices are queued for the 1st.
       </p>
     </div>
-  )
+  );
 }
 
 /** Three of a team's agents, and the job as it goes from one to the next. */
@@ -613,17 +568,17 @@ const RELAY = [
   [1, "Scout is reading the pricing page"],
   [1, "Scout is looping in Ledger"],
   [2, "Ledger is adding up March"],
-] as const
+] as const;
 
 const TEAM = [
   ["Pip", "#3f7f9c"],
   ["Scout", "#5f8a4e"],
   ["Ledger", "#c9952c"],
-] as const
+] as const;
 
 function TeamPicture() {
-  const [at] = usePlay(RELAY.length, 2_600)
-  const [who, says] = RELAY[at]!
+  const [at] = usePlay(RELAY.length, 2_600);
+  const [who, says] = RELAY[at]!;
   return (
     <div className="lp-relay">
       <p className="lp-team">
@@ -642,7 +597,7 @@ function TeamPicture() {
         {says}
       </p>
     </div>
-  )
+  );
 }
 
 /** One thing it does, said beside a picture of it on a panel of its own color. */
@@ -653,11 +608,11 @@ function Feature({
   flip = false,
   children,
 }: {
-  tone: "teal" | "plum" | "honey"
-  title: string
-  text: string
-  flip?: boolean
-  children: React.ReactNode
+  tone: "teal" | "plum" | "honey";
+  title: string;
+  text: string;
+  flip?: boolean;
+  children: React.ReactNode;
 }) {
   return (
     <article className={cn("lp-feature", flip && "lp-flip")}>
@@ -669,7 +624,7 @@ function Feature({
         <p>{text}</p>
       </div>
     </article>
-  )
+  );
 }
 
 function WhatItDoes() {
@@ -681,10 +636,7 @@ function WhatItDoes() {
           <br />
           not just the talking.
         </h2>
-        <p>
-          Ask in plain words. Your Janet works the job out on a real computer, and tells you when it
-          is done.
-        </p>
+        <p>Ask in plain words. Your Janet works the job out on a real computer, and tells you when it is done.</p>
       </div>
       <Feature
         tone="teal"
@@ -719,8 +671,8 @@ function WhatItDoes() {
         <article className="lp-tile-card">
           <h3>One for the whole team</h3>
           <p>
-            Share a Janet with your team or keep one to yourself. Janets hand work to each other while
-            you get on with yours.
+            Share a Janet with your team or keep one to yourself. Janets hand work to each other while you get on with
+            yours.
           </p>
           <div className="lp-tile-picture" aria-hidden>
             <TeamPicture />
@@ -728,7 +680,7 @@ function WhatItDoes() {
         </article>
       </div>
     </section>
-  )
+  );
 }
 
 /** Slack's own mark, in its own four colors. */
@@ -752,7 +704,7 @@ function SlackMark() {
         d="M77.6 97c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9-12.9-5.8-12.9-12.9V97h12.9zm0-6.5c-7.1 0-12.9-5.8-12.9-12.9s5.8-12.9 12.9-12.9h32.3c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H77.6z"
       />
     </svg>
-  )
+  );
 }
 
 /** The places it can be talked to. */
@@ -790,13 +742,11 @@ function Places() {
             <SlackMark />
           </span>
           <h3>Slack</h3>
-          <p>
-            Give your Janet a seat in your workspace. It answers when someone asks for it by name.
-          </p>
+          <p>Give your Janet a seat in your workspace. It answers when someone asks for it by name.</p>
         </article>
       </div>
     </section>
-  )
+  );
 }
 
 /** That it is open source, said with the three lines that run it. */
@@ -806,8 +756,8 @@ function OpenSource() {
       <div>
         <h2>Yours, all the way down</h2>
         <p className="lp-lead">
-          Janet is open source under the MIT license. Read every line, change what you like,
-          and run it yourself, with your own model keys.
+          Janet is open source under the MIT license. Read every line, change what you like, and run it yourself, with
+          your own model keys.
         </p>
         <div className="lp-cta">
           <GitHubLink className="lp-button">Star on GitHub</GitHubLink>
@@ -848,49 +798,49 @@ function OpenSource() {
         </article>
       </div>
     </section>
-  )
+  );
 }
 
 /** What the boxes on this page have in them, in the order they are opened. */
 const IN_THE_BOXES = ["wizard", "pixel", "cape", "crown", "party", "bubblegum", "wings", "galaxy"]
   .map(wearItem)
-  .filter((item): item is WearItem => item !== undefined)
+  .filter((item): item is WearItem => item !== undefined);
 
 /** A box, opened on the creature's own stage as it is in the app, and what was inside put on. */
 function Hats() {
-  const [outfit, setOutfit] = useState<Outfit>({ hat: "party" })
-  const [opened, setOpened] = useState(0)
+  const [outfit, setOutfit] = useState<Outfit>({ hat: "party" });
+  const [opened, setOpened] = useState(0);
   /** The box being opened, and what was in it once that shows. */
-  const [opening, setOpening] = useState(false)
-  const [found, setFound] = useState<WearItem>()
-  const box = useRef<BoxHandle>(null)
-  const item = IN_THE_BOXES[opened % IN_THE_BOXES.length]
+  const [opening, setOpening] = useState(false);
+  const [found, setFound] = useState<WearItem>();
+  const box = useRef<BoxHandle>(null);
+  const item = IN_THE_BOXES[opened % IN_THE_BOXES.length];
 
   useEffect(() => {
-    if (!opening || item === undefined) return
+    if (!opening || item === undefined) return;
     // The box is given a moment to be drawn, rattles, and opens.
-    const rattle = setTimeout(() => box.current?.shake(), 200)
-    const open = setTimeout(() => box.current?.open(item), 950)
+    const rattle = setTimeout(() => box.current?.shake(), 200);
+    const open = setTimeout(() => box.current?.open(item), 950);
     return () => {
-      clearTimeout(rattle)
-      clearTimeout(open)
-    }
-  }, [opening, item])
+      clearTimeout(rattle);
+      clearTimeout(open);
+    };
+  }, [opening, item]);
 
   useEffect(() => {
-    if (found === undefined) return
+    if (found === undefined) return;
     // What was inside hangs in the light a while, and is then put on.
     const timer = setTimeout(() => {
-      setOutfit((worn) => ({ ...worn, [found.slot]: found.id }))
-      setOpening(false)
-      setFound(undefined)
-      setOpened((count) => count + 1)
-      cheerMascot("landing:Mochi")
-    }, 1_800)
-    return () => clearTimeout(timer)
-  }, [found])
+      setOutfit((worn) => ({ ...worn, [found.slot]: found.id }));
+      setOpening(false);
+      setFound(undefined);
+      setOpened((count) => count + 1);
+      cheerMascot("landing:Mochi");
+    }, 1_800);
+    return () => clearTimeout(timer);
+  }, [found]);
 
-  const rarity = found === undefined ? undefined : rarityOf(found.rarity)
+  const rarity = found === undefined ? undefined : rarityOf(found.rarity);
   return (
     <section className="lp-band">
       <div className="lp-hats">
@@ -916,8 +866,8 @@ function Hats() {
         <div>
           <h3>Also, Janets wear hats</h3>
           <p>
-            Open the box beside yours and another turns up six hours on, with one of 200 things to
-            wear inside. Treats it gets whenever you like.
+            Open the box beside yours and another turns up six hours on, with one of 200 things to wear inside. Treats
+            it gets whenever you like.
           </p>
           <div className="lp-cta">
             <button
@@ -932,7 +882,7 @@ function Hats() {
         </div>
       </div>
     </section>
-  )
+  );
 }
 
 /** What people ask, and the answers. */
@@ -949,10 +899,7 @@ const QUESTIONS = [
     "Where does it do the work?",
     "On its own machine in the cloud. If you install the desktop app and let it in, it can also work on your Mac or PC.",
   ],
-  [
-    "Which models does it use?",
-    "Any model through OpenRouter, or a provider you are signed in to.",
-  ],
+  ["Which models does it use?", "Any model through OpenRouter, or a provider you are signed in to."],
   [
     "Where is my data?",
     "Each Janet keeps its data in one SQLite file. If you host it yourself, that file is wherever you put it.",
@@ -965,7 +912,7 @@ const QUESTIONS = [
     "Can a team share one?",
     "Yes. Share a Janet with your team or keep one to yourself. Janets in the same workspace can hand work to each other.",
   ],
-] as const
+] as const;
 
 function Questions() {
   return (
@@ -980,7 +927,7 @@ function Questions() {
         ))}
       </div>
     </section>
-  )
+  );
 }
 
 /** The last word, and the way in once more. */
@@ -1000,7 +947,7 @@ function Ending({ open, waitlist }: { open: boolean; waitlist: boolean }) {
         <WayIn open={open} waitlist={waitlist} />
       </div>
     </section>
-  )
+  );
 }
 
 /**
@@ -1066,5 +1013,5 @@ export function Landing({ open, waitlist = false }: { open: boolean; waitlist?: 
         <Link to="/login">Sign in</Link>
       </footer>
     </main>
-  )
+  );
 }

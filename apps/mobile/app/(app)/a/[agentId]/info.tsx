@@ -1,14 +1,8 @@
-import {
-  type ChatSummary,
-  chatUses,
-  JANET_PRIME_ID,
-  sentFiles,
-  spanOf,
-} from "@do-computer/protocol"
-import { useQuery } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams, useRouter } from "expo-router"
-import { useMemo, useState } from "react"
-import { ActivityIndicator, Pressable, View } from "react-native"
+import { type ChatSummary, chatUses, JANET_PRIME_ID, sentFiles, spanOf } from "@do-computer/protocol";
+import { useQuery } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import {
   firstLine,
   modelName,
@@ -19,16 +13,16 @@ import {
   useModels,
   useMoveAgent,
   useNow,
-} from "@/agent/agent"
-import { dollars } from "@/agent/usage"
-import { isAtWork, mainChatOf, sideChatsOf, subagentsOf } from "@/chat/chats"
-import { CreatureHero } from "@/creature/hero"
-import { useHere } from "@/lib/presence"
-import { keys, useMe } from "@/lib/queries"
-import type { Accent } from "@/lib/theme"
-import { useLiveChat } from "@/lib/use-live-chat"
-import { PinnedSection } from "@/pins/shelf"
-import { useSession } from "@/lib/use-session"
+} from "@/agent/agent";
+import { dollars } from "@/agent/usage";
+import { isAtWork, mainChatOf, sideChatsOf, subagentsOf } from "@/chat/chats";
+import { CreatureHero } from "@/creature/hero";
+import { useHere } from "@/lib/presence";
+import { keys, useMe } from "@/lib/queries";
+import type { Accent } from "@/lib/theme";
+import { useLiveChat } from "@/lib/use-live-chat";
+import { PinnedSection } from "@/pins/shelf";
+import { useSession } from "@/lib/use-session";
 import {
   confirm,
   Empty,
@@ -45,10 +39,10 @@ import {
   Section,
   tell,
   Text,
-} from "@/ui"
+} from "@/ui";
 
 /** How far the page is scrolled before the bar takes the agent's name: past the name itself. */
-const NAME_GONE = 250
+const NAME_GONE = 250;
 
 /**
  * The agent's own page, as a contact's is in Messages: its creature large and alive, the ways
@@ -56,35 +50,35 @@ const NAME_GONE = 250
  * its main chat, and every section of its settings as rows that push in.
  */
 export default function AgentInfo() {
-  const { agentId } = useLocalSearchParams<{ agentId: string }>()
-  const router = useRouter()
-  const { client } = useSession()
-  const { state, query, agent, workspace, name } = useAgentPage(agentId)
-  const accent = useAgentAccent(agent)
-  const move = useMoveAgent(agentId, name)
-  const [scrolled, setScrolled] = useState(false)
-  const [refreshing, setRefreshing] = useState(false)
-  const base = `/a/${agentId}`
+  const { agentId } = useLocalSearchParams<{ agentId: string }>();
+  const router = useRouter();
+  const { client } = useSession();
+  const { state, query, agent, workspace, name } = useAgentPage(agentId);
+  const accent = useAgentAccent(agent);
+  const move = useMoveAgent(agentId, name);
+  const [scrolled, setScrolled] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const base = `/a/${agentId}`;
 
-  const models = useModels(workspace?.id)
+  const models = useModels(workspace?.id);
   const skills = useQuery({
     queryKey: keys.skills(agentId),
     queryFn: () => client.agent(agentId).skills(),
-  })
+  });
   const connectors = useQuery({
     queryKey: keys.connectors(agentId),
     queryFn: () => client.agent(agentId).connectors(),
-  })
+  });
   const usage = useQuery({
     queryKey: keys.usage(agentId),
     queryFn: () => client.agent(agentId).usage(),
-  })
+  });
 
-  const main = mainChatOf(state?.chats)
-  const oldSideChats = sideChatsOf(state?.chats).length
+  const main = mainChatOf(state?.chats);
+  const oldSideChats = sideChatsOf(state?.chats).length;
   // A team's agent is everyone's, so deleting and moving it are for the people who run the team.
-  const mayDelete = move.may
-  const startDelete = () => router.push(`${base}/profile?delete=1`)
+  const mayDelete = move.may;
+  const startDelete = () => router.push(`${base}/profile?delete=1`);
 
   const menu: MenuItem[] = [
     ...(move.may && move.elsewhere.length > 0
@@ -109,15 +103,15 @@ export default function AgentInfo() {
           },
         ]
       : []),
-  ]
+  ];
 
   const refresh = async () => {
-    setRefreshing(true)
-    await Promise.all([query.refetch(), skills.refetch(), connectors.refetch(), usage.refetch()])
-    setRefreshing(false)
-  }
+    setRefreshing(true);
+    await Promise.all([query.refetch(), skills.refetch(), connectors.refetch(), usage.refetch()]);
+    setRefreshing(false);
+  };
 
-  const connected = connectors.data ?? []
+  const connected = connectors.data ?? [];
   const connectorNames =
     connected.length === 0
       ? undefined
@@ -126,7 +120,7 @@ export default function AgentInfo() {
         : `${connected
             .slice(0, 2)
             .map((entry) => entry.name)
-            .join(", ")} +${connected.length - 2}`
+            .join(", ")} +${connected.length - 2}`;
 
   return (
     <Screen
@@ -134,14 +128,12 @@ export default function AgentInfo() {
       refreshing={refreshing}
       scrollEventThrottle={32}
       onScroll={(event) => {
-        const past = event.nativeEvent.contentOffset.y > NAME_GONE
-        if (past !== scrolled) setScrolled(past)
+        const past = event.nativeEvent.contentOffset.y > NAME_GONE;
+        if (past !== scrolled) setScrolled(past);
       }}
     >
       <Stack.Screen options={{ title: scrolled ? name : "", headerLargeTitle: false }} />
-      {menu.length === 0 ? null : (
-        <HeaderItems items={[{ icon: "more", label: `More about ${name}`, menu }]} />
-      )}
+      {menu.length === 0 ? null : <HeaderItems items={[{ icon: "more", label: `More about ${name}`, menu }]} />}
 
       {agent === undefined ? (
         query.error ? (
@@ -164,12 +156,7 @@ export default function AgentInfo() {
           </View>
 
           <View style={{ flexDirection: "row", gap: 10, marginHorizontal: 16, marginBottom: 22 }}>
-            <Quick
-              icon="folder"
-              title="Library"
-              accent={accent}
-              onPress={() => router.push(`${base}/library`)}
-            />
+            <Quick icon="folder" title="Library" accent={accent} onPress={() => router.push(`${base}/library`)} />
             <Quick
               icon="clock"
               title="Automations"
@@ -202,18 +189,11 @@ export default function AgentInfo() {
             <Row
               icon={["person", "#b87a12"]}
               title="Profile"
-              subtitle={
-                agentId === JANET_PRIME_ID ? "Look and personality" : "Name, look and personality"
-              }
+              subtitle={agentId === JANET_PRIME_ID ? "Look and personality" : "Name, look and personality"}
               go
               onPress={() => router.push(`${base}/profile`)}
             />
-            <Row
-              icon={["brain", "#d0577b"]}
-              title="Memory"
-              go
-              onPress={() => router.push(`${base}/memory`)}
-            />
+            <Row icon={["brain", "#d0577b"]} title="Memory" go onPress={() => router.push(`${base}/memory`)} />
             <Row
               icon={["cpu", "#2f7fd6"]}
               title="Model and computers"
@@ -260,7 +240,7 @@ export default function AgentInfo() {
         </>
       )}
     </Screen>
-  )
+  );
 }
 
 /** One of the ways out of the page, under the creature, in the agent's own color. */
@@ -270,10 +250,10 @@ function Quick({
   accent,
   onPress,
 }: {
-  icon: IconName
-  title: string
-  accent: Accent
-  onPress: () => void
+  icon: IconName;
+  title: string;
+  accent: Accent;
+  onPress: () => void;
 }) {
   return (
     <Pressable
@@ -296,7 +276,7 @@ function Quick({
         {title}
       </Text>
     </Pressable>
-  )
+  );
 }
 
 /**
@@ -309,33 +289,26 @@ function MainChat({
   chat,
   chats,
 }: {
-  agentId: string
-  name: string
-  chat: ChatSummary
-  chats: readonly ChatSummary[]
+  agentId: string;
+  name: string;
+  chat: ChatSummary;
+  chats: readonly ChatSummary[];
 }) {
-  const router = useRouter()
-  const { client } = useSession()
-  const live = useLiveChat(agentId, chat.id)
-  const jobs = useJobs(agentId)
-  const [starting, setStarting] = useState(false)
-  const base = `/a/${agentId}`
+  const router = useRouter();
+  const { client } = useSession();
+  const live = useLiveChat(agentId, chat.id);
+  const jobs = useJobs(agentId);
+  const [starting, setStarting] = useState(false);
+  const base = `/a/${agentId}`;
 
-  const atWork = useMemo(
-    () => subagentsOf(chats, chat.id).filter((entry) => isAtWork(entry.status)),
-    [chats, chat.id],
-  )
-  const running = useMemo(
-    () => (jobs.data ?? []).filter((job) => job.status === "running"),
-    [jobs.data],
-  )
-  const now = useNow(1000, running.length > 0)
-  const using = useMemo(() => chatUses(live.state).findLast((use) => use.going), [live.state])
-  const files = useMemo(() => sentFiles(live.state), [live.state])
-  const threads = chats.filter((entry) => entry.kind === "agent" && !entry.archived)
-  const slack = chats.filter((entry) => entry.kind === "slack" && !entry.archived)
-  const canStartFresh =
-    live.loaded && live.state.messages.length > 0 && !startsMidway(live.state.messages.at(-1))
+  const atWork = useMemo(() => subagentsOf(chats, chat.id).filter((entry) => isAtWork(entry.status)), [chats, chat.id]);
+  const running = useMemo(() => (jobs.data ?? []).filter((job) => job.status === "running"), [jobs.data]);
+  const now = useNow(1000, running.length > 0);
+  const using = useMemo(() => chatUses(live.state).findLast((use) => use.going), [live.state]);
+  const files = useMemo(() => sentFiles(live.state), [live.state]);
+  const threads = chats.filter((entry) => entry.kind === "agent" && !entry.archived);
+  const slack = chats.filter((entry) => entry.kind === "slack" && !entry.archived);
+  const canStartFresh = live.loaded && live.state.messages.length > 0 && !startsMidway(live.state.messages.at(-1));
 
   const startFresh = async () => {
     const went = await confirm({
@@ -343,21 +316,21 @@ function MainChat({
       message:
         "The Janet stops carrying this chat's earlier messages. Its memory is kept, and you can still read them.",
       action: "Start fresh",
-    })
-    if (!went) return
-    setStarting(true)
+    });
+    if (!went) return;
+    setStarting(true);
     try {
-      await client.agent(agentId).resetChat(chat.id)
-      haptic.done()
+      await client.agent(agentId).resetChat(chat.id);
+      haptic.done();
     } catch (error) {
-      haptic.fail()
-      tell("It could not start fresh", errorText(error))
+      haptic.fail();
+      tell("It could not start fresh", errorText(error));
     } finally {
-      setStarting(false)
+      setStarting(false);
     }
-  }
+  };
 
-  const first = running[0]
+  const first = running[0];
   return (
     <>
       <Section title="At work now">
@@ -435,7 +408,7 @@ function MainChat({
         />
       </Section>
     </>
-  )
+  );
 }
 
 /** In a team: who has this agent open right now. */
@@ -443,17 +416,15 @@ function HereNow({
   agentId,
   workspace,
 }: {
-  agentId: string
-  workspace: { id: string; members: readonly { id: string; name: string; image: string | null }[] }
+  agentId: string;
+  workspace: { id: string; members: readonly { id: string; name: string; image: string | null }[] };
 }) {
-  const here = useHere()
-  const me = useMe()
+  const here = useHere();
+  const me = useMe();
   const present = workspace.members.filter((member) =>
-    (here[workspace.id] ?? []).some(
-      (place) => place.userId === member.id && place.agentId === agentId,
-    ),
-  )
-  if (present.length === 0) return null
+    (here[workspace.id] ?? []).some((place) => place.userId === member.id && place.agentId === agentId),
+  );
+  if (present.length === 0) return null;
   return (
     <Section title="Here now">
       {present.map((person) => (
@@ -464,5 +435,5 @@ function HereNow({
         />
       ))}
     </Section>
-  )
+  );
 }

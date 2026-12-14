@@ -1,35 +1,27 @@
-import * as React from "react"
+import * as React from "react";
 import {
   MessageScroller as MessageScrollerPrimitive,
   useMessageScroller,
   useMessageScrollerScrollable,
   useMessageScrollerVisibility,
-} from "@shadcn/react/message-scroller"
-import { cn } from "@/lib/utils"
+} from "@shadcn/react/message-scroller";
+import { cn } from "@/lib/utils";
 
-import { Button } from "@/components/ui/button"
-import { ArrowDownIcon } from "@phosphor-icons/react"
+import { Button } from "@/components/ui/button";
+import { ArrowDownIcon } from "@phosphor-icons/react";
 
-function MessageScrollerProvider(
-  props: React.ComponentProps<typeof MessageScrollerPrimitive.Provider>,
-) {
-  return <MessageScrollerPrimitive.Provider {...props} />
+function MessageScrollerProvider(props: React.ComponentProps<typeof MessageScrollerPrimitive.Provider>) {
+  return <MessageScrollerPrimitive.Provider {...props} />;
 }
 
-function MessageScroller({
-  className,
-  ...props
-}: React.ComponentProps<typeof MessageScrollerPrimitive.Root>) {
+function MessageScroller({ className, ...props }: React.ComponentProps<typeof MessageScrollerPrimitive.Root>) {
   return (
     <MessageScrollerPrimitive.Root
       data-slot="message-scroller"
-      className={cn(
-        "group/message-scroller relative flex size-full min-h-0 flex-col overflow-hidden",
-        className,
-      )}
+      className={cn("group/message-scroller relative flex size-full min-h-0 flex-col overflow-hidden", className)}
       {...props}
     />
-  )
+  );
 }
 
 function MessageScrollerViewport({
@@ -45,7 +37,7 @@ function MessageScrollerViewport({
       )}
       {...props}
     />
-  )
+  );
 }
 
 function MessageScrollerContent({
@@ -58,7 +50,7 @@ function MessageScrollerContent({
       className={cn("flex h-max min-h-full flex-col gap-8", className)}
       {...props}
     />
-  )
+  );
 }
 
 function MessageScrollerItem({
@@ -76,7 +68,7 @@ function MessageScrollerItem({
       className={cn("min-w-0 shrink-0", className)}
       {...props}
     />
-  )
+  );
 }
 
 function MessageScrollerButton({
@@ -106,13 +98,11 @@ function MessageScrollerButton({
       {children ?? (
         <>
           <ArrowDownIcon />
-          <span className="sr-only">
-            {direction === "end" ? "Scroll to end" : "Scroll to start"}
-          </span>
+          <span className="sr-only">{direction === "end" ? "Scroll to end" : "Scroll to start"}</span>
         </>
       )}
     </MessageScrollerPrimitive.Button>
-  )
+  );
 }
 
 export {
@@ -125,4 +115,4 @@ export {
   useMessageScroller,
   useMessageScrollerScrollable,
   useMessageScrollerVisibility,
-}
+};

@@ -1,8 +1,8 @@
-import { LOG_TOOL } from "@do-computer/protocol"
-import { Type } from "typebox"
-import { defineExtension, defineTool, type Extension } from "@earendil-works/pi-durable"
-import { ChatsDoc } from "./docs.ts"
-import { JournalDoc, recordDone } from "./journal.ts"
+import { LOG_TOOL } from "@do-computer/protocol";
+import { Type } from "typebox";
+import { defineExtension, defineTool, type Extension } from "@earendil-works/pi-durable";
+import { ChatsDoc } from "./docs.ts";
+import { JournalDoc, recordDone } from "./journal.ts";
 
 /**
  * How an agent adds to the list of what it did in a chat, which its user sees beside the chat.
@@ -30,7 +30,7 @@ const log = (now: () => number) =>
         return {
           isError: true,
           output: [{ type: "text" as const, text: "An entry needs a title and an outcome." }],
-        }
+        };
       }
       await api.commit(async (tx) => {
         recordDone(await tx.doc(JournalDoc), await tx.doc(ChatsDoc), {
@@ -38,12 +38,11 @@ const log = (now: () => number) =>
           title: args.title,
           outcome: args.outcome,
           at: now(),
-        })
-      }, context)
-      return { output: [{ type: "text" as const, text: "Added to the list." }] }
+        });
+      }, context);
+      return { output: [{ type: "text" as const, text: "Added to the list." }] };
     },
-  })
+  });
 
 /** Gives the agent the tool it writes up substantial work with. */
-export const logExtension = (now: () => number): Extension =>
-  defineExtension({ name: "dc.log", tools: [log(now)] })
+export const logExtension = (now: () => number): Extension => defineExtension({ name: "dc.log", tools: [log(now)] });

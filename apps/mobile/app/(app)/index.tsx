@@ -6,19 +6,19 @@ import {
   type Person,
   personalWorkspaceId,
   type WorkspaceSummary,
-} from "@do-computer/protocol"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { Stack, useRouter } from "expo-router"
-import { type ReactNode, useEffect, useMemo, useState } from "react"
-import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from "react-native"
-import { inOrder, isUnread, latestWords, when } from "@/lib/latest"
-import { useDoodOrder } from "@/lib/order"
-import { useHere } from "@/lib/presence"
-import { keys, useAgents, useMe, useSeenHere, useWorkspaces } from "@/lib/queries"
-import { storage } from "@/lib/storage"
-import { useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { SetUpPrime } from "@/settings/team"
+} from "@do-computer/protocol";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Stack, useRouter } from "expo-router";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from "react-native";
+import { inOrder, isUnread, latestWords, when } from "@/lib/latest";
+import { useDoodOrder } from "@/lib/order";
+import { useHere } from "@/lib/presence";
+import { keys, useAgents, useMe, useSeenHere, useWorkspaces } from "@/lib/queries";
+import { storage } from "@/lib/storage";
+import { useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { SetUpPrime } from "@/settings/team";
 import {
   Button,
   Empty,
@@ -35,39 +35,37 @@ import {
   tell,
   Text,
   Tile,
-} from "@/ui"
-import { Avatar, type Mood } from "@/ui/avatar"
+} from "@/ui";
+import { Avatar, type Mood } from "@/ui/avatar";
 
-const FOLDED_KEY = "dc.folded"
+const FOLDED_KEY = "dc.folded";
 
 /** Which workspaces are folded shut in the list, kept across launches. */
 function useFolded() {
   const [folded, setFolded] = useState<readonly string[]>(() => {
     try {
-      return JSON.parse(storage.get(FOLDED_KEY) ?? "[]") as string[]
+      return JSON.parse(storage.get(FOLDED_KEY) ?? "[]") as string[];
     } catch {
-      return []
+      return [];
     }
-  })
+  });
   const toggle = (workspaceId: string) =>
     setFolded((kept) => {
-      const next = kept.includes(workspaceId)
-        ? kept.filter((id) => id !== workspaceId)
-        : [...kept, workspaceId]
-      storage.set(FOLDED_KEY, JSON.stringify(next))
-      return next
-    })
-  return { folded, toggle }
+      const next = kept.includes(workspaceId) ? kept.filter((id) => id !== workspaceId) : [...kept, workspaceId];
+      storage.set(FOLDED_KEY, JSON.stringify(next));
+      return next;
+    });
+  return { folded, toggle };
 }
 
 /** The time by which rows say "now" or "4m": told again every half minute while the list is up. */
 function useNow(): number {
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30_000)
-    return () => clearInterval(timer)
-  }, [])
-  return now
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
 }
 
 /**
@@ -81,85 +79,81 @@ function useNow(): number {
  * that was put in order can be given back to latest-first.
  */
 export default function Agents() {
-  const theme = useTheme()
-  const router = useRouter()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const me = useMe()
-  const agents = useAgents()
-  const workspaces = useWorkspaces()
-  const here = useHere()
-  const seenHere = useSeenHere()
-  const now = useNow()
-  const { folded, toggle } = useFolded()
-  const [search, setSearch] = useState("")
-  const [refreshing, setRefreshing] = useState(false)
-  const [making, setMaking] = useState<string>()
-  const { order, put } = useDoodOrder()
-  const [editing, setEditing] = useState(false)
+  const theme = useTheme();
+  const router = useRouter();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const me = useMe();
+  const agents = useAgents();
+  const workspaces = useWorkspaces();
+  const here = useHere();
+  const seenHere = useSeenHere();
+  const now = useNow();
+  const { folded, toggle } = useFolded();
+  const [search, setSearch] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [making, setMaking] = useState<string>();
+  const { order, put } = useDoodOrder();
+  const [editing, setEditing] = useState(false);
   // While a row is in the hand, the page under it must not scroll away with the finger.
-  const [holding, setHolding] = useState(false)
+  const [holding, setHolding] = useState(false);
   const requests = useQuery({
     queryKey: keys.computerRequests,
     queryFn: () => client.computerRequests(),
-  })
+  });
 
-  const meId = me.data?.user.id ?? ""
-  const all = workspaces.data?.workspaces ?? []
-  const teams = all.some((workspace) => workspace.kind === "team")
-  const household = all.find((workspace) => workspace.id === HOUSEHOLD_WORKSPACE_ID)
+  const meId = me.data?.user.id ?? "";
+  const all = workspaces.data?.workspaces ?? [];
+  const teams = all.some((workspace) => workspace.kind === "team");
+  const household = all.find((workspace) => workspace.id === HOUSEHOLD_WORKSPACE_ID);
   const people = useMemo(() => {
-    const map = new Map<string, Person>()
-    for (const workspace of all) for (const member of workspace.members) map.set(member.id, member)
-    return map
-  }, [all])
+    const map = new Map<string, Person>();
+    for (const workspace of all) for (const member of workspace.members) map.set(member.id, member);
+    return map;
+  }, [all]);
 
-  const wanted = search.trim().toLowerCase()
+  const wanted = search.trim().toLowerCase();
   const matches = (agent: AgentSummary) =>
     wanted === "" ||
-    `${agent.name ?? ""} ${agent.tagline ?? ""} ${agent.latest?.text ?? ""}`
-      .toLowerCase()
-      .includes(wanted)
-  const own = personalWorkspaceId(meId)
-  const workspaceOf = (agent: AgentSummary) => agent.workspaceId ?? all[0]?.id ?? own
+    `${agent.name ?? ""} ${agent.tagline ?? ""} ${agent.latest?.text ?? ""}`.toLowerCase().includes(wanted);
+  const own = personalWorkspaceId(meId);
+  const workspaceOf = (agent: AgentSummary) => agent.workspaceId ?? all[0]?.id ?? own;
   /** A workspace's agents, in the order they were put in, that the search leaves. */
   const agentsIn = (workspaceId: string) =>
     inOrder(
       (agents.data ?? []).filter((agent) => workspaceOf(agent) === workspaceId),
       order?.[workspaceId],
-    ).filter(matches)
-  const listed = (agents.data ?? []).filter(matches)
+    ).filter(matches);
+  const listed = (agents.data ?? []).filter(matches);
   // A search shows what it found, and nothing is moved among that.
-  const arranging = editing && wanted === ""
+  const arranging = editing && wanted === "";
   const canArrange =
     wanted === "" &&
-    (teams ? all.map((workspace) => workspace.id) : [own]).some(
-      (workspaceId) => agentsIn(workspaceId).length > 1,
-    )
+    (teams ? all.map((workspace) => workspace.id) : [own]).some((workspaceId) => agentsIn(workspaceId).length > 1);
   useEffect(() => {
-    if (!canArrange && editing) setEditing(false)
-  }, [canArrange, editing])
+    if (!canArrange && editing) setEditing(false);
+  }, [canArrange, editing]);
 
   const newAgent = async (workspace?: WorkspaceSummary) => {
-    if (making !== undefined) return
-    setMaking(workspace?.id ?? "own")
+    if (making !== undefined) return;
+    setMaking(workspace?.id ?? "own");
     try {
-      const agent = await client.createAgent(workspace?.kind === "team" ? workspace.id : undefined)
-      await queryClient.invalidateQueries({ queryKey: keys.agents, exact: true })
-      haptic.done()
-      router.push(`/a/${agent.id}`)
+      const agent = await client.createAgent(workspace?.kind === "team" ? workspace.id : undefined);
+      await queryClient.invalidateQueries({ queryKey: keys.agents, exact: true });
+      haptic.done();
+      router.push(`/a/${agent.id}`);
     } catch (error) {
-      tell("The Janet could not be made", errorText(error))
+      tell("The Janet could not be made", errorText(error));
     } finally {
-      setMaking(undefined)
+      setMaking(undefined);
     }
-  }
+  };
 
   const refresh = async () => {
-    setRefreshing(true)
-    await Promise.all([agents.refetch(), workspaces.refetch(), requests.refetch()])
-    setRefreshing(false)
-  }
+    setRefreshing(true);
+    await Promise.all([agents.refetch(), workspaces.refetch(), requests.refetch()]);
+    setRefreshing(false);
+  };
 
   const create: MenuItem[] = [
     teams
@@ -181,7 +175,7 @@ export default function Agents() {
         { title: "Connect a computer", icon: "desktop", onPress: () => router.push("/pair") },
       ],
     },
-  ]
+  ];
 
   const row = (agent: AgentSummary, handle: ReactNode = null) => (
     <AgentRow
@@ -197,11 +191,11 @@ export default function Agents() {
         .filter((place) => place.agentId === agent.id && place.userId !== meId)
         .flatMap((place) => people.get(place.userId) ?? [])}
     />
-  )
+  );
 
   /** The rows of one workspace, which can be dragged into another order in edit mode. */
   const rows = (workspaceId: string, mine: AgentSummary[]) => {
-    const byId = new Map(mine.map((agent) => [agent.id, agent]))
+    const byId = new Map(mine.map((agent) => [agent.id, agent]));
     return (
       <Sortable
         ids={mine.map((agent) => agent.id)}
@@ -211,15 +205,15 @@ export default function Agents() {
         name={(id) => byId.get(id)?.name ?? "New Janet"}
       >
         {(id, handle) => {
-          const agent = byId.get(id)
-          return agent === undefined ? null : row(agent, handle)
+          const agent = byId.get(id);
+          return agent === undefined ? null : row(agent, handle);
         }}
       </Sortable>
-    )
-  }
+    );
+  };
 
   // Even before the first Janet, show the private and shared creation choices.
-  const empty = agents.data?.length === 0 && household === undefined
+  const empty = agents.data?.length === 0 && household === undefined;
   return (
     <Screen
       page
@@ -267,8 +261,8 @@ export default function Agents() {
                   text: "Edit",
                   hidden: !canArrange,
                   onPress: () => {
-                    haptic.tap()
-                    setEditing(true)
+                    haptic.tap();
+                    setEditing(true);
                   },
                 },
                 { icon: "compose", label: "New", menu: create },
@@ -286,9 +280,7 @@ export default function Agents() {
         )
       ) : empty ? (
         <View style={{ gap: 4 }}>
-          <Empty title="You have no Janets yet">
-            A Janet is yours to talk to, with a computer to work on.
-          </Empty>
+          <Empty title="You have no Janets yet">A Janet is yours to talk to, with a computer to work on.</Empty>
           <Button
             title="New Janet"
             icon="plus"
@@ -305,8 +297,8 @@ export default function Agents() {
               <SortByLatest
                 name="Personal"
                 onPress={() => {
-                  haptic.tap()
-                  put(own, null)
+                  haptic.tap();
+                  put(own, null);
                 }}
               />
             </View>
@@ -315,14 +307,14 @@ export default function Agents() {
         </>
       ) : (
         all.map((workspace) => {
-          const mine = agentsIn(workspace.id)
-          const creationLabel = newAgentLabel(workspace, household !== undefined)
-          if (wanted !== "" && mine.length === 0) return null
-          const shut = folded.includes(workspace.id) && wanted === ""
+          const mine = agentsIn(workspace.id);
+          const creationLabel = newAgentLabel(workspace, household !== undefined);
+          if (wanted !== "" && mine.length === 0) return null;
+          const shut = folded.includes(workspace.id) && wanted === "";
           const present = (here[workspace.id] ?? [])
             .filter((place) => place.userId !== meId)
             .flatMap((place) => people.get(place.userId) ?? [])
-            .filter((person, at, list) => list.findIndex((each) => each.id === person.id) === at)
+            .filter((person, at, list) => list.findIndex((each) => each.id === person.id) === at);
           return (
             <View key={workspace.id}>
               <WorkspaceHeader
@@ -330,8 +322,8 @@ export default function Agents() {
                 me={me.data?.user}
                 shut={shut}
                 onToggle={() => {
-                  haptic.tap()
-                  toggle(workspace.id)
+                  haptic.tap();
+                  toggle(workspace.id);
                 }}
                 present={present}
                 news={shut && mine.some((agent) => isUnread(agent, meId, seenHere[agent.id]))}
@@ -343,8 +335,8 @@ export default function Agents() {
                   order?.[workspace.id] === undefined
                     ? undefined
                     : () => {
-                        haptic.tap()
-                        put(workspace.id, null)
+                        haptic.tap();
+                        put(workspace.id, null);
                       }
                 }
               />
@@ -364,20 +356,14 @@ export default function Agents() {
                 </View>
               )}
               {shut ? null : mine.length === 0 && !creationLabel ? (
-                <Text
-                  variant="subhead"
-                  tone="ink2"
-                  style={{ paddingHorizontal: EDGE, paddingVertical: 6 }}
-                >
-                  {workspace.kind === "team"
-                    ? "This team has no Janets yet."
-                    : "You have no Janets of your own yet."}
+                <Text variant="subhead" tone="ink2" style={{ paddingHorizontal: EDGE, paddingVertical: 6 }}>
+                  {workspace.kind === "team" ? "This team has no Janets yet." : "You have no Janets of your own yet."}
                 </Text>
               ) : (
                 rows(workspace.id, mine)
               )}
             </View>
-          )
+          );
         })
       )}
 
@@ -413,10 +399,7 @@ export default function Agents() {
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push("/new-team")}
-              style={({ pressed }) => [
-                styles.newTeam,
-                { borderTopColor: theme.sep, opacity: pressed ? 0.5 : 1 },
-              ]}
+              style={({ pressed }) => [styles.newTeam, { borderTopColor: theme.sep, opacity: pressed ? 0.5 : 1 }]}
             >
               <Icon name="plus" size={18} color={theme.ink2} weight="medium" />
               <Text variant="callout" tone="ink2">
@@ -427,7 +410,7 @@ export default function Agents() {
         </View>
       ) : null}
     </Screen>
-  )
+  );
 }
 
 function WorkspaceHeader({
@@ -443,26 +426,26 @@ function WorkspaceHeader({
   editing,
   onLatest,
 }: {
-  workspace: WorkspaceSummary
+  workspace: WorkspaceSummary;
   /** Whose the personal workspace is: it is marked with their face. */
-  me: { id: string; name: string; image?: string | null } | undefined
-  shut: boolean
-  onToggle: () => void
-  present: Person[]
-  news: boolean
-  faces: AgentSummary[]
-  onNew: (() => void) | undefined
-  making: boolean
+  me: { id: string; name: string; image?: string | null } | undefined;
+  shut: boolean;
+  onToggle: () => void;
+  present: Person[];
+  news: boolean;
+  faces: AgentSummary[];
+  onNew: (() => void) | undefined;
+  making: boolean;
   /** The list is in edit mode: what the heading offers is what can be done to its order. */
-  editing: boolean
+  editing: boolean;
   /** Give up the order the workspace's Janets were put in, where they were. */
-  onLatest: (() => void) | undefined
+  onLatest: (() => void) | undefined;
 }) {
-  const theme = useTheme()
-  const router = useRouter()
-  const team = workspace.kind === "team"
-  const name = team ? workspace.name : "Personal"
-  const canInvite = team && workspace.role !== "member"
+  const theme = useTheme();
+  const router = useRouter();
+  const team = workspace.kind === "team";
+  const name = team ? workspace.name : "Personal";
+  const canInvite = team && workspace.role !== "member";
   return (
     <View style={styles.header}>
       <Pressable
@@ -479,13 +462,7 @@ function WorkspaceHeader({
         ) : (
           <Face person={me} size={MARK} />
         )}
-        <Text
-          variant="subhead"
-          weight="500"
-          tone="ink2"
-          numberOfLines={1}
-          style={{ flexShrink: 1 }}
-        >
+        <Text variant="subhead" weight="500" tone="ink2" numberOfLines={1} style={{ flexShrink: 1 }}>
           {name}
         </Text>
         <View style={{ transform: [{ rotate: shut ? "-90deg" : "0deg" }] }}>
@@ -527,11 +504,7 @@ function WorkspaceHeader({
             accessibilityLabel={`${name}: workspace settings`}
             hitSlop={8}
             onPress={() => router.push(`/settings/w/${encodeURIComponent(workspace.id)}`)}
-            onLongPress={
-              canInvite
-                ? () => router.push(`/w/${encodeURIComponent(workspace.id)}/invite`)
-                : undefined
-            }
+            onLongPress={canInvite ? () => router.push(`/w/${encodeURIComponent(workspace.id)}/invite`) : undefined}
           >
             <Icon name="more" size={20} color={theme.ink2} weight="medium" />
           </Pressable>
@@ -543,17 +516,13 @@ function WorkspaceHeader({
               onPress={onNew}
               disabled={making}
             >
-              {making ? (
-                <ActivityIndicator />
-              ) : (
-                <Icon name="plus" size={20} color={theme.ink2} weight="medium" />
-              )}
+              {making ? <ActivityIndicator /> : <Icon name="plus" size={20} color={theme.ink2} weight="medium" />}
             </Pressable>
           ) : null}
         </>
       )}
     </View>
-  )
+  );
 }
 
 /**
@@ -561,21 +530,16 @@ function WorkspaceHeader({
  * there for a workspace whose Janets were put in an order.
  */
 function SortByLatest({ onPress, name }: { onPress: (() => void) | undefined; name: string }) {
-  if (onPress === undefined) return null
+  if (onPress === undefined) return null;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${name}: sort by latest`}
-      hitSlop={8}
-      onPress={onPress}
-    >
+    <Pressable accessibilityRole="button" accessibilityLabel={`${name}: sort by latest`} hitSlop={8} onPress={onPress}>
       {({ pressed }) => (
         <Text variant="subhead" tone="tint" style={{ opacity: pressed ? 0.5 : 1 }}>
           Sort by latest
         </Text>
       )}
     </Pressable>
-  )
+  );
 }
 
 function AgentRow({
@@ -588,33 +552,29 @@ function AgentRow({
   unread,
   with: together,
 }: {
-  agent: AgentSummary
-  canConfigure: boolean
+  agent: AgentSummary;
+  canConfigure: boolean;
   /** In edit mode, what the row is dragged by. A row in edit mode is not opened. */
-  handle: ReactNode
-  meId: string
-  people: ReadonlyMap<string, Person>
-  now: number
-  unread: boolean
+  handle: ReactNode;
+  meId: string;
+  people: ReadonlyMap<string, Person>;
+  now: number;
+  unread: boolean;
   /** The teammates who have this agent open. */
-  with: Person[]
+  with: Person[];
 }) {
-  const theme = useTheme()
-  const router = useRouter()
-  const { client } = useSession()
-  const name = agent.name ?? "New Janet"
-  const latest = agent.latest
+  const theme = useTheme();
+  const router = useRouter();
+  const { client } = useSession();
+  const name = agent.name ?? "New Janet";
+  const latest = agent.latest;
   const line =
     latest === undefined
       ? (agent.tagline ?? (agent.name === null ? "Brand new, and not named yet" : ""))
-      : latestWords(latest, meId, people)
-  const mood: Mood = agent.working
-    ? { state: "working" }
-    : agent.asking
-      ? { state: "waiting" }
-      : { state: "idle" }
-  const at = agent.working ? "now" : when(latest?.at ?? agent.createdAt, now)
-  const base = `/a/${agent.id}`
+      : latestWords(latest, meId, people);
+  const mood: Mood = agent.working ? { state: "working" } : agent.asking ? { state: "waiting" } : { state: "idle" };
+  const at = agent.working ? "now" : when(latest?.at ?? agent.createdAt, now);
+  const base = `/a/${agent.id}`;
   const said = [
     name,
     agent.working ? "working" : agent.asking ? "waiting on someone" : undefined,
@@ -623,7 +583,7 @@ function AgentRow({
     at,
   ]
     .filter(Boolean)
-    .join(", ")
+    .join(", ");
 
   const content = (
     <Pressable
@@ -650,10 +610,7 @@ function AgentRow({
             accessibilityLabel="Waiting on someone"
             style={[styles.mark, { backgroundColor: theme.amber, borderColor: theme.page }]}
           >
-            <Text
-              allowFontScaling={false}
-              style={{ fontSize: 11, lineHeight: 14, fontWeight: "700", color: "#fff" }}
-            >
+            <Text allowFontScaling={false} style={{ fontSize: 11, lineHeight: 14, fontWeight: "700", color: "#fff" }}>
               ?
             </Text>
           </View>
@@ -662,11 +619,7 @@ function AgentRow({
             accessibilityLabel="Working"
             style={[styles.mark, { backgroundColor: theme.page, borderColor: theme.page }]}
           >
-            <ActivityIndicator
-              size="small"
-              color={theme.tint}
-              style={{ transform: [{ scale: 0.6 }] }}
-            />
+            <ActivityIndicator size="small" color={theme.tint} style={{ transform: [{ scale: 0.6 }] }} />
           </View>
         ) : null}
       </View>
@@ -681,16 +634,8 @@ function AgentRow({
         </View>
         {line !== "" || together.length > 0 || unread ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 1 }}>
-            {latest?.kind === "scheduled" ? (
-              <Icon name="clock" size={13} color={theme.ink2} weight="medium" />
-            ) : null}
-            <Text
-              variant="subhead"
-              tone={unread ? "ink" : "ink2"}
-              numberOfLines={1}
-              style={{ flex: 1 }}
-              data-latest
-            >
+            {latest?.kind === "scheduled" ? <Icon name="clock" size={13} color={theme.ink2} weight="medium" /> : null}
+            <Text variant="subhead" tone={unread ? "ink" : "ink2"} numberOfLines={1} style={{ flex: 1 }} data-latest>
               {line}
             </Text>
             {together.length > 0 ? <Faces people={together} size={18} ring={theme.page} /> : null}
@@ -704,35 +649,37 @@ function AgentRow({
         ) : null}
       </View>
     </Pressable>
-  )
+  );
 
   // A hold on the row is the system's context menu, with everything of the agent in it.
-  const items: MenuItem[] = [
-    { title: "Library", icon: "folder", onPress: () => router.push(`${base}/library`) },
-  ]
+  const items: MenuItem[] = [{ title: "Library", icon: "folder", onPress: () => router.push(`${base}/library`) }];
   if (canConfigure) {
     items.push({
       title: "Automations",
       icon: "clock",
       onPress: () => router.push(`${base}/automations`),
-    })
+    });
     if (agent.hatched) {
       items.push({
         title: "Wardrobe",
         icon: "hanger",
         onPress: () => router.push(`${base}/wardrobe`),
-      })
+      });
     }
   }
   if (unread) {
     items.push({
       title: "Mark as read",
       icon: "mail",
-      onPress: () => void client.agent(agent.id).seen().catch(() => {}),
-    })
+      onPress: () =>
+        void client
+          .agent(agent.id)
+          .seen()
+          .catch(() => {}),
+    });
   }
   if (canConfigure) {
-    items.push({ title: "Settings", icon: "slider", onPress: () => router.push(`${base}/info`) })
+    items.push({ title: "Settings", icon: "slider", onPress: () => router.push(`${base}/info`) });
   }
   return (
     // The handle is beside the row and not in it, so that a finger on it is never a press of
@@ -744,7 +691,7 @@ function AgentRow({
       </Menu>
       {handle === null ? null : <View style={{ marginRight: EDGE - INSET - 4 }}>{handle}</View>}
     </View>
-  )
+  );
 }
 
 /**
@@ -752,12 +699,12 @@ function AgentRow({
  * its agents are rows under it whose creatures start at that margin too, each in a rounded
  * shape that shows when it is pressed.
  */
-const EDGE = 16
+const EDGE = 16;
 /** A row's own padding, inside its rounded shape. */
-const INSET = 8
-const FACE = 44
+const INSET = 8;
+const FACE = 44;
 /** The face or tile that says whose a workspace is. */
-const MARK = 18
+const MARK = 18;
 
 const styles = StyleSheet.create({
   header: {
@@ -813,4 +760,4 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderCurve: "continuous",
   },
-})
+});

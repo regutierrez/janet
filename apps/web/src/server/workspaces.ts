@@ -1,5 +1,5 @@
-import { letInByInvitation } from "./waitlist.ts"
-import { getPlatform } from "#platform"
+import { letInByInvitation } from "./waitlist.ts";
+import { getPlatform } from "#platform";
 import {
   type AgentSummary,
   type CreateWorkspaceRequest,
@@ -7,15 +7,15 @@ import {
   type InviteRequest,
   type InviteResult,
   type WorkspacesState,
-} from "@do-computer/protocol"
-import { moveAgent } from "./agent-move.ts"
-import { callAgent, fail, json, reauthorize, tellAgentItsTeam } from "./agents.ts"
-import type { SessionUser } from "./auth.ts"
-import { removeComputersOfMember, removeComputersOfWorkspace } from "./computers.ts"
-import { sendEmail } from "./email.ts"
-import { findGithubUser } from "./github.ts"
-import { removeModelAccessOf, removeModelSignInsOf } from "./model-access.ts"
-import { announce, dismiss } from "./presence.ts"
+} from "@do-computer/protocol";
+import { moveAgent } from "./agent-move.ts";
+import { callAgent, fail, json, reauthorize, tellAgentItsTeam } from "./agents.ts";
+import type { SessionUser } from "./auth.ts";
+import { removeComputersOfMember, removeComputersOfWorkspace } from "./computers.ts";
+import { sendEmail } from "./email.ts";
+import { findGithubUser } from "./github.ts";
+import { removeModelAccessOf, removeModelSignInsOf } from "./model-access.ts";
+import { announce, dismiss } from "./presence.ts";
 import {
   acceptInvitation,
   createWorkspace,
@@ -36,29 +36,28 @@ import {
   updateWorkspaceOptions,
   withdrawInvitation,
   workspaceOptions,
-} from "./teams.ts"
-import { withSavedLogins } from "./passwords-directory.ts"
+} from "./teams.ts";
+import { withSavedLogins } from "./passwords-directory.ts";
 
 /** Answer with what `work` resolves to, or with the refusal it threw. */
 async function answer(work: () => Promise<unknown>, status = 200): Promise<Response> {
   try {
-    return json((await work()) ?? { ok: true }, status)
+    return json((await work()) ?? { ok: true }, status);
   } catch (error) {
-    if (error instanceof Refusal) return fail(error.status, error.message)
-    throw error
+    if (error instanceof Refusal) return fail(error.status, error.message);
+    throw error;
   }
 }
 
-const read = async <T>(request: Request): Promise<T> =>
-  ((await request.json().catch(() => ({}))) ?? {}) as T
+const read = async <T>(request: Request): Promise<T> => ((await request.json().catch(() => ({}))) ?? {}) as T;
 
 function inviteDeps(request: Request): InviteDeps {
-  const { config } = getPlatform()
+  const { config } = getPlatform();
   return {
     origin: config.baseUrl ?? new URL(request.url).origin,
     github: (login) => findGithubUser(config, login),
     email: (message) => sendEmail(config, message),
-  }
+  };
 }
 
 /** Who the agents of a team are, for someone deciding whether to join it. */
@@ -66,76 +65,64 @@ async function withAgents(preview: InvitationPreview): Promise<InvitationPreview
   const rows = await getPlatform().db.all<{ id: string }>(
     "SELECT id FROM dc_agents WHERE workspace_id = ? ORDER BY created_at",
     preview.workspace.id,
-  )
+  );
   const agents = await Promise.all(
     rows.map(async (row) => {
-      const response = await callAgent(row.id, "/").catch(() => undefined)
-      if (response === undefined || !response.ok) return undefined
-      const { agent } = (await response.json()) as { agent: AgentSummary }
-      return { id: agent.id, name: agent.name, avatar: agent.avatar, hatched: agent.hatched }
+      const response = await callAgent(row.id, "/").catch(() => undefined);
+      if (response === undefined || !response.ok) return undefined;
+      const { agent } = (await response.json()) as { agent: AgentSummary };
+      return { id: agent.id, name: agent.name, avatar: agent.avatar, hatched: agent.hatched };
     }),
-  )
-  return { ...preview, agents: agents.filter((agent) => agent !== undefined) }
+  );
+  return { ...preview, agents: agents.filter((agent) => agent !== undefined) };
 }
 
 export function getWorkspaces(user: SessionUser): Promise<Response> {
   return answer(async (): Promise<WorkspacesState> => {
-    const { db, config } = getPlatform()
-    if (config.ownerKey === undefined) await ensureHousehold(db)
-    const invitations = await invitationsFor(db, user)
+    const { db, config } = getPlatform();
+    if (config.ownerKey === undefined) await ensureHousehold(db);
+    const invitations = await invitationsFor(db, user);
     return {
       workspaces: await withSavedLogins(db, config, await listWorkspaces(db, user)),
       invitations: await Promise.all(invitations.map(withAgents)),
-    }
-  })
+    };
+  });
 }
 
 /** Start a team, optionally bringing agents of the user's own and asking people to join. */
 export async function postWorkspace(user: SessionUser, request: Request): Promise<Response> {
-  const input = await read<CreateWorkspaceRequest>(request)
+  const input = await read<CreateWorkspaceRequest>(request);
   return answer(async () => {
-    const { db } = getPlatform()
-    const id = await createWorkspace(db, user, input)
+    const { db } = getPlatform();
+    const id = await createWorkspace(db, user, input);
     for (const agentId of Array.isArray(input.agentIds) ? input.agentIds.slice(0, 20) : []) {
-      if (typeof agentId === "string") await moveAgent(user, agentId, id)
+      if (typeof agentId === "string") await moveAgent(user, agentId, id);
     }
-    let invited: InviteResult | undefined
-    if (
-      input.invite !== undefined &&
-      Array.isArray(input.invite.who) &&
-      input.invite.who.length > 0
-    ) {
-      invited = await invite(db, user, id, input.invite, inviteDeps(request))
+    let invited: InviteResult | undefined;
+    if (input.invite !== undefined && Array.isArray(input.invite.who) && input.invite.who.length > 0) {
+      invited = await invite(db, user, id, input.invite, inviteDeps(request));
     }
-    const workspace = (await listWorkspaces(db, user)).find((entry) => entry.id === id)
-    return { workspace, invited }
-  }, 201)
+    const workspace = (await listWorkspaces(db, user)).find((entry) => entry.id === id);
+    return { workspace, invited };
+  }, 201);
 }
 
-export async function patchWorkspace(
-  user: SessionUser,
-  request: Request,
-  workspaceId: string,
-): Promise<Response> {
-  const input = await read<{ name?: unknown; color?: unknown }>(request)
+export async function patchWorkspace(user: SessionUser, request: Request, workspaceId: string): Promise<Response> {
+  const input = await read<{ name?: unknown; color?: unknown }>(request);
   return answer(async () => {
-    const { db } = getPlatform()
-    const { name } = await updateWorkspace(db, user, workspaceId, input)
+    const { db } = getPlatform();
+    const { name } = await updateWorkspace(db, user, workspaceId, input);
     if (input.name !== undefined) {
       // Its agents know the team by name.
-      const agents = await db.all<{ id: string }>(
-        "SELECT id FROM dc_agents WHERE workspace_id = ?",
-        workspaceId,
-      )
-      for (const agent of agents)
-        await tellAgentItsTeam(agent.id, workspaceId, name).catch(() => undefined)
+      const agents = await db.all<{ id: string }>("SELECT id FROM dc_agents WHERE workspace_id = ?", workspaceId);
+      for (const agent of agents) await tellAgentItsTeam(agent.id, workspaceId, name).catch(() => undefined);
     }
-    await announce(workspaceId)
-  })
+    await announce(workspaceId);
+  });
 }
 
 export function getWorkspaceOptions(user: SessionUser, workspaceId: string): Promise<Response> {
-  return answer(() => workspaceOptions(getPlatform().db, user, workspaceId))
+  return answer(() => workspaceOptions(getPlatform().db, user, workspaceId));
 }
 
 /**
@@ -147,45 +134,41 @@ export async function patchWorkspaceOptions(
   request: Request,
   workspaceId: string,
 ): Promise<Response> {
-  const input = await read<{ showBrowser?: unknown }>(request)
+  const input = await read<{ showBrowser?: unknown }>(request);
   return answer(async () => {
-    await updateWorkspaceOptions(getPlatform().db, user, workspaceId, input)
-    await announce(workspaceId)
-  })
+    await updateWorkspaceOptions(getPlatform().db, user, workspaceId, input);
+    await announce(workspaceId);
+  });
 }
 
 export function removeWorkspace(user: SessionUser, workspaceId: string): Promise<Response> {
   return answer(async () => {
-    await deleteWorkspace(getPlatform().db, user, workspaceId)
-    await removeComputersOfWorkspace(workspaceId)
+    await deleteWorkspace(getPlatform().db, user, workspaceId);
+    await removeComputersOfWorkspace(workspaceId);
     // Its library goes with it: there is nobody left whose it is.
     await getPlatform()
       .libraries.get(workspaceId)
       .fetch(new Request("http://library/destroy", { method: "POST" }))
-      .catch(() => {})
+      .catch(() => {});
     // So does what it was signed in to model providers with.
-    await removeModelAccessOf(workspaceId)
-    await announce(workspaceId)
-  })
+    await removeModelAccessOf(workspaceId);
+    await announce(workspaceId);
+  });
 }
 
 export function getInvitations(user: SessionUser, workspaceId: string): Promise<Response> {
   return answer(async () => ({
     invitations: await listInvitations(getPlatform().db, user, workspaceId),
-  }))
+  }));
 }
 
-export async function postInvitations(
-  user: SessionUser,
-  request: Request,
-  workspaceId: string,
-): Promise<Response> {
-  const input = await read<InviteRequest>(request)
+export async function postInvitations(user: SessionUser, request: Request, workspaceId: string): Promise<Response> {
+  const input = await read<InviteRequest>(request);
   return answer(async () => {
-    const result = await invite(getPlatform().db, user, workspaceId, input, inviteDeps(request))
-    await announce(workspaceId)
-    return result
-  }, 201)
+    const result = await invite(getPlatform().db, user, workspaceId, input, inviteDeps(request));
+    await announce(workspaceId);
+    return result;
+  }, 201);
 }
 
 export function renewInvite(
@@ -194,20 +177,14 @@ export function renewInvite(
   workspaceId: string,
   invitationId: string,
 ): Promise<Response> {
-  return answer(() =>
-    renewInvitation(getPlatform().db, user, workspaceId, invitationId, inviteDeps(request)),
-  )
+  return answer(() => renewInvitation(getPlatform().db, user, workspaceId, invitationId, inviteDeps(request)));
 }
 
-export function withdrawInvite(
-  user: SessionUser,
-  workspaceId: string,
-  invitationId: string,
-): Promise<Response> {
+export function withdrawInvite(user: SessionUser, workspaceId: string, invitationId: string): Promise<Response> {
   return answer(async () => {
-    await withdrawInvitation(getPlatform().db, user, workspaceId, invitationId)
-    await announce(workspaceId)
-  })
+    await withdrawInvitation(getPlatform().db, user, workspaceId, invitationId);
+    await announce(workspaceId);
+  });
 }
 
 export async function patchMember(
@@ -216,63 +193,56 @@ export async function patchMember(
   workspaceId: string,
   userId: string,
 ): Promise<Response> {
-  const input = await read<{ role?: unknown }>(request)
+  const input = await read<{ role?: unknown }>(request);
   return answer(async () => {
-    await setRole(getPlatform().db, user, workspaceId, userId, input.role)
-    await announce(workspaceId)
-  })
+    await setRole(getPlatform().db, user, workspaceId, userId, input.role);
+    await announce(workspaceId);
+  });
 }
 
 /**
  * Remove someone from a team, or leave it. Computers of theirs stop serving its agents, and the
  * ones they paired for the team are removed.
  */
-export function deleteMember(
-  user: SessionUser,
-  workspaceId: string,
-  userId: string,
-): Promise<Response> {
+export function deleteMember(user: SessionUser, workspaceId: string, userId: string): Promise<Response> {
   return answer(async () => {
-    const { db, agents, libraries } = getPlatform()
-    await removeMember(db, user, workspaceId, userId)
+    const { db, agents, libraries } = getPlatform();
+    await removeMember(db, user, workspaceId, userId);
     try {
-      const rows = await db.all<{ id: string }>(
-        "SELECT id FROM dc_agents WHERE workspace_id = ?",
-        workspaceId,
-      )
+      const rows = await db.all<{ id: string }>("SELECT id FROM dc_agents WHERE workspace_id = ?", workspaceId);
       await Promise.all([
         reauthorize(libraries.get(workspaceId)),
         ...rows.map(({ id }) => reauthorize(agents.get(id))),
-      ])
+      ]);
     } finally {
       await Promise.all([
         removeComputersOfMember(userId, workspaceId),
         removeModelSignInsOf(userId, workspaceId),
         dismiss(workspaceId, userId),
-      ])
-      await announce(workspaceId)
+      ]);
+      await announce(workspaceId);
     }
-  })
+  });
 }
 
 /** What an invitation is to. Whoever holds its link may look, signed in or not. */
 export async function getInvitation(user: SessionUser | undefined, key: string): Promise<Response> {
-  const preview = await previewInvitation(getPlatform().db, key, user)
+  const preview = await previewInvitation(getPlatform().db, key, user);
   if (preview === undefined) {
-    return fail(404, "That invitation is no longer good. Ask for a new one.")
+    return fail(404, "That invitation is no longer good. Ask for a new one.");
   }
-  return json(await withAgents(preview))
+  return json(await withAgents(preview));
 }
 
 export function acceptInvite(user: SessionUser, key: string): Promise<Response> {
   return answer(async () => {
-    const joined = await acceptInvitation(getPlatform().db, user, key)
-    await letInByInvitation(user.id)
-    await announce(joined.workspaceId)
-    return joined
-  })
+    const joined = await acceptInvitation(getPlatform().db, user, key);
+    await letInByInvitation(user.id);
+    await announce(joined.workspaceId);
+    return joined;
+  });
 }
 
 export function declineInvite(user: SessionUser, invitationId: string): Promise<Response> {
-  return answer(() => declineInvitation(getPlatform().db, user, invitationId))
+  return answer(() => declineInvitation(getPlatform().db, user, invitationId));
 }

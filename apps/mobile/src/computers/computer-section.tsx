@@ -4,31 +4,23 @@ import type {
   ComputerRequest,
   ComputerSummary,
   WorkspaceSummary,
-} from "@do-computer/protocol"
+} from "@do-computer/protocol";
 import {
   HOUSEHOLD_WORKSPACE_ID,
   isHouseholdAdmin,
   isPersonalWorkspace,
   JANET_PRIME_ID,
   JANET_PRIME_NAME,
-} from "@do-computer/protocol"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useRouter } from "expo-router"
-import { View } from "react-native"
-import { keys } from "@/lib/queries"
-import { radius, useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { Button, Choice, confirm, haptic, Pill, Row, Section, Text } from "@/ui"
-import { Avatar } from "@/ui/avatar"
-import {
-  ago,
-  describe,
-  HOUSEHOLD_MACHINE_NOTE,
-  householdMachine,
-  isMachine,
-  PLATFORMS,
-  Problem,
-} from "./shared"
+} from "@do-computer/protocol";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
+import { View } from "react-native";
+import { keys } from "@/lib/queries";
+import { radius, useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { Button, Choice, confirm, haptic, Pill, Row, Section, Text } from "@/ui";
+import { Avatar } from "@/ui/avatar";
+import { ago, describe, HOUSEHOLD_MACHINE_NOTE, householdMachine, isMachine, PLATFORMS, Problem } from "./shared";
 
 /** What a computer's state means for whoever looks at it, in the web app's words. */
 function standing(
@@ -36,28 +28,28 @@ function standing(
   everyone: string,
   update: { replaced: boolean; offered: boolean },
 ): string {
-  const machine = isMachine(computer)
+  const machine = isMachine(computer);
   if (machine && !computer.shareable) {
-    return "It keeps its files with its Janet, so no other Janet can work on it."
+    return "It keeps its files with its Janet, so no other Janet can work on it.";
   }
   if (machine && computer.access === "open") {
-    if (householdMachine(computer)) return HOUSEHOLD_MACHINE_NOTE
-    return `${everyone} can work on it, each in a folder of its own.`
+    if (householdMachine(computer)) return HOUSEHOLD_MACHINE_NOTE;
+    return `${everyone} can work on it, each in a folder of its own.`;
   }
   if (!computer.online) {
     return computer.lastSeenAt
       ? `Last connected ${ago(computer.lastSeenAt)}. Start the daemon there to bring it back.`
-      : "Its daemon has not connected yet."
+      : "Its daemon has not connected yet.";
   }
   if (!machine && computer.daemon === "outdated") {
-    if (update.replaced) return "Its daemon is being replaced. It will be back in a moment."
+    if (update.replaced) return "Its daemon is being replaced. It will be back in a moment.";
     return update.offered
       ? "Its daemon is out of date and does not update itself. Update it from here, or run the install command there again."
-      : "Its daemon is out of date and does not update itself. Run the install command there again."
+      : "Its daemon is out of date and does not update itself. Run the install command there again.";
   }
   return computer.agentIds.length === 0
     ? "No Janet can work on it until one is connected. A Janet can also ask."
-    : "Its Janets can work on it now."
+    : "Its Janets can work on it now.";
 }
 
 /**
@@ -72,70 +64,68 @@ export function ComputerSection({
   agents,
   kinds,
 }: {
-  computer: ComputerSummary
-  meId: string
+  computer: ComputerSummary;
+  meId: string;
   /** The workspace whose settings are open, which the screen of its agents is pushed under. */
-  workspaceId: string
-  workspaces: readonly WorkspaceSummary[]
-  agents: ReadonlyMap<string, AgentSummary>
-  kinds: readonly ComputerKind[]
+  workspaceId: string;
+  workspaces: readonly WorkspaceSummary[];
+  agents: ReadonlyMap<string, AgentSummary>;
+  kinds: readonly ComputerKind[];
 }) {
-  const theme = useTheme()
-  const router = useRouter()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const settled = () => queryClient.invalidateQueries({ queryKey: keys.computers })
+  const theme = useTheme();
+  const router = useRouter();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const settled = () => queryClient.invalidateQueries({ queryKey: keys.computers });
   const remove = useMutation({
     mutationFn: () => client.removeComputer(computer.id),
     onSuccess: () => haptic.done(),
     onSettled: settled,
-  })
+  });
   const move = useMutation({
     mutationFn: (to: string) => client.moveComputer(computer.id, to),
     onSettled: settled,
-  })
+  });
   const share = useMutation({
     mutationFn: (access: ComputerSummary["access"]) => client.setComputerAccess(computer.id, access),
     onSettled: settled,
-  })
+  });
   const update = useMutation({
     mutationFn: () => client.updateComputerDaemon(computer.id),
     onSuccess: () => haptic.done(),
     onSettled: settled,
-  })
+  });
 
-  const machine = isMachine(computer)
-  const personal = isPersonalWorkspace(computer.workspaceId)
-  const mine = computer.pairedBy.id === meId
-  const team = workspaces.find((workspace) => workspace.id === computer.workspaceId)
-  const teams = workspaces.filter((workspace) => workspace.kind === "team")
-  const household = workspaces.find((entry) => entry.id === HOUSEHOLD_WORKSPACE_ID)
-  const primeLocked = computer.agentIds.includes(JANET_PRIME_ID) && !isHouseholdAdmin(household)
+  const machine = isMachine(computer);
+  const personal = isPersonalWorkspace(computer.workspaceId);
+  const mine = computer.pairedBy.id === meId;
+  const team = workspaces.find((workspace) => workspace.id === computer.workspaceId);
+  const teams = workspaces.filter((workspace) => workspace.kind === "team");
+  const household = workspaces.find((entry) => entry.id === HOUSEHOLD_WORKSPACE_ID);
+  const primeLocked = computer.agentIds.includes(JANET_PRIME_ID) && !isHouseholdAdmin(household);
   const everyone = householdMachine(computer)
     ? `Every Janet except ${JANET_PRIME_NAME}`
-    : `Every Janet in ${personal ? "your workspace" : (team?.name ?? "the team")}`
-  const busy = move.isPending || remove.isPending || share.isPending || update.isPending
-  const problem = [remove, move, share, update].find((mutation) => mutation.isError)?.error
+    : `Every Janet in ${personal ? "your workspace" : (team?.name ?? "the team")}`;
+  const busy = move.isPending || remove.isPending || share.isPending || update.isPending;
+  const problem = [remove, move, share, update].find((mutation) => mutation.isError)?.error;
   // A daemon from before daemons kept themselves up to date. It can be replaced from here by
   // whoever may remove the computer, unless it is read-only and so runs nothing it is sent.
-  const stale = !machine && computer.online && computer.daemon === "outdated"
-  const updatable = stale && computer.canManage && !computer.readOnly
+  const stale = !machine && computer.online && computer.daemon === "outdated";
+  const updatable = stale && computer.canManage && !computer.readOnly;
   const owners = workspaces.map((workspace) => ({
     value: workspace.id,
     label: workspace.kind === "personal" ? "You" : workspace.name,
-  }))
+  }));
   const open = [
     { value: "open", label: everyone },
     { value: "chosen", label: "Chosen Janets" },
-  ] as const
-  const names = computer.agentIds.map((id) => agents.get(id)?.name ?? "New Janet")
+  ] as const;
+  const names = computer.agentIds.map((id) => agents.get(id)?.name ?? "New Janet");
 
   const give = async (next: string) => {
-    const to = workspaces.find((workspace) => workspace.id === next)
-    if (to === undefined || to.id === computer.workspaceId) return
-    const losing = computer.agentIds.filter(
-      (id) => to.kind === "team" && agents.get(id)?.workspaceId !== to.id,
-    )
+    const to = workspaces.find((workspace) => workspace.id === next);
+    if (to === undefined || to.id === computer.workspaceId) return;
+    const losing = computer.agentIds.filter((id) => to.kind === "team" && agents.get(id)?.workspaceId !== to.id);
     if (
       losing.length > 0 &&
       !(await confirm({
@@ -145,11 +135,11 @@ export function ComputerSection({
         destructive: false,
       }))
     ) {
-      return
+      return;
     }
-    haptic.tap()
-    move.mutate(to.id)
-  }
+    haptic.tap();
+    move.mutate(to.id);
+  };
 
   // Removing a paired computer only ends access to it. Removing a machine ends the machine.
   const ask = async () => {
@@ -165,9 +155,9 @@ export function ComputerSection({
             message: "Its Janets lose access to it at once. Nothing on the computer is deleted.",
             action: "Remove",
           },
-    )
-    if (agreed) remove.mutate()
-  }
+    );
+    if (agreed) remove.mutate();
+  };
 
   return (
     <Section
@@ -224,9 +214,7 @@ export function ComputerSection({
         <Row
           title="Belongs to"
           subtitle={
-            personal
-              ? undefined
-              : `${machine ? "added" : "paired"} by ${mine ? "you" : computer.pairedBy.name}`
+            personal ? undefined : `${machine ? "added" : "paired"} by ${mine ? "you" : computer.pairedBy.name}`
           }
           value={personal ? "You" : (team?.name ?? "A team")}
         />
@@ -241,8 +229,8 @@ export function ComputerSection({
               options={open}
               disabled={busy || primeLocked}
               onChange={(next) => {
-                haptic.tap()
-                share.mutate(next)
+                haptic.tap();
+                share.mutate(next);
               }}
             />
           }
@@ -254,9 +242,7 @@ export function ComputerSection({
         go
         accessibilityLabel={`Janets of ${computer.name}`}
         onPress={() =>
-          router.push(
-            `/settings/w/${encodeURIComponent(workspaceId)}/computers/${encodeURIComponent(computer.id)}`,
-          )
+          router.push(`/settings/w/${encodeURIComponent(workspaceId)}/computers/${encodeURIComponent(computer.id)}`)
         }
       />
       {updatable && !update.isSuccess ? (
@@ -281,7 +267,7 @@ export function ComputerSection({
         />
       ) : null}
     </Section>
-  )
+  );
 }
 
 /** An agent asking to use a computer, with the answer for whoever the computer belongs to. */
@@ -291,22 +277,22 @@ export function RequestCard({
   agent,
   team,
 }: {
-  request: ComputerRequest
-  canApprove: boolean
-  agent: AgentSummary | undefined
+  request: ComputerRequest;
+  canApprove: boolean;
+  agent: AgentSummary | undefined;
   /** The team the computer belongs to, if it is a team's. */
-  team: WorkspaceSummary | undefined
+  team: WorkspaceSummary | undefined;
 }) {
-  const theme = useTheme()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
+  const theme = useTheme();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
   const answer = useMutation({
     mutationFn: (approve: boolean) => client.answerComputerRequest(request.id, approve),
     onSuccess: () => haptic.done(),
     // Prefix of the requests too: the list of computers gains an agent when the answer is yes.
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.computers }),
-  })
-  const name = agent?.name ?? "A Janet"
+  });
+  const name = agent?.name ?? "A Janet";
   return (
     <View
       style={{
@@ -321,14 +307,7 @@ export function RequestCard({
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         {agent === undefined ? null : (
-          <Avatar
-            avatar={agent.avatar}
-            seed={agent.id}
-            outfit={agent.outfit}
-            size={40}
-            hatched={agent.hatched}
-            still
-          />
+          <Avatar avatar={agent.avatar} seed={agent.id} outfit={agent.outfit} size={40} hatched={agent.hatched} still />
         )}
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text weight="600">
@@ -372,5 +351,5 @@ export function RequestCard({
         ) : null}
       </View>
     </View>
-  )
+  );
 }

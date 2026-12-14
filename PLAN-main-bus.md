@@ -21,15 +21,15 @@ Sections 3 to 7 cover the five pieces; section 8 says in what order to do them.
 
 ## 1. What is there today
 
-| Piece | Today | Where |
-| --- | --- | --- |
-| Chats with people | A main chat (`ChatsState.main`) and any number of side chats, which are pi-durable forks of it | `actor.ts` `#branchChat` (:2814), `main.fork` (:2846) |
-| What the user sees | Whatever the model writes in a turn is the reply | `project.ts` |
-| Sub-agents | An empty, ownerless conversation given only the task and a preamble; its last answer is written into the parent chat with a turn (`NUDGE`) | `subagents.ts` `start` (:156), `#deliver` (:403) |
-| Automations | Each run is a chat of kind `schedule`; its final text is delivered into the chat the schedule was made in (`originChatId`), unless it is exactly `[SILENT]` | `schedules.ts` (:49, `#deliver` :723) |
-| Slack | Each thread is a chat of kind `slack`; when it comes to rest its last answer is posted to the thread | `slack.ts` `tick` / `#post` (:839) |
-| Where it all runs | One Durable Object per Dood (`AgentObject`): every chat, sub-agent, run and Slack thread shares one 128 MB isolate | `apps/web/wrangler.jsonc` |
-| Compaction | Only pi-durable's own: when a request would pass `contextWindow - reserveTokens` (16k), or on overflow. `conversation.compact()` is never called | pi-durable `DEFAULT_COMPACTION_POLICY` |
+| Piece               | Today                                                                                                                                                                                                                                                | Where                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Chats with people   | A main chat (`ChatsState.main`) and any number of side chats, which are pi-durable forks of it                                                                                                                                                       | `actor.ts` `#branchChat` (:2814), `main.fork` (:2846)  |
+| What the user sees  | Whatever the model writes in a turn is the reply                                                                                                                                                                                                     | `project.ts`                                           |
+| Sub-agents          | An empty, ownerless conversation given only the task and a preamble; its last answer is written into the parent chat with a turn (`NUDGE`)                                                                                                           | `subagents.ts` `start` (:156), `#deliver` (:403)       |
+| Automations         | Each run is a chat of kind `schedule`; its final text is delivered into the chat the schedule was made in (`originChatId`), unless it is exactly `[SILENT]`                                                                                          | `schedules.ts` (:49, `#deliver` :723)                  |
+| Slack               | Each thread is a chat of kind `slack`; when it comes to rest its last answer is posted to the thread                                                                                                                                                 | `slack.ts` `tick` / `#post` (:839)                     |
+| Where it all runs   | One Durable Object per Dood (`AgentObject`): every chat, sub-agent, run and Slack thread shares one 128 MB isolate                                                                                                                                   | `apps/web/wrangler.jsonc`                              |
+| Compaction          | Only pi-durable's own: when a request would pass `contextWindow - reserveTokens` (16k), or on overflow. `conversation.compact()` is never called                                                                                                     | pi-durable `DEFAULT_COMPACTION_POLICY`                 |
 | Messages while busy | The user, Slack and answered approvals steer (`whenBusy: "steer"`). Sub-agent reports and ended commands were already follow-ups: a write, then a separate nudge input with `whenBusy: "followUp"` (`subagents.ts` `#deliver`, `jobs.ts` `#deliver`) | `actor.ts` :3044, `slack.ts` :559, `approvals.ts` :863 |
 
 `PLAN-chat-objects.md` (branch `plan-chat-objects`) is the groundwork for objects of their own
@@ -39,15 +39,15 @@ removes both reasons.
 
 ## 2. Decisions
 
-| Question | Decision |
-| --- | --- |
-| Sub-agents | Fresh slate: no fork of the main chat. Step 2 of `PLAN-forked-chats.md` is dropped |
-| Where sub-agents run | Each in a Durable Object of its own |
-| Side chats | **Deleted.** The main chat is the one conversation a person has with a Dood |
-| `send` | Required in the main chat **and in Slack threads**. The model's own text is never shown or posted |
-| Browser and screen tools in the main chat | Kept, but the prompt steers the main chat to hand that work to a sub-agent |
-| Compaction while idle | At **70% of the model's context window**, and **only on models with a long cache** (1 h or more). Never on 5-minute caches |
-| What sub-agents can do | **Everything the Dood can**: connectors, connected apps, Slack, secrets, saved logins, cards, computers, web search, the library. Where tokens are stored is an implementation detail that the model never sees and that limits nothing |
+| Question                                  | Decision                                                                                                                                                                                                                                |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sub-agents                                | Fresh slate: no fork of the main chat. Step 2 of `PLAN-forked-chats.md` is dropped                                                                                                                                                      |
+| Where sub-agents run                      | Each in a Durable Object of its own                                                                                                                                                                                                     |
+| Side chats                                | **Deleted.** The main chat is the one conversation a person has with a Dood                                                                                                                                                             |
+| `send`                                    | Required in the main chat **and in Slack threads**. The model's own text is never shown or posted                                                                                                                                       |
+| Browser and screen tools in the main chat | Kept, but the prompt steers the main chat to hand that work to a sub-agent                                                                                                                                                              |
+| Compaction while idle                     | At **70% of the model's context window**, and **only on models with a long cache** (1 h or more). Never on 5-minute caches                                                                                                              |
+| What sub-agents can do                    | **Everything the Dood can**: connectors, connected apps, Slack, secrets, saved logins, cards, computers, web search, the library. Where tokens are stored is an implementation detail that the model never sees and that limits nothing |
 
 ## 3. The main chat is a message bus
 
@@ -144,15 +144,15 @@ Everything that is not a person speaking arrives as an input in the main chat wi
 
 ### 3.7 Deleting side chats
 
-| Goes | Notes |
-| --- | --- |
-| `POST /chats` for new chats with people, `#branchChat`, `branch.ts` | `POST /chats/main` stays. Existing side chats stay readable, archived |
-| Web: `side-chat.tsx`, `shell/side-chats.tsx`, side-chat columns in `chat-view.tsx`, `lib/columns.ts`, the strip's side-chat tabs | The sub-agent and Slack thread views stay: they become read-only views of other objects |
-| Mobile: `a/[agentId]/side-chats.tsx` and its links | |
-| The `recent` section (`journal.ts:348`) listing other chats | Becomes the list of sub-agents at work, automations and Slack threads with something open |
-| Calls: a call held in the main chat gets a side chat for its work (`calls.ts`) | The call's work goes to a sub-agent instead, and the call's notes are an event in the main chat |
-| `PLAN-forked-chats.md` | Marked as replaced by this plan |
-| e2e specs that make side chats (`layout`, `calls`, `mobile`, `automations`, `library`, `account`, `loading`) | Rewritten around the main chat and sub-agents |
+| Goes                                                                                                                             | Notes                                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `POST /chats` for new chats with people, `#branchChat`, `branch.ts`                                                              | `POST /chats/main` stays. Existing side chats stay readable, archived                           |
+| Web: `side-chat.tsx`, `shell/side-chats.tsx`, side-chat columns in `chat-view.tsx`, `lib/columns.ts`, the strip's side-chat tabs | The sub-agent and Slack thread views stay: they become read-only views of other objects         |
+| Mobile: `a/[agentId]/side-chats.tsx` and its links                                                                               |                                                                                                 |
+| The `recent` section (`journal.ts:348`) listing other chats                                                                      | Becomes the list of sub-agents at work, automations and Slack threads with something open       |
+| Calls: a call held in the main chat gets a side chat for its work (`calls.ts`)                                                   | The call's work goes to a sub-agent instead, and the call's notes are an event in the main chat |
+| `PLAN-forked-chats.md`                                                                                                           | Marked as replaced by this plan                                                                 |
+| e2e specs that make side chats (`layout`, `calls`, `mobile`, `automations`, `library`, `account`, `loading`)                     | Rewritten around the main chat and sub-agents                                                   |
 
 Keeping a side chat's job (a quick separate thread of work you can read) is what a sub-agent
 whose conversation you can open already gives.
@@ -162,13 +162,13 @@ whose conversation you can open already gives.
 The object model is `PLAN-chat-objects.md`'s, with two changes: there is no talk object holding
 side chats, and sub-agents are background objects like schedules and Slack threads.
 
-| Class | One for | Name | Holds |
-| --- | --- | --- | --- |
-| `AgentObject` | Each Dood, as now | agent id | Identity, memory, skills, schedules and their alarm, connectors and their stored tokens, secrets, approvals, the index of chats and objects, and the main chat |
-| `ChatObject`, new | Each sub-agent | `<agentId>/<n>` | That sub-agent's conversation |
-| | Each schedule | `<agentId>/<n>` | That schedule's runs, one at a time |
-| | Each Slack thread | `<agentId>/<n>` | That thread's conversation |
-| | Each conversation with another agent | `<agentId>/<n>` | That conversation |
+| Class             | One for                              | Name            | Holds                                                                                                                                                          |
+| ----------------- | ------------------------------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AgentObject`     | Each Dood, as now                    | agent id        | Identity, memory, skills, schedules and their alarm, connectors and their stored tokens, secrets, approvals, the index of chats and objects, and the main chat |
+| `ChatObject`, new | Each sub-agent                       | `<agentId>/<n>` | That sub-agent's conversation                                                                                                                                  |
+|                   | Each schedule                        | `<agentId>/<n>` | That schedule's runs, one at a time                                                                                                                            |
+|                   | Each Slack thread                    | `<agentId>/<n>` | That thread's conversation                                                                                                                                     |
+|                   | Each conversation with another agent | `<agentId>/<n>` | That conversation                                                                                                                                              |
 
 The main chat stays in `AgentObject`. It is the one conversation that is meant to stay small,
 and keeping it there leaves the Dood's documents next to the conversation that writes most of
@@ -312,11 +312,11 @@ recorded per compaction, with the tokens before and after, so the 70% can be tun
 
 ## 7. Messages while busy
 
-| Input | `whenBusy` |
-| --- | --- |
-| A person in the main chat | `steer` |
-| A person in a Slack thread (in that thread's own conversation) | `steer` |
-| Sub-agent reports, automation results, commands ended, approvals answered, another agent's messages | `queue` |
+| Input                                                                                               | `whenBusy` |
+| --------------------------------------------------------------------------------------------------- | ---------- |
+| A person in the main chat                                                                           | `steer`    |
+| A person in a Slack thread (in that thread's own conversation)                                      | `steer`    |
+| Sub-agent reports, automation results, commands ended, approvals answered, another agent's messages | `queue`    |
 
 ## 8. Order of work
 
@@ -498,8 +498,7 @@ main chat send).
   minute or two), and asks for a self-contained brief with `files` and `links`. `browser` and
   `screen` stay, wrapped by the bus extension so their descriptions carry the same steer only
   where the bus is on (no other chat's prompt changes). `files` (paths) and `links` (http or
-  https only, 20 together at most) are written under the task as two short lists. The cap stays at
-  6. Long tool output being cut and saved to a file, and the measurements, are not done here.
+  https only, 20 together at most) are written under the task as two short lists. The cap stays at 6. Long tool output being cut and saved to a file, and the measurements, are not done here.
 - **Sub-agents asking a person (4.2).** `askingThrough(chats, chatId)` says whether a chat is a
   sub-agent whose main chat has the bus on; secrets, saved logins (`sign_in`), computers and
   approvals accept such a sub-agent where they accepted only a chat with people. Approvals: a

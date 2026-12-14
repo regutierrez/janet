@@ -1,17 +1,15 @@
-import { type VisualTheme, visualThemeFragment } from "@do-computer/protocol"
-import { useEffect, useRef } from "react"
-import { ActivityIndicator, View } from "react-native"
-import { WebView } from "react-native-webview"
-import { useTheme } from "@/lib/theme"
+import { type VisualTheme, visualThemeFragment } from "@do-computer/protocol";
+import { useEffect, useRef } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { WebView } from "react-native-webview";
+import { useTheme } from "@/lib/theme";
 
 /** Run in the page when the app's colors change: what the page's script does with a message. */
 const themeScript = (theme: VisualTheme) =>
   `(function(){var r=document.documentElement;if(!r)return;` +
   `r.setAttribute("data-dc-theme",${JSON.stringify(theme.appearance)});` +
-  (theme.color === undefined
-    ? ""
-    : `r.style.setProperty("--agent-color",${JSON.stringify(theme.color)});`) +
-  `})();true;`
+  (theme.color === undefined ? "" : `r.style.setProperty("--agent-color",${JSON.stringify(theme.color)});`) +
+  `})();true;`;
 
 /**
  * Something shown by the system's own web view: an HTML page of the library as the page it is,
@@ -28,20 +26,20 @@ export function PageView({
   title,
   colors,
 }: {
-  uri: string
+  uri: string;
   /** The session, for an address that needs it. A page's view address does not. */
-  headers?: Record<string, string>
-  title: string
-  colors?: VisualTheme
+  headers?: Record<string, string>;
+  title: string;
+  colors?: VisualTheme;
 }) {
-  const theme = useTheme()
-  const web = useRef<WebView>(null)
+  const theme = useTheme();
+  const web = useRef<WebView>(null);
   // The page keeps the address it was first given: a new one would load it again.
-  const first = useRef(colors)
-  const at = first.current === undefined ? uri : `${uri}${visualThemeFragment(first.current)}`
+  const first = useRef(colors);
+  const at = first.current === undefined ? uri : `${uri}${visualThemeFragment(first.current)}`;
   useEffect(() => {
-    if (colors !== undefined) web.current?.injectJavaScript(themeScript(colors))
-  }, [colors])
+    if (colors !== undefined) web.current?.injectJavaScript(themeScript(colors));
+  }, [colors]);
   return (
     <WebView
       ref={web}
@@ -72,5 +70,5 @@ export function PageView({
       automaticallyAdjustContentInsets
       style={{ flex: 1, backgroundColor: theme.page }}
     />
-  )
+  );
 }

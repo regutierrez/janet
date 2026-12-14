@@ -1,4 +1,4 @@
-import { DurableObject } from "cloudflare:workers"
+import { DurableObject } from "cloudflare:workers";
 import {
   type ContainerLike,
   ContainerMachine,
@@ -6,12 +6,12 @@ import {
   DEFAULT_IMAGE,
   DEFAULT_INSTANCE,
   type MachineConfig,
-} from "./machine.ts"
+} from "./machine.ts";
 
 export type ContainerSandboxOptions<Env> = {
   /** Read the machine's settings from the Worker's environment. */
-  readonly config?: (env: Env) => Partial<MachineConfig>
-}
+  readonly config?: (env: Env) => Partial<MachineConfig>;
+};
 
 /**
  * Durable Object class for one agent's computer on Cloudflare Containers. Address it by the
@@ -22,18 +22,18 @@ export type ContainerSandboxOptions<Env> = {
  */
 export function createContainerSandboxClass<Env>(options: ContainerSandboxOptions<Env> = {}) {
   return class ContainerSandbox extends DurableObject<Env> {
-    readonly #machine: ContainerMachine
+    readonly #machine: ContainerMachine;
 
     constructor(ctx: DurableObjectState, env: Env) {
-      super(ctx, env)
-      const storage = ctx.storage
+      super(ctx, env);
+      const storage = ctx.storage;
       const config: MachineConfig = {
         image: DEFAULT_IMAGE,
         instance: DEFAULT_INSTANCE,
         internet: true,
         home: DEFAULT_HOME,
         ...options.config?.(env),
-      }
+      };
       this.#machine = new ContainerMachine(
         () => ctx.container as ContainerLike | undefined,
         {
@@ -44,16 +44,16 @@ export function createContainerSandboxClass<Env>(options: ContainerSandboxOption
           setAlarm: (at) => storage.setAlarm(at),
         },
         config,
-      )
-      if (ctx.container?.running) void ctx.blockConcurrencyWhile(() => this.#machine.resumed())
+      );
+      if (ctx.container?.running) void ctx.blockConcurrencyWhile(() => this.#machine.resumed());
     }
 
     override fetch(request: Request): Promise<Response> {
-      return this.#machine.fetch(request)
+      return this.#machine.fetch(request);
     }
 
     override alarm(): Promise<void> {
-      return this.#machine.alarm()
+      return this.#machine.alarm();
     }
-  }
+  };
 }

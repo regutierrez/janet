@@ -1,18 +1,18 @@
-import type { ModelLogin, ModelLoginPrompt } from "@do-computer/protocol"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import * as Clipboard from "expo-clipboard"
-import { Stack, useRouter } from "expo-router"
-import * as WebBrowser from "expo-web-browser"
-import { type ReactNode, useEffect, useState } from "react"
-import { ActivityIndicator, View } from "react-native"
-import { mono, radius, useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { Button, Empty, Field, haptic, Row, Screen, Section, Text } from "@/ui"
-import { providersKey, useProviders, useScope } from "./pages"
-import { asked, endsAtAddress, pasted, signInWords, WAYS } from "./words"
+import type { ModelLogin, ModelLoginPrompt } from "@do-computer/protocol";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import * as Clipboard from "expo-clipboard";
+import { Stack, useRouter } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
+import { type ReactNode, useEffect, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { mono, radius, useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { Button, Empty, Field, haptic, Row, Screen, Section, Text } from "@/ui";
+import { providersKey, useProviders, useScope } from "./pages";
+import { asked, endsAtAddress, pasted, signInWords, WAYS } from "./words";
 
 /** Open a page of the provider's over the app, where the person signs in and then comes back. */
-const openPage = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => {})
+const openPage = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => {});
 
 /** A line that says what is being waited for, with the wheel that says it is. */
 function Waiting({ children }: { children: string }) {
@@ -23,7 +23,7 @@ function Waiting({ children }: { children: string }) {
         {children}
       </Text>
     </View>
-  )
+  );
 }
 
 /** Small words between groups, set in from the edge as a group's footer is. */
@@ -37,19 +37,17 @@ function Note({ children, tone = "ink2" }: { children: ReactNode; tone?: "ink2" 
     >
       {children}
     </Text>
-  )
+  );
 }
 
 /** What is said under a field of a sign-in: where what goes in it comes from, or where it is kept. */
 function help(prompt: ModelLoginPrompt, providerName: string): string | undefined {
   if (prompt.type !== "manual_code") {
-    return prompt.type === "secret"
-      ? "Kept on the server and never shown again. Janets never see it."
-      : undefined
+    return prompt.type === "secret" ? "Kept on the server and never shown again. Janets never see it." : undefined;
   }
   return endsAtAddress(prompt)
     ? "After you sign in, the page goes to an address that starts with localhost and does not load. That is expected. Copy the whole address from the address bar."
-    : `${providerName}'s page shows it once you have signed in.`
+    : `${providerName}'s page shows it once you have signed in.`;
 }
 
 /**
@@ -63,89 +61,87 @@ export function SignInPage({
   providerId,
   type,
 }: {
-  workspaceId: string
-  providerId: string
-  type: string
+  workspaceId: string;
+  providerId: string;
+  type: string;
 }) {
-  const theme = useTheme()
-  const router = useRouter()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const scope = useScope(workspaceId)
-  const providers = useProviders(workspaceId)
-  const provider = providers.data?.find((each) => each.id === providerId)
-  const method = provider?.methods.find((each) => each.type === type)
-  const methodType = method?.type
+  const theme = useTheme();
+  const router = useRouter();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const scope = useScope(workspaceId);
+  const providers = useProviders(workspaceId);
+  const provider = providers.data?.find((each) => each.id === providerId);
+  const method = provider?.methods.find((each) => each.type === type);
+  const methodType = method?.type;
 
-  const [login, setLogin] = useState<ModelLogin>()
-  const [failure, setFailure] = useState<string>()
-  const [value, setValue] = useState("")
-  const [copied, setCopied] = useState(false)
+  const [login, setLogin] = useState<ModelLogin>();
+  const [failure, setFailure] = useState<string>();
+  const [value, setValue] = useState("");
+  const [copied, setCopied] = useState(false);
   /** Goes up to start the sign-in over. */
-  const [attempt, setAttempt] = useState(0)
+  const [attempt, setAttempt] = useState(0);
   /** Whether a choice of how was made, which starting over undoes. */
-  const [chose, setChose] = useState(false)
+  const [chose, setChose] = useState(false);
 
   // Start it, then follow it: each answer from the server is held until there is something new.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` starts it over.
   useEffect(() => {
-    if (methodType === undefined) return
-    const api = client.workspace(workspaceId)
-    let gone = false
-    let current: ModelLogin | undefined
-    setLogin(undefined)
-    setFailure(undefined)
-    setValue("")
-    setChose(false)
-    setCopied(false)
+    if (methodType === undefined) return;
+    const api = client.workspace(workspaceId);
+    let gone = false;
+    let current: ModelLogin | undefined;
+    setLogin(undefined);
+    setFailure(undefined);
+    setValue("");
+    setChose(false);
+    setCopied(false);
     void (async () => {
       try {
-        current = await api.startModelLogin({ providerId, type: methodType })
+        current = await api.startModelLogin({ providerId, type: methodType });
         // Left while it was starting: it is stopped now that there is something to stop.
-        if (gone) void api.cancelModelLogin(current.id).catch(() => {})
+        if (gone) void api.cancelModelLogin(current.id).catch(() => {});
         while (!gone) {
-          const next = current
-          setLogin((shown) => (shown === undefined || next.rev >= shown.rev ? next : shown))
-          if (current.status !== "waiting") return
-          current = await api.modelLogin(current.id, { rev: current.rev, waitMs: 20_000 })
+          const next = current;
+          setLogin((shown) => (shown === undefined || next.rev >= shown.rev ? next : shown));
+          if (current.status !== "waiting") return;
+          current = await api.modelLogin(current.id, { rev: current.rev, waitMs: 20_000 });
         }
       } catch (error) {
-        if (!gone) setFailure(error instanceof Error ? error.message : String(error))
+        if (!gone) setFailure(error instanceof Error ? error.message : String(error));
       }
-    })()
+    })();
     return () => {
-      gone = true
+      gone = true;
       // Left before it was done: the server need not go on waiting for it.
-      if (current?.status === "waiting") void api.cancelModelLogin(current.id).catch(() => {})
-    }
-  }, [client, workspaceId, providerId, methodType, attempt])
+      if (current?.status === "waiting") void api.cancelModelLogin(current.id).catch(() => {});
+    };
+  }, [client, workspaceId, providerId, methodType, attempt]);
 
   const answer = useMutation({
     mutationFn: (input: { promptId: string; value: string }) => {
-      if (login === undefined) throw new Error("The sign-in has not started.")
-      return client.workspace(workspaceId).answerModelLogin(login.id, input)
+      if (login === undefined) throw new Error("The sign-in has not started.");
+      return client.workspace(workspaceId).answerModelLogin(login.id, input);
     },
     onSuccess: (next) => {
-      setValue("")
-      setLogin((shown) => (shown === undefined || next.rev >= shown.rev ? next : shown))
+      setValue("");
+      setLogin((shown) => (shown === undefined || next.rev >= shown.rev ? next : shown));
     },
-  })
+  });
 
-  const done = login?.status === "done"
+  const done = login?.status === "done";
   useEffect(() => {
-    if (!done) return
-    haptic.done()
+    if (!done) return;
+    haptic.done();
     // What the workspace's agents can run on has changed with it.
-    void queryClient.invalidateQueries({ queryKey: providersKey(workspaceId) })
-    void queryClient.invalidateQueries({ queryKey: ["models"] })
+    void queryClient.invalidateQueries({ queryKey: providersKey(workspaceId) });
+    void queryClient.invalidateQueries({ queryKey: ["models"] });
     // Back to the provider, which now says it is signed in to.
-    if (router.canGoBack()) router.back()
+    if (router.canGoBack()) router.back();
     else {
-      router.replace(
-        `/settings/w/${encodeURIComponent(workspaceId)}/models/${encodeURIComponent(providerId)}`,
-      )
+      router.replace(`/settings/w/${encodeURIComponent(workspaceId)}/models/${encodeURIComponent(providerId)}`);
     }
-  }, [done, workspaceId, providerId, queryClient, router])
+  }, [done, workspaceId, providerId, queryClient, router]);
 
   if (scope === undefined || provider === undefined || method === undefined) {
     return (
@@ -157,21 +153,21 @@ export function SignInPage({
           <Empty title="That way of signing in is not offered" />
         )}
       </Screen>
-    )
+    );
   }
 
-  const words = signInWords(scope, provider, method)
-  const prompt = login?.prompt ?? null
-  const problem = failure ?? (login?.status === "failed" ? (login.error ?? "It failed.") : undefined)
+  const words = signInWords(scope, provider, method);
+  const prompt = login?.prompt ?? null;
+  const problem = failure ?? (login?.status === "failed" ? (login.error ?? "It failed.") : undefined);
   const retry = () => {
-    answer.reset()
-    setAttempt((count) => count + 1)
-  }
+    answer.reset();
+    setAttempt((count) => count + 1);
+  };
   const send = () => {
-    if (prompt !== null && value.trim() !== "") answer.mutate({ promptId: prompt.id, value })
-  }
+    if (prompt !== null && value.trim() !== "") answer.mutate({ promptId: prompt.id, value });
+  };
 
-  let body: ReactNode
+  let body: ReactNode;
   if (problem !== undefined) {
     body = (
       <>
@@ -180,15 +176,15 @@ export function SignInPage({
           <Button title="Try again" onPress={retry} />
         </View>
       </>
-    )
+    );
   } else if (login === undefined) {
-    body = <Waiting>Starting…</Waiting>
+    body = <Waiting>Starting…</Waiting>;
   } else if (prompt?.type === "select") {
     body = (
       <>
         <Section title={prompt.message}>
           {(prompt.options ?? []).map((option) => {
-            const way = WAYS[option.id] ?? { label: option.label, description: option.description }
+            const way = WAYS[option.id] ?? { label: option.label, description: option.description };
             return (
               <Row
                 key={option.id}
@@ -197,19 +193,19 @@ export function SignInPage({
                 go
                 disabled={answer.isPending}
                 onPress={() => {
-                  haptic.tap()
-                  setChose(true)
-                  answer.mutate({ promptId: prompt.id, value: option.id })
+                  haptic.tap();
+                  setChose(true);
+                  answer.mutate({ promptId: prompt.id, value: option.id });
                 }}
               />
-            )
+            );
           })}
         </Section>
         {answer.isError ? <Note tone="red">{answer.error.message}</Note> : null}
       </>
-    )
+    );
   } else {
-    const { authUrl, deviceCode } = login
+    const { authUrl, deviceCode } = login;
     const open =
       authUrl === null ? null : (
         <Row
@@ -218,7 +214,7 @@ export function SignInPage({
           tone="tint"
           onPress={() => openPage(authUrl.url)}
         />
-      )
+      );
     const field =
       prompt === null ? null : (
         <Field
@@ -237,20 +233,20 @@ export function SignInPage({
           onSubmitEditing={send}
           style={{ fontFamily: mono, fontSize: 15, letterSpacing: 0 }}
         />
-      )
+      );
     const paste = (
       <Row
         title="Paste"
         tone="tint"
         disabled={answer.isPending}
         onPress={async () => {
-          const text = await Clipboard.getStringAsync().catch(() => "")
-          if (text === "") return
-          haptic.tap()
-          setValue(text.trim())
+          const text = await Clipboard.getStringAsync().catch(() => "");
+          if (text === "") return;
+          haptic.tap();
+          setValue(text.trim());
         }}
       />
-    )
+    );
     body = (
       <>
         {open !== null && prompt !== null ? (
@@ -310,9 +306,9 @@ export function SignInPage({
                 title={copied ? "Copied" : "Copy the code"}
                 tone="tint"
                 onPress={async () => {
-                  if (!(await Clipboard.setStringAsync(deviceCode.userCode).catch(() => false))) return
-                  haptic.done()
-                  setCopied(true)
+                  if (!(await Clipboard.setStringAsync(deviceCode.userCode).catch(() => false))) return;
+                  haptic.done();
+                  setCopied(true);
                 }}
               />
               <Row
@@ -328,9 +324,7 @@ export function SignInPage({
         {login.notes.map((note) => (
           <Note key={note.message}>{note.message}</Note>
         ))}
-        {prompt === null && deviceCode === null ? (
-          <Waiting>{login.progress ?? "Working…"}</Waiting>
-        ) : null}
+        {prompt === null && deviceCode === null ? <Waiting>{login.progress ?? "Working…"}</Waiting> : null}
         {answer.isError ? <Note tone="red">{answer.error.message}</Note> : null}
         <Note>{words.shared}</Note>
         <View style={{ marginHorizontal: 16, gap: 6 }}>
@@ -345,7 +339,7 @@ export function SignInPage({
           {chose ? <Button kind="plain" title="Choose another way" onPress={retry} /> : null}
         </View>
       </>
-    )
+    );
   }
 
   return (
@@ -354,5 +348,5 @@ export function SignInPage({
       <Note>{words.description}</Note>
       {body}
     </Screen>
-  )
+  );
 }

@@ -1,29 +1,29 @@
-import * as path from "node:path"
+import * as path from "node:path";
 
 // Both kinds of file are for systems whose paths are POSIX ones, wherever this is worked out.
-const { join } = path.posix
+const { join } = path.posix;
 
-const LABEL = "com.durable-computer.daemon"
+const LABEL = "com.durable-computer.daemon";
 
-export type ServiceFile = { path: string; content: string; enable: string[][] }
+export type ServiceFile = { path: string; content: string; enable: string[][] };
 
-const quote = (value: string) => `"${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`
+const quote = (value: string) => `"${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
 
 /**
  * What it takes to keep the daemon running across logins and restarts: a unit file and the
  * commands that load it. Nothing here touches the machine; the caller writes and runs.
  */
 export function serviceFile(options: {
-  platform: NodeJS.Platform
-  home: string
-  node: string
-  script: string
-  args: string[]
-  logFile: string
+  platform: NodeJS.Platform;
+  home: string;
+  node: string;
+  script: string;
+  args: string[];
+  logFile: string;
 }): ServiceFile | undefined {
-  const command = [options.node, options.script, ...options.args]
+  const command = [options.node, options.script, ...options.args];
   if (options.platform === "linux") {
-    const unit = join(options.home, ".config/systemd/user/durable-computer-daemon.service")
+    const unit = join(options.home, ".config/systemd/user/durable-computer-daemon.service");
     return {
       path: unit,
       content: `[Unit]
@@ -42,12 +42,11 @@ WantedBy=default.target
         ["systemctl", "--user", "daemon-reload"],
         ["systemctl", "--user", "enable", "--now", "durable-computer-daemon.service"],
       ],
-    }
+    };
   }
   if (options.platform === "darwin") {
-    const plist = join(options.home, `Library/LaunchAgents/${LABEL}.plist`)
-    const escape = (value: string) =>
-      value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    const plist = join(options.home, `Library/LaunchAgents/${LABEL}.plist`);
+    const escape = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
     return {
       path: plist,
       content: `<?xml version="1.0" encoding="UTF-8"?>
@@ -70,7 +69,7 @@ ${command.map((part) => `    <string>${escape(part)}</string>`).join("\n")}
         ["launchctl", "unload", plist],
         ["launchctl", "load", plist],
       ],
-    }
+    };
   }
-  return undefined
+  return undefined;
 }

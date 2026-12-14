@@ -1,11 +1,11 @@
-import { getPlatform } from "#platform"
+import { getPlatform } from "#platform";
 
 /**
  * The installer a user pipes to `sh` on a computer they want to pair. It fetches the daemon from
  * this same deployment and starts it, which begins pairing.
  */
 export function installScript(request: Request): Response {
-  const origin = getPlatform().config.baseUrl ?? new URL(request.url).origin
+  const origin = getPlatform().config.baseUrl ?? new URL(request.url).origin;
   const script = `#!/bin/sh
 # Pairs this computer with your Janet on ${origin}.
 set -eu
@@ -17,16 +17,16 @@ chmod 755 "$DIR/bin/daemon.cjs"
 echo "Installed the daemon to $DIR/bin/daemon.cjs"
 echo "To keep it running in the background later: node $DIR/bin/daemon.cjs ${origin} --install-service"
 exec node "$DIR/bin/daemon.cjs" "${origin}" "$@"
-`
-  return new Response(script, { headers: { "content-type": "text/x-shellscript; charset=utf-8" } })
+`;
+  return new Response(script, { headers: { "content-type": "text/x-shellscript; charset=utf-8" } });
 }
 
 export async function daemonBundle(): Promise<Response> {
   // Loaded on demand: it is a large string that most requests never need.
-  const { DAEMON_BUNDLE } = await import("./daemon-bundle.generated.ts")
+  const { DAEMON_BUNDLE } = await import("./daemon-bundle.generated.ts");
   return new Response(DAEMON_BUNDLE, {
     headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" },
-  })
+  });
 }
 
 /**
@@ -34,9 +34,9 @@ export async function daemonBundle(): Promise<Response> {
  * and fetches the one at `/daemon.js` when it is not the one it is running.
  */
 export async function daemonVersion(): Promise<Response> {
-  const { DAEMON_VERSION, DAEMON_SHA256 } = await import("./daemon-bundle.generated.ts")
+  const { DAEMON_VERSION, DAEMON_SHA256 } = await import("./daemon-bundle.generated.ts");
   return Response.json(
     { version: DAEMON_VERSION, sha256: DAEMON_SHA256 },
     { headers: { "cache-control": "no-cache" } },
-  )
+  );
 }

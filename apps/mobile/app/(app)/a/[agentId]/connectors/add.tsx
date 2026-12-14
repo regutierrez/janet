@@ -1,46 +1,46 @@
-import { useQueryClient } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams, useRouter } from "expo-router"
-import { useState } from "react"
-import { Platform } from "react-native"
-import { signIn } from "@/agent/connectors"
-import { keys, useAgentLive } from "@/lib/queries"
-import { useSession } from "@/lib/use-session"
-import { errorText, Field, haptic, HeaderItems, Row, Screen, Section, tell } from "@/ui"
+import { useQueryClient } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { Platform } from "react-native";
+import { signIn } from "@/agent/connectors";
+import { keys, useAgentLive } from "@/lib/queries";
+import { useSession } from "@/lib/use-session";
+import { errorText, Field, haptic, HeaderItems, Row, Screen, Section, tell } from "@/ui";
 
 /** Whether what was typed is an address a connector can be at. */
 const isAddress = (value: string): boolean => {
   try {
-    return /^https?:$/.test(new URL(value.trim()).protocol)
+    return /^https?:$/.test(new URL(value.trim()).protocol);
   } catch {
-    return false
+    return false;
   }
-}
+};
 
 /**
  * Add a service by the address of its MCP server. One with a sign-in of its own sends the
  * person there next; one that issues a token takes it here.
  */
 export default function AddConnector() {
-  const { agentId } = useLocalSearchParams<{ agentId: string }>()
-  const router = useRouter()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  useAgentLive(agentId)
-  const [name, setName] = useState("")
-  const [url, setUrl] = useState("")
-  const [token, setToken] = useState("")
+  const { agentId } = useLocalSearchParams<{ agentId: string }>();
+  const router = useRouter();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  useAgentLive(agentId);
+  const [name, setName] = useState("");
+  const [url, setUrl] = useState("");
+  const [token, setToken] = useState("");
   // For the few services whose sign-in does not let an app introduce itself.
-  const [given, setGiven] = useState(false)
-  const [clientId, setClientId] = useState("")
-  const [clientSecret, setClientSecret] = useState("")
-  const [adding, setAdding] = useState(false)
+  const [given, setGiven] = useState(false);
+  const [clientId, setClientId] = useState("");
+  const [clientSecret, setClientSecret] = useState("");
+  const [adding, setAdding] = useState(false);
 
-  const valid = name.trim() !== "" && isAddress(url)
+  const valid = name.trim() !== "" && isAddress(url);
 
   const add = async () => {
-    if (!valid || adding) return
-    setAdding(true)
-    const refresh = () => queryClient.invalidateQueries({ queryKey: keys.connectors(agentId) })
+    if (!valid || adding) return;
+    setAdding(true);
+    const refresh = () => queryClient.invalidateQueries({ queryKey: keys.connectors(agentId) });
     try {
       const result = await client.agent(agentId).addConnector({
         name: name.trim(),
@@ -48,32 +48,29 @@ export default function AddConnector() {
         token: token || undefined,
         clientId: (given && clientId) || undefined,
         clientSecret: (given && clientSecret) || undefined,
-      })
-      void refresh()
+      });
+      void refresh();
       if (result.authorizationUrl) {
-        await signIn(result.authorizationUrl)
+        await signIn(result.authorizationUrl);
         // In a browser the page has left for the service, and comes back to the connectors.
-        if (Platform.OS === "web") return
-        void refresh()
+        if (Platform.OS === "web") return;
+        void refresh();
       } else {
-        haptic.done()
+        haptic.done();
       }
-      router.back()
+      router.back();
     } catch (error) {
-      void refresh()
-      tell("The connector could not be added", errorText(error))
+      void refresh();
+      tell("The connector could not be added", errorText(error));
     } finally {
-      setAdding(false)
+      setAdding(false);
     }
-  }
+  };
 
   return (
     <Screen>
       <Stack.Screen options={{ title: "Add a connector" }} />
-      <HeaderItems
-        placement="left"
-        items={[{ label: "Cancel", text: "Cancel", onPress: () => router.back() }]}
-      />
+      <HeaderItems placement="left" items={[{ label: "Cancel", text: "Cancel", onPress: () => router.back() }]} />
       <HeaderItems
         items={[
           {
@@ -128,8 +125,8 @@ export default function AddConnector() {
           toggle={{
             value: given,
             onChange: (next) => {
-              haptic.tap()
-              setGiven(next)
+              haptic.tap();
+              setGiven(next);
             },
           }}
         />
@@ -156,5 +153,5 @@ export default function AddConnector() {
         ) : null}
       </Section>
     </Screen>
-  )
+  );
 }

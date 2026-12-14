@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { withUser } from "@/server/agents"
-import { getSettings, updateSettings } from "@/server/settings"
+import { createFileRoute } from "@tanstack/react-router";
+import { withUser } from "@/server/agents";
+import { getSettings, updateSettings } from "@/server/settings";
 
 export const Route = createFileRoute("/api/settings")({
   server: {
@@ -9,4 +9,4 @@ export const Route = createFileRoute("/api/settings")({
       PATCH: ({ request }) => withUser(request, (user) => updateSettings(user, request)),
     },
   },
-})
+});

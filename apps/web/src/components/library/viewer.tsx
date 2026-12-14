@@ -1,4 +1,4 @@
-import { type LibraryFile, visualThemeFragment } from "@do-computer/protocol"
+import { type LibraryFile, visualThemeFragment } from "@do-computer/protocol";
 import {
   ArrowClockwiseIcon,
   ArrowLeftIcon,
@@ -18,13 +18,13 @@ import {
   ShareNetworkIcon,
   TableIcon,
   TrashIcon,
-} from "@phosphor-icons/react"
-import { useMutation, useQuery } from "@tanstack/react-query"
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
-import { createPortal } from "react-dom"
-import { DocPlaceholder } from "@/components/placeholders"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+} from "@phosphor-icons/react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { DocPlaceholder } from "@/components/placeholders";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,39 +33,32 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
-import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { client } from "@/lib/client"
-import { libraryKey, libraryVersionsKey } from "@/lib/collections"
-import { formatBytes, formatFull, formatWhen, kindOf, shownAt } from "@/lib/library"
-import { usePin } from "@/lib/pins"
-import { queryClient } from "@/lib/query"
-import { siteOfFile, useSites } from "@/lib/sites"
-import { useThemedFrame } from "@/lib/visual-theme"
-import { cn } from "@/lib/utils"
-import { useCanConfigureAgent } from "@/lib/workspaces"
-import { SharePopover } from "@/components/sites/share"
-import { LibraryEmbed, LibraryTable } from "@/components/embed/library-embed"
-import { DocMarkdown } from "./doc-markdown.tsx"
-import { type SaveState, useDocument } from "./use-document.ts"
+} from "@/components/ui/dropdown-menu";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { client } from "@/lib/client";
+import { libraryKey, libraryVersionsKey } from "@/lib/collections";
+import { formatBytes, formatFull, formatWhen, kindOf, shownAt } from "@/lib/library";
+import { usePin } from "@/lib/pins";
+import { queryClient } from "@/lib/query";
+import { siteOfFile, useSites } from "@/lib/sites";
+import { useThemedFrame } from "@/lib/visual-theme";
+import { cn } from "@/lib/utils";
+import { useCanConfigureAgent } from "@/lib/workspaces";
+import { SharePopover } from "@/components/sites/share";
+import { LibraryEmbed, LibraryTable } from "@/components/embed/library-embed";
+import { DocMarkdown } from "./doc-markdown.tsx";
+import { type SaveState, useDocument } from "./use-document.ts";
 
 /** How a file is being looked at. Which of these a file has depends on its kind. */
-export type ViewMode = "read" | "edit" | "split" | "source"
+export type ViewMode = "read" | "edit" | "split" | "source";
 
 /** A table's file is edited as text, which a long one is too slow for. */
-const MAX_EDITED_BYTES = 1024 * 1024
+const MAX_EDITED_BYTES = 1024 * 1024;
 
-const who = (by: "agent" | "user", agentName: string) => (by === "agent" ? agentName : "You")
+const who = (by: "agent" | "user", agentName: string) => (by === "agent" ? agentName : "You");
 
 function Segmented<T extends string>({
   value,
@@ -74,12 +67,12 @@ function Segmented<T extends string>({
   label,
   wordless = false,
 }: {
-  value: T
-  options: readonly (readonly [value: T, label: string, icon: ReactNode])[]
-  onChange: (value: T) => void
-  label: string
+  value: T;
+  options: readonly (readonly [value: T, label: string, icon: ReactNode])[];
+  onChange: (value: T) => void;
+  label: string;
   /** Only the pictures, however much room there is: where it floats, and is kept small. */
-  wordless?: boolean
+  wordless?: boolean;
 }) {
   return (
     <ToggleGroup
@@ -87,7 +80,7 @@ function Segmented<T extends string>({
       value={[value]}
       // Pressing the one that is chosen leaves it chosen: a file is always shown some way.
       onValueChange={([next]) => {
-        if (next !== undefined) onChange(next as T)
+        if (next !== undefined) onChange(next as T);
       }}
       className="shrink-0 gap-0 rounded-lg bg-accent p-0.5"
     >
@@ -108,7 +101,7 @@ function Segmented<T extends string>({
         </ToggleGroupItem>
       ))}
     </ToggleGroup>
-  )
+  );
 }
 
 const SAVE_WORDS: Record<SaveState, string> = {
@@ -118,40 +111,29 @@ const SAVE_WORDS: Record<SaveState, string> = {
   saved: "Saved",
   conflict: "Not saved",
   error: "Could not save",
-}
+};
 
 /** The versions of a file that are still kept, each of which it can be put back to. */
-function History({
-  agentId,
-  agentName,
-  file,
-}: {
-  agentId: string
-  agentName: string
-  file: LibraryFile
-}) {
-  const api = client.agent(agentId)
-  const [open, setOpen] = useState(false)
+function History({ agentId, agentName, file }: { agentId: string; agentName: string; file: LibraryFile }) {
+  const api = client.agent(agentId);
+  const [open, setOpen] = useState(false);
   const { data: versions } = useQuery({
     queryKey: libraryVersionsKey(agentId, file.id),
     queryFn: () => api.libraryVersions(file.id),
     enabled: open,
-  })
+  });
   const revert = useMutation({
     mutationFn: (rev: number) => api.revertLibraryFile(file.id, rev),
     // The menu stays while it is put back, and says so. It goes once the file is as it was.
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: libraryKey(agentId) })
-      setOpen(false)
+      await queryClient.invalidateQueries({ queryKey: libraryKey(agentId) });
+      setOpen(false);
     },
-    onSettled: () =>
-      void queryClient.invalidateQueries({ queryKey: libraryVersionsKey(agentId, file.id) }),
-  })
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: libraryVersionsKey(agentId, file.id) }),
+  });
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon-sm" aria-label="History" title="History" />}
-      >
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="History" title="History" />}>
         <ClockCounterClockwiseIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72">
@@ -173,20 +155,13 @@ function History({
               disabled={revert.isPending}
               onClick={() => revert.mutate(version.rev)}
             >
-              {revert.isPending && revert.variables === version.rev ? (
-                <Spinner />
-              ) : (
-                <ClockCounterClockwiseIcon />
-              )}
+              {revert.isPending && revert.variables === version.rev ? <Spinner /> : <ClockCounterClockwiseIcon />}
               <span>
                 <span className="block">
-                  {revert.isPending && revert.variables === version.rev
-                    ? "Putting it back…"
-                    : "Put back this version"}
+                  {revert.isPending && revert.variables === version.rev ? "Putting it back…" : "Put back this version"}
                 </span>
                 <span className="block text-xs font-normal text-muted-foreground">
-                  {who(version.by, agentName)} · {formatFull(version.at)} ·{" "}
-                  {formatBytes(version.size)}
+                  {who(version.by, agentName)} · {formatFull(version.at)} · {formatBytes(version.size)}
                 </span>
               </span>
             </DropdownMenuItem>
@@ -196,9 +171,7 @@ function History({
               <Spinner className="size-3" /> Looking for earlier versions…
             </p>
           ) : versions.length === 0 ? (
-            <p className="px-3 py-2 text-xs text-muted-foreground">
-              It has not been changed since it was made.
-            </p>
+            <p className="px-3 py-2 text-xs text-muted-foreground">It has not been changed since it was made.</p>
           ) : null}
           {revert.isError ? (
             <p role="alert" className="px-3 py-2 text-xs text-destructive">
@@ -208,19 +181,18 @@ function History({
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
+  );
 }
 
-const FORMATS: readonly (readonly [label: string, title: string, before: string, after: string])[] =
-  [
-    ["B", "Bold", "**", "**"],
-    ["I", "Italic", "*", "*"],
-    ["H", "Heading", "## ", ""],
-    ["•", "List item", "- ", ""],
-    ["☑", "Task", "- [ ] ", ""],
-    ["<>", "Code", "`", "`"],
-    ["Link", "Link", "[", "](https://)"],
-  ]
+const FORMATS: readonly (readonly [label: string, title: string, before: string, after: string])[] = [
+  ["B", "Bold", "**", "**"],
+  ["I", "Italic", "*", "*"],
+  ["H", "Heading", "## ", ""],
+  ["•", "List item", "- ", ""],
+  ["☑", "Task", "- [ ] ", ""],
+  ["<>", "Code", "`", "`"],
+  ["Link", "Link", "[", "](https://)"],
+];
 
 /** A plain text editor. With `markdown` it has a row of buttons that write the common marks. */
 function Editor({
@@ -229,24 +201,24 @@ function Editor({
   markdown,
   label,
 }: {
-  text: string
-  onChange: (text: string) => void
-  markdown: boolean
-  label: string
+  text: string;
+  onChange: (text: string) => void;
+  markdown: boolean;
+  label: string;
 }) {
-  const area = useRef<HTMLTextAreaElement>(null)
+  const area = useRef<HTMLTextAreaElement>(null);
   const format = (before: string, after: string) => {
-    const element = area.current
-    if (element === null) return
-    const { selectionStart: start, selectionEnd: end, value } = element
-    const chosen = value.slice(start, end) || "text"
-    onChange(value.slice(0, start) + before + chosen + after + value.slice(end))
+    const element = area.current;
+    if (element === null) return;
+    const { selectionStart: start, selectionEnd: end, value } = element;
+    const chosen = value.slice(start, end) || "text";
+    onChange(value.slice(0, start) + before + chosen + after + value.slice(end));
     // Once the new text is in the box, leave what was wrapped selected.
     requestAnimationFrame(() => {
-      element.focus()
-      element.setSelectionRange(start + before.length, start + before.length + chosen.length)
-    })
-  }
+      element.focus();
+      element.setSelectionRange(start + before.length, start + before.length + chosen.length);
+    });
+  };
   return (
     <div className="flex h-full min-h-0 flex-col">
       {markdown ? (
@@ -278,7 +250,7 @@ function Editor({
         className="min-h-0 w-full flex-1 resize-none bg-transparent px-6 py-6 font-mono text-[0.8125rem] leading-relaxed outline-none"
       />
     </div>
-  )
+  );
 }
 
 /** An HTML document shown as the page it is, in a frame that keeps it apart from the app. */
@@ -290,30 +262,30 @@ function PageView({
   onOpen,
   className,
 }: {
-  agentId: string
-  file: LibraryFile
-  view: string
+  agentId: string;
+  file: LibraryFile;
+  view: string;
   /** Changes when the page or anything beside it does, so that what is shown is what is there. */
-  stamp: number
-  onOpen: (path: string) => void
-  className?: string | undefined
+  stamp: number;
+  onOpen: (path: string) => void;
+  className?: string | undefined;
 }) {
-  const url = client.agent(agentId).libraryViewUrl(view, file.path)
-  const [reloads, setReloads] = useState(0)
-  const loaded = `${stamp}:${reloads}`
+  const url = client.agent(agentId).libraryViewUrl(view, file.path);
+  const [reloads, setReloads] = useState(0);
+  const loaded = `${stamp}:${reloads}`;
   // Every page is told the app's colors, and told again when they change. One written for
   // them follows; any other is its own, and does nothing with what it is told.
-  const { frame, src, onLoad, theme } = useThemedFrame(url, loaded)
+  const { frame, src, onLoad, theme } = useThemedFrame(url, loaded);
   useEffect(() => {
     // A link from the page to a document that is not a page asks to be opened here.
     const onMessage = (event: MessageEvent) => {
-      if (event.source !== frame.current?.contentWindow) return
-      const data = event.data as { type?: unknown; path?: unknown } | null
-      if (data?.type === "dc-library-open" && typeof data.path === "string") onOpen(data.path)
-    }
-    window.addEventListener("message", onMessage)
-    return () => window.removeEventListener("message", onMessage)
-  }, [onOpen])
+      if (event.source !== frame.current?.contentWindow) return;
+      const data = event.data as { type?: unknown; path?: unknown } | null;
+      if (data?.type === "dc-library-open" && typeof data.path === "string") onOpen(data.path);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [onOpen]);
   return (
     <div className={cn("flex h-full min-h-0 flex-col", className)}>
       <div className="flex shrink-0 items-center gap-2 border-b px-3 py-1.5">
@@ -343,9 +315,7 @@ function PageView({
           aria-label="Open in a new tab"
           title="Open in a new tab"
           // In a tab of its own it starts as it is here, and not as the device is set.
-          render={
-            <a href={`${url}${visualThemeFragment(theme)}`} target="_blank" rel="noreferrer" />
-          }
+          render={<a href={`${url}${visualThemeFragment(theme)}`} target="_blank" rel="noreferrer" />}
         >
           <ArrowSquareOutIcon />
         </Button>
@@ -361,7 +331,7 @@ function PageView({
         className="min-h-0 w-full flex-1 bg-white"
       />
     </div>
-  )
+  );
 }
 
 /** A file that is text of some kind: read, edited, or both side by side. */
@@ -378,39 +348,30 @@ function TextBody({
   onOpen,
   onState,
 }: {
-  agentId: string
-  agentName: string
-  file: LibraryFile
-  view: string
-  paths: ReadonlySet<string>
-  mode: ViewMode
-  stamp: number
+  agentId: string;
+  agentName: string;
+  file: LibraryFile;
+  view: string;
+  paths: ReadonlySet<string>;
+  mode: ViewMode;
+  stamp: number;
   /** Links to other files open here, where this is shown, and not in the library. */
-  inPlace: boolean
+  inPlace: boolean;
   /** The Janet's name and the file's buttons float over the top of this, and it keeps clear. */
-  floating: boolean
-  onOpen: (path: string) => void
-  onState: (state: SaveState) => void
+  floating: boolean;
+  onOpen: (path: string) => void;
+  onState: (state: SaveState) => void;
 }) {
-  const kind = kindOf(file)
-  const document = useDocument(agentId, file)
-  const { state } = document
-  useEffect(() => onState(state), [state, onState])
+  const kind = kindOf(file);
+  const document = useDocument(agentId, file);
+  const { state } = document;
+  useEffect(() => onState(state), [state, onState]);
 
   // A document that is read runs under what floats over it, and is scrolled out from under.
   // Anything with a bar of its own, or that cannot be scrolled so, starts below.
-  const below = floating ? "pt-13" : undefined
+  const below = floating ? "pt-13" : undefined;
   if (kind === "page" && mode === "read") {
-    return (
-      <PageView
-        agentId={agentId}
-        file={file}
-        view={view}
-        stamp={stamp}
-        onOpen={onOpen}
-        className={below}
-      />
-    )
+    return <PageView agentId={agentId} file={file} view={view} stamp={stamp} onOpen={onOpen} className={below} />;
   }
   if (document.failed) {
     return (
@@ -419,12 +380,12 @@ function TextBody({
           <EmptyDescription>This file could not be read. Try again.</EmptyDescription>
         </EmptyHeader>
       </Empty>
-    )
+    );
   }
   if (document.text === undefined) {
-    return <DocPlaceholder className={floating ? "pt-19" : undefined} />
+    return <DocPlaceholder className={floating ? "pt-19" : undefined} />;
   }
-  const { text } = document
+  const { text } = document;
 
   const rendered = (
     <DocMarkdown
@@ -440,28 +401,15 @@ function TextBody({
         floating && mode === "read" && state !== "conflict" ? "pt-19" : "pt-10",
       )}
     />
-  )
+  );
   const editor = (
-    <Editor
-      text={text}
-      onChange={document.edit}
-      markdown={kind === "markdown"}
-      label={`Edit ${file.name}`}
-    />
-  )
-  const reading = kind === "markdown" && mode === "read"
+    <Editor text={text} onChange={document.edit} markdown={kind === "markdown"} label={`Edit ${file.name}`} />
+  );
+  const reading = kind === "markdown" && mode === "read";
   return (
-    <div
-      className={cn(
-        "flex h-full min-h-0 flex-col",
-        reading && state !== "conflict" ? undefined : below,
-      )}
-    >
+    <div className={cn("flex h-full min-h-0 flex-col", reading && state !== "conflict" ? undefined : below)}>
       {state === "conflict" ? (
-        <div
-          role="alert"
-          className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-surface px-4 py-2 text-sm"
-        >
+        <div role="alert" className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-surface px-4 py-2 text-sm">
           <span className="min-w-0 flex-1">
             {agentName} changed this file while you were editing it. Your changes are not saved.
           </span>
@@ -490,7 +438,7 @@ function TextBody({
         <div className="min-h-0 flex-1">{editor}</div>
       )}
     </div>
-  )
+  );
 }
 
 /**
@@ -511,56 +459,56 @@ export function Viewer({
   slot,
   actions,
 }: {
-  agentId: string
-  agentName: string
-  file: LibraryFile
-  files: readonly LibraryFile[]
-  view: string
-  mode: ViewMode
-  onMode: (mode: ViewMode) => void
+  agentId: string;
+  agentName: string;
+  file: LibraryFile;
+  files: readonly LibraryFile[];
+  view: string;
+  mode: ViewMode;
+  onMode: (mode: ViewMode) => void;
   /** Open another file, or with nothing, go back to the library's front page. */
-  onOpen: (path?: string) => void
+  onOpen: (path?: string) => void;
   /** Shown in a narrow place, such as beside a chat: only the file's name, not where it is. */
-  compact?: boolean
+  compact?: boolean;
   /**
    * The file has the page to its top, under the Janet's name, and what is done to it floats over
    * its corner. Otherwise it has a bar of its own, with its name in it.
    */
-  floating?: boolean
+  floating?: boolean;
   /** Where what floats is put: the end of the row the Janet's name is in, which it keeps clear of. */
-  slot?: HTMLElement | null
+  slot?: HTMLElement | null;
   /** Buttons for wherever this is shown, after its own. */
-  actions?: ReactNode
+  actions?: ReactNode;
 }) {
-  const api = client.agent(agentId)
-  const kind = kindOf(file)
-  const [saveState, setSaveState] = useState<SaveState>("clean")
-  const [renaming, setRenaming] = useState<string>()
-  const paths = useMemo(() => new Set(files.map((entry) => entry.path)), [files])
+  const api = client.agent(agentId);
+  const kind = kindOf(file);
+  const [saveState, setSaveState] = useState<SaveState>("clean");
+  const [renaming, setRenaming] = useState<string>();
+  const paths = useMemo(() => new Set(files.map((entry) => entry.path)), [files]);
   // The site this file is shared as, if it is: alone, or as the front page of its folder.
-  const site = siteOfFile(useSites(agentId), file.path)
+  const site = siteOfFile(useSites(agentId), file.path);
   // A page shows what is beside it, so it is as new as the newest file in its top folder.
-  const stamp = useMemo(() => shownAt(files, file), [files, file])
+  const stamp = useMemo(() => shownAt(files, file), [files, file]);
   // Pinned to the Janet, it stays beside its chat, under its face.
-  const pin = usePin(agentId, file)
-  const canConfigure = useCanConfigureAgent()
+  const pin = usePin(agentId, file);
+  const canConfigure = useCanConfigureAgent();
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: libraryKey(agentId) })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: libraryKey(agentId) });
   const move = useMutation({
     mutationFn: (path: string) => api.moveLibraryFile(file.id, path),
     onSuccess: async (moved) => {
-      setRenaming(undefined)
-      await refresh()
-      onOpen(moved.path)
+      setRenaming(undefined);
+      await refresh();
+      onOpen(moved.path);
     },
-  })
+  });
   const remove = useMutation({
     mutationFn: () => api.removeLibraryFile(file.id),
     onSuccess: async () => {
-      await refresh()
-      onOpen()
+      await refresh();
+      onOpen();
     },
-  })
+  });
 
   // What it is being renamed to, while it is: in place of its name, or of its buttons.
   const rename =
@@ -568,9 +516,9 @@ export function Viewer({
       <form
         className={cn("flex items-center gap-2", floating ? "min-w-0" : "min-w-40 flex-1")}
         onSubmit={(event) => {
-          event.preventDefault()
-          if (renaming.trim() === file.path) setRenaming(undefined)
-          else move.mutate(renaming)
+          event.preventDefault();
+          if (renaming.trim() === file.path) setRenaming(undefined);
+          else move.mutate(renaming);
         }}
       >
         <Input
@@ -579,7 +527,7 @@ export function Viewer({
           value={renaming}
           onChange={(event) => setRenaming(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Escape") setRenaming(undefined)
+            if (event.key === "Escape") setRenaming(undefined);
           }}
           className={cn("h-8 text-sm", floating ? "w-64 min-w-0 shrink" : "max-w-md")}
         />
@@ -587,12 +535,10 @@ export function Viewer({
           {move.isPending ? "Saving…" : "Save"}
         </Button>
       </form>
-    )
+    );
   // How its saving stands, and what went wrong with moving or deleting it.
-  const words = remove.isPending
-    ? "Deleting…"
-    : ((move.error ?? remove.error)?.message ?? SAVE_WORDS[saveState])
-  const failed = saveState === "error" || saveState === "conflict" || move.isError || remove.isError
+  const words = remove.isPending ? "Deleting…" : ((move.error ?? remove.error)?.message ?? SAVE_WORDS[saveState]);
+  const failed = saveState === "error" || saveState === "conflict" || move.isError || remove.isError;
   // Which file it is, and how its saving stands: the start of its bar.
   const where = (
     // Which file it is has the room the buttons leave, and its name is what gives way.
@@ -612,17 +558,12 @@ export function Viewer({
         {words}
       </p>
     </div>
-  )
+  );
   // What is done to it: the end of its bar, or all of what floats over its corner.
   const tools = (
     <>
       {/* While a name is typed in a narrow bar, these give it their room. */}
-      <div
-        className={cn(
-          "contents",
-          renaming !== undefined && (floating ? "hidden" : "hidden @3xl/viewer:contents"),
-        )}
-      >
+      <div className={cn("contents", renaming !== undefined && (floating ? "hidden" : "hidden @3xl/viewer:contents"))}>
         {kind === "markdown" ? (
           <Segmented
             wordless={floating}
@@ -669,9 +610,7 @@ export function Viewer({
             aria-pressed={pin.pinned}
             aria-label={pin.pinned ? `Unpin from ${agentName}` : `Pin to ${agentName}`}
             title={
-              pin.pinned
-                ? `Pinned to ${agentName}. Press to unpin`
-                : `Pin to ${agentName}: it stays beside the chat`
+              pin.pinned ? `Pinned to ${agentName}. Press to unpin` : `Pin to ${agentName}: it stays beside the chat`
             }
             disabled={pin.pending}
             onClick={pin.toggle}
@@ -698,9 +637,7 @@ export function Viewer({
         <History agentId={agentId} agentName={agentName} file={file} />
       </div>
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="ghost" size="icon-sm" aria-label="More" title="More" />}
-        >
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="More" title="More" />}>
           <DotsThreeIcon weight="bold" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
@@ -709,8 +646,7 @@ export function Viewer({
             <DropdownMenuLabel className="font-normal">
               <span className="block break-all text-foreground">{file.path}</span>
               <span className="block text-xs text-muted-foreground">
-                {who(file.updatedBy, agentName)} · {formatWhen(file.updatedAt)} ·{" "}
-                {formatBytes(file.size)}
+                {who(file.updatedBy, agentName)} · {formatWhen(file.updatedAt)} · {formatBytes(file.size)}
               </span>
             </DropdownMenuLabel>
           </DropdownMenuGroup>
@@ -730,17 +666,13 @@ export function Viewer({
             <DownloadSimpleIcon /> Download
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            disabled={remove.isPending}
-            onClick={() => remove.mutate()}
-          >
+          <DropdownMenuItem variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate()}>
             <TrashIcon /> Delete
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </>
-  )
+  );
   return (
     // The bar is laid out by how wide this is, not the window: beside a chat it can be a third of it.
     <div className="@container/viewer relative flex h-full min-h-0 flex-col">
@@ -760,10 +692,7 @@ export function Viewer({
               {words === "" ? null : (
                 <p
                   aria-live="polite"
-                  className={cn(
-                    "min-w-0 truncate px-1.5 text-xs text-muted-foreground",
-                    failed && "text-destructive",
-                  )}
+                  className={cn("min-w-0 truncate px-1.5 text-xs text-muted-foreground", failed && "text-destructive")}
                 >
                   {words}
                 </p>
@@ -807,9 +736,7 @@ export function Viewer({
             />
           </div>
         ) : kind === "video" || kind === "audio" ? (
-          <div
-            className={cn("grid h-full place-items-center overflow-auto p-8", floating && "pt-16")}
-          >
+          <div className={cn("grid h-full place-items-center overflow-auto p-8", floating && "pt-16")}>
             <LibraryEmbed agentId={agentId} file={file} view={view} />
           </div>
         ) : kind === "pdf" ? (
@@ -836,16 +763,11 @@ export function Viewer({
               <EmptyTitle className="text-base">{file.name}</EmptyTitle>
               <EmptyDescription>
                 {formatBytes(file.size)} ·{" "}
-                {kind === "table"
-                  ? "It is too long to edit here."
-                  : "This kind of file cannot be shown here."}
+                {kind === "table" ? "It is too long to edit here." : "This kind of file cannot be shown here."}
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-              <Button
-                variant="outline"
-                render={<a href={api.libraryFileUrl(file.id)} download={file.name} />}
-              >
+              <Button variant="outline" render={<a href={api.libraryFileUrl(file.id)} download={file.name} />}>
                 <DownloadSimpleIcon /> Download
               </Button>
             </EmptyContent>
@@ -869,5 +791,5 @@ export function Viewer({
         )}
       </div>
     </div>
-  )
+  );
 }

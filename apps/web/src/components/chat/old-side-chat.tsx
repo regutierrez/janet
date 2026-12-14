@@ -1,15 +1,15 @@
-import { createPortal } from "react-dom"
-import type { AgentSummary, ChatSummary } from "@do-computer/protocol"
-import { ArchiveIcon, CaretLeftIcon } from "@phosphor-icons/react"
-import { Link } from "@tanstack/react-router"
-import { useAtomValue } from "jotai"
-import { AgentFace } from "@/components/agent-avatar"
-import { buttonVariants } from "@/components/ui/button"
-import { stripStartAtom } from "@/lib/atoms"
-import { cn } from "@/lib/utils"
+import { createPortal } from "react-dom";
+import type { AgentSummary, ChatSummary } from "@do-computer/protocol";
+import { ArchiveIcon, CaretLeftIcon } from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
+import { useAtomValue } from "jotai";
+import { AgentFace } from "@/components/agent-avatar";
+import { buttonVariants } from "@/components/ui/button";
+import { stripStartAtom } from "@/lib/atoms";
+import { cn } from "@/lib/utils";
 
 /** What floats in the row the Janet's name is in, drawn as the name is: a thing of its own. */
-export const FLOATS = "bg-popover shadow-raised"
+export const FLOATS = "bg-popover shadow-raised";
 
 /** The way back to the main chat, afloat at the start of that row, from a chat that has the middle. */
 export function MainChatLink({ agentId, mainId }: { agentId: string; mainId: string }) {
@@ -26,7 +26,7 @@ export function MainChatLink({ agentId, mainId }: { agentId: string; mainId: str
       {/* On a narrow screen the arrow alone is shown, and the words are still its name. */}
       <span className="max-sm:sr-only">Main chat</span>
     </Link>
-  )
+  );
 }
 
 /**
@@ -34,9 +34,9 @@ export function MainChatLink({ agentId, mainId }: { agentId: string; mainId: str
  * Which side chat it is, the name itself says.
  */
 export function OldSideChatBar({ agent, main }: { agent: AgentSummary; main: ChatSummary }) {
-  const start = useAtomValue(stripStartAtom)
-  if (start === null) return null
-  return createPortal(<MainChatLink agentId={agent.id} mainId={main.id} />, start)
+  const start = useAtomValue(stripStartAtom);
+  if (start === null) return null;
+  return createPortal(<MainChatLink agentId={agent.id} mainId={main.id} />, start);
 }
 
 /**
@@ -44,15 +44,12 @@ export function OldSideChatBar({ agent, main }: { agent: AgentSummary; main: Cha
  * talked to in its main chat alone. They are kept, to read, and the main chat is where to talk.
  */
 export function OldSideChatFoot({ agent, main }: { agent: AgentSummary; main: ChatSummary }) {
-  const name = agent.name ?? "your Janet"
+  const name = agent.name ?? "your Janet";
   return (
     <div className="mx-auto flex w-full max-w-[45rem] items-center gap-3 px-4 pt-1 pb-5 text-sm text-muted-foreground">
       <span className="relative shrink-0">
         <AgentFace agent={agent} className="size-8" still />
-        <ArchiveIcon
-          aria-hidden
-          className="absolute -right-1 -bottom-1 size-4 rounded-full bg-background p-0.5"
-        />
+        <ArchiveIcon aria-hidden className="absolute -right-1 -bottom-1 size-4 rounded-full bg-background p-0.5" />
       </span>
       <p className="min-w-0 flex-1">
         An old side chat, kept to read. Everything with {name} now happens in its main chat.
@@ -61,13 +58,10 @@ export function OldSideChatFoot({ agent, main }: { agent: AgentSummary; main: Ch
         to="/a/$agentId/c/$chatId"
         params={{ agentId: agent.id, chatId: main.id }}
         // A link, in the clothes of a button: it leads somewhere.
-        className={cn(
-          buttonVariants({ variant: "outline", size: "sm" }),
-          "font-normal text-foreground",
-        )}
+        className={cn(buttonVariants({ variant: "outline", size: "sm" }), "font-normal text-foreground")}
       >
         Back to the main chat
       </Link>
     </div>
-  )
+  );
 }

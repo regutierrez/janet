@@ -4,20 +4,20 @@ import {
   mcpAppFrameHeight,
   readMcpApp,
   type ToolPart,
-} from "@do-computer/protocol"
-import { ArrowsInSimpleIcon, PlugsConnectedIcon } from "@phosphor-icons/react"
-import { useContext, useEffect, useMemo, useRef, useState } from "react"
-import { useConfirm } from "@/components/confirm"
-import { Button } from "@/components/ui/button"
-import { client } from "@/lib/client"
-import { type AppDisplayMode, createAppHost } from "@/lib/mcp-app-host"
-import { appStyleVariables } from "@/lib/mcp-app-styles"
-import { pressedIn } from "@/lib/pressed"
-import { cn } from "@/lib/utils"
-import { useAppColors } from "@/lib/visual-theme"
-import { useCanConfigureAgent } from "@/lib/workspaces"
-import { AgentIdContext } from "./sent-file.tsx"
-import { useSay } from "./use-say.ts"
+} from "@do-computer/protocol";
+import { ArrowsInSimpleIcon, PlugsConnectedIcon } from "@phosphor-icons/react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useConfirm } from "@/components/confirm";
+import { Button } from "@/components/ui/button";
+import { client } from "@/lib/client";
+import { type AppDisplayMode, createAppHost } from "@/lib/mcp-app-host";
+import { appStyleVariables } from "@/lib/mcp-app-styles";
+import { pressedIn } from "@/lib/pressed";
+import { cn } from "@/lib/utils";
+import { useAppColors } from "@/lib/visual-theme";
+import { useCanConfigureAgent } from "@/lib/workspaces";
+import { AgentIdContext } from "./sent-file.tsx";
+import { useSay } from "./use-say.ts";
 
 /**
  * The page a connector's own server gives for one of its tools, in the chat where the agent
@@ -26,30 +26,30 @@ import { useSay } from "./use-say.ts"
  * through the app, which asks the person before anything that may change something there.
  */
 export function McpAppFrame({ part }: { part: ToolPart }) {
-  const agentId = useContext(AgentIdContext)
-  const details = useMemo(() => readMcpApp(part.details), [part.details])
+  const agentId = useContext(AgentIdContext);
+  const details = useMemo(() => readMcpApp(part.details), [part.details]);
   return !useCanConfigureAgent() || agentId === undefined || details === undefined ? null : (
     <FrameOf agentId={agentId} details={details} />
-  )
+  );
 }
 
 function FrameOf({ agentId, details }: { agentId: string; details: McpAppDetails }) {
-  const { app } = details
+  const { app } = details;
   // The same from one draw to the next: what the page is told is kept by what is made with it.
-  const api = useMemo(() => client.agent(agentId), [agentId])
-  const colors = useAppColors()
-  const put = useSay()
-  const [confirm, confirming] = useConfirm()
-  const frame = useRef<HTMLIFrameElement>(null)
-  const [height, setHeight] = useState<number>()
-  const [loaded, setLoaded] = useState(false)
+  const api = useMemo(() => client.agent(agentId), [agentId]);
+  const colors = useAppColors();
+  const put = useSay();
+  const [confirm, confirming] = useConfirm();
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [height, setHeight] = useState<number>();
+  const [loaded, setLoaded] = useState(false);
   // Shown large, it is the same frame over the page: what the page was doing, it still is.
-  const [mode, setMode] = useState<AppDisplayMode>("inline")
+  const [mode, setMode] = useState<AppDisplayMode>("inline");
 
   // What the page asks is answered with what these are now, by a host made once: one made
   // again would have forgotten that the page had already said it was there.
-  const now = useRef({ colors, mode, put, confirm })
-  now.current = { colors, mode, put, confirm }
+  const now = useRef({ colors, mode, put, confirm });
+  now.current = { colors, mode, put, confirm };
   const host = useMemo(
     () =>
       createAppHost(details, {
@@ -67,56 +67,56 @@ function FrameOf({ agentId, details }: { agentId: string; details: McpAppDetails
         }),
         pressed: () => pressedIn(frame.current),
         callTool: async (tool, given) => {
-          const first = await api.appCall(app.connectorId, { tool, arguments: given })
-          if (!("needsConsent" in first)) return first
+          const first = await api.appCall(app.connectorId, { tool, arguments: given });
+          if (!("needsConsent" in first)) return first;
           // The tool may change something at the service, so the person is asked.
-          const { description } = first.needsConsent
+          const { description } = first.needsConsent;
           const agreed = await now.current.confirm({
             title: `Let this page use “${tool}”?`,
             description: `The page from ${app.connector} wants to run that tool there${
               description === "" ? "" : `: ${description}`
             }. It may change something at the service.`,
             action: "Run it",
-          })
-          if (!agreed) throw new Error("The person said no.")
+          });
+          if (!agreed) throw new Error("The person said no.");
           const again = await api.appCall(app.connectorId, {
             tool,
             arguments: given,
             confirmed: true,
-          })
-          if ("needsConsent" in again) throw new Error("It was not run.")
-          return again
+          });
+          if ("needsConsent" in again) throw new Error("It was not run.");
+          return again;
         },
         readResource: (uri) => api.appRead(app.connectorId, uri),
         openLink: (url) => void window.open(url, "_blank", "noopener,noreferrer"),
         say: (text) => {
           // The box is under the page while the page is large.
-          if (!now.current.put(text)) return false
-          setMode("inline")
-          return true
+          if (!now.current.put(text)) return false;
+          setMode("inline");
+          return true;
         },
         setMode,
         onHeight: setHeight,
       }),
     [api, app.connector, app.connectorId, details],
-  )
+  );
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (frame.current !== null && event.source === frame.current.contentWindow) {
-        host.receive(event.data)
+        host.receive(event.data);
       }
-    }
-    window.addEventListener("message", onMessage)
-    return () => window.removeEventListener("message", onMessage)
-  }, [host])
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [host]);
   // The page is told when the app goes light or dark, or the page is made large or put back.
   // biome-ignore lint/correctness/useExhaustiveDependencies: these are what it is told of
-  useEffect(() => host.contextChanged(), [host, colors, mode])
+  useEffect(() => host.contextChanged(), [host, colors, mode]);
 
-  const large = mode === "fullscreen"
+  const large = mode === "fullscreen";
   // A line round it unless the page asks for none: it is not part of the reply.
-  const lined = app.border !== false
+  const lined = app.border !== false;
   return (
     <div className="flex w-full flex-col gap-1.5">
       {/* Whose page this is: not the agent's, and not the app's. */}
@@ -133,19 +133,13 @@ function FrameOf({ agentId, details }: { agentId: string; details: McpAppDetails
         style={{ height: mcpAppFrameHeight(height ?? MCP_APP_DEFAULT_HEIGHT) + (lined ? 2 : 0) }}
       >
         {large ? (
-          <div
-            aria-hidden
-            className="fixed inset-0 z-40 bg-black/45"
-            onClick={() => setMode("inline")}
-          />
+          <div aria-hidden className="fixed inset-0 z-40 bg-black/45" onClick={() => setMode("inline")} />
         ) : null}
         <figure
           aria-label={`App: ${app.tool} from ${app.connector}`}
           className={cn(
             "m-0 overflow-hidden bg-background",
-            large
-              ? "fixed inset-3 z-50 rounded-2xl shadow-float md:inset-8"
-              : "relative size-full rounded-xl",
+            large ? "fixed inset-3 z-50 rounded-2xl shadow-float md:inset-8" : "relative size-full rounded-xl",
             !large && lined && "border border-hairline",
           )}
         >
@@ -177,5 +171,5 @@ function FrameOf({ agentId, details }: { agentId: string; details: McpAppDetails
       </div>
       {confirming}
     </div>
-  )
+  );
 }

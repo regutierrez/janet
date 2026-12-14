@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { readAgentOrder } from "@/server/agent-order"
-import { withUser } from "@/server/agents"
+import { createFileRoute } from "@tanstack/react-router";
+import { readAgentOrder } from "@/server/agent-order";
+import { withUser } from "@/server/agents";
 
 export const Route = createFileRoute("/api/agent-order")({
   server: {
@@ -8,4 +8,4 @@ export const Route = createFileRoute("/api/agent-order")({
       GET: ({ request }) => withUser(request, (user) => readAgentOrder(user)),
     },
   },
-})
+});

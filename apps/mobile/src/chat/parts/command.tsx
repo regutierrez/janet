@@ -1,58 +1,41 @@
-import {
-  jobOutcome,
-  type JobSummary,
-  type NoticePart,
-  spanOf,
-  type ToolPart,
-} from "@do-computer/protocol"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { atom, useAtomValue, useSetAtom } from "jotai"
-import { memo, type ReactNode, useEffect, useMemo, useRef, useState } from "react"
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text as NativeText,
-  View,
-} from "react-native"
-import { keys, useAgentLive } from "@/lib/queries"
-import { mono, radius, useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { Button, confirm, errorText, haptic, Icon, tell, Text } from "@/ui"
-import { Card, ChipIcon, Fold, NoticeLine, Pre, useChatScope } from "./shared"
+import { jobOutcome, type JobSummary, type NoticePart, spanOf, type ToolPart } from "@do-computer/protocol";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { atom, useAtomValue, useSetAtom } from "jotai";
+import { memo, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from "react-native";
+import { keys, useAgentLive } from "@/lib/queries";
+import { mono, radius, useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { Button, confirm, errorText, haptic, Icon, tell, Text } from "@/ui";
+import { Card, ChipIcon, Fold, NoticeLine, Pre, useChatScope } from "./shared";
 
 /** How often a running command is asked what it has printed since. The web asks as often. */
-const READ_EVERY_MS = 4_000
+const READ_EVERY_MS = 4_000;
 /** How much of what a command printed is kept: the end of it. */
-const KEPT_CHARS = 32 * 1024
+const KEPT_CHARS = 32 * 1024;
 /** How many lines of it are shown. */
-const SHOWN_LINES = 40
+const SHOWN_LINES = 40;
 
 /** How a command ended, as the middle of a sentence: "finished in 4m 12s". */
-const ended = (job: {
-  status: JobSummary["status"]
-  exitCode?: number | undefined
-  ms: number
-}) => {
-  const words = jobOutcome(job)
-  return words.charAt(0).toLowerCase() + words.slice(1)
-}
+const ended = (job: { status: JobSummary["status"]; exitCode?: number | undefined; ms: number }) => {
+  const words = jobOutcome(job);
+  return words.charAt(0).toLowerCase() + words.slice(1);
+};
 
-const firstLine = (command: string) => command.split("\n")[0] ?? command
+const firstLine = (command: string) => command.split("\n")[0] ?? command;
 
 /** A command is one of an agent's, and ids start over if its record of them is ever lost. */
-const keyOf = (job: Pick<JobSummary, "id" | "startedAt">) => `${job.id}-${job.startedAt}`
+const keyOf = (job: Pick<JobSummary, "id" | "startedAt">) => `${job.id}-${job.startedAt}`;
 
 /**
  * Which commands are unfolded to show what they are printing. Kept outside the chips, so that
  * one stays unfolded while the list it is in lets go of its row and draws it again.
  */
-const openCommandsAtom = atom<Record<string, boolean>>({})
+const openCommandsAtom = atom<Record<string, boolean>>({});
 
-const EMPTY: JobSummary[] = []
+const EMPTY: JobSummary[] = [];
 
-type Printed = { text: string; next: number | undefined }
+type Printed = { text: string; next: number | undefined };
 
 /**
  * The end of what a running command has printed, added to while it is shown. It is asked for
@@ -60,39 +43,35 @@ type Printed = { text: string; next: number | undefined }
  * kept under the name the web keeps it under, so whatever else shows the same command shares it.
  */
 function usePrinted(agentId: string, job: JobSummary, on: boolean): string {
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const queryKey = [...keys.jobs(agentId), keyOf(job), "output"]
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const queryKey = [...keys.jobs(agentId), keyOf(job), "output"];
   const { data } = useQuery<Printed>({
     queryKey,
     queryFn: async () => {
-      const before = queryClient.getQueryData<Printed>(queryKey)
-      const more = await client.agent(agentId).jobOutput(job.id, before?.next)
+      const before = queryClient.getQueryData<Printed>(queryKey);
+      const more = await client.agent(agentId).jobOutput(job.id, before?.next);
       return {
         text: `${before?.text ?? ""}${more.output}`.slice(-KEPT_CHARS),
         next: more.next,
-      }
+      };
     },
     enabled: on && job.status === "running",
     refetchInterval: READ_EVERY_MS,
     // What it printed after it ended is with the word that it ended.
     retry: false,
-  })
-  return data?.text ?? ""
+  });
+  return data?.text ?? "";
 }
 
 /** How long ago `since` was, kept up to the second while it is on screen. Goes inside a line. */
 function Elapsed({ since }: { since: number }) {
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1_000)
-    return () => clearInterval(timer)
-  }, [])
-  return (
-    <NativeText style={{ fontVariant: ["tabular-nums"] }}>
-      {spanOf(Math.max(0, now - since))}
-    </NativeText>
-  )
+    const timer = setInterval(() => setNow(Date.now()), 1_000);
+    return () => clearInterval(timer);
+  }, []);
+  return <NativeText style={{ fontVariant: ["tabular-nums"] }}>{spanOf(Math.max(0, now - since))}</NativeText>;
 }
 
 /**
@@ -100,8 +79,8 @@ function Elapsed({ since }: { since: number }) {
  * It looks as `Pre` does, which cannot be told to stay at its end.
  */
 function Tail({ text, label }: { text: string; label: string }) {
-  const theme = useTheme()
-  const box = useRef<ScrollView>(null)
+  const theme = useTheme();
+  const box = useRef<ScrollView>(null);
   return (
     <View accessibilityLabel={label}>
       <ScrollView
@@ -130,36 +109,36 @@ function Tail({ text, label }: { text: string; label: string }) {
         </Text>
       </ScrollView>
     </View>
-  )
+  );
 }
 
 /** The end of what a running command has printed, with the way to stop it. */
 function Printing({ agentId, job }: { agentId: string; job: JobSummary }) {
-  const theme = useTheme()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const { canConfigure } = useChatScope()
-  const [stopping, setStopping] = useState(false)
-  const text = usePrinted(agentId, job, true)
-  const shown = useMemo(() => text.trimEnd().split("\n").slice(-SHOWN_LINES).join("\n"), [text])
-  const command = firstLine(job.command)
+  const theme = useTheme();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const { canConfigure } = useChatScope();
+  const [stopping, setStopping] = useState(false);
+  const text = usePrinted(agentId, job, true);
+  const shown = useMemo(() => text.trimEnd().split("\n").slice(-SHOWN_LINES).join("\n"), [text]);
+  const command = firstLine(job.command);
 
   // Its agent is told that someone stopped it, so it is asked first.
   const stop = async () => {
-    const sure = await confirm({ title: "Stop this command?", message: command, action: "Stop" })
-    if (!sure) return
-    setStopping(true)
+    const sure = await confirm({ title: "Stop this command?", message: command, action: "Stop" });
+    if (!sure) return;
+    setStopping(true);
     try {
-      await client.agent(agentId).stopJob(job.id)
-      haptic.done()
+      await client.agent(agentId).stopJob(job.id);
+      haptic.done();
     } catch (error) {
-      haptic.fail()
-      tell("It could not be stopped", errorText(error))
+      haptic.fail();
+      tell("It could not be stopped", errorText(error));
     } finally {
-      setStopping(false)
-      await queryClient.invalidateQueries({ queryKey: keys.jobs(agentId), exact: true })
+      setStopping(false);
+      await queryClient.invalidateQueries({ queryKey: keys.jobs(agentId), exact: true });
     }
-  }
+  };
 
   return (
     <View
@@ -187,7 +166,7 @@ function Printing({ agentId, job }: { agentId: string; job: JobSummary }) {
         />
       ) : null}
     </View>
-  )
+  );
 }
 
 /**
@@ -195,52 +174,44 @@ function Printing({ agentId, job }: { agentId: string; job: JobSummary }) {
  * what it is printing. Once it has ended it says how; what it printed is with the word of that.
  */
 export const CommandChip = memo(function CommandChip({ part }: { part: ToolPart }) {
-  const { agentId } = useChatScope()
-  const theme = useTheme()
-  const { client } = useSession()
+  const { agentId } = useChatScope();
+  const theme = useTheme();
+  const { client } = useSession();
   // The list of commands is asked for again whenever the agent says one of them changed.
-  useAgentLive(agentId)
+  useAgentLive(agentId);
   const { data: jobs = EMPTY } = useQuery({
     queryKey: keys.jobs(agentId),
     queryFn: () => client.agent(agentId).jobs(),
-  })
-  const { job: id } = part.details as { job: string }
-  const args = part.args as { command?: string; run_in_background?: boolean } | null
-  const command = args?.command ?? ""
-  const job = jobs.find((one) => one.id === id && one.command === command)
-  const running = job?.status === "running"
-  const key = job === undefined ? undefined : keyOf(job)
-  const openAtom = useMemo(
-    () => atom((get) => key !== undefined && get(openCommandsAtom)[key] === true),
-    [key],
-  )
-  const open = useAtomValue(openAtom)
-  const setOpen = useSetAtom(openCommandsAtom)
-  const unfolded = running && open
+  });
+  const { job: id } = part.details as { job: string };
+  const args = part.args as { command?: string; run_in_background?: boolean } | null;
+  const command = args?.command ?? "";
+  const job = jobs.find((one) => one.id === id && one.command === command);
+  const running = job?.status === "running";
+  const key = job === undefined ? undefined : keyOf(job);
+  const openAtom = useMemo(() => atom((get) => key !== undefined && get(openCommandsAtom)[key] === true), [key]);
+  const open = useAtomValue(openAtom);
+  const setOpen = useSetAtom(openCommandsAtom);
+  const unfolded = running && open;
   // One the agent did not start this way was moved here when the wait for it ended.
-  const moved = args?.run_in_background !== true
+  const moved = args?.run_in_background !== true;
 
-  let how: ReactNode
-  if (job === undefined) how = "ran in the background"
+  let how: ReactNode;
+  if (job === undefined) how = "ran in the background";
   else if (running) {
     how = (
       <>
         {moved ? "still going after a minute, now in the background" : "in the background"} ·{" "}
         <Elapsed since={job.startedAt} />
       </>
-    )
-  } else how = ended({ ...job, ms: (job.endedAt ?? job.startedAt) - job.startedAt })
+    );
+  } else how = ended({ ...job, ms: (job.endedAt ?? job.startedAt) - job.startedAt });
 
   const body = (
     <>
       <ChipIcon icon="terminal" />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text
-          variant="footnote"
-          weight="600"
-          numberOfLines={1}
-          style={{ fontFamily: mono, lineHeight: 20 }}
-        >
+        <Text variant="footnote" weight="600" numberOfLines={1} style={{ fontFamily: mono, lineHeight: 20 }}>
           {firstLine(command)}
         </Text>
         <Text variant="footnote" tone="ink2" numberOfLines={2}>
@@ -258,14 +229,14 @@ export const CommandChip = memo(function CommandChip({ part }: { part: ToolPart 
         <Icon name="warning" size={17} color={theme.red} />
       )}
     </>
-  )
+  );
   const shape = {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     padding: 10,
     minHeight: 52,
-  } as const
+  } as const;
 
   if (job === undefined || !running || key === undefined) {
     return (
@@ -274,7 +245,7 @@ export const CommandChip = memo(function CommandChip({ part }: { part: ToolPart 
           {body}
         </View>
       </Card>
-    )
+    );
   }
   return (
     <Card>
@@ -284,8 +255,8 @@ export const CommandChip = memo(function CommandChip({ part }: { part: ToolPart 
         accessibilityState={{ expanded: unfolded }}
         accessibilityHint="Shows what it is printing"
         onPress={() => {
-          haptic.tap()
-          setOpen((before) => ({ ...before, [key]: before[key] !== true }))
+          haptic.tap();
+          setOpen((before) => ({ ...before, [key]: before[key] !== true }));
         }}
         style={({ pressed }) => [shape, { opacity: pressed ? 0.6 : 1 }]}
       >
@@ -296,22 +267,22 @@ export const CommandChip = memo(function CommandChip({ part }: { part: ToolPart 
       </Pressable>
       {unfolded ? <Printing agentId={agentId} job={job} /> : null}
     </Card>
-  )
-})
+  );
+});
 
 /**
  * Word that a command the agent left running in the background has ended, in the chat that
  * started it: how it ended, and the last of what it printed for whoever wants to look.
  */
 export const CommandWord = memo(function CommandWord({ part }: { part: NoticePart }) {
-  const job = part.job
-  const stopped = job?.status === "stopped"
-  const well = job === undefined || job.status === "done"
+  const job = part.job;
+  const stopped = job?.status === "stopped";
+  const well = job === undefined || job.status === "done";
   const command = (
     <Text variant="footnote" weight="600" style={{ fontFamily: mono }}>
       {firstLine(part.text)}
     </Text>
-  )
+  );
   return (
     <View testID="command-word">
       <NoticeLine icon={stopped ? "stop" : well ? "checkCircle" : "warning"}>
@@ -332,5 +303,5 @@ export const CommandWord = memo(function CommandWord({ part }: { part: NoticePar
         )}
       </NoticeLine>
     </View>
-  )
-})
+  );
+});

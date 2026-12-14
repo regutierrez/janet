@@ -1,8 +1,8 @@
-import { canConfigureAgent, HOUSEHOLD_WORKSPACE_ID } from "@do-computer/protocol"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams, useRouter } from "expo-router"
-import { ActivityIndicator, View } from "react-native"
-import { ComputerSection, RequestCard } from "@/computers/computer-section"
+import { canConfigureAgent, HOUSEHOLD_WORKSPACE_ID } from "@do-computer/protocol";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { ActivityIndicator, View } from "react-native";
+import { ComputerSection, RequestCard } from "@/computers/computer-section";
 import {
   canBeAdded,
   Problem,
@@ -11,14 +11,14 @@ import {
   useComputerRequests,
   useComputers,
   useRefresh,
-} from "@/computers/shared"
-import { keys, useMe, useWorkspaces } from "@/lib/queries"
-import { useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { HeaderItems, Icon, type MenuItem, Row, Screen, Section, Text } from "@/ui"
+} from "@/computers/shared";
+import { keys, useMe, useWorkspaces } from "@/lib/queries";
+import { useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { HeaderItems, Icon, type MenuItem, Row, Screen, Section, Text } from "@/ui";
 
 /** How often the page asks how its computers stand, which is how often the web's does. */
-const EVERY = 5_000
+const EVERY = 5_000;
 
 /**
  * A workspace's computers: the machines made for it, the ones people have paired, and any
@@ -26,39 +26,39 @@ const EVERY = 5_000
  * agents can work on it, and an agent that asked for one is answered here.
  */
 export default function Computers() {
-  const { workspaceId } = useLocalSearchParams<{ workspaceId: string }>()
-  const theme = useTheme()
-  const router = useRouter()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const me = useMe()
+  const { workspaceId } = useLocalSearchParams<{ workspaceId: string }>();
+  const theme = useTheme();
+  const router = useRouter();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const me = useMe();
   // Whether a computer is online changes without any event reaching this page.
-  const computers = useComputers(EVERY)
+  const computers = useComputers(EVERY);
   // Someone else's agent may ask for a computer of the person's, and nothing tells this page.
-  const asked = useComputerRequests(EVERY)
-  const kinds = useComputerKinds()
-  const workspaces = useWorkspaces().data?.workspaces ?? []
-  const household = workspaces.find((entry) => entry.id === HOUSEHOLD_WORKSPACE_ID)
-  const agents = useAgentsById()
+  const asked = useComputerRequests(EVERY);
+  const kinds = useComputerKinds();
+  const workspaces = useWorkspaces().data?.workspaces ?? [];
+  const household = workspaces.find((entry) => entry.id === HOUSEHOLD_WORKSPACE_ID);
+  const agents = useAgentsById();
 
-  const optionsKey = keys.workspace(workspaceId, "options")
+  const optionsKey = keys.workspace(workspaceId, "options");
   const options = useQuery({
     queryKey: optionsKey,
     queryFn: () => client.workspace(workspaceId).options(),
-  })
+  });
   const save = useMutation({
     mutationFn: (showBrowser: boolean) => client.workspace(workspaceId).setOptions({ showBrowser }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: optionsKey }),
-  })
+  });
 
-  const requests = (asked.data ?? []).filter((request) => request.canAnswer)
+  const requests = (asked.data ?? []).filter((request) => request.canAnswer);
   const listed = computers.data?.filter(
     (computer) =>
       computer.workspaceId === workspaceId ||
       computer.agentIds.some((id) => agents.get(id)?.workspaceId === workspaceId),
-  )
-  const addable = (kinds.data?.kinds ?? []).filter(canBeAdded)
-  const base = `/settings/w/${encodeURIComponent(workspaceId)}/computers`
+  );
+  const addable = (kinds.data?.kinds ?? []).filter(canBeAdded);
+  const base = `/settings/w/${encodeURIComponent(workspaceId)}/computers`;
   const add: MenuItem[] = [
     ...(addable.length > 0
       ? [{ title: "Add a computer", icon: "plus" as const, onPress: () => router.push(`${base}/add`) }]
@@ -68,11 +68,9 @@ export default function Computers() {
       icon: "desktop",
       onPress: () => router.push(`${base}/own`),
     },
-  ]
+  ];
 
-  const refresh = useRefresh(() =>
-    Promise.all([computers.refetch(), asked.refetch(), options.refetch()]),
-  )
+  const refresh = useRefresh(() => Promise.all([computers.refetch(), asked.refetch(), options.refetch()]));
 
   return (
     <Screen {...refresh}>
@@ -87,8 +85,7 @@ export default function Computers() {
               canApprove={canConfigureAgent(request.agentId, household)}
               agent={agents.get(request.agentId)}
               team={workspaces.find(
-                (workspace) =>
-                  workspace.kind === "team" && workspace.id === request.computer.workspaceId,
+                (workspace) => workspace.kind === "team" && workspace.id === request.computer.workspaceId,
               )}
             />
           ))}
@@ -122,8 +119,8 @@ export default function Computers() {
           footer={
             <View style={{ gap: 4 }}>
               <Text variant="footnote" tone="ink2">
-                On a computer with a screen, the browser a Janet uses opens in a window you can
-                watch. Off, it works out of sight.
+                On a computer with a screen, the browser a Janet uses opens in a window you can watch. Off, it works out
+                of sight.
               </Text>
               <Problem error={save.error} />
             </View>
@@ -153,10 +150,9 @@ export default function Computers() {
         />
       </Section>
       <Text variant="footnote" tone="ink2" style={{ marginHorizontal: 32, marginBottom: 8 }}>
-        Where Janets run commands, and read and write files: machines made here for a workspace,
-        and computers of your own or of a team that you connect. Everything a Janet does on a
-        connected computer is logged on that machine.
+        Where Janets run commands, and read and write files: machines made here for a workspace, and computers of your
+        own or of a team that you connect. Everything a Janet does on a connected computer is logged on that machine.
       </Text>
     </Screen>
-  )
+  );
 }

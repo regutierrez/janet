@@ -3,10 +3,10 @@ import {
   personalWorkspaceId,
   type SecretKind,
   type WorkspaceSummary,
-} from "@do-computer/protocol"
-import type { ActorNamespace, ActorStub, AppDatabase } from "@do-computer/runtime"
-import type { Config } from "./platform.ts"
-import { mayManageCredentials } from "./teams.ts"
+} from "@do-computer/protocol";
+import type { ActorNamespace, ActorStub, AppDatabase } from "@do-computer/runtime";
+import type { Config } from "./platform.ts";
+import { mayManageCredentials } from "./teams.ts";
 
 /**
  * Which workspaces keep logins for their Janets to sign in to websites with, and where an
@@ -15,8 +15,8 @@ import { mayManageCredentials } from "./teams.ts"
  * database and the settings instead of finding the platform.
  */
 
-type Admins = Pick<Config, "adminEmails" | "signup">
-type Settings = Pick<Config, "secrets" | "secretKinds"> & Admins
+type Admins = Pick<Config, "adminEmails" | "signup">;
+type Settings = Pick<Config, "secrets" | "secretKinds"> & Admins;
 
 /**
  * Whether an account is one of the deployment's admins, going by the account as it is kept:
@@ -24,13 +24,10 @@ type Settings = Pick<Config, "secrets" | "secretKinds"> & Admins
  * by invitation it is; where anyone can make one, only an address a social sign-in vouched for
  * counts, or whoever signed up with an admin's address first would be taken for them.
  */
-export const isAdminAccount = (
-  settings: Admins,
-  account: { email: string | null; emailVerified: unknown },
-): boolean =>
+export const isAdminAccount = (settings: Admins, account: { email: string | null; emailVerified: unknown }): boolean =>
   account.email !== null &&
   settings.adminEmails.includes(account.email.toLowerCase()) &&
-  (settings.signup === "invite" || account.emailVerified === 1 || account.emailVerified === true)
+  (settings.signup === "invite" || account.emailVerified === 1 || account.emailVerified === true);
 
 /** The accounts of everyone in a workspace: its owner, or a team's members. */
 async function accountsOf(
@@ -41,14 +38,14 @@ async function accountsOf(
     return db.all(
       "SELECT id, email, emailVerified FROM user WHERE id = ?",
       workspaceId.slice(personalWorkspaceId("").length),
-    )
+    );
   }
   return db.all(
     `SELECT m.user_id AS id, u.email, u.emailVerified
        FROM dc_members m LEFT JOIN user u ON u.id = m.user_id
       WHERE m.workspace_id = ?`,
     workspaceId,
-  )
+  );
 }
 
 /**
@@ -56,13 +53,9 @@ async function accountsOf(
  * or a team of admins alone. Asked each time, of the database, so that it stops being so the
  * moment someone else joins.
  */
-export async function everyoneIsAdmin(
-  db: AppDatabase,
-  settings: Admins,
-  workspaceId: string,
-): Promise<boolean> {
-  const accounts = await accountsOf(db, workspaceId)
-  return accounts.length > 0 && accounts.every((account) => isAdminAccount(settings, account))
+export async function everyoneIsAdmin(db: AppDatabase, settings: Admins, workspaceId: string): Promise<boolean> {
+  const accounts = await accountsOf(db, workspaceId);
+  return accounts.length > 0 && accounts.every((account) => isAdminAccount(settings, account));
 }
 
 /**
@@ -80,14 +73,14 @@ export async function hasSaved(
   workspaceId: string,
   kind: SecretKind,
 ): Promise<boolean> {
-  if (settings.secrets === "off" || !settings.secretKinds.includes(kind)) return false
-  if (settings.secrets === "on") return true
-  return everyoneIsAdmin(db, settings, workspaceId)
+  if (settings.secrets === "off" || !settings.secretKinds.includes(kind)) return false;
+  if (settings.secrets === "on") return true;
+  return everyoneIsAdmin(db, settings, workspaceId);
 }
 
 /** Whether a workspace has saved logins. */
 export const hasSavedLogins = (db: AppDatabase, settings: Settings, workspaceId: string) =>
-  hasSaved(db, settings, workspaceId, "passwords")
+  hasSaved(db, settings, workspaceId, "passwords");
 
 /**
  * Where an agent's workspace keeps its saved logins, for the agent to sign in with: the actor
@@ -102,16 +95,16 @@ export function savedDirectory(
   kind: SecretKind,
 ): (agentId: string) => Promise<ActorStub | undefined> {
   return async (agentId) => {
-    if (settings.secrets === "off" || !settings.secretKinds.includes(kind)) return undefined
+    if (settings.secrets === "off" || !settings.secretKinds.includes(kind)) return undefined;
     const row = await db.get<{ owner_id: string; workspace_id: string | null }>(
       "SELECT owner_id, workspace_id FROM dc_agents WHERE id = ?",
       agentId,
-    )
-    if (row === undefined) return undefined
-    const workspaceId = row.workspace_id ?? personalWorkspaceId(row.owner_id)
-    if (!(await hasSaved(db, settings, workspaceId, kind))) return undefined
-    return modelAccess.get(workspaceId)
-  }
+    );
+    if (row === undefined) return undefined;
+    const workspaceId = row.workspace_id ?? personalWorkspaceId(row.owner_id);
+    if (!(await hasSaved(db, settings, workspaceId, kind))) return undefined;
+    return modelAccess.get(workspaceId);
+  };
 }
 
 /** Mark the workspaces of a person's that keep logins, and cards, they may see. */
@@ -120,20 +113,16 @@ export async function withSavedLogins(
   settings: Settings,
   workspaces: WorkspaceSummary[],
 ): Promise<WorkspaceSummary[]> {
-  if (settings.secrets === "off") return workspaces
+  if (settings.secrets === "off") return workspaces;
   return Promise.all(
     workspaces.map(async (workspace) =>
       !mayManageCredentials(workspace.id, workspace.role)
         ? workspace
         : {
             ...workspace,
-            ...((await hasSaved(db, settings, workspace.id, "passwords"))
-              ? { savedLogins: true as const }
-              : {}),
-            ...((await hasSaved(db, settings, workspace.id, "cards"))
-              ? { savedCards: true as const }
-              : {}),
+            ...((await hasSaved(db, settings, workspace.id, "passwords")) ? { savedLogins: true as const } : {}),
+            ...((await hasSaved(db, settings, workspace.id, "cards")) ? { savedCards: true as const } : {}),
           },
     ),
-  )
+  );
 }

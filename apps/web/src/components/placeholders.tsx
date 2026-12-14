@@ -1,6 +1,6 @@
-import type { ReactNode } from "react"
-import { Skeleton } from "@/components/ui/skeleton"
-import { cn } from "@/lib/utils"
+import type { ReactNode } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 /**
  * What stands in for something that is on its way, in that thing's own shape so nothing moves
@@ -12,20 +12,15 @@ export function Placeholder({
   now = false,
   children,
 }: {
-  className?: string
-  now?: boolean
-  children: ReactNode
+  className?: string;
+  now?: boolean;
+  children: ReactNode;
 }) {
   return (
-    <div
-      data-loading
-      aria-busy="true"
-      aria-label="Loading"
-      className={cn(!now && "placeholder-late", className)}
-    >
+    <div data-loading aria-busy="true" aria-label="Loading" className={cn(!now && "placeholder-late", className)}>
       {children}
     </div>
-  )
+  );
 }
 
 /** Lines of text of the given widths. */
@@ -36,7 +31,7 @@ function Lines({ widths, className }: { widths: readonly string[]; className?: s
         <Skeleton key={index} className={cn("h-2.5 rounded-full", className)} style={{ width }} />
       ))}
     </>
-  )
+  );
 }
 
 /** A few turns of a conversation: what was asked on the right, what was answered on the left. */
@@ -52,7 +47,7 @@ export function TranscriptPlaceholder({ className, now }: { className?: string; 
         <Lines widths={["100%", "64%"]} />
       </div>
     </Placeholder>
-  )
+  );
 }
 
 /** Where the message box will be, as tall as it is with the cursor in it. */
@@ -61,20 +56,12 @@ export function ComposerPlaceholder() {
     <div className="mx-auto w-full max-w-[45rem] px-4 pb-4">
       <div className="h-[3.125rem] rounded-[1.5rem] bg-popover shadow-raised" />
     </div>
-  )
+  );
 }
 
 /** Rows of a list: a mark and a line each. */
-export function RowsPlaceholder({
-  rows = 3,
-  className,
-  now,
-}: {
-  rows?: number
-  className?: string
-  now?: boolean
-}) {
-  const widths = ["68%", "52%", "60%", "44%"]
+export function RowsPlaceholder({ rows = 3, className, now }: { rows?: number; className?: string; now?: boolean }) {
+  const widths = ["68%", "52%", "60%", "44%"];
   return (
     <Placeholder now={now} className={cn("flex flex-col", className)}>
       {Array.from({ length: rows }, (_, index) => (
@@ -84,12 +71,12 @@ export function RowsPlaceholder({
         </div>
       ))}
     </Placeholder>
-  )
+  );
 }
 
 /** Cards of a list: a title and a line under it, each in a border. */
 export function CardsPlaceholder({ cards = 2, className }: { cards?: number; className?: string }) {
-  const widths = ["38%", "30%", "34%"]
+  const widths = ["38%", "30%", "34%"];
   return (
     <Placeholder className={cn("flex flex-col gap-3", className)}>
       {Array.from({ length: cards }, (_, index) => (
@@ -99,12 +86,12 @@ export function CardsPlaceholder({ cards = 2, className }: { cards?: number; cla
         </div>
       ))}
     </Placeholder>
-  )
+  );
 }
 
 /** Fields of a form: a label and a box each, the last one tall. */
 export function FormPlaceholder({ fields = 3 }: { fields?: number }) {
-  const labels = ["5.5rem", "7.5rem", "4.5rem"]
+  const labels = ["5.5rem", "7.5rem", "4.5rem"];
   return (
     <Placeholder className="flex flex-col gap-6">
       <div className="flex flex-col gap-2.5">
@@ -118,7 +105,7 @@ export function FormPlaceholder({ fields = 3 }: { fields?: number }) {
         </div>
       ))}
     </Placeholder>
-  )
+  );
 }
 
 /** A document: its title, and two paragraphs. */
@@ -133,12 +120,12 @@ export function DocPlaceholder({ className }: { className?: string }) {
         <Lines widths={["98%", "100%", "62%"]} />
       </div>
     </Placeholder>
-  )
+  );
 }
 
 /** Files in a folder. */
 export function TreePlaceholder() {
-  const widths = ["62%", "74%", "48%"]
+  const widths = ["62%", "74%", "48%"];
   return (
     <Placeholder className="flex flex-col gap-0.5 px-2 pt-2">
       {widths.map((width) => (
@@ -148,7 +135,7 @@ export function TreePlaceholder() {
         </div>
       ))}
     </Placeholder>
-  )
+  );
 }
 
 /** Agents in the sidebar: a face, a name, and a line under it. */
@@ -156,20 +143,17 @@ export function AgentRowsPlaceholder({
   now,
   narrow,
 }: {
-  now?: boolean
+  now?: boolean;
   /** On a narrow screen, where a face is nearer the edge, and may be all there is of a row. */
-  narrow?: "rail" | "open" | undefined
+  narrow?: "rail" | "open" | undefined;
 }) {
-  const widths = ["40%", "52%", "36%"]
+  const widths = ["40%", "52%", "36%"];
   return (
     <Placeholder now={now} className="flex flex-col gap-0.5">
       {widths.map((width) => (
         <div
           key={width}
-          className={cn(
-            "flex items-center gap-3 pr-1",
-            narrow === undefined ? "py-2 pl-2.5" : "py-1.5 pl-1",
-          )}
+          className={cn("flex items-center gap-3 pr-1", narrow === undefined ? "py-2 pl-2.5" : "py-1.5 pl-1")}
         >
           <Skeleton className="size-10 shrink-0 rounded-full" />
           {narrow === "rail" ? null : (
@@ -181,5 +165,5 @@ export function AgentRowsPlaceholder({
         </div>
       ))}
     </Placeholder>
-  )
+  );
 }

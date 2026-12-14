@@ -11,16 +11,28 @@
 //
 // The worker is served from this folder, as Exact serves `modules/web/` at `/modules/`, so its
 // scope is `/modules/`: push needs no more, since it is not asked to answer the page's requests.
-const WORKER = '/modules/push-worker.js';
-const SCOPE = '/modules/';
+const WORKER = "/modules/push-worker.js";
+const SCOPE = "/modules/";
 
-const supported = () => typeof navigator !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const supported = () =>
+  typeof navigator !== "undefined" &&
+  "serviceWorker" in navigator &&
+  "PushManager" in window &&
+  "Notification" in window;
 // An iPhone or iPad, including an iPad that says it is a Mac.
-const appleMobile = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const appleMobile = () =>
+  /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 
-const fromBase64Url = text => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-const toBase64Url = buffer => buffer === null ? '' : btoa(String.fromCharCode(...new Uint8Array(buffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromBase64Url = (text) =>
+  Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const toBase64Url = (buffer) =>
+  buffer === null
+    ? ""
+    : btoa(String.fromCharCode(...new Uint8Array(buffer)))
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
 
 async function current() {
   const registration = await navigator.serviceWorker.getRegistration(SCOPE);
@@ -32,10 +44,15 @@ async function current() {
 async function active() {
   const registration = await navigator.serviceWorker.register(WORKER, { scope: SCOPE });
   const worker = registration.active ?? registration.waiting ?? registration.installing;
-  if (worker && worker.state !== 'activated') {
-    await new Promise(resolve => {
-      const changed = () => { if (worker.state === 'activated') { worker.removeEventListener('statechange', changed); resolve(); } };
-      worker.addEventListener('statechange', changed);
+  if (worker && worker.state !== "activated") {
+    await new Promise((resolve) => {
+      const changed = () => {
+        if (worker.state === "activated") {
+          worker.removeEventListener("statechange", changed);
+          resolve();
+        }
+      };
+      worker.addEventListener("statechange", changed);
       changed();
     });
   }
@@ -44,29 +61,34 @@ async function active() {
 
 export function create(element, props, event) {
   let gone = false;
-  let last = '';
-  const say = word => { if (!gone) event(8, word); };
+  let last = "";
+  const say = (word) => {
+    if (!gone) event(8, word);
+  };
 
   async function read() {
-    if (!supported()) return say(appleMobile() && !installed() ? 'state:install' : 'state:unsupported');
-    if (Notification.permission === 'denied') return say('state:blocked');
-    const subscription = Notification.permission === 'granted' ? await current() : null;
-    if (subscription === null) return say('state:off');
+    if (!supported()) return say(appleMobile() && !installed() ? "state:install" : "state:unsupported");
+    if (Notification.permission === "denied") return say("state:blocked");
+    const subscription = Notification.permission === "granted" ? await current() : null;
+    if (subscription === null) return say("state:off");
     say(`endpoint:${subscription.endpoint}`);
-    say('state:on');
+    say("state:on");
   }
 
   // Asks the browser's leave, then subscribes with the server's key. A subscription made for
   // another key, as after the server's data was started afresh, is given up for one that can.
   async function on(key) {
     if (!supported()) return read();
-    if (await Notification.requestPermission() !== 'granted') return read();
+    if ((await Notification.requestPermission()) !== "granted") return read();
     const registration = await active();
     const existing = await registration.pushManager.getSubscription();
     let subscription = existing;
     if (existing === null || toBase64Url(existing.options?.applicationServerKey ?? null) !== key) {
       await existing?.unsubscribe();
-      subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromBase64Url(key) });
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: fromBase64Url(key),
+      });
     }
     say(`endpoint:${subscription.endpoint}`);
     say(`subscription:${JSON.stringify(subscription.toJSON())}`);
@@ -83,28 +105,33 @@ export function create(element, props, event) {
   }
 
   function run(props) {
-    const command = props.ask ?? '';
+    const command = props.ask ?? "";
     if (command === last) return;
     last = command;
-    const [verb] = command.split(':');
-    const done = verb === 'on' ? on(props.vapid ?? '') : verb === 'off' ? off() : read();
-    done.catch(error => say(`error:${error instanceof Error ? error.message : String(error)}`));
+    const [verb] = command.split(":");
+    const done = verb === "on" ? on(props.vapid ?? "") : verb === "off" ? off() : read();
+    done.catch((error) => say(`error:${error instanceof Error ? error.message : String(error)}`));
   }
 
-  read().catch(error => say(`error:${error instanceof Error ? error.message : String(error)}`));
+  read().catch((error) => say(`error:${error instanceof Error ? error.message : String(error)}`));
   run(props);
   event(7);
   return {
-    setProps(next) { run(next); },
-    destroy() { gone = true; },
+    setProps(next) {
+      run(next);
+    },
+    destroy() {
+      gone = true;
+    },
   };
 }
 
 // Goes to the page a notification that was clicked is about, which the worker asks for by a
 // message: a load of that address, which Exact's router opens at.
 export function listen() {
-  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
-  navigator.serviceWorker.addEventListener('message', ({ data }) => {
-    if (data?.type === 'dc-open' && typeof data.path === 'string' && data.path.startsWith('/')) location.assign(data.path);
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+  navigator.serviceWorker.addEventListener("message", ({ data }) => {
+    if (data?.type === "dc-open" && typeof data.path === "string" && data.path.startsWith("/"))
+      location.assign(data.path);
   });
 }

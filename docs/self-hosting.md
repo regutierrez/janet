@@ -175,7 +175,7 @@ These are the ones most deployments set. On a machine of yours they are lines in
 | `DC_BASE_URL`        | The address people open. Needed behind a proxy and for sign-in with Google or GitHub.               |
 | `DC_SIGNUP`          | `invite` (the default) or `open`.                                                                   |
 | `DC_ALLOWED_EMAILS`  | Emails that may sign up without an invitation, separated by commas.                                 |
-| `DC_DEFAULT_MODEL`   | The model a new Janet starts on.                                                                     |
+| `DC_DEFAULT_MODEL`   | The model a new Janet starts on.                                                                    |
 | `DC_SANDBOX`         | The kind of computer a workspace is given: `just-bash`, `daytona`, `modal`, `cloudflare` or `none`. |
 
 ## When something goes wrong

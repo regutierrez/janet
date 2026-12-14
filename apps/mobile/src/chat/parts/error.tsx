@@ -1,10 +1,10 @@
-import { canManageCredentials, describeChatError } from "@do-computer/protocol"
-import { useRouter } from "expo-router"
-import { memo, useState } from "react"
-import { Pressable, View } from "react-native"
-import { mono, useTheme } from "@/lib/theme"
-import { Button, haptic, Icon, Text } from "@/ui"
-import { Pre, useChatScope } from "./shared"
+import { canManageCredentials, describeChatError } from "@do-computer/protocol";
+import { useRouter } from "expo-router";
+import { memo, useState } from "react";
+import { Pressable, View } from "react-native";
+import { mono, useTheme } from "@/lib/theme";
+import { Button, haptic, Icon, Text } from "@/ui";
+import { Pre, useChatScope } from "./shared";
 
 /**
  * A reply that failed, as one plain sentence. What the provider answered is kept behind
@@ -15,24 +15,23 @@ export const ReplyError = memo(function ReplyError({
   failures,
   onRetry,
 }: {
-  error: string | undefined
+  error: string | undefined;
   /** How many times in a row it failed. */
-  failures: number
-  onRetry?: (() => void) | undefined
+  failures: number;
+  onRetry?: (() => void) | undefined;
 }) {
-  const view = describeChatError(error)
-  const { agentId, workspace, canConfigure } = useChatScope()
-  const signIn =
-    view.kind === "signIn" && workspace !== undefined && canManageCredentials(workspace)
-  const pickModel = view.kind === "signIn" && canConfigure
-  const router = useRouter()
-  const theme = useTheme()
-  const [open, setOpen] = useState(false)
+  const view = describeChatError(error);
+  const { agentId, workspace, canConfigure } = useChatScope();
+  const signIn = view.kind === "signIn" && workspace !== undefined && canManageCredentials(workspace);
+  const pickModel = view.kind === "signIn" && canConfigure;
+  const router = useRouter();
+  const theme = useTheme();
+  const [open, setOpen] = useState(false);
   const hint = [failures > 1 ? `Tried ${failures} times.` : undefined, view.hint]
     .filter((text) => text !== undefined)
-    .join(" ")
-  const hasDetails = view.detail !== undefined || view.facts.length > 0
-  const canRetry = onRetry !== undefined && view.retryable
+    .join(" ");
+  const hasDetails = view.detail !== undefined || view.facts.length > 0;
+  const canRetry = onRetry !== undefined && view.retryable;
   return (
     <View accessibilityRole="alert" style={{ flexDirection: "row", gap: 8 }}>
       <View style={{ paddingTop: 2 }}>
@@ -62,9 +61,7 @@ export const ReplyError = memo(function ReplyError({
                 title="Sign in again"
                 kind="line"
                 size="small"
-                onPress={() =>
-                  router.push(`/settings/w/${encodeURIComponent(workspace.id)}/models`)
-                }
+                onPress={() => router.push(`/settings/w/${encodeURIComponent(workspace.id)}/models`)}
               />
             ) : null}
             {pickModel ? (
@@ -82,8 +79,8 @@ export const ReplyError = memo(function ReplyError({
                 kind="line"
                 size="small"
                 onPress={() => {
-                  haptic.tap()
-                  onRetry()
+                  haptic.tap();
+                  onRetry();
                 }}
               />
             ) : null}
@@ -117,14 +114,8 @@ export const ReplyError = memo(function ReplyError({
             {view.facts.length > 0 ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 {view.facts.map((fact) => (
-                  <View
-                    key={fact}
-                    style={{ borderRadius: 5, backgroundColor: theme.fill, paddingHorizontal: 6 }}
-                  >
-                    <Text
-                      selectable
-                      style={{ fontFamily: mono, fontSize: 11, lineHeight: 18, color: theme.ink2 }}
-                    >
+                  <View key={fact} style={{ borderRadius: 5, backgroundColor: theme.fill, paddingHorizontal: 6 }}>
+                    <Text selectable style={{ fontFamily: mono, fontSize: 11, lineHeight: 18, color: theme.ink2 }}>
                       {fact}
                     </Text>
                   </View>
@@ -136,5 +127,5 @@ export const ReplyError = memo(function ReplyError({
         ) : null}
       </View>
     </View>
-  )
-})
+  );
+});

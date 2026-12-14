@@ -1,4 +1,4 @@
-import type { DaemonEvent } from "@do-computer/daemon/events"
+import type { DaemonEvent } from "@do-computer/daemon/events";
 
 /** How things stand between this computer and the agents, as the app shows it. */
 export type Sharing =
@@ -11,22 +11,22 @@ export type Sharing =
   | { state: "connecting"; name: string; computerId?: string }
   | { state: "connected"; name: string; readOnly: boolean; computerId?: string }
   /** The daemon stopped by itself, and is started again shortly unless it said not to be. */
-  | { state: "stopped"; why: "superseded" | "failed"; detail?: string }
+  | { state: "stopped"; why: "superseded" | "failed"; detail?: string };
 
 /** What the daemon saying something makes of how things stood. */
 export function after(sharing: Sharing, event: DaemonEvent): Sharing {
   switch (event.event) {
     case "pairing":
-      return { state: "pairing", code: event.code, verifyUrl: event.verifyUrl }
+      return { state: "pairing", code: event.code, verifyUrl: event.verifyUrl };
     case "paired":
-      return { state: "connecting", name: event.name, computerId: event.computerId }
+      return { state: "connecting", name: event.name, computerId: event.computerId };
     case "connected":
       return {
         state: "connected",
         name: event.name,
         readOnly: event.readOnly,
         computerId: event.computerId,
-      }
+      };
     case "disconnected":
       return sharing.state === "connected" || sharing.state === "connecting"
         ? {
@@ -34,14 +34,14 @@ export function after(sharing: Sharing, event: DaemonEvent): Sharing {
             name: sharing.name,
             ...(sharing.computerId === undefined ? {} : { computerId: sharing.computerId }),
           }
-        : { state: "starting" }
+        : { state: "starting" };
     case "revoked":
-      return { state: "off" }
+      return { state: "off" };
     case "superseded":
-      return { state: "stopped", why: "superseded" }
+      return { state: "stopped", why: "superseded" };
     default:
       // A newer daemon may say things this app has not heard of.
-      return sharing
+      return sharing;
   }
 }
 
@@ -49,18 +49,18 @@ export function after(sharing: Sharing, event: DaemonEvent): Sharing {
 export function headline(sharing: Sharing): string {
   switch (sharing.state) {
     case "off":
-      return "Janets cannot use this computer"
+      return "Janets cannot use this computer";
     case "starting":
-      return "Starting…"
+      return "Starting…";
     case "pairing":
-      return "Waiting for you to confirm"
+      return "Waiting for you to confirm";
     case "connecting":
-      return `Connecting as “${sharing.name}”…`
+      return `Connecting as “${sharing.name}”…`;
     case "connected":
-      return `Connected as “${sharing.name}”${sharing.readOnly ? ", read-only" : ""}`
+      return `Connected as “${sharing.name}”${sharing.readOnly ? ", read-only" : ""}`;
     case "stopped":
       return sharing.why === "superseded"
         ? "Another daemon connected as this computer"
-        : "Could not connect. Trying again…"
+        : "Could not connect. Trying again…";
   }
 }

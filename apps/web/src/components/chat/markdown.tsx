@@ -1,24 +1,24 @@
-import { embedKind, resolveLink } from "@do-computer/protocol"
-import { ImageBrokenIcon } from "@phosphor-icons/react"
-import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
-import { type ComponentProps, memo, type MouseEvent, useContext, useState } from "react"
-import type { Components, ExtraProps } from "react-markdown"
-import { embedsInChat, LibraryEmbed } from "@/components/embed/library-embed"
-import { MediaPlayer } from "@/components/embed/media"
-import { followHeadingLink, RichMarkdown } from "@/components/markdown/markdown"
-import { PictureViewer, type ViewedPicture } from "@/components/picture-viewer"
-import { client } from "@/lib/client"
-import { libraryQuery } from "@/lib/collections"
-import { kindOf } from "@/lib/library"
-import { alwaysShow, hostOf, useShownHost } from "@/lib/shown-hosts"
-import { cn } from "@/lib/utils"
-import { AgentIdContext, OpenFileContext } from "./sent-file.tsx"
+import { embedKind, resolveLink } from "@do-computer/protocol";
+import { ImageBrokenIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { type ComponentProps, memo, type MouseEvent, useContext, useState } from "react";
+import type { Components, ExtraProps } from "react-markdown";
+import { embedsInChat, LibraryEmbed } from "@/components/embed/library-embed";
+import { MediaPlayer } from "@/components/embed/media";
+import { followHeadingLink, RichMarkdown } from "@/components/markdown/markdown";
+import { PictureViewer, type ViewedPicture } from "@/components/picture-viewer";
+import { client } from "@/lib/client";
+import { libraryQuery } from "@/lib/collections";
+import { kindOf } from "@/lib/library";
+import { alwaysShow, hostOf, useShownHost } from "@/lib/shown-hosts";
+import { cn } from "@/lib/utils";
+import { AgentIdContext, OpenFileContext } from "./sent-file.tsx";
 
 /** The pictures of the reply a picture is in, in the order they are in it. */
 function picturesAround(picture: HTMLImageElement): { all: ViewedPicture[]; id: string } {
-  const reply = picture.closest("[data-markdown]")
-  const shown = [...(reply?.querySelectorAll<HTMLImageElement>("img[data-picture]") ?? [picture])]
+  const reply = picture.closest("[data-markdown]");
+  const shown = [...(reply?.querySelectorAll<HTMLImageElement>("img[data-picture]") ?? [picture])];
   return {
     all: shown.map((each, at) => ({
       id: String(at),
@@ -26,7 +26,7 @@ function picturesAround(picture: HTMLImageElement): { all: ViewedPicture[]; id: 
       src: each.currentSrc || each.src,
     })),
     id: String(Math.max(0, shown.indexOf(picture))),
-  }
+  };
 }
 
 /**
@@ -41,20 +41,19 @@ function Picture({
   alone,
   size,
 }: {
-  src: string
-  alt: string
-  alone: boolean
-  size: Pick<ComponentProps<"img">, "width" | "height">
+  src: string;
+  alt: string;
+  alone: boolean;
+  size: Pick<ComponentProps<"img">, "width" | "height">;
 }) {
-  const [state, setState] = useState<"loading" | "shown" | "gone">("loading")
-  const [viewed, setViewed] = useState<{ all: ViewedPicture[]; id: string; open: boolean }>()
-  if (state === "gone")
-    return <Missing words={alt === "" ? "A picture that could not be loaded" : alt} />
+  const [state, setState] = useState<"loading" | "shown" | "gone">("loading");
+  const [viewed, setViewed] = useState<{ all: ViewedPicture[]; id: string; open: boolean }>();
+  if (state === "gone") return <Missing words={alt === "" ? "A picture that could not be loaded" : alt} />;
   const open = (event: MouseEvent<HTMLImageElement>) => {
     // A picture that is a link goes where the link does.
-    if (event.currentTarget.closest("a") !== null) return
-    setViewed({ ...picturesAround(event.currentTarget), open: true })
-  }
+    if (event.currentTarget.closest("a") !== null) return;
+    setViewed({ ...picturesAround(event.currentTarget), open: true });
+  };
   return (
     <>
       <img
@@ -83,7 +82,7 @@ function Picture({
         />
       )}
     </>
-  )
+  );
 }
 
 /** What stands where something named in a reply cannot be shown: its words, quietly. */
@@ -93,7 +92,7 @@ function Missing({ words }: { words: string }) {
       <ImageBrokenIcon aria-hidden />
       {words}
     </span>
-  )
+  );
 }
 
 /**
@@ -106,26 +105,23 @@ function LibraryThing({
   path,
   ...picture
 }: { agentId: string; path: string } & Omit<ComponentProps<typeof Picture>, "src">) {
-  const { data: listing } = useQuery(libraryQuery(agentId))
+  const { data: listing } = useQuery(libraryQuery(agentId));
   // Until the library has answered there is nothing to say of the file, either way.
-  if (listing === undefined) return null
-  const file = listing.files.find((entry) => entry.path === path)
-  const words = picture.alt === "" ? path : picture.alt
-  if (file === undefined) return <Missing words={words} />
+  if (listing === undefined) return null;
+  const file = listing.files.find((entry) => entry.path === path);
+  const words = picture.alt === "" ? path : picture.alt;
+  if (file === undefined) return <Missing words={words} />;
   if (embedsInChat(file)) {
     return (
       <span className="md-embed">
         <LibraryEmbed agentId={agentId} file={file} view={listing.view} />
       </span>
-    )
+    );
   }
-  if (kindOf(file) !== "image") return <Missing words={words} />
+  if (kindOf(file) !== "image") return <Missing words={words} />;
   return (
-    <Picture
-      {...picture}
-      src={`${client.agent(agentId).libraryViewUrl(listing.view, file.path)}?v=${file.rev}`}
-    />
-  )
+    <Picture {...picture} src={`${client.agent(agentId).libraryViewUrl(listing.view, file.path)}?v=${file.rev}`} />
+  );
 }
 
 /**
@@ -134,10 +130,10 @@ function LibraryThing({
  * anything the agent has read. What it is, a picture or a film or a sound, its address says.
  */
 function Remote({ src, ...picture }: ComponentProps<typeof Picture>) {
-  const host = hostOf(src)
-  const allowed = useShownHost(host)
-  const [once, setOnce] = useState(false)
-  if (host === undefined) return <Missing words={picture.alt === "" ? "A picture" : picture.alt} />
+  const host = hostOf(src);
+  const allowed = useShownHost(host);
+  const [once, setOnce] = useState(false);
+  if (host === undefined) return <Missing words={picture.alt === "" ? "A picture" : picture.alt} />;
   if (!allowed && !once) {
     return (
       <span className="md-remote" data-alone={picture.alone || undefined}>
@@ -156,41 +152,41 @@ function Remote({ src, ...picture }: ComponentProps<typeof Picture>) {
           Always from {host}
         </button>
       </span>
-    )
+    );
   }
-  let name = src
+  let name = src;
   try {
-    name = new URL(src, window.location.href).pathname
+    name = new URL(src, window.location.href).pathname;
   } catch {
     // Whatever it is, it is tried as a picture.
   }
-  const kind = embedKind(name)
+  const kind = embedKind(name);
   if (kind === "video" || kind === "audio") {
     return (
       <span className="md-embed">
         <MediaPlayer kind={kind} src={src} name={picture.alt === "" ? host : picture.alt} />
       </span>
-    )
+    );
   }
-  return <Picture {...picture} src={src} />
+  return <Picture {...picture} src={src} />;
 }
 
 function Image({ node, src, alt, width, height }: ComponentProps<"img"> & ExtraProps) {
-  const agentId = useContext(AgentIdContext)
+  const agentId = useContext(AgentIdContext);
   const picture = {
     alt: alt ?? "",
     alone: node?.properties.dataAlone !== undefined,
     size: { width, height },
-  }
-  const source = typeof src === "string" ? src : ""
-  const path = resolveLink("", source)
+  };
+  const source = typeof src === "string" ? src : "";
+  const path = resolveLink("", source);
   // A picture written into the reply itself is already here.
   if (path === undefined && /^(data|blob):/i.test(source)) {
-    return <Picture {...picture} src={source} />
+    return <Picture {...picture} src={source} />;
   }
-  if (path === undefined) return <Remote {...picture} src={source} />
-  if (agentId === undefined) return <Missing words={picture.alt === "" ? path : picture.alt} />
-  return <LibraryThing {...picture} agentId={agentId} path={path} />
+  if (path === undefined) return <Remote {...picture} src={source} />;
+  if (agentId === undefined) return <Missing words={picture.alt === "" ? path : picture.alt} />;
+  return <LibraryThing {...picture} agentId={agentId} path={path} />;
 }
 
 /** A link to a file of the library, which opens it beside the chat where there is room for that. */
@@ -200,21 +196,21 @@ function LibraryLink({
   href,
   children,
 }: {
-  agentId: string
-  path: string
-  href: string
-  children: React.ReactNode
+  agentId: string;
+  path: string;
+  href: string;
+  children: React.ReactNode;
 }) {
-  const open = useContext(OpenFileContext)
-  const { data: listing } = useQuery(libraryQuery(agentId))
-  const file = listing?.files.find((entry) => entry.path === path)
+  const open = useContext(OpenFileContext);
+  const { data: listing } = useQuery(libraryQuery(agentId));
+  const file = listing?.files.find((entry) => entry.path === path);
   // A link to nothing in the library is left as it was written: it may be to somewhere else.
   if (file === undefined) {
     return (
       <a href={href} target="_blank" rel="noreferrer">
         {children}
       </a>
-    )
+    );
   }
   return (
     <Link
@@ -223,25 +219,25 @@ function LibraryLink({
       search={{ file: file.id }}
       title={open === undefined ? "Open in the library" : "Open beside the chat"}
       onClick={(event) => {
-        if (open === undefined) return
-        event.preventDefault()
-        open(file.id)
+        if (open === undefined) return;
+        event.preventDefault();
+        open(file.id);
       }}
     >
       {children}
     </Link>
-  )
+  );
 }
 
 function Anchor({ node: _node, href, children, ...props }: ComponentProps<"a"> & ExtraProps) {
-  const agentId = useContext(AgentIdContext)
-  const path = href === undefined ? undefined : resolveLink("", href)
+  const agentId = useContext(AgentIdContext);
+  const path = href === undefined ? undefined : resolveLink("", href);
   if (href !== undefined && path !== undefined && agentId !== undefined) {
     return (
       <LibraryLink agentId={agentId} path={path} href={href}>
         {children}
       </LibraryLink>
-    )
+    );
   }
   return href?.startsWith("#") ? (
     <a {...props} href={href} onClick={(event) => followHeadingLink(event, href)}>
@@ -251,10 +247,10 @@ function Anchor({ node: _node, href, children, ...props }: ComponentProps<"a"> &
     <a {...props} href={href} target="_blank" rel="noreferrer">
       {children}
     </a>
-  )
+  );
 }
 
-const components: Components = { a: Anchor, img: Image }
+const components: Components = { a: Anchor, img: Image };
 
 /**
  * Assistant text as Markdown. A link opens in a new tab, unless it is to a file of the library
@@ -266,11 +262,9 @@ export const Markdown = memo(function Markdown({
   text,
   writing,
 }: {
-  text: string
+  text: string;
   /** The reply this is part of is still arriving. */
-  writing?: boolean
+  writing?: boolean;
 }) {
-  return (
-    <RichMarkdown text={text} writing={writing} components={components} className="prose-chat" />
-  )
-})
+  return <RichMarkdown text={text} writing={writing} components={components} className="prose-chat" />;
+});

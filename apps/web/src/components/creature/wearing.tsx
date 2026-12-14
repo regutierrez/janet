@@ -1,5 +1,5 @@
-import type { AgentSummary, WearItem, WearSlot } from "@do-computer/protocol"
-import { AgentAvatar } from "@/components/agent-avatar"
+import type { AgentSummary, WearItem, WearSlot } from "@do-computer/protocol";
+import { AgentAvatar } from "@/components/agent-avatar";
 
 /** What each place is called: over a list of the things worn there, and for one of them. */
 export const SLOT_NAMES: Record<WearSlot, { many: string; one: string }> = {
@@ -7,7 +7,7 @@ export const SLOT_NAMES: Record<WearSlot, { many: string; one: string }> = {
   glasses: { many: "Glasses", one: "Glasses" },
   face: { many: "Face", one: "Face" },
   neck: { many: "Neck", one: "Neck" },
-}
+};
 
 /** A creature wearing one thing and nothing else, small: how a thing is shown in a list of them. */
 export function Wearing({
@@ -15,9 +15,9 @@ export function Wearing({
   item,
   className,
 }: {
-  agent: Pick<AgentSummary, "id" | "avatar">
-  item: WearItem | undefined
-  className?: string
+  agent: Pick<AgentSummary, "id" | "avatar">;
+  item: WearItem | undefined;
+  className?: string;
 }) {
   return (
     <AgentAvatar
@@ -28,5 +28,5 @@ export function Wearing({
       quiet
       still
     />
-  )
+  );
 }

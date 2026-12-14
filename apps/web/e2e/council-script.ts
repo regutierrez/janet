@@ -4,19 +4,18 @@
 // and a helper still at work, as a day with a Janet looks.
 
 type Reply = {
-  readonly tools?: readonly { readonly name: string; readonly args: Record<string, unknown> }[]
-  readonly thinking?: string
-  readonly text: string
-  readonly files?: readonly string[]
-}
+  readonly tools?: readonly { readonly name: string; readonly args: Record<string, unknown> }[];
+  readonly thinking?: string;
+  readonly text: string;
+  readonly files?: readonly string[];
+};
 
 export const ASK_TRIP =
-  "Plan a weekend in Lisbon for Mia and me, Oct 17–19. Under €900 all in, walkable, near the river."
+  "Plan a weekend in Lisbon for Mia and me, Oct 17–19. Under €900 all in, walkable, near the river.";
 
-export const ASK_BOOK = "Go with Memmo Alfama. Hold it, and keep an eye on the fare for me."
+export const ASK_BOOK = "Go with Memmo Alfama. Hold it, and keep an eye on the fare for me.";
 
-export const ASK_DINNER =
-  "Also find somewhere for dinner on Saturday with a view. Mia loves seafood."
+export const ASK_DINNER = "Also find somewhere for dinner on Saturday with a view. Mia loves seafood.";
 
 const ITINERARY = `# Lisbon weekend
 
@@ -46,7 +45,7 @@ Memmo Alfama, two nights, €318. A roof terrace over the river, five minutes fr
 
 - Pastéis de Belém before the queue (08:00)
 - Train back to the airport at 13:00
-`
+`;
 
 const CHART = `<!doctype html><html><head><style>
 body{margin:0;font:13px/1.4 system-ui,sans-serif;color:var(--foreground)}
@@ -61,7 +60,7 @@ h2{font-size:13px;font-weight:600;margin:0 0 10px}
 <div class=row><span>Hotel</span><div class="bar b" style="width:36%"></div><span class=n>€318</span></div>
 <div class=row><span>Food</span><div class="bar c" style="width:24%"></div><span class=n>€210</span></div>
 <div class=row><span>Getting around</span><div class="bar d" style="width:6%"></div><span class=n>€48</span></div>
-</body></html>`
+</body></html>`;
 
 export const REPLIES: Record<string, Reply> = {
   [ASK_TRIP]: {
@@ -119,7 +118,7 @@ export const REPLIES: Record<string, Reply> = {
     ],
     text: "On it. A helper is looking at places along the river while we talk; I'll come back with three to choose from.",
   },
-}
+};
 
 /** The other Janets in the sidebar, by name. */
-export const OTHER_DOODS = ["Pico", "Maple", "Otto"]
+export const OTHER_DOODS = ["Pico", "Maple", "Otto"];

@@ -1,30 +1,30 @@
-import { pinned, pinStanding, pinTitle, type ToolPart } from "@do-computer/protocol"
-import { PushPinIcon } from "@phosphor-icons/react"
-import { Link } from "@tanstack/react-router"
-import { useContext } from "react"
-import { Button } from "@/components/ui/button"
-import { usePinning, usePins } from "@/lib/pins"
-import { useCanConfigureAgent, useListedAgent } from "@/lib/workspaces"
-import { AgentIdContext, OpenFileContext } from "./sent-file.tsx"
+import { pinned, pinStanding, pinTitle, type ToolPart } from "@do-computer/protocol";
+import { PushPinIcon } from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
+import { useContext } from "react";
+import { Button } from "@/components/ui/button";
+import { usePinning, usePins } from "@/lib/pins";
+import { useCanConfigureAgent, useListedAgent } from "@/lib/workspaces";
+import { AgentIdContext, OpenFileContext } from "./sent-file.tsx";
 
 /**
  * Something the agent pinned, where it pinned it: what it is, the way to open it, and the way
  * to take the pin off. It says how the pin stands today, not how it stood when it was made.
  */
 export function PinCard({ part }: { part: ToolPart }) {
-  const agentId = useContext(AgentIdContext)
-  return agentId === undefined ? null : <CardOf agentId={agentId} part={part} />
+  const agentId = useContext(AgentIdContext);
+  return agentId === undefined ? null : <CardOf agentId={agentId} part={part} />;
 }
 
 function CardOf({ agentId, part }: { agentId: string; part: ToolPart }) {
-  const then = pinned(part)
-  const open = useContext(OpenFileContext)
-  const name = useListedAgent(agentId)?.name ?? "Your Janet"
-  const pins = usePins(agentId)
-  const canConfigure = useCanConfigureAgent()
-  const { pin, unpin, pending, error } = usePinning(agentId)
-  const now = pinStanding(then, pins)
-  const title = pinTitle(now ?? then.pin, then.file)
+  const then = pinned(part);
+  const open = useContext(OpenFileContext);
+  const name = useListedAgent(agentId)?.name ?? "Your Janet";
+  const pins = usePins(agentId);
+  const canConfigure = useCanConfigureAgent();
+  const { pin, unpin, pending, error } = usePinning(agentId);
+  const now = pinStanding(then, pins);
+  const title = pinTitle(now ?? then.pin, then.file);
   return (
     <div
       role="group"
@@ -63,13 +63,7 @@ function CardOf({ agentId, part }: { agentId: string; part: ToolPart }) {
               <Button
                 variant="outline"
                 size="sm"
-                render={
-                  <Link
-                    to="/a/$agentId/library"
-                    params={{ agentId }}
-                    search={{ file: then.file.id }}
-                  />
-                }
+                render={<Link to="/a/$agentId/library" params={{ agentId }} search={{ file: then.file.id }} />}
               >
                 Open
               </Button>
@@ -79,12 +73,7 @@ function CardOf({ agentId, part }: { agentId: string; part: ToolPart }) {
               </Button>
             )}
             {canConfigure ? (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pending}
-                onClick={() => unpin.mutate(now.fileId)}
-              >
+              <Button variant="outline" size="sm" disabled={pending} onClick={() => unpin.mutate(now.fileId)}>
                 Unpin
               </Button>
             ) : null}
@@ -92,5 +81,5 @@ function CardOf({ agentId, part }: { agentId: string; part: ToolPart }) {
         )}
       </span>
     </div>
-  )
+  );
 }

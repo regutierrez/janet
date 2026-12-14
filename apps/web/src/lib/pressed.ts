@@ -9,15 +9,12 @@
  * given either, however long it is waited for.
  */
 export async function pressedIn(frame: HTMLIFrameElement | null, waitMs = 600): Promise<boolean> {
-  const now = () =>
-    frame !== null &&
-    document.activeElement === frame &&
-    navigator.userActivation?.isActive !== false
-  if (now()) return true
-  const until = performance.now() + waitMs
+  const now = () => frame !== null && document.activeElement === frame && navigator.userActivation?.isActive !== false;
+  if (now()) return true;
+  const until = performance.now() + waitMs;
   while (performance.now() < until) {
-    await new Promise((resolve) => setTimeout(resolve, 20))
-    if (now()) return true
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    if (now()) return true;
   }
-  return false
+  return false;
 }

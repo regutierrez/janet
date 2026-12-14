@@ -1,11 +1,11 @@
-import { execFile } from "node:child_process"
+import { execFile } from "node:child_process";
 
-const MARK = "__DC_PATH__"
+const MARK = "__DC_PATH__";
 
 /** The PATH out of what a shell printed between two marks, whatever else it printed. */
 export function pathBetweenMarks(printed: string): string | undefined {
-  const found = new RegExp(`${MARK}(.*?)${MARK}`, "s").exec(printed)?.[1]?.trim()
-  return found === undefined || found === "" ? undefined : found
+  const found = new RegExp(`${MARK}(.*?)${MARK}`, "s").exec(printed)?.[1]?.trim();
+  return found === undefined || found === "" ? undefined : found;
 }
 
 /**
@@ -18,7 +18,7 @@ export function loginPath(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
 ): Promise<string | undefined> {
-  if (platform === "win32") return Promise.resolve(undefined)
+  if (platform === "win32") return Promise.resolve(undefined);
   return new Promise((resolve) => {
     // A login shell that is also interactive reads everything a terminal would. What it
     // prints on the way is why the PATH is between marks.
@@ -27,6 +27,6 @@ export function loginPath(
       ["-ilc", `echo "${MARK}$PATH${MARK}"`],
       { timeout: 5_000, env },
       (_error, stdout) => resolve(pathBetweenMarks(String(stdout))),
-    )
-  })
+    );
+  });
 }

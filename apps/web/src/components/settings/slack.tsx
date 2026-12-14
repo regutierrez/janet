@@ -1,38 +1,25 @@
-import type { AgentSummary, SlackApp, SlackState } from "@do-computer/protocol"
-import {
-  ArrowSquareOutIcon,
-  CaretLeftIcon,
-  DownloadSimpleIcon,
-  SlackLogoIcon,
-} from "@phosphor-icons/react"
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
-import { useState } from "react"
-import { AgentFace } from "@/components/agent-avatar"
-import { SlackMark } from "@/components/chat/slack-threads"
-import { Loads } from "@/components/loads"
-import { FormPlaceholder } from "@/components/placeholders"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { agentPicture, download } from "@/lib/agent-picture"
-import { client } from "@/lib/client"
-import { slackKey } from "@/lib/collections"
-import { queryClient } from "@/lib/query"
+import type { AgentSummary, SlackApp, SlackState } from "@do-computer/protocol";
+import { ArrowSquareOutIcon, CaretLeftIcon, DownloadSimpleIcon, SlackLogoIcon } from "@phosphor-icons/react";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { AgentFace } from "@/components/agent-avatar";
+import { SlackMark } from "@/components/chat/slack-threads";
+import { Loads } from "@/components/loads";
+import { FormPlaceholder } from "@/components/placeholders";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { agentPicture, download } from "@/lib/agent-picture";
+import { client } from "@/lib/client";
+import { slackKey } from "@/lib/collections";
+import { queryClient } from "@/lib/query";
 
-const good = "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-const heading = "pb-2.5 text-[0.8125rem] font-medium text-muted-foreground"
+const good = "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
+const heading = "pb-2.5 text-[0.8125rem] font-medium text-muted-foreground";
 
 /** One step of putting the agent in Slack: its number, what to do, and what it needs. */
-function Step({
-  number,
-  title,
-  children,
-}: {
-  number: number
-  title: string
-  children: React.ReactNode
-}) {
+function Step({ number, title, children }: { number: number; title: string; children: React.ReactNode }) {
   return (
     <li className="flex gap-3.5">
       <span
@@ -46,7 +33,7 @@ function Step({
         {children}
       </div>
     </li>
-  )
+  );
 }
 
 /**
@@ -60,17 +47,17 @@ function BotPicture({ agent, name }: { agent: AgentSummary; name: string }) {
         name
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-+|-+$/g, "") || "agent"
-      download(await agentPicture(agent.avatar, agent.id, agent.outfit), `${file}.png`)
+          .replace(/^-+|-+$/g, "") || "agent";
+      download(await agentPicture(agent.avatar, agent.id, agent.outfit), `${file}.png`);
     },
-  })
+  });
   return (
     <div className="flex items-center gap-3">
       <AgentFace agent={agent} className="size-10" still />
       <div className="min-w-0 flex-1 text-sm text-muted-foreground">
         <p>
-          To give it {name}'s face, set this picture as the app's icon: on the app's page in Slack,
-          Basic Information, then Display Information.
+          To give it {name}'s face, set this picture as the app's icon: on the app's page in Slack, Basic Information,
+          then Display Information.
         </p>
         {save.isError ? (
           <p role="alert" className="text-destructive">
@@ -83,33 +70,24 @@ function BotPicture({ agent, name }: { agent: AgentSummary; name: string }) {
         Download picture
       </Button>
     </div>
-  )
+  );
 }
 
 /** The three steps, and the box the Slack app's credentials are pasted into. */
-function AddToSlack({
-  agent,
-  name,
-  state,
-}: {
-  agent: AgentSummary
-  name: string
-  state: SlackState
-}) {
-  const agentId = agent.id
-  const [botToken, setBotToken] = useState("")
-  const [signingSecret, setSigningSecret] = useState("")
+function AddToSlack({ agent, name, state }: { agent: AgentSummary; name: string; state: SlackState }) {
+  const agentId = agent.id;
+  const [botToken, setBotToken] = useState("");
+  const [signingSecret, setSigningSecret] = useState("");
   const connect = useMutation({
     mutationFn: () => client.agent(agentId).connectSlack({ botToken, signingSecret }),
     onSuccess: (next) => queryClient.setQueryData(slackKey(agentId), next),
-  })
+  });
   return (
     <>
       <ol className="flex flex-col gap-6">
         <Step number={1} title="Create the Slack app">
           <p className="text-sm text-muted-foreground">
-            Slack's page opens already filled in for {name}. Choose your workspace there and press
-            Create.
+            Slack's page opens already filled in for {name}. Choose your workspace there and press Create.
           </p>
           <Button
             variant="outline"
@@ -124,16 +102,16 @@ function AddToSlack({
         </Step>
         <Step number={2} title="Install it">
           <p className="text-sm text-muted-foreground">
-            On the app's page in Slack, press <b className="font-medium">Install to Workspace</b>.
-            If Slack asks you to verify the address it sends events to, press Verify.
+            On the app's page in Slack, press <b className="font-medium">Install to Workspace</b>. If Slack asks you to
+            verify the address it sends events to, press Verify.
           </p>
         </Step>
         <Step number={3} title="Paste what Slack gives you">
           <form
             className="flex flex-col gap-3"
             onSubmit={(event) => {
-              event.preventDefault()
-              connect.mutate()
+              event.preventDefault();
+              connect.mutate();
             }}
           >
             <div className="grid gap-3 sm:grid-cols-2">
@@ -179,24 +157,24 @@ function AddToSlack({
         Slack sends what is said to <span className="font-mono">{state.eventsUrl}</span>
       </p>
     </>
-  )
+  );
 }
 
 const host = (url: string | null) => {
   try {
-    return url === null ? undefined : new URL(url).host
+    return url === null ? undefined : new URL(url).host;
   } catch {
-    return undefined
+    return undefined;
   }
-}
+};
 
 /** What the agent is in Slack: what it is called there, its picture, and what it does. */
 function InSlack({ agent, name, app }: { agent: AgentSummary; name: string; app: SlackApp }) {
   const remove = useMutation({
     mutationFn: () => client.agent(agent.id).disconnectSlack(),
     onSettled: () => queryClient.invalidateQueries({ queryKey: slackKey(agent.id) }),
-  })
-  const teamHost = host(app.teamUrl)
+  });
+  const teamHost = host(app.teamUrl);
   return (
     <>
       <div>
@@ -254,34 +232,34 @@ function InSlack({ agent, name, app }: { agent: AgentSummary; name: string; app:
           <li className="p-3.5">
             <p className="font-medium">Works for everyone in the Slack workspace</p>
             <p className="text-sm text-muted-foreground">
-              Anyone there can mention {name} or write to it, and it works for them as it does for
-              you here, with everything it knows and can do.
+              Anyone there can mention {name} or write to it, and it works for them as it does for you here, with
+              everything it knows and can do.
             </p>
           </li>
           <li className="p-3.5">
             <p className="font-medium">Writes and reads on its own</p>
             <p className="text-sm text-muted-foreground">
-              From any chat or automation, {name} can read the channels it has been added to and
-              write in them, or to one person. Add it to a channel by typing{" "}
-              <span className="font-mono text-xs">/invite @{app.bot}</span> there.
+              From any chat or automation, {name} can read the channels it has been added to and write in them, or to
+              one person. Add it to a channel by typing <span className="font-mono text-xs">/invite @{app.bot}</span>{" "}
+              there.
             </p>
           </li>
         </ul>
       </section>
     </>
-  )
+  );
 }
 
 function Section({ agent, name }: { agent: AgentSummary; name: string }) {
   const { data: state } = useSuspenseQuery({
     queryKey: slackKey(agent.id),
     queryFn: () => client.agent(agent.id).slack(),
-  })
+  });
   return state.app === null ? (
     <AddToSlack agent={agent} name={name} state={state} />
   ) : (
     <InSlack agent={agent} name={name} app={state.app} />
-  )
+  );
 }
 
 /**
@@ -292,11 +270,11 @@ export function SlackSettings({
   agent,
   onBack,
 }: {
-  agent: AgentSummary
+  agent: AgentSummary;
   /** Back to the connectors, which this page is reached from. */
-  onBack: () => void
+  onBack: () => void;
 }) {
-  const name = agent.name ?? "your Janet"
+  const name = agent.name ?? "your Janet";
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -318,5 +296,5 @@ export function SlackSettings({
         <Section agent={agent} name={name} />
       </Loads>
     </div>
-  )
+  );
 }

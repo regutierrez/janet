@@ -1,10 +1,10 @@
-import { MAX_LOGIN_SITES } from "@do-computer/protocol"
-import { EyeIcon, EyeSlashIcon, PlusIcon, XIcon } from "@phosphor-icons/react"
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { withSite } from "@/lib/passwords"
-import { cn } from "@/lib/utils"
+import { MAX_LOGIN_SITES } from "@do-computer/protocol";
+import { EyeIcon, EyeSlashIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { withSite } from "@/lib/passwords";
+import { cn } from "@/lib/utils";
 
 /**
  * Where a password is typed: hidden as it goes in, with an eye to look at it while it is still
@@ -19,16 +19,16 @@ export function PasswordInput({
   autoFocus,
   className,
 }: {
-  id: string
+  id: string;
   /** What it is called where its eye is named: "Show password". */
-  name: string
-  value: string
-  onChange: (value: string) => void
-  disabled?: boolean
-  autoFocus?: boolean
-  className?: string
+  name: string;
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  autoFocus?: boolean;
+  className?: string;
 }) {
-  const [visible, setVisible] = useState(false)
+  const [visible, setVisible] = useState(false);
   return (
     <div className="relative">
       <Input
@@ -61,7 +61,7 @@ export function PasswordInput({
         {visible ? <EyeSlashIcon /> : <EyeIcon />}
       </Button>
     </div>
-  )
+  );
 }
 
 /**
@@ -78,33 +78,33 @@ export function SitesField({
   onTyped,
   onProblem,
 }: {
-  id: string
-  sites: readonly string[]
+  id: string;
+  sites: readonly string[];
   /** The one that cannot be taken out: the site a Janet asked for the login on. */
-  fixed?: string
+  fixed?: string;
   /** What is typed of a site not yet added. */
-  typed: string
-  disabled?: boolean
-  onSites: (sites: string[]) => void
-  onTyped: (typed: string) => void
+  typed: string;
+  disabled?: boolean;
+  onSites: (sites: string[]) => void;
+  onTyped: (typed: string) => void;
   /** Why what was typed could not be added, or undefined once it could. */
-  onProblem: (problem: string | undefined) => void
+  onProblem: (problem: string | undefined) => void;
 }) {
-  const [adding, setAdding] = useState(false)
-  const full = sites.length >= MAX_LOGIN_SITES
+  const [adding, setAdding] = useState(false);
+  const full = sites.length >= MAX_LOGIN_SITES;
   /** Adds what is typed. Something that is not a site stays in the box, to be put right. */
   const add = (loud: boolean) => {
-    if (typed.trim() === "") return setAdding(false)
-    const added = withSite(sites, typed)
+    if (typed.trim() === "") return setAdding(false);
+    const added = withSite(sites, typed);
     if ("problem" in added) {
-      if (loud) onProblem(added.problem)
-      return
+      if (loud) onProblem(added.problem);
+      return;
     }
-    onProblem(undefined)
-    onSites(added.sites)
-    onTyped("")
-    setAdding(false)
-  }
+    onProblem(undefined);
+    onSites(added.sites);
+    onTyped("");
+    setAdding(false);
+  };
   return (
     <ul aria-labelledby={`${id}-label`} className="flex flex-wrap items-center gap-1.5">
       {sites.map((site) => (
@@ -123,8 +123,8 @@ export function SitesField({
               disabled={disabled}
               className="grid size-5 place-items-center rounded-full text-muted-foreground outline-none hover:bg-background hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40"
               onClick={() => {
-                onProblem(undefined)
-                onSites(sites.filter((each) => each !== site))
+                onProblem(undefined);
+                onSites(sites.filter((each) => each !== site));
               }}
             >
               <XIcon className="size-3" />
@@ -148,19 +148,19 @@ export function SitesField({
             disabled={disabled}
             value={typed}
             onChange={(event) => {
-              onProblem(undefined)
-              onTyped(event.target.value)
+              onProblem(undefined);
+              onTyped(event.target.value);
             }}
             onKeyDown={(event) => {
               if (event.key === "Enter" || event.key === ",") {
                 // Enter adds the site. The login is saved with its own button.
-                event.preventDefault()
-                add(true)
+                event.preventDefault();
+                add(true);
               } else if (event.key === "Escape" && typed !== "") {
-                event.stopPropagation()
-                onProblem(undefined)
-                onTyped("")
-                setAdding(false)
+                event.stopPropagation();
+                onProblem(undefined);
+                onTyped("");
+                setAdding(false);
               }
             }}
             onBlur={() => add(false)}
@@ -181,5 +181,5 @@ export function SitesField({
         </li>
       )}
     </ul>
-  )
+  );
 }

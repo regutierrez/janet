@@ -1,13 +1,13 @@
-import type { ConnectorSummary } from "@do-computer/protocol"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams, useRouter } from "expo-router"
-import { useState } from "react"
-import { ActivityIndicator, StyleSheet } from "react-native"
-import { hostOf, originOf, signIn, STATUS, toolNames, Words, WordsLink } from "@/agent/connectors"
-import { keys, useAgentLive, useAgentSummary } from "@/lib/queries"
-import { useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { confirm, Empty, errorText, haptic, Pill, Row, Screen, Section, tell, Text } from "@/ui"
+import type { ConnectorSummary } from "@do-computer/protocol";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, StyleSheet } from "react-native";
+import { hostOf, originOf, signIn, STATUS, toolNames, Words, WordsLink } from "@/agent/connectors";
+import { keys, useAgentLive, useAgentSummary } from "@/lib/queries";
+import { useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { confirm, Empty, errorText, haptic, Pill, Row, Screen, Section, tell, Text } from "@/ui";
 
 /**
  * Services the agent can use through MCP: each one's tools become tools of the agent. Apps
@@ -20,60 +20,60 @@ export default function Connectors() {
     connected,
     connector_error: failed,
   } = useLocalSearchParams<{
-    agentId: string
+    agentId: string;
     /** In a browser, coming back from a service: which connector was connected. */
-    connected?: string
+    connected?: string;
     /** Coming back from one that did not connect: why not. */
-    connector_error?: string
-  }>()
-  const theme = useTheme()
-  const router = useRouter()
-  const { client, server } = useSession()
-  const queryClient = useQueryClient()
-  useAgentLive(agentId)
-  const agent = useAgentSummary(agentId)
-  const api = client.agent(agentId)
+    connector_error?: string;
+  }>();
+  const theme = useTheme();
+  const router = useRouter();
+  const { client, server } = useSession();
+  const queryClient = useQueryClient();
+  useAgentLive(agentId);
+  const agent = useAgentSummary(agentId);
+  const api = client.agent(agentId);
   const connectors = useQuery({
     queryKey: keys.connectors(agentId),
     queryFn: () => api.connectors(),
-  })
-  const slack = useQuery({ queryKey: keys.slack(agentId), queryFn: () => api.slack() })
-  const [connecting, setConnecting] = useState(false)
-  const [refreshing, setRefreshing] = useState(false)
+  });
+  const slack = useQuery({ queryKey: keys.slack(agentId), queryFn: () => api.slack() });
+  const [connecting, setConnecting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const guide = `${server}/docs/apps`
-  const name = agent?.name ?? "your Janet"
-  const app = slack.data?.app ?? null
-  const justConnected = failed ? undefined : connectors.data?.find((each) => each.id === connected)
+  const guide = `${server}/docs/apps`;
+  const name = agent?.name ?? "your Janet";
+  const app = slack.data?.app ?? null;
+  const justConnected = failed ? undefined : connectors.data?.find((each) => each.id === connected);
 
   const refresh = async () => {
-    setRefreshing(true)
-    await Promise.all([connectors.refetch(), slack.refetch()])
-    setRefreshing(false)
-  }
+    setRefreshing(true);
+    await Promise.all([connectors.refetch(), slack.refetch()]);
+    setRefreshing(false);
+  };
 
   const connectApps = async () => {
-    if (connecting) return
-    setConnecting(true)
+    if (connecting) return;
+    setConnecting(true);
     try {
-      const result = await api.addConnector({ apps: true })
-      void queryClient.invalidateQueries({ queryKey: keys.connectors(agentId) })
-      if (result.authorizationUrl) await signIn(result.authorizationUrl)
-      else haptic.done()
+      const result = await api.addConnector({ apps: true });
+      void queryClient.invalidateQueries({ queryKey: keys.connectors(agentId) });
+      if (result.authorizationUrl) await signIn(result.authorizationUrl);
+      else haptic.done();
     } catch (error) {
-      tell("Apps could not be connected", errorText(error))
+      tell("Apps could not be connected", errorText(error));
     } finally {
-      setConnecting(false)
-      void queryClient.invalidateQueries({ queryKey: keys.connectors(agentId) })
+      setConnecting(false);
+      void queryClient.invalidateQueries({ queryKey: keys.connectors(agentId) });
     }
-  }
+  };
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: "Connectors" }} />
       <Text variant="footnote" tone="ink2" style={styles.intro}>
-        Services your Janet can use, such as a calendar or a task tracker, connected through MCP.
-        Your Janet uses them without asking first, with whatever access you grant.
+        Services your Janet can use, such as a calendar or a task tracker, connected through MCP. Your Janet uses them
+        without asking first, with whatever access you grant.
       </Text>
 
       {failed ? (
@@ -82,11 +82,7 @@ export default function Connectors() {
         </Section>
       ) : justConnected ? (
         <Section>
-          <Row
-            icon={["checkCircle", theme.green]}
-            title={`${justConnected.name} is connected.`}
-            numberOfLines={3}
-          />
+          <Row icon={["checkCircle", theme.green]} title={`${justConnected.name} is connected.`} numberOfLines={3} />
         </Section>
       ) : null}
 
@@ -105,9 +101,8 @@ export default function Connectors() {
               title="Your apps"
               footer={
                 <Words>
-                  You sign in with a Composio account, which is free to make, and then to each
-                  service the first time it is needed. Your Janet asks before it does anything in an
-                  account of yours.{" "}
+                  You sign in with a Composio account, which is free to make, and then to each service the first time it
+                  is needed. Your Janet asks before it does anything in an account of yours.{" "}
                   <WordsLink url={guide}>What you get and how to set it up</WordsLink>
                 </Words>
               }
@@ -149,15 +144,10 @@ export default function Connectors() {
       </Section>
 
       <Section>
-        <Row
-          title="Add a connector"
-          tone="tint"
-          go
-          onPress={() => router.push(`/a/${agentId}/connectors/add`)}
-        />
+        <Row title="Add a connector" tone="tint" go onPress={() => router.push(`/a/${agentId}/connectors/add`)} />
       </Section>
     </Screen>
-  )
+  );
 }
 
 /** One connector as a small group: what it is, how it stands, and what can be done with it. */
@@ -166,84 +156,83 @@ function Connector({
   connector,
   guide,
 }: {
-  agentId: string
-  connector: ConnectorSummary
+  agentId: string;
+  connector: ConnectorSummary;
   /** The guide about Apps. */
-  guide: string
+  guide: string;
 }) {
-  const theme = useTheme()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const api = client.agent(agentId)
-  const key = keys.connectors(agentId)
-  const refresh = () => queryClient.invalidateQueries({ queryKey: key })
-  const [busy, setBusy] = useState<"connect" | "remove">()
-  const status = STATUS[connector.status]
-  const apps = connector.kind === "apps"
+  const theme = useTheme();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const api = client.agent(agentId);
+  const key = keys.connectors(agentId);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: key });
+  const [busy, setBusy] = useState<"connect" | "remove">();
+  const status = STATUS[connector.status];
+  const apps = connector.kind === "apps";
 
   const reconnect = async () => {
-    if (busy !== undefined) return
-    setBusy("connect")
+    if (busy !== undefined) return;
+    setBusy("connect");
     try {
-      const result = await api.reconnectConnector(connector.id)
-      if (result.authorizationUrl) await signIn(result.authorizationUrl)
-      else haptic.done()
+      const result = await api.reconnectConnector(connector.id);
+      if (result.authorizationUrl) await signIn(result.authorizationUrl);
+      else haptic.done();
     } catch (error) {
-      tell(`${connector.name} could not be connected`, errorText(error))
+      tell(`${connector.name} could not be connected`, errorText(error));
     } finally {
-      setBusy(undefined)
-      void refresh()
+      setBusy(undefined);
+      void refresh();
     }
-  }
+  };
 
   const setEnabled = async (enabled: boolean) => {
-    haptic.tap()
+    haptic.tap();
     // Shown at once; asking again then confirms it or puts it back.
     queryClient.setQueryData<ConnectorSummary[]>(key, (kept) =>
       kept?.map((each) => (each.id === connector.id ? { ...each, enabled } : each)),
-    )
+    );
     try {
-      await api.setConnectorEnabled(connector.id, enabled)
+      await api.setConnectorEnabled(connector.id, enabled);
     } catch (error) {
-      tell(`${connector.name} could not be changed`, errorText(error))
+      tell(`${connector.name} could not be changed`, errorText(error));
     } finally {
-      void refresh()
+      void refresh();
     }
-  }
+  };
 
   const remove = async () => {
-    if (busy !== undefined) return
+    if (busy !== undefined) return;
     const sure = await confirm({
       title: `Remove ${connector.name}?`,
       message: "Your Janet can no longer use it.",
       action: "Remove",
-    })
-    if (!sure) return
-    setBusy("remove")
+    });
+    if (!sure) return;
+    setBusy("remove");
     try {
-      await api.removeConnector(connector.id)
-      haptic.done()
+      await api.removeConnector(connector.id);
+      haptic.done();
     } catch (error) {
-      tell(`${connector.name} could not be removed`, errorText(error))
+      tell(`${connector.name} could not be removed`, errorText(error));
     } finally {
-      setBusy(undefined)
-      void refresh()
+      setBusy(undefined);
+      void refresh();
     }
-  }
+  };
 
   const words =
     apps && connector.status === "connected" ? (
       <Words>
-        Ask your Janet for something in Gmail, your calendar, Slack, Notion, GitHub or any other
-        service. The first time, it gives you a link to sign in to that service. It asks before it
-        does anything in an account of yours. Your accounts are kept at{" "}
-        <WordsLink url={originOf(connector.url)}>Composio</WordsLink>, where you can disconnect one.{" "}
-        <WordsLink url={guide}>How Apps works</WordsLink>
+        Ask your Janet for something in Gmail, your calendar, Slack, Notion, GitHub or any other service. The first
+        time, it gives you a link to sign in to that service. It asks before it does anything in an account of yours.
+        Your accounts are kept at <WordsLink url={originOf(connector.url)}>Composio</WordsLink>, where you can
+        disconnect one. <WordsLink url={guide}>How Apps works</WordsLink>
       </Words>
     ) : apps && connector.status === "needs_auth" ? (
       <Words>
-        Sign in with a Composio account, which is free to make. Your Janet then reaches the services
-        you connect there. <WordsLink url={guide}>How Apps works</WordsLink>
+        Sign in with a Composio account, which is free to make. Your Janet then reaches the services you connect there.{" "}
+        <WordsLink url={guide}>How Apps works</WordsLink>
       </Words>
     ) : connector.status === "connected" ? (
       <Words>
@@ -255,7 +244,7 @@ function Connector({
       <Words>Sign in to the service to let your Janet use it.</Words>
     ) : (
       <Words tone="red">{connector.error}</Words>
-    )
+    );
 
   return (
     <Section footer={words}>
@@ -281,11 +270,7 @@ function Connector({
       />
       <Row
         title={
-          connector.status === "needs_auth"
-            ? "Sign in"
-            : connector.status === "connected"
-              ? "Refresh"
-              : "Try again"
+          connector.status === "needs_auth" ? "Sign in" : connector.status === "connected" ? "Refresh" : "Try again"
         }
         tone="tint"
         bold={connector.status !== "connected"}
@@ -305,9 +290,9 @@ function Connector({
         onPress={() => void remove()}
       />
     </Section>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
   intro: { marginHorizontal: 32, marginBottom: 18 },
-})
+});

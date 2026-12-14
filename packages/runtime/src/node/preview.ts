@@ -1,6 +1,6 @@
-import { existsSync } from "node:fs"
-import puppeteer from "puppeteer-core"
-import { type PagePreviewer, PreviewError, previewIn } from "../preview.ts"
+import { existsSync } from "node:fs";
+import puppeteer from "puppeteer-core";
+import { type PagePreviewer, PreviewError, previewIn } from "../preview.ts";
 
 /** Where a Chrome usually is, on the systems a server is run on. */
 const USUAL_PLACES = [
@@ -13,16 +13,16 @@ const USUAL_PLACES = [
   "/Applications/Chromium.app/Contents/MacOS/Chromium",
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
   "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
-]
+];
 
 /** The Chrome on this machine: the one named, or the first that is where one usually is. */
 export function findChrome(named?: string): string | undefined {
-  if (named !== undefined && named !== "") return existsSync(named) ? named : undefined
-  return USUAL_PLACES.find((place) => existsSync(place))
+  if (named !== undefined && named !== "") return existsSync(named) ? named : undefined;
+  return USUAL_PLACES.find((place) => existsSync(place));
 }
 
 /** How many pages are drawn at once: each is a browser of its own. */
-const AT_ONCE = 2
+const AT_ONCE = 2;
 
 /**
  * Previews drawn by a Chrome on this machine. Each is a browser started for it and stopped
@@ -30,13 +30,13 @@ const AT_ONCE = 2
  * nothing for the next.
  */
 export function chromePreviewer(executablePath: string): PagePreviewer {
-  let busy = 0
-  const waiting: (() => void)[] = []
+  let busy = 0;
+  const waiting: (() => void)[] = [];
   return {
     async preview(request) {
-      if (busy >= AT_ONCE) await new Promise<void>((turn) => waiting.push(turn))
-      busy++
-      let browser: Awaited<ReturnType<typeof puppeteer.launch>> | undefined
+      if (busy >= AT_ONCE) await new Promise<void>((turn) => waiting.push(turn));
+      busy++;
+      let browser: Awaited<ReturnType<typeof puppeteer.launch>> | undefined;
       try {
         browser = await puppeteer
           .launch({
@@ -50,14 +50,14 @@ export function chromePreviewer(executablePath: string): PagePreviewer {
           .catch((error: unknown) => {
             throw new PreviewError(
               `The browser on this machine would not start: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`,
-            )
-          })
-        return await previewIn(await browser.newPage(), request)
+            );
+          });
+        return await previewIn(await browser.newPage(), request);
       } finally {
-        await browser?.close().catch(() => {})
-        busy--
-        waiting.shift()?.()
+        await browser?.close().catch(() => {});
+        busy--;
+        waiting.shift()?.();
       }
     },
-  }
+  };
 }

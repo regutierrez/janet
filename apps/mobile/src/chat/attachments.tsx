@@ -4,35 +4,34 @@ import {
   MESSAGE_IMAGE_TYPES,
   type MessageImage,
   pictureSize,
-} from "@do-computer/protocol"
-import { Image } from "expo-image"
-import { ActivityIndicator, Platform, Pressable, ScrollView, View } from "react-native"
-import { radius, useTheme } from "@/lib/theme"
-import { Icon, Text } from "@/ui"
+} from "@do-computer/protocol";
+import { Image } from "expo-image";
+import { ActivityIndicator, Platform, Pressable, ScrollView, View } from "react-native";
+import { radius, useTheme } from "@/lib/theme";
+import { Icon, Text } from "@/ui";
 
 /** Something that goes with the message being written. */
 export type AttachedFile = {
-  id: string
-  name: string
+  id: string;
+  name: string;
   /** Whether it is in the library, and so can be named to the agent as a file. */
-  stored: boolean
+  stored: boolean;
   /** A copy for the agent to look at, where it is a picture small enough to send. */
-  image?: MessageImage
+  image?: MessageImage;
   /** Where a small picture of it can be shown from. */
-  preview?: string
-}
+  preview?: string;
+};
 
 /** A file as a picker hands it over: where it is, and in a browser the file itself. */
 export type Chosen = {
-  uri: string
-  name: string
-  type: string
-  base64?: string | null
-  file?: Blob
-}
+  uri: string;
+  name: string;
+  type: string;
+  base64?: string | null;
+  file?: Blob;
+};
 
-const nameOf = (uri: string, fallback: string) =>
-  uri.split(/[\\/]/).pop()?.split("?")[0] || fallback
+const nameOf = (uri: string, fallback: string) => uri.split(/[\\/]/).pop()?.split("?")[0] || fallback;
 
 /** Why a permission was not given, as the system's settings would have it put right. */
 export class Refused extends Error {}
@@ -42,15 +41,15 @@ export class Refused extends Error {}
  * picker hands back a smaller JPEG, which is both what is saved and what the agent looks at.
  */
 export async function choosePictures(from: "library" | "camera"): Promise<Chosen[]> {
-  const ImagePicker = await import("expo-image-picker")
+  const ImagePicker = await import("expo-image-picker");
   if (from === "camera") {
-    const { granted } = await ImagePicker.requestCameraPermissionsAsync()
-    if (!granted) throw new Refused("Allow the camera for Janet in Settings to take a photo.")
+    const { granted } = await ImagePicker.requestCameraPermissionsAsync();
+    if (!granted) throw new Refused("Allow the camera for Janet in Settings to take a photo.");
   } else if (Platform.OS !== "web") {
-    const { granted } = await ImagePicker.requestMediaLibraryPermissionsAsync()
-    if (!granted) throw new Refused("Allow photos for Janet in Settings to attach one.")
+    const { granted } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!granted) throw new Refused("Allow photos for Janet in Settings to attach one.");
   }
-  const options = { mediaTypes: ["images" as const], quality: 0.6, base64: Platform.OS !== "web" }
+  const options = { mediaTypes: ["images" as const], quality: 0.6, base64: Platform.OS !== "web" };
   const result =
     from === "camera"
       ? await ImagePicker.launchCameraAsync(options)
@@ -58,42 +57,42 @@ export async function choosePictures(from: "library" | "camera"): Promise<Chosen
           ...options,
           allowsMultipleSelection: true,
           selectionLimit: 10,
-        })
-  if (result.canceled) return []
-  const stamp = new Date().toISOString().slice(0, 19).replaceAll(":", "-").replace("T", "_")
+        });
+  if (result.canceled) return [];
+  const stamp = new Date().toISOString().slice(0, 19).replaceAll(":", "-").replace("T", "_");
   return result.assets.map((asset, at) => ({
     uri: asset.uri,
     name: asset.fileName ?? nameOf(asset.uri, `photo-${stamp}${at === 0 ? "" : `-${at + 1}`}.jpg`),
     type: asset.mimeType ?? "image/jpeg",
     base64: asset.base64,
     file: (asset as { file?: Blob }).file,
-  }))
+  }));
 }
 
 /** Choose files with the system's own picker, several at once. */
 export async function chooseFiles(): Promise<Chosen[]> {
-  const DocumentPicker = await import("expo-document-picker")
+  const DocumentPicker = await import("expo-document-picker");
   const result = await DocumentPicker.getDocumentAsync({
     multiple: true,
     copyToCacheDirectory: true,
-  })
-  if (result.canceled) return []
+  });
+  if (result.canceled) return [];
   return result.assets.map((asset) => ({
     uri: asset.uri,
     name: asset.name,
     type: asset.mimeType ?? "application/octet-stream",
     file: (asset as { file?: Blob }).file,
-  }))
+  }));
 }
 
 /** What a chosen file holds, to send to the library. */
 export async function bodyOf(chosen: Chosen): Promise<Blob> {
   // A file on a device and a blob in a browser can both be fetched.
-  return chosen.file ?? (await (await fetch(chosen.uri)).blob())
+  return chosen.file ?? (await (await fetch(chosen.uri)).blob());
 }
 
 /** What one picture may take of a message's allowance, so that a full set still fits. */
-const BUDGET = Math.floor(MAX_MESSAGE_IMAGE_CHARS / MAX_MESSAGE_IMAGES) - 1_000
+const BUDGET = Math.floor(MAX_MESSAGE_IMAGE_CHARS / MAX_MESSAGE_IMAGES) - 1_000;
 
 /** Longest side and JPEG quality to try, as the web app does, within the pixels a model is shown. */
 const ATTEMPTS: readonly (readonly [number, number])[] = [
@@ -104,86 +103,86 @@ const ATTEMPTS: readonly (readonly [number, number])[] = [
   [1024, 0.5],
   [768, 0.5],
   [512, 0.5],
-]
+];
 
 type Canvas = {
-  width: number
-  height: number
+  width: number;
+  height: number;
   getContext(kind: "2d"): {
-    fillStyle: string
-    fillRect(x: number, y: number, w: number, h: number): void
-    drawImage(image: unknown, x: number, y: number, w: number, h: number): void
-  } | null
-  toDataURL(type: string, quality: number): string
-}
+    fillStyle: string;
+    fillRect(x: number, y: number, w: number, h: number): void;
+    drawImage(image: unknown, x: number, y: number, w: number, h: number): void;
+  } | null;
+  toDataURL(type: string, quality: number): string;
+};
 type Page = {
-  createImageBitmap?: (blob: Blob) => Promise<{ width: number; height: number; close(): void }>
-  document?: { createElement(tag: "canvas"): Canvas }
-}
+  createImageBitmap?: (blob: Blob) => Promise<{ width: number; height: number; close(): void }>;
+  document?: { createElement(tag: "canvas"): Canvas };
+};
 
 /** In a browser a picture is drawn smaller on a canvas until it fits, exactly as the web app does. */
 async function scaledInBrowser(blob: Blob): Promise<MessageImage | undefined> {
-  const page = globalThis as unknown as Page
-  if (page.createImageBitmap === undefined || page.document === undefined) return undefined
-  const bitmap = await page.createImageBitmap(blob)
+  const page = globalThis as unknown as Page;
+  if (page.createImageBitmap === undefined || page.document === undefined) return undefined;
+  const bitmap = await page.createImageBitmap(blob);
   try {
-    const canvas = page.document.createElement("canvas")
-    const context = canvas.getContext("2d")
-    if (context === null) return undefined
+    const canvas = page.document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (context === null) return undefined;
     for (const [side, quality] of ATTEMPTS) {
-      const size = pictureSize(bitmap.width, bitmap.height, side)
-      canvas.width = size.width
-      canvas.height = size.height
+      const size = pictureSize(bitmap.width, bitmap.height, side);
+      canvas.width = size.width;
+      canvas.height = size.height;
       // JPEG has no transparency, and what shows through would otherwise be black.
-      context.fillStyle = "#fff"
-      context.fillRect(0, 0, canvas.width, canvas.height)
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-      const url = canvas.toDataURL("image/jpeg", quality)
-      const data = url.slice(url.indexOf(",") + 1)
-      if (data.length <= BUDGET) return { mimeType: "image/jpeg", data }
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const url = canvas.toDataURL("image/jpeg", quality);
+      const data = url.slice(url.indexOf(",") + 1);
+      if (data.length <= BUDGET) return { mimeType: "image/jpeg", data };
     }
-    return undefined
+    return undefined;
   } finally {
-    bitmap.close()
+    bitmap.close();
   }
 }
 
 /** On a device the phone draws a picture smaller until it fits, to the same sizes. */
 async function scaledOnDevice(uri: string): Promise<MessageImage | undefined> {
-  const { ImageManipulator, SaveFormat } = await import("expo-image-manipulator")
-  const whole = await ImageManipulator.manipulate(uri).renderAsync()
+  const { ImageManipulator, SaveFormat } = await import("expo-image-manipulator");
+  const whole = await ImageManipulator.manipulate(uri).renderAsync();
   try {
     for (const [side, quality] of ATTEMPTS) {
-      const drawing = ImageManipulator.manipulate(whole)
-      const size = pictureSize(whole.width, whole.height, side)
-      if (size.width !== whole.width || size.height !== whole.height) drawing.resize(size)
-      const drawn = await drawing.renderAsync()
+      const drawing = ImageManipulator.manipulate(whole);
+      const size = pictureSize(whole.width, whole.height, side);
+      if (size.width !== whole.width || size.height !== whole.height) drawing.resize(size);
+      const drawn = await drawing.renderAsync();
       const { base64 } = await drawn
         .saveAsync({ format: SaveFormat.JPEG, compress: quality, base64: true })
-        .finally(() => drawn.release())
+        .finally(() => drawn.release());
       if (base64 !== undefined && base64.length <= BUDGET) {
-        return { mimeType: "image/jpeg", data: base64 }
+        return { mimeType: "image/jpeg", data: base64 };
       }
     }
-    return undefined
+    return undefined;
   } finally {
     // A photograph drawn in full is a great deal of memory to leave for later.
-    whole.release()
+    whole.release();
   }
 }
 
 /** A picture on a device just as it is, where it is of a kind and a size a message can hold. */
 async function asItIs(chosen: Chosen): Promise<MessageImage | undefined> {
-  if (!(MESSAGE_IMAGE_TYPES as readonly string[]).includes(chosen.type)) return undefined
-  let data = chosen.base64 ?? undefined
+  if (!(MESSAGE_IMAGE_TYPES as readonly string[]).includes(chosen.type)) return undefined;
+  let data = chosen.base64 ?? undefined;
   if (data === undefined) {
-    const FileSystem = await import("expo-file-system/legacy")
-    const info = await FileSystem.getInfoAsync(chosen.uri)
+    const FileSystem = await import("expo-file-system/legacy");
+    const info = await FileSystem.getInfoAsync(chosen.uri);
     // Base64 is a third longer than the file.
-    if (!info.exists || info.size * 1.34 > MAX_MESSAGE_IMAGE_CHARS) return undefined
-    data = await FileSystem.readAsStringAsync(chosen.uri, { encoding: "base64" })
+    if (!info.exists || info.size * 1.34 > MAX_MESSAGE_IMAGE_CHARS) return undefined;
+    data = await FileSystem.readAsStringAsync(chosen.uri, { encoding: "base64" });
   }
-  return data.length <= MAX_MESSAGE_IMAGE_CHARS ? { mimeType: chosen.type, data } : undefined
+  return data.length <= MAX_MESSAGE_IMAGE_CHARS ? { mimeType: chosen.type, data } : undefined;
 }
 
 /**
@@ -192,15 +191,15 @@ async function asItIs(chosen: Chosen): Promise<MessageImage | undefined> {
  * leaves room for the others a message may hold goes as it is, and any other is drawn smaller.
  */
 export async function pictureFor(chosen: Chosen): Promise<MessageImage | undefined> {
-  if (!chosen.type.startsWith("image/")) return undefined
+  if (!chosen.type.startsWith("image/")) return undefined;
   try {
-    if (Platform.OS === "web") return await scaledInBrowser(await bodyOf(chosen))
-    const whole = await asItIs(chosen).catch(() => undefined)
-    if (whole !== undefined && whole.data.length <= BUDGET) return whole
+    if (Platform.OS === "web") return await scaledInBrowser(await bodyOf(chosen));
+    const whole = await asItIs(chosen).catch(() => undefined);
+    if (whole !== undefined && whole.data.length <= BUDGET) return whole;
     // A picture the phone cannot draw is still sent whole, if a message can hold it.
-    return (await scaledOnDevice(chosen.uri).catch(() => undefined)) ?? whole
+    return (await scaledOnDevice(chosen.uri).catch(() => undefined)) ?? whole;
   } catch {
-    return undefined
+    return undefined;
   }
 }
 
@@ -213,27 +212,27 @@ const PASTED_TYPES: Readonly<Record<string, string>> = {
   heic: "image/heic",
   heif: "image/heif",
   tiff: "image/tiff",
-}
+};
 
 /**
  * A picture on the clipboard has no name, or is called "image.png" every time. Each is given
  * the moment it was pasted, so that several can be told apart in the library and by the agent.
  */
 const pastedName = (at: number, extension: string) => {
-  const stamp = new Date().toISOString().slice(0, 19).replaceAll(":", "-").replace("T", "_")
-  return `pasted-${stamp}${at === 0 ? "" : `-${at + 1}`}.${extension}`
-}
+  const stamp = new Date().toISOString().slice(0, 19).replaceAll(":", "-").replace("T", "_");
+  return `pasted-${stamp}${at === 0 ? "" : `-${at + 1}`}.${extension}`;
+};
 
 /** Pictures pasted into the message box on a phone, which hands them over as files it wrote. */
 export function pastedPictures(uris: readonly string[]): Chosen[] {
   return uris.map((uri, at) => {
-    const extension = /\.([a-z0-9]+)$/i.exec(uri)?.[1]?.toLowerCase() ?? "png"
+    const extension = /\.([a-z0-9]+)$/i.exec(uri)?.[1]?.toLowerCase() ?? "png";
     return {
       uri,
       name: pastedName(at, extension),
       type: PASTED_TYPES[extension] ?? "image/png",
-    }
-  })
+    };
+  });
 }
 
 /** Files pasted into the message box in a browser: pictures, and anything else that was copied. */
@@ -245,20 +244,20 @@ export function pastedFiles(files: readonly File[]): Chosen[] {
       : file.name,
     type: file.type || "application/octet-stream",
     file,
-  }))
+  }));
 }
 
 /** The pictures of what is attached that go with the message: as many as a message may hold. */
 export function imagesToSend(attached: readonly AttachedFile[]): MessageImage[] {
-  const images: MessageImage[] = []
-  let chars = 0
+  const images: MessageImage[] = [];
+  let chars = 0;
   for (const file of attached) {
-    if (file.image === undefined || images.length >= MAX_MESSAGE_IMAGES) continue
-    if (chars + file.image.data.length > MAX_MESSAGE_IMAGE_CHARS) continue
-    chars += file.image.data.length
-    images.push(file.image)
+    if (file.image === undefined || images.length >= MAX_MESSAGE_IMAGES) continue;
+    if (chars + file.image.data.length > MAX_MESSAGE_IMAGE_CHARS) continue;
+    chars += file.image.data.length;
+    images.push(file.image);
   }
-  return images
+  return images;
 }
 
 /** What is attached to the message being written, inside the box above the words. */
@@ -268,14 +267,14 @@ export function AttachedFiles({
   note,
   onRemove,
 }: {
-  files: readonly AttachedFile[]
+  files: readonly AttachedFile[];
   /** How many are still on their way to the library. */
-  uploading: number
-  note?: string | undefined
-  onRemove: (id: string) => void
+  uploading: number;
+  note?: string | undefined;
+  onRemove: (id: string) => void;
 }) {
-  const theme = useTheme()
-  if (files.length === 0 && uploading === 0) return null
+  const theme = useTheme();
+  if (files.length === 0 && uploading === 0) return null;
   const remove = (file: AttachedFile, corner: boolean) => (
     <Pressable
       accessibilityRole="button"
@@ -296,7 +295,7 @@ export function AttachedFiles({
     >
       <Icon name="close" size={10} color={theme.card} weight="bold" />
     </Pressable>
-  )
+  );
   return (
     <View style={{ gap: 6, paddingTop: 10 }}>
       <ScrollView
@@ -365,5 +364,5 @@ export function AttachedFiles({
         </Text>
       )}
     </View>
-  )
+  );
 }

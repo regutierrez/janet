@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { withUser } from "@/server/agents"
-import { answerComputerRequest } from "@/server/computers"
+import { createFileRoute } from "@tanstack/react-router";
+import { withUser } from "@/server/agents";
+import { answerComputerRequest } from "@/server/computers";
 
 export const Route = createFileRoute("/api/computers/requests/$requestId")({
   server: {
@@ -9,4 +9,4 @@ export const Route = createFileRoute("/api/computers/requests/$requestId")({
         withUser(request, (user) => answerComputerRequest(user, params.requestId, request)),
     },
   },
-})
+});

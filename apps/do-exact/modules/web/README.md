@@ -274,6 +274,7 @@ React reference capture and the screenshot list. Its prepare step copies the com
 tree, including lazy chunks; copying only the top-level JS files is not enough for rich tags.
 The older creature-only gallery can keep its small mirror because dispatch to rich content
 is lazy, and its three tests are regression-tested separately.
+
 ## Library access hatches
 
 `do-library-download` owns a browser download button. `address` is the short-lived library view

@@ -7,14 +7,11 @@
  * through it would change every object in the process. On Node that process is shared by all
  * users.
  */
-export function own<T>(
-  record: Readonly<Record<string, T>> | undefined,
-  key: string,
-): T | undefined {
-  return record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined
+export function own<T>(record: Readonly<Record<string, T>> | undefined, key: string): T | undefined {
+  return record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
 /** Whether `name` is something every object inherits, and so can never be an id or a name. */
 export function isInherited(name: string): boolean {
-  return name in Object.prototype
+  return name in Object.prototype;
 }

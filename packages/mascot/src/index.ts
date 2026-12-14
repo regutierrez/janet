@@ -13,7 +13,7 @@ export {
   type MascotVariant,
   type Orb,
   type OrbOptions,
-} from "./orb-core.js"
-export { AgentOrbWardrobe, type Gift, type Wardrobe, type WornOutfit } from "./wardrobe.js"
-export { AgentOrbSky, type EggPlace, type Sky, type SkyCore } from "./sky.js"
-export { AgentOrbPortrait, type Island, type Portrait } from "./portrait.js"
+} from "./orb-core.js";
+export { AgentOrbWardrobe, type Gift, type Wardrobe, type WornOutfit } from "./wardrobe.js";
+export { AgentOrbSky, type EggPlace, type Sky, type SkyCore } from "./sky.js";
+export { AgentOrbPortrait, type Island, type Portrait } from "./portrait.js";

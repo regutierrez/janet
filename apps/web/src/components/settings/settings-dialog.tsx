@@ -1,23 +1,23 @@
-import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react"
-import type { ReactNode } from "react"
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
-import { cn } from "@/lib/utils"
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 export type SettingsSection<Id extends string> = {
-  id: Id
-  label: string
-  icon: ReactNode
-}
+  id: Id;
+  label: string;
+  icon: ReactNode;
+};
 
 /** Sections that are listed together, under a few words where they need telling apart. */
 export type SettingsGroup<Id extends string> = {
-  label?: string
-  sections: readonly SettingsSection<Id>[]
-}
+  label?: string;
+  sections: readonly SettingsSection<Id>[];
+};
 
 /** A list's name inside a sentence. "Janets" is a name and keeps its capital. */
-const spoken = (label: string) => (label === "Janets" ? label : label.toLowerCase())
+const spoken = (label: string) => (label === "Janets" ? label : label.toLowerCase());
 
 /**
  * The settings window: whose settings are showing, a list of their sections, and the one that is
@@ -39,23 +39,23 @@ export function SettingsDialog<Id extends string>({
   onList,
   children,
 }: {
-  onClose: () => void
+  onClose: () => void;
   /** The list this was chosen from, inside an agent or a workspace. */
-  back?: { label: string; onClick: () => void } | undefined
+  back?: { label: string; onClick: () => void } | undefined;
   /** A face or a tile, small. */
-  mark: ReactNode
-  name: string
+  mark: ReactNode;
+  name: string;
   /** A few words under the name: whose these are, or where it is. */
-  kind: string
-  groups: readonly SettingsGroup<Id>[]
+  kind: string;
+  groups: readonly SettingsGroup<Id>[];
   /** The section that is open. */
-  section: Id
+  section: Id;
   /** No section was asked for. A narrow screen then shows the list, and not the first of them. */
-  listing: boolean
-  onSection: (section: Id) => void
+  listing: boolean;
+  onSection: (section: Id) => void;
   /** Back from a section to the list, on a narrow screen. */
-  onList: () => void
-  children: ReactNode
+  onList: () => void;
+  children: ReactNode;
 }) {
   return (
     <Dialog open onOpenChange={(next) => (next ? undefined : onClose())}>
@@ -86,22 +86,13 @@ export function SettingsDialog<Id extends string>({
             {mark}
             <div className="min-w-0 leading-tight">
               <DialogTitle className="truncate text-sm font-semibold">{name}</DialogTitle>
-              <DialogDescription className="truncate text-xs text-muted-foreground">
-                {kind}
-              </DialogDescription>
+              <DialogDescription className="truncate text-xs text-muted-foreground">{kind}</DialogDescription>
             </div>
           </div>
           {groups.map((group, index) => (
-            <div
-              key={group.label ?? index}
-              role="group"
-              aria-label={group.label}
-              className="flex flex-col gap-0.5"
-            >
+            <div key={group.label ?? index} role="group" aria-label={group.label} className="flex flex-col gap-0.5">
               {group.label === undefined ? null : (
-                <p className="px-2.5 pt-4 pb-1 text-xs font-medium text-muted-foreground">
-                  {group.label}
-                </p>
+                <p className="px-2.5 pt-4 pb-1 text-xs font-medium text-muted-foreground">{group.label}</p>
               )}
               {group.sections.map((entry) => (
                 <Button
@@ -138,5 +129,5 @@ export function SettingsDialog<Id extends string>({
         </div>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

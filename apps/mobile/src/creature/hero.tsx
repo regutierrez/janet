@@ -1,49 +1,43 @@
-import { hasEverything } from "@do-computer/protocol"
-import { useFocusEffect, useRouter } from "expo-router"
-import { type ReactNode, useCallback, useState } from "react"
-import { View } from "react-native"
-import { useAgentLive, useAgentSummary } from "@/lib/queries"
-import { useAgentAccent, useTheme } from "@/lib/theme"
-import { Button, Icon, Text } from "@/ui"
-import { Pixels } from "./pixels"
-import { useCreatureStage } from "./stage"
-import { boxProgress, useCreature } from "./state"
+import { hasEverything } from "@do-computer/protocol";
+import { useFocusEffect, useRouter } from "expo-router";
+import { type ReactNode, useCallback, useState } from "react";
+import { View } from "react-native";
+import { useAgentLive, useAgentSummary } from "@/lib/queries";
+import { useAgentAccent, useTheme } from "@/lib/theme";
+import { Button, Icon, Text } from "@/ui";
+import { Pixels } from "./pixels";
+import { useCreatureStage } from "./stage";
+import { boxProgress, useCreature } from "./state";
 
 /** The time until its next box, short enough for a button: "7h", "40m". */
 const brief = (nextBoxAt: number | undefined, now: number) => {
-  if (nextBoxAt === undefined) return ""
-  const minutes = Math.max(1, Math.round((nextBoxAt - now) / 60_000))
-  return minutes < 60 ? `${minutes}m` : `${Math.round(minutes / 60)}h`
-}
+  if (nextBoxAt === undefined) return "";
+  const minutes = Math.max(1, Math.round((nextBoxAt - now) / 60_000));
+  return minutes < 60 ? `${minutes}m` : `${Math.round(minutes / 60)}h`;
+};
 
-const capsule = { height: 44, borderRadius: 22, paddingLeft: 12, paddingRight: 15 } as const
+const capsule = { height: 44, borderRadius: 22, paddingLeft: 12, paddingRight: 15 } as const;
 
 /** The agent's creature, large, that can be stroked, with its Treat, Box and Wardrobe buttons under it. */
-export function CreatureHero({
-  agentId,
-  size = 196,
-}: {
-  agentId: string
-  size?: number
-}): ReactNode {
-  const theme = useTheme()
-  const router = useRouter()
-  const agent = useAgentSummary(agentId)
-  useAgentLive(agentId)
-  const accent = useAgentAccent(agent)
-  const hatched = agent?.hatched === true
-  const creature = useCreature(agentId, hatched)
-  const { stage, kind, busy, give } = useCreatureStage({ agent, creature, size })
+export function CreatureHero({ agentId, size = 196 }: { agentId: string; size?: number }): ReactNode {
+  const theme = useTheme();
+  const router = useRouter();
+  const agent = useAgentSummary(agentId);
+  useAgentLive(agentId);
+  const accent = useAgentAccent(agent);
+  const hatched = agent?.hatched === true;
+  const creature = useCreature(agentId, hatched);
+  const { stage, kind, busy, give } = useCreatureStage({ agent, creature, size });
   // The time left is read when the page is come to, and not kept ticking.
-  const [now, setNow] = useState(() => Date.now())
-  useFocusEffect(useCallback(() => setNow(Date.now()), []))
+  const [now, setNow] = useState(() => Date.now());
+  useFocusEffect(useCallback(() => setNow(Date.now()), []));
 
-  const name = agent?.name ?? "it"
-  const boxes = creature?.boxes ?? 0
+  const name = agent?.name ?? "it";
+  const boxes = creature?.boxes ?? 0;
   const coming =
     creature !== undefined && hasEverything(creature.owned)
       ? `${name} has found everything there is`
-      : `${name}'s next box turns up in about ${boxProgress(creature ?? {}, now).left}`
+      : `${name}'s next box turns up in about ${boxProgress(creature ?? {}, now).left}`;
   return (
     <View style={{ alignItems: "center" }}>
       {stage}
@@ -76,11 +70,7 @@ export function CreatureHero({
             size="medium"
             style={capsule}
             accessibilityLabel={
-              boxes > 1
-                ? `Open one of ${name}'s ${boxes} boxes`
-                : boxes === 1
-                  ? `Open ${name}'s box`
-                  : coming
+              boxes > 1 ? `Open one of ${name}'s ${boxes} boxes` : boxes === 1 ? `Open ${name}'s box` : coming
             }
             disabled={boxes === 0}
             onPress={() => router.push(`/a/${agentId}/box`)}
@@ -126,5 +116,5 @@ export function CreatureHero({
         </View>
       )}
     </View>
-  )
+  );
 }

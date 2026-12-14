@@ -1,11 +1,11 @@
-import type { ExpoConfig } from "expo/config"
+import type { ExpoConfig } from "expo/config";
 
 /**
  * The Expo project this app's builds belong to. A notification reaches a phone through it, so a
  * build with no project is never notified. A build of your own names its own, which `eas init`
  * makes, in EAS_PROJECT_ID.
  */
-const projectId = process.env.EAS_PROJECT_ID || "d401399e-0f96-4117-9852-77e5969e3360"
+const projectId = process.env.EAS_PROJECT_ID || "d401399e-0f96-4117-9852-77e5969e3360";
 
 const config: ExpoConfig = {
   name: "Janet",
@@ -21,8 +21,7 @@ const config: ExpoConfig = {
     supportsTablet: true,
     bundleIdentifier: "computer.do.app",
     infoPlist: {
-      NSMicrophoneUsageDescription:
-        "Used to dictate messages to your Janet and to talk with it on a call.",
+      NSMicrophoneUsageDescription: "Used to dictate messages to your Janet and to talk with it on a call.",
       ITSAppUsesNonExemptEncryption: false,
     },
   },
@@ -42,8 +41,7 @@ const config: ExpoConfig = {
     [
       "expo-audio",
       {
-        microphonePermission:
-          "Used to dictate messages to your Janet and to talk with it on a call.",
+        microphonePermission: "Used to dictate messages to your Janet and to talk with it on a call.",
       },
     ],
     "expo-notifications",
@@ -70,6 +68,6 @@ const config: ExpoConfig = {
     ],
     "expo-web-browser",
   ],
-}
+};
 
-export default config
+export default config;

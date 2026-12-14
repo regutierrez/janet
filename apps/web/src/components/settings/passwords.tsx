@@ -1,38 +1,32 @@
-import type { SavedLogin, WorkspaceSummary } from "@do-computer/protocol"
-import { DotsThreeIcon, LockIcon, PlusIcon } from "@phosphor-icons/react"
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
-import { useState } from "react"
-import { useConfirm } from "@/components/confirm"
-import { Loads } from "@/components/loads"
-import { PasswordInput, SitesField } from "@/components/login-fields"
-import { CardsPlaceholder } from "@/components/placeholders"
-import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import type { SavedLogin, WorkspaceSummary } from "@do-computer/protocol";
+import { DotsThreeIcon, LockIcon, PlusIcon } from "@phosphor-icons/react";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useConfirm } from "@/components/confirm";
+import { Loads } from "@/components/loads";
+import { PasswordInput, SitesField } from "@/components/login-fields";
+import { CardsPlaceholder } from "@/components/placeholders";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { client } from "@/lib/client"
-import { savedLoginsKey } from "@/lib/collections"
-import { loginToSend, usedWords } from "@/lib/passwords"
-import { queryClient } from "@/lib/query"
-import { CardsSettings } from "./cards.tsx"
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { client } from "@/lib/client";
+import { savedLoginsKey } from "@/lib/collections";
+import { loginToSend, usedWords } from "@/lib/passwords";
+import { queryClient } from "@/lib/query";
+import { CardsSettings } from "./cards.tsx";
 
 /**
  * What is being done to the workspace's logins in a window over the list: one added, or one of
  * them given a new password or other sites.
  */
-type Editing = { what: "add" } | { what: "password" | "change"; login: SavedLogin }
+type Editing = { what: "add" } | { what: "password" | "change"; login: SavedLogin };
 
 /**
  * The window a login is typed in. Adding one asks for all of it; replacing its password asks
@@ -45,39 +39,39 @@ function LoginDialog({
   editing,
   onClose,
 }: {
-  workspaceId: string
-  editing: Editing
-  onClose: () => void
+  workspaceId: string;
+  editing: Editing;
+  onClose: () => void;
 }) {
-  const login = editing.what === "add" ? undefined : editing.login
-  const [name, setName] = useState(login?.name ?? "")
-  const [username, setUsername] = useState(login?.username ?? "")
-  const [password, setPassword] = useState("")
-  const [sites, setSites] = useState<string[]>(login?.sites ?? [])
-  const [site, setSite] = useState("")
-  const [problem, setProblem] = useState<string>()
+  const login = editing.what === "add" ? undefined : editing.login;
+  const [name, setName] = useState(login?.name ?? "");
+  const [username, setUsername] = useState(login?.username ?? "");
+  const [password, setPassword] = useState("");
+  const [sites, setSites] = useState<string[]>(login?.sites ?? []);
+  const [site, setSite] = useState("");
+  const [problem, setProblem] = useState<string>();
   const save = useMutation({
     mutationFn: (send: () => Promise<SavedLogin>) => send(),
     onSuccess: async () => {
-      setPassword("")
-      await queryClient.invalidateQueries({ queryKey: savedLoginsKey(workspaceId) })
-      onClose()
+      setPassword("");
+      await queryClient.invalidateQueries({ queryKey: savedLoginsKey(workspaceId) });
+      onClose();
     },
-  })
+  });
   /** Leaves without saving, and with nothing of a password that was typed. */
   const close = () => {
-    setPassword("")
-    onClose()
-  }
-  const busy = save.isPending
-  const error = problem ?? save.error?.message
+    setPassword("");
+    onClose();
+  };
+  const busy = save.isPending;
+  const error = problem ?? save.error?.message;
   const typing = <T,>(set: (value: T) => void) => {
     return (value: T) => {
-      setProblem(undefined)
-      save.reset()
-      set(value)
-    }
-  }
+      setProblem(undefined);
+      save.reset();
+      set(value);
+    };
+  };
   const [title, description] =
     editing.what === "add"
       ? [
@@ -89,12 +83,12 @@ function LoginDialog({
             `Replace the password of ${editing.login.name}`,
             `The one kept for ${editing.login.username} is replaced by what you type. It is not shown again.`,
           ]
-        : [`Change ${editing.login.name}`, "Its password stays as it is."]
+        : [`Change ${editing.login.name}`, "Its password stays as it is."];
   return (
     <Dialog
       open
       onOpenChange={(next) => {
-        if (!next) close()
+        if (!next) close();
       }}
     >
       <DialogContent showCloseButton={false} className="gap-5 sm:max-w-md">
@@ -106,22 +100,20 @@ function LoginDialog({
           className="flex flex-col gap-4"
           autoComplete="off"
           onSubmit={(event) => {
-            event.preventDefault()
-            const api = client.workspace(workspaceId)
+            event.preventDefault();
+            const api = client.workspace(workspaceId);
             // What cannot be saved is said here, before anything is sent.
             if (editing.what === "add") {
-              const sent = loginToSend({ name, username, password, sites, site })
-              if ("problem" in sent) return setProblem(sent.problem)
-              const { login } = sent
-              return save.mutate(() => api.saveLogin({ ...login, sites: login.sites ?? [] }))
+              const sent = loginToSend({ name, username, password, sites, site });
+              if ("problem" in sent) return setProblem(sent.problem);
+              const { login } = sent;
+              return save.mutate(() => api.saveLogin({ ...login, sites: login.sites ?? [] }));
             }
             const sent =
-              editing.what === "password"
-                ? loginToSend({ password })
-                : loginToSend({ name, username, sites, site })
-            if ("problem" in sent) return setProblem(sent.problem)
-            const { login } = sent
-            save.mutate(() => api.changeSavedLogin(editing.login.id, login))
+              editing.what === "password" ? loginToSend({ password }) : loginToSend({ name, username, sites, site });
+            if ("problem" in sent) return setProblem(sent.problem);
+            const { login } = sent;
+            save.mutate(() => api.changeSavedLogin(editing.login.id, login));
           }}
         >
           {editing.what === "password" ? null : (
@@ -160,9 +152,7 @@ function LoginDialog({
           )}
           {editing.what === "change" ? null : (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="login-password">
-                {editing.what === "password" ? "New password" : "Password"}
-              </Label>
+              <Label htmlFor="login-password">{editing.what === "password" ? "New password" : "Password"}</Label>
               <PasswordInput
                 id="login-password"
                 name="password"
@@ -188,8 +178,8 @@ function LoginDialog({
                 onProblem={setProblem}
               />
               <p className="text-xs text-muted-foreground">
-                It is typed on these sites and the ones under them, such as app.example.com for
-                example.com, and nowhere else.
+                It is typed on these sites and the ones under them, such as app.example.com for example.com, and nowhere
+                else.
               </p>
             </div>
           )}
@@ -209,7 +199,7 @@ function LoginDialog({
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
 
 function LoginRow({
@@ -218,10 +208,10 @@ function LoginRow({
   onEdit,
   onRemove,
 }: {
-  login: SavedLogin
-  busy: boolean
-  onEdit: (what: "password" | "change") => void
-  onRemove: () => void
+  login: SavedLogin;
+  busy: boolean;
+  onEdit: (what: "password" | "change") => void;
+  onRemove: () => void;
 }) {
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3.5">
@@ -238,9 +228,7 @@ function LoginRow({
           {login.username} · <span className="font-mono">{login.sites.join(", ")}</span>
         </p>
         {login.unreadable ? (
-          <p className="text-xs text-destructive">
-            Its password can no longer be read: give it again
-          </p>
+          <p className="text-xs text-destructive">Its password can no longer be read: give it again</p>
         ) : (
           <p className="text-xs text-muted-foreground">{usedWords(login)}</p>
         )}
@@ -265,46 +253,36 @@ function LoginRow({
           <DotsThreeIcon weight="bold" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-auto">
-          <DropdownMenuItem onClick={() => onEdit("password")}>
-            Replace the password
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onEdit("change")}>
-            Change its name or sites
-          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => onEdit("password")}>Replace the password</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => onEdit("change")}>Change its name or sites</DropdownMenuItem>
           <DropdownMenuItem variant="destructive" onClick={onRemove}>
             Remove
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </li>
-  )
+  );
 }
 
 /** The logins themselves, which wait for the workspace to list them. */
-function LoginList({
-  workspace,
-  onEdit,
-}: {
-  workspace: WorkspaceSummary
-  onEdit: (editing: Editing) => void
-}) {
+function LoginList({ workspace, onEdit }: { workspace: WorkspaceSummary; onEdit: (editing: Editing) => void }) {
   const { data: logins } = useSuspenseQuery({
     queryKey: savedLoginsKey(workspace.id),
     queryFn: () => client.workspace(workspace.id).savedLogins(),
-  })
-  const [confirm, confirming] = useConfirm()
+  });
+  const [confirm, confirming] = useConfirm();
   const remove = useMutation({
     mutationFn: (loginId: string) => client.workspace(workspace.id).removeSavedLogin(loginId),
     onSettled: () => queryClient.invalidateQueries({ queryKey: savedLoginsKey(workspace.id) }),
-  })
+  });
   if (logins.length === 0) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed p-4">
         <div>
           <h3 className="text-sm font-medium">No logins yet</h3>
           <p className="text-sm text-muted-foreground">
-            Add one here, or wait for a Janet to ask: when a site wants it to sign in and it has no
-            login for it, it asks you for one in the chat.
+            Add one here, or wait for a Janet to ask: when a site wants it to sign in and it has no login for it, it
+            asks you for one in the chat.
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={() => onEdit({ what: "add" })}>
@@ -312,7 +290,7 @@ function LoginList({
           Add a login
         </Button>
       </div>
-    )
+    );
   }
   return (
     <>
@@ -326,12 +304,11 @@ function LoginList({
             onRemove={async () => {
               const agreed = await confirm({
                 title: `Remove ${login.name}?`,
-                description:
-                  "Its password is deleted, and no Janet of this workspace can sign in with it any more.",
+                description: "Its password is deleted, and no Janet of this workspace can sign in with it any more.",
                 action: "Remove",
                 destructive: true,
-              })
-              if (agreed) remove.mutate(login.id)
+              });
+              if (agreed) remove.mutate(login.id);
             }}
           />
         ))}
@@ -343,7 +320,7 @@ function LoginList({
       ) : null}
       {confirming}
     </>
-  )
+  );
 }
 
 /**
@@ -351,7 +328,7 @@ function LoginList({
  * without seeing it, and nobody is shown a password here: one can be replaced or removed.
  */
 function LoginsSettings({ workspace }: { workspace: WorkspaceSummary }) {
-  const [editing, setEditing] = useState<Editing>()
+  const [editing, setEditing] = useState<Editing>();
   return (
     <div className="flex flex-col gap-6">
       {/* The button sits beside the last of the words, below the window's own way out. */}
@@ -359,8 +336,8 @@ function LoginsSettings({ workspace }: { workspace: WorkspaceSummary }) {
         <div className="min-w-0 flex-1 basis-64">
           <h2 className="text-lg font-semibold tracking-tight">Passwords</h2>
           <p className="text-sm text-muted-foreground">
-            Logins the Janets of this workspace can sign in with. A Janet uses one without seeing it,
-            and only on the sites it is for.
+            Logins the Janets of this workspace can sign in with. A Janet uses one without seeing it, and only on the
+            sites it is for.
           </p>
         </div>
         <Button size="sm" className="shrink-0" onClick={() => setEditing({ what: "add" })}>
@@ -374,9 +351,8 @@ function LoginsSettings({ workspace }: { workspace: WorkspaceSummary }) {
       <p className="flex items-start gap-2 text-xs text-muted-foreground">
         <LockIcon className="mt-0.5 size-3.5 shrink-0" />
         <span>
-          Kept encrypted by Janet. A password can be replaced or removed here, and never shown
-          again, to you or to a Janet. Whether a Janet asks before using one is set under its
-          Permissions.
+          Kept encrypted by Janet. A password can be replaced or removed here, and never shown again, to you or to a
+          Janet. Whether a Janet asks before using one is set under its Permissions.
         </span>
       </p>
       {editing === undefined ? null : (
@@ -389,7 +365,7 @@ function LoginsSettings({ workspace }: { workspace: WorkspaceSummary }) {
         />
       )}
     </div>
-  )
+  );
 }
 
 /**
@@ -402,5 +378,5 @@ export function PasswordsSettings({ workspace }: { workspace: WorkspaceSummary }
       {workspace.savedLogins ? <LoginsSettings workspace={workspace} /> : null}
       {workspace.savedCards ? <CardsSettings workspace={workspace} /> : null}
     </div>
-  )
+  );
 }

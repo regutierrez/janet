@@ -10,20 +10,16 @@ import {
   JANET_PRIME_NAME,
   PAIRED_COMPUTER,
   type WorkspaceSummary,
-} from "@do-computer/protocol"
-import { ArrowsClockwiseIcon, CopyIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react"
-import { useMutation, useQuery } from "@tanstack/react-query"
-import { Fragment, useRef, useState } from "react"
-import { AgentFace } from "@/components/agent-avatar"
-import {
-  ComputerRequestCard,
-  useAgentsById,
-  useComputerRequests,
-} from "@/components/computer-requests"
-import { ComputerPicker } from "@/components/computer-picker"
-import { useConfirm } from "@/components/confirm"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+} from "@do-computer/protocol";
+import { ArrowsClockwiseIcon, CopyIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Fragment, useRef, useState } from "react";
+import { AgentFace } from "@/components/agent-avatar";
+import { ComputerRequestCard, useAgentsById, useComputerRequests } from "@/components/computer-requests";
+import { ComputerPicker } from "@/components/computer-picker";
+import { useConfirm } from "@/components/confirm";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardAction,
@@ -32,39 +28,32 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
+} from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { CardsPlaceholder } from "@/components/placeholders"
-import { client } from "@/lib/client"
-import { computerKindsKey, computersKey } from "@/lib/collections"
-import { queryClient } from "@/lib/query"
-import { cn } from "@/lib/utils"
-import { useWorkspaces, workspaceOptionsKey } from "@/lib/workspaces"
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CardsPlaceholder } from "@/components/placeholders";
+import { client } from "@/lib/client";
+import { computerKindsKey, computersKey } from "@/lib/collections";
+import { queryClient } from "@/lib/query";
+import { cn } from "@/lib/utils";
+import { useWorkspaces, workspaceOptionsKey } from "@/lib/workspaces";
 
-const PLATFORMS: Record<string, string> = { darwin: "macOS", linux: "Linux", win32: "Windows" }
+const PLATFORMS: Record<string, string> = { darwin: "macOS", linux: "Linux", win32: "Windows" };
 
 function ago(at: number): string {
-  const minutes = Math.round((Date.now() - at) / 60_000)
-  if (minutes < 1) return "just now"
-  if (minutes < 60) return `${minutes} min ago`
-  const hours = Math.round(minutes / 60)
-  return hours < 48 ? `${hours} h ago` : `${Math.round(hours / 24)} days ago`
+  const minutes = Math.round((Date.now() - at) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  return hours < 48 ? `${hours} h ago` : `${Math.round(hours / 24)} days ago`;
 }
 
 function ComputerCard({
@@ -75,60 +64,58 @@ function ComputerCard({
   agents,
   kinds,
 }: {
-  computer: ComputerSummary
-  meId: string
+  computer: ComputerSummary;
+  meId: string;
   /** The agent on screen, which is offered first. */
-  agentId: string | undefined
-  workspaces: readonly WorkspaceSummary[]
-  agents: ReadonlyMap<string, AgentSummary>
+  agentId: string | undefined;
+  workspaces: readonly WorkspaceSummary[];
+  agents: ReadonlyMap<string, AgentSummary>;
   /** The kinds of machine this server makes, for what to call one. */
-  kinds: readonly ComputerKind[]
+  kinds: readonly ComputerKind[];
 }) {
-  const settled = () => queryClient.invalidateQueries({ queryKey: computersKey })
+  const settled = () => queryClient.invalidateQueries({ queryKey: computersKey });
   const remove = useMutation({
     mutationFn: () => client.removeComputer(computer.id),
     onSettled: settled,
-  })
+  });
   const move = useMutation({
     mutationFn: (workspaceId: string) => client.moveComputer(computer.id, workspaceId),
     onSettled: settled,
-  })
+  });
   const connect = useMutation({
     mutationFn: (agentId: string) => client.connectComputer(computer.id, agentId),
     onSettled: settled,
-  })
+  });
   const disconnect = useMutation({
     mutationFn: (agentId: string) => client.disconnectComputer(computer.id, agentId),
     onSettled: settled,
-  })
+  });
   const update = useMutation({
     mutationFn: () => client.updateComputerDaemon(computer.id),
     onSettled: settled,
-  })
+  });
   const share = useMutation({
-    mutationFn: (access: ComputerSummary["access"]) =>
-      client.setComputerAccess(computer.id, access),
+    mutationFn: (access: ComputerSummary["access"]) => client.setComputerAccess(computer.id, access),
     onSettled: settled,
-  })
+  });
   // A machine the app made for a workspace, as opposed to one somebody paired.
-  const machine = computer.kind !== PAIRED_COMPUTER
+  const machine = computer.kind !== PAIRED_COMPUTER;
   // Agents are connected one by one to a paired computer, and to a machine that is not open to
   // all of them. A machine that cannot be shared keeps the one agent it was made for.
-  const chosen = machine ? computer.shareable && computer.access === "chosen" : true
-  const personal = isPersonalWorkspace(computer.workspaceId)
-  const mine = computer.pairedBy.id === meId
-  const team = workspaces.find((workspace) => workspace.id === computer.workspaceId)
-  const teams = workspaces.filter((workspace) => workspace.kind === "team")
-  const household = workspaces.find((workspace) => workspace.id === HOUSEHOLD_WORKSPACE_ID)
-  const managesPrime = isHouseholdAdmin(household)
+  const chosen = machine ? computer.shareable && computer.access === "chosen" : true;
+  const personal = isPersonalWorkspace(computer.workspaceId);
+  const mine = computer.pairedBy.id === meId;
+  const team = workspaces.find((workspace) => workspace.id === computer.workspaceId);
+  const teams = workspaces.filter((workspace) => workspace.kind === "team");
+  const household = workspaces.find((workspace) => workspace.id === HOUSEHOLD_WORKSPACE_ID);
+  const managesPrime = isHouseholdAdmin(household);
   // Even an open Household machine needs an explicit grant for Prime.
-  const householdMachine =
-    machine && computer.shareable && computer.workspaceId === HOUSEHOLD_WORKSPACE_ID
-  const connectedPrime = computer.agentIds.includes(JANET_PRIME_ID)
+  const householdMachine = machine && computer.shareable && computer.workspaceId === HOUSEHOLD_WORKSPACE_ID;
+  const connectedPrime = computer.agentIds.includes(JANET_PRIME_ID);
   const everyone =
     householdMachine && !connectedPrime
       ? `Every Janet except ${JANET_PRIME_NAME}`
-      : `Every Janet in ${personal ? "your workspace" : (team?.name ?? "the team")}`
+      : `Every Janet in ${personal ? "your workspace" : (team?.name ?? "the team")}`;
   // One's own computer serves any agent one can use; a team's, and any machine, serves the
   // agents of its workspace.
   const connectable =
@@ -141,30 +128,28 @@ function ComputerCard({
               ((personal && !machine) || agent.workspaceId === computer.workspaceId),
           )
           .sort((a, b) => Number(b.id === agentId) - Number(a.id === agentId))
-      : []
-  const problem = [remove, move, connect, disconnect, share, update].find(
-    (mutation) => mutation.isError,
-  )?.error
+      : [];
+  const problem = [remove, move, connect, disconnect, share, update].find((mutation) => mutation.isError)?.error;
   const busy =
     move.isPending ||
     connect.isPending ||
     disconnect.isPending ||
     remove.isPending ||
     share.isPending ||
-    update.isPending
+    update.isPending;
   // A daemon from before daemons kept themselves up to date. It can be replaced from here by
   // whoever may remove the computer, unless it is read-only and so runs nothing it is sent.
-  const stale = !machine && computer.online && computer.daemon === "outdated"
-  const updatable = stale && computer.canManage && !computer.readOnly
-  const [confirm, confirming] = useConfirm()
+  const stale = !machine && computer.online && computer.daemon === "outdated";
+  const updatable = stale && computer.canManage && !computer.readOnly;
+  const [confirm, confirming] = useConfirm();
   const owners = workspaces.map((workspace) => ({
     value: workspace.id,
     label: workspace.kind === "personal" ? "You" : workspace.name,
-  }))
+  }));
   const open = [
     { value: "open", label: everyone },
     { value: "chosen", label: "Chosen Janets" },
-  ]
+  ];
   return (
     <li>
       <Card>
@@ -197,10 +182,7 @@ function ComputerCard({
                 )}
               >
                 <span
-                  className={cn(
-                    "size-1.5 rounded-full",
-                    computer.online ? "bg-emerald-500" : "bg-muted-foreground",
-                  )}
+                  className={cn("size-1.5 rounded-full", computer.online ? "bg-emerald-500" : "bg-muted-foreground")}
                 />
                 {computer.online ? "Online" : "Offline"}
               </Badge>
@@ -212,18 +194,12 @@ function ComputerCard({
           <dl className="grid grid-cols-[5.5rem_1fr] items-center gap-x-3 gap-y-2.5 text-sm">
             {!machine &&
               (["screen", "browser"] as const).map((what) => {
-                const reported =
-                  what === "screen" ? computer.screenAdapter : computer.browserAdapter
-                const adapter = reported && boundedAdapterStatus(reported)
+                const reported = what === "screen" ? computer.screenAdapter : computer.browserAdapter;
+                const adapter = reported && boundedAdapterStatus(reported);
                 return (
                   <Fragment key={what}>
-                    <dt className="text-muted-foreground">
-                      {what === "screen" ? "Screen" : "Browser"}
-                    </dt>
-                    <dd
-                      className="min-w-0"
-                      title="Last reported by the runner; offline diagnostics may be stale."
-                    >
+                    <dt className="text-muted-foreground">{what === "screen" ? "Screen" : "Browser"}</dt>
+                    <dd className="min-w-0" title="Last reported by the runner; offline diagnostics may be stale.">
                       {adapter ? (
                         <>
                           <span className="font-mono text-xs">{adapter.name}</span>{" "}
@@ -238,9 +214,7 @@ function ComputerCard({
                             }
                           </Badge>
                           {adapter.tools?.length ? (
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              {adapter.tools.join(" / ")}
-                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">{adapter.tools.join(" / ")}</p>
                           ) : null}
                           {adapter.reason ? (
                             <p className="mt-1 text-xs text-muted-foreground">{adapter.reason}</p>
@@ -248,14 +222,12 @@ function ComputerCard({
                         </>
                       ) : (
                         <span className="text-muted-foreground">
-                          {computer[what]
-                            ? "Enabled (legacy runner)"
-                            : "Not reported by this runner"}
+                          {computer[what] ? "Enabled (legacy runner)" : "Not reported by this runner"}
                         </span>
                       )}
                     </dd>
                   </Fragment>
-                )
+                );
               })}
             <dt className="text-muted-foreground">Belongs to</dt>
             <dd className="min-w-0">
@@ -266,11 +238,11 @@ function ComputerCard({
                   value={computer.workspaceId}
                   disabled={busy}
                   onValueChange={async (next) => {
-                    const to = workspaces.find((workspace) => workspace.id === next)
-                    if (to === undefined || to.id === computer.workspaceId) return
+                    const to = workspaces.find((workspace) => workspace.id === next);
+                    if (to === undefined || to.id === computer.workspaceId) return;
                     const losing = computer.agentIds.filter(
                       (id) => to.kind === "team" && agents.get(id)?.workspaceId !== to.id,
-                    )
+                    );
                     if (
                       losing.length > 0 &&
                       !(await confirm({
@@ -279,16 +251,12 @@ function ComputerCard({
                         action: `Give to ${to.name}`,
                       }))
                     ) {
-                      return
+                      return;
                     }
-                    move.mutate(to.id)
+                    move.mutate(to.id);
                   }}
                 >
-                  <SelectTrigger
-                    size="sm"
-                    aria-label={`Who ${computer.name} belongs to`}
-                    className="max-w-full"
-                  >
+                  <SelectTrigger size="sm" aria-label={`Who ${computer.name} belongs to`} className="max-w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -323,11 +291,7 @@ function ComputerCard({
                     disabled={busy || (!managesPrime && connectedPrime)}
                     onValueChange={(next) => share.mutate(next === "open" ? "open" : "chosen")}
                   >
-                    <SelectTrigger
-                      size="sm"
-                      aria-label={`Who can use ${computer.name}`}
-                      className="max-w-full"
-                    >
+                    <SelectTrigger size="sm" aria-label={`Who can use ${computer.name}`} className="max-w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -346,14 +310,12 @@ function ComputerCard({
             <dt className="self-start pt-1 text-muted-foreground">Janets</dt>
             <dd className="flex min-w-0 flex-wrap items-center gap-1.5">
               {computer.agentIds.map((id) => {
-                const agent = agents.get(id)
-                const name = agent?.name ?? "New Janet"
+                const agent = agents.get(id);
+                const name = agent?.name ?? "New Janet";
                 // The person who paired a computer may always withdraw it.
                 const removable =
-                  id === JANET_PRIME_ID
-                    ? (chosen || householdMachine) && (mine || managesPrime)
-                    : chosen
-                const folder = computer.folders.find((entry) => entry.agentId === id)?.path
+                  id === JANET_PRIME_ID ? (chosen || householdMachine) && (mine || managesPrime) : chosen;
+                const folder = computer.folders.find((entry) => entry.agentId === id)?.path;
                 return (
                   <span
                     key={id}
@@ -362,9 +324,7 @@ function ComputerCard({
                       removable ? "pr-0.5" : "min-h-7 pr-2",
                     )}
                   >
-                    {agent === undefined ? null : (
-                      <AgentFace agent={agent} className="size-5" still />
-                    )}
+                    {agent === undefined ? null : <AgentFace agent={agent} className="size-5" still />}
                     <span className="max-w-40 truncate">{name}</span>
                     {folder === undefined ? null : (
                       <span
@@ -387,7 +347,7 @@ function ComputerCard({
                       </Button>
                     ) : null}
                   </span>
-                )
+                );
               })}
               {connectable.length > 0 ? (
                 // Not a choice that is kept: each agent picked is connected, and leaves the list.
@@ -413,8 +373,7 @@ function ComputerCard({
                         <span className="min-w-0 flex-1 truncate">{agent.name ?? "New Janet"}</span>
                         {personal && teams.length > 0 ? (
                           <span className="text-xs font-normal text-muted-foreground">
-                            {workspaces.find((workspace) => workspace.id === agent.workspaceId)
-                              ?.name ?? ""}
+                            {workspaces.find((workspace) => workspace.id === agent.workspaceId)?.name ?? ""}
                           </span>
                         ) : null}
                       </DropdownMenuItem>
@@ -467,10 +426,7 @@ function ComputerCard({
             <Button
               size="sm"
               variant="ghost"
-              className={cn(
-                "shrink-0 text-muted-foreground",
-                !(updatable && !update.isSuccess) && "ml-auto",
-              )}
+              className={cn("shrink-0 text-muted-foreground", !(updatable && !update.isSuccess) && "ml-auto")}
               disabled={busy}
               aria-label={`Remove ${computer.name}`}
               onClick={async () => {
@@ -480,15 +436,14 @@ function ComputerCard({
                   machine &&
                   !(await confirm({
                     title: `Delete ${computer.name}?`,
-                    description:
-                      "The machine and everything on it is deleted. This cannot be undone.",
+                    description: "The machine and everything on it is deleted. This cannot be undone.",
                     action: "Delete",
                     destructive: true,
                   }))
                 ) {
-                  return
+                  return;
                 }
-                remove.mutate()
+                remove.mutate();
               }}
             >
               <TrashIcon /> Remove
@@ -505,20 +460,17 @@ function ComputerCard({
       </Card>
       {confirming}
     </li>
-  )
+  );
 }
 
 function Command({ label, command }: { label: string; command: string }) {
-  const [copied, setCopied] = useState<string>()
-  const code = useRef<HTMLElement>(null)
+  const [copied, setCopied] = useState<string>();
+  const code = useRef<HTMLElement>(null);
   return (
     <div className="flex flex-col gap-1">
       <p className="text-sm text-muted-foreground">{label}</p>
       <div className="flex items-center gap-2 rounded-lg border bg-background py-1.5 pr-1.5 pl-3">
-        <code
-          ref={code}
-          className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-xs"
-        >
+        <code ref={code} className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-xs">
           {command}
         </code>
         <Button
@@ -531,15 +483,15 @@ function Command({ label, command }: { label: string; command: string }) {
             const copied = await navigator.clipboard
               ?.writeText(command)
               .then(() => true)
-              .catch(() => false)
+              .catch(() => false);
             if (copied) {
-              setCopied("Copied")
+              setCopied("Copied");
             } else {
-              const selection = window.getSelection()
-              if (code.current && selection) selection.selectAllChildren(code.current)
-              setCopied("Selected. Press Ctrl+C or ⌘C to copy.")
+              const selection = window.getSelection();
+              if (code.current && selection) selection.selectAllChildren(code.current);
+              setCopied("Selected. Press Ctrl+C or ⌘C to copy.");
             }
-            setTimeout(() => setCopied(undefined), 2500)
+            setTimeout(() => setCopied(undefined), 2500);
           }}
         >
           <CopyIcon />
@@ -547,7 +499,7 @@ function Command({ label, command }: { label: string; command: string }) {
       </div>
       {copied ? <p className="text-xs text-muted-foreground">{copied}</p> : null}
     </div>
-  )
+  );
 }
 
 /**
@@ -561,22 +513,19 @@ function AddComputer({
   workspaces,
 }: {
   /** The kinds that can be added. There is at least one. */
-  kinds: readonly ComputerKind[]
+  kinds: readonly ComputerKind[];
   /** The kind to start on, if it is one of them. */
-  preferred: string | undefined
+  preferred: string | undefined;
   /** The workspace the settings are open for. Without one, the user says which. */
-  workspaceId: string | undefined
-  workspaces: readonly WorkspaceSummary[]
+  workspaceId: string | undefined;
+  workspaces: readonly WorkspaceSummary[];
 }) {
-  const [open, setOpen] = useState(false)
-  const [kind, setKind] = useState(
-    () => kinds.find((entry) => entry.id === preferred)?.id ?? kinds[0]!.id,
-  )
-  const [name, setName] = useState("")
-  const [picked, setPicked] = useState<string>()
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState(() => kinds.find((entry) => entry.id === preferred)?.id ?? kinds[0]!.id);
+  const [name, setName] = useState("");
+  const [picked, setPicked] = useState<string>();
   // One's own workspace unless another is said, which is also what the server takes none to mean.
-  const to =
-    workspaceId ?? picked ?? workspaces.find((workspace) => workspace.kind === "personal")?.id
+  const to = workspaceId ?? picked ?? workspaces.find((workspace) => workspace.kind === "personal")?.id;
   const add = useMutation({
     mutationFn: () =>
       client.addComputer({
@@ -586,29 +535,29 @@ function AddComputer({
         ...(name.trim() ? { name: name.trim() } : {}),
       }),
     onSuccess: () => {
-      setOpen(false)
-      setName("")
+      setOpen(false);
+      setName("");
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: computersKey }),
-  })
+  });
   const owners = workspaces.map((workspace) => ({
     value: workspace.id,
     label: workspace.kind === "personal" ? "You" : workspace.name,
-  }))
+  }));
   if (!open) {
     return (
       <Button variant="outline" className="self-start" onClick={() => setOpen(true)}>
         <PlusIcon /> Add a computer
       </Button>
-    )
+    );
   }
   return (
     <form
       aria-labelledby="add-computer"
       className="flex flex-col gap-3 rounded-2xl bg-card shadow-raised p-4"
       onSubmit={(event) => {
-        event.preventDefault()
-        add.mutate()
+        event.preventDefault();
+        add.mutate();
       }}
     >
       <div>
@@ -680,17 +629,12 @@ function AddComputer({
         <Button type="submit" disabled={add.isPending}>
           {add.isPending ? "Adding…" : "Add computer"}
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={add.isPending}
-          onClick={() => setOpen(false)}
-        >
+        <Button type="button" variant="ghost" disabled={add.isPending} onClick={() => setOpen(false)}>
           Cancel
         </Button>
       </div>
     </form>
-  )
+  );
 }
 
 /**
@@ -701,19 +645,19 @@ function ShownBrowser({ workspaceId }: { workspaceId: string }) {
   const { data: options } = useQuery({
     queryKey: workspaceOptionsKey(workspaceId),
     queryFn: () => client.workspace(workspaceId).options(),
-  })
+  });
   const save = useMutation({
     mutationFn: (showBrowser: boolean) => client.workspace(workspaceId).setOptions({ showBrowser }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: workspaceOptionsKey(workspaceId) }),
-  })
-  if (options === undefined) return null
+  });
+  if (options === undefined) return null;
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-dashed p-4">
       <div>
         <h2 className="text-sm font-medium">The browser Janets use</h2>
         <p className="text-sm text-muted-foreground">
-          On a computer with a screen, the browser a Janet uses opens in a window you can watch. Off,
-          it works out of sight.
+          On a computer with a screen, the browser a Janet uses opens in a window you can watch. Off, it works out of
+          sight.
         </p>
       </div>
       <Label className="font-normal">
@@ -730,11 +674,11 @@ function ShownBrowser({ workspaceId }: { workspaceId: string }) {
         </p>
       ) : null}
     </section>
-  )
+  );
 }
 
 /** Whether a kind can be added: not no computer at all, nor one that is one agent's alone. */
-const canBeAdded = (kind: ComputerKind) => kind.id !== "none" && kind.perAgent !== true
+const canBeAdded = (kind: ComputerKind) => kind.id !== "none" && kind.perAgent !== true;
 
 /**
  * The computers the user can see: the machines of their workspaces, and the ones people have
@@ -747,28 +691,28 @@ export function ComputersSettings({
   workspaceId,
 }: {
   /** The agent on screen, if there is one. */
-  agentId?: string | undefined
-  meId: string
+  agentId?: string | undefined;
+  meId: string;
   /** The workspace these settings are open for, which a computer added here is for. */
-  workspaceId?: string | undefined
+  workspaceId?: string | undefined;
 }) {
   const { data: computers } = useQuery({
     queryKey: computersKey,
     queryFn: () => client.listComputers(),
     // Whether a computer is online changes without any event reaching this page.
     refetchInterval: 5_000,
-  })
+  });
   // The same for everyone, and it only changes with the deployment.
   const { data: kinds } = useQuery({
     queryKey: computerKindsKey,
     queryFn: () => client.computerKinds(),
     staleTime: Number.POSITIVE_INFINITY,
-  })
-  const addable = (kinds?.kinds ?? []).filter(canBeAdded)
-  const workspaces = useWorkspaces()?.workspaces ?? []
-  const agents = useAgentsById()
+  });
+  const addable = (kinds?.kinds ?? []).filter(canBeAdded);
+  const workspaces = useWorkspaces()?.workspaces ?? [];
+  const agents = useAgentsById();
   // As often as the list under it, which is looked at for the same reason.
-  const requests = useComputerRequests(5_000).filter((request) => request.canAnswer)
+  const requests = useComputerRequests(5_000).filter((request) => request.canAnswer);
   // A workspace's settings list what is its own, and what an agent of its works on: a computer
   // of someone's own that one of its agents was given is here too.
   const listed =
@@ -778,17 +722,16 @@ export function ComputersSettings({
           (computer) =>
             computer.workspaceId === workspaceId ||
             computer.agentIds.some((id) => agents.get(id)?.workspaceId === workspaceId),
-        )
-  const install = `curl -fsSL ${location.origin}/install.sh | sh`
+        );
+  const install = `curl -fsSL ${location.origin}/install.sh | sh`;
 
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h2 className="text-lg font-semibold tracking-tight">Computers</h2>
         <p className="text-sm text-muted-foreground">
-          Where Janets run commands, and read and write files: machines made here for a workspace,
-          and computers of your own or of a team that you connect. Everything a Janet does on a
-          connected computer is logged on that machine.
+          Where Janets run commands, and read and write files: machines made here for a workspace, and computers of your
+          own or of a team that you connect. Everything a Janet does on a connected computer is logged on that machine.
         </p>
       </div>
 
@@ -823,34 +766,24 @@ export function ComputersSettings({
       ) : null}
 
       {addable.length > 0 ? (
-        <AddComputer
-          kinds={addable}
-          preferred={kinds?.default}
-          workspaceId={workspaceId}
-          workspaces={workspaces}
-        />
+        <AddComputer kinds={addable} preferred={kinds?.default} workspaceId={workspaceId} workspaces={workspaces} />
       ) : null}
 
       <section className="flex flex-col gap-3 rounded-2xl border border-dashed p-4">
         <h2 className="text-sm font-medium">Connect a computer of your own</h2>
-        <Command
-          label="Run this on the computer (macOS or Linux, with Node.js 20 or newer):"
-          command={install}
-        />
+        <Command label="Run this on the computer (macOS or Linux, with Node.js 20 or newer):" command={install} />
         <Command
           label="Or let Janets read files there without being able to run commands or change anything:"
           command={`${install} -s -- --read-only`}
         />
         <p className="text-sm text-muted-foreground">
-          It prints a link. Open it here to say whose the computer is and which Janets get access.
-          Stopping the daemon, or removing the computer on this page, ends that access at once. The
-          daemon keeps itself up to date from this server; add{" "}
-          <code className="font-mono text-xs">--no-auto-update</code> to the command to stop it
-          doing so.
+          It prints a link. Open it here to say whose the computer is and which Janets get access. Stopping the daemon,
+          or removing the computer on this page, ends that access at once. The daemon keeps itself up to date from this
+          server; add <code className="font-mono text-xs">--no-auto-update</code> to the command to stop it doing so.
         </p>
       </section>
 
       {workspaceId !== undefined ? <ShownBrowser workspaceId={workspaceId} /> : null}
     </div>
-  )
+  );
 }

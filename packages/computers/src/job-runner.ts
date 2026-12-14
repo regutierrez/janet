@@ -73,4 +73,4 @@ try {
     if (child.pid !== undefined) fs.writeFileSync(path.join(dir, "child.pid"), String(child.pid));
   }
 } catch (error) { console.error("Could not supervise the command: " + error.message); stop("supervision"); finish(127); }
-`
+`;

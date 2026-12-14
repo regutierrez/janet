@@ -1,11 +1,6 @@
-import { getPlatform } from "#platform"
-import {
-  type AddableKind,
-  type AgentComputer,
-  type ComputerAnswer,
-  computerActorName,
-} from "@do-computer/agent"
-import { linkStatus } from "@do-computer/computers"
+import { getPlatform } from "#platform";
+import { type AddableKind, type AgentComputer, type ComputerAnswer, computerActorName } from "@do-computer/agent";
+import { linkStatus } from "@do-computer/computers";
 import {
   type AddComputerRequest,
   boundedAdapterStatus,
@@ -15,11 +10,11 @@ import {
   JANET_PRIME_ID,
   PAIRED_COMPUTER,
   personalWorkspaceId,
-} from "@do-computer/protocol"
-import { fail, json } from "./agents.ts"
-import { getAuth, type SessionUser } from "./auth.ts"
-import { reinstallCommand } from "./daemon-reinstall.ts"
-import { servedDaemon } from "./daemon-version.ts"
+} from "@do-computer/protocol";
+import { fail, json } from "./agents.ts";
+import { getAuth, type SessionUser } from "./auth.ts";
+import { reinstallCommand } from "./daemon-reinstall.ts";
+import { servedDaemon } from "./daemon-version.ts";
 import {
   agentsOn,
   agentsUsing,
@@ -46,55 +41,55 @@ import {
   type RequestRow,
   requestsFor,
   ungrant,
-} from "./computer-access.ts"
-import { unsharedKinds } from "./sandbox.ts"
-import { defaultComputerFor, deploymentComputers } from "./settings.ts"
-import { agentAccess, mayConfigureAgent, PRIME_ADMIN_REQUIRED, roleIn } from "./teams.ts"
+} from "./computer-access.ts";
+import { unsharedKinds } from "./sandbox.ts";
+import { defaultComputerFor, deploymentComputers } from "./settings.ts";
+import { agentAccess, mayConfigureAgent, PRIME_ADMIN_REQUIRED, roleIn } from "./teams.ts";
 
-const PAIRING_TTL_MS = 10 * 60_000
+const PAIRING_TTL_MS = 10 * 60_000;
 /**
  * How many computers can be waiting to be confirmed at once, across everyone. One address can
  * start twenty a minute where calls are counted (rate-limit.ts), so two hundred in the time a
  * request lasts: this is ten times that, so that no one address can take every place.
  */
-const MAX_PENDING_PAIRINGS = 2_000
-const MAX_COMPUTERS_PER_USER = 20
+const MAX_PENDING_PAIRINGS = 2_000;
+const MAX_COMPUTERS_PER_USER = 20;
 /** How many machines a workspace can have. Each costs something to keep, even when idle. */
-const MAX_MACHINES_PER_WORKSPACE = 10
+const MAX_MACHINES_PER_WORKSPACE = 10;
 /** Letters and digits that are hard to confuse when read off a terminal. */
-const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-export const TOKEN_PREFIX = "dcc_"
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+export const TOKEN_PREFIX = "dcc_";
 
 type PairRow = {
-  code: string
-  poll_hash: string
-  name: string
-  platform: string
-  hostname: string
-  home: string
-  read_only: number
-  created_at: number
-  expires_at: number
-  computer_id: string | null
-}
+  code: string;
+  poll_hash: string;
+  name: string;
+  platform: string;
+  hostname: string;
+  home: string;
+  read_only: number;
+  created_at: number;
+  expires_at: number;
+  computer_id: string | null;
+};
 
 async function sha256(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("")
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function randomToken(bytes = 32): string {
-  const raw = crypto.getRandomValues(new Uint8Array(bytes))
+  const raw = crypto.getRandomValues(new Uint8Array(bytes));
   return btoa(String.fromCharCode(...raw))
     .replaceAll("+", "-")
     .replaceAll("/", "_")
-    .replaceAll("=", "")
+    .replaceAll("=", "");
 }
 
 function randomCode(): string {
-  const raw = crypto.getRandomValues(new Uint8Array(8))
-  const letters = [...raw].map((byte) => CODE_ALPHABET[byte % CODE_ALPHABET.length]).join("")
-  return `${letters.slice(0, 4)}-${letters.slice(4)}`
+  const raw = crypto.getRandomValues(new Uint8Array(8));
+  const letters = [...raw].map((byte) => CODE_ALPHABET[byte % CODE_ALPHABET.length]).join("");
+  return `${letters.slice(0, 4)}-${letters.slice(4)}`;
 }
 
 /** A name the agent can say: lowercase letters, digits and hyphens. */
@@ -104,37 +99,35 @@ function slug(value: string): string {
     .replace(/\.local$/, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 40)
-  return cleaned || "computer"
+    .slice(0, 40);
+  return cleaned || "computer";
 }
 
 const text = (value: unknown, limit: number): string | undefined =>
-  typeof value === "string" && value.trim() !== "" && value.length <= limit
-    ? value.trim()
-    : undefined
+  typeof value === "string" && value.trim() !== "" && value.length <= limit ? value.trim() : undefined;
 
 /**
  * A daemon asks to be paired. Public: the request does nothing until a signed-in user confirms
  * its code, and the secret that later collects the token is returned only here.
  */
 export async function startPairing(request: Request): Promise<Response> {
-  await getAuth()
-  const { db, config } = getPlatform()
-  const input = (await request.json().catch(() => ({}))) as Record<string, unknown>
-  const hostname = text(input.hostname, 200)
-  const platform = text(input.platform, 40)
-  const home = text(input.home, 1000)
+  await getAuth();
+  const { db, config } = getPlatform();
+  const input = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const hostname = text(input.hostname, 200);
+  const platform = text(input.platform, 40);
+  const home = text(input.home, 1000);
   if (hostname === undefined || platform === undefined || home === undefined) {
-    return fail(400, "hostname, platform and home are required")
+    return fail(400, "hostname, platform and home are required");
   }
-  const now = Date.now()
-  await db.run("DELETE FROM dc_pair_requests WHERE expires_at < ?", now)
-  const pending = await db.get<{ n: number }>("SELECT COUNT(*) AS n FROM dc_pair_requests")
+  const now = Date.now();
+  await db.run("DELETE FROM dc_pair_requests WHERE expires_at < ?", now);
+  const pending = await db.get<{ n: number }>("SELECT COUNT(*) AS n FROM dc_pair_requests");
   if ((pending?.n ?? 0) >= MAX_PENDING_PAIRINGS) {
-    return fail(429, "Too many computers are waiting to be paired. Try again in a few minutes.")
+    return fail(429, "Too many computers are waiting to be paired. Try again in a few minutes.");
   }
-  const code = randomCode()
-  const pollToken = randomToken()
+  const code = randomCode();
+  const pollToken = randomToken();
   await db.run(
     `INSERT INTO dc_pair_requests
        (code, poll_hash, name, platform, hostname, home, read_only, created_at, expires_at)
@@ -148,45 +141,42 @@ export async function startPairing(request: Request): Promise<Response> {
     input.readOnly === true ? 1 : 0,
     now,
     now + PAIRING_TTL_MS,
-  )
-  const origin = config.baseUrl ?? new URL(request.url).origin
+  );
+  const origin = config.baseUrl ?? new URL(request.url).origin;
   return json({
     code,
     pollToken,
     verifyUrl: `${origin}/pair?code=${code}`,
     expiresAt: now + PAIRING_TTL_MS,
-  })
+  });
 }
 
 /** The daemon asks whether its request was confirmed. The token is handed over exactly once. */
 export async function pollPairing(request: Request): Promise<Response> {
-  await getAuth()
-  const { db } = getPlatform()
-  const input = (await request.json().catch(() => ({}))) as { pollToken?: unknown }
-  if (typeof input.pollToken !== "string") return fail(400, "pollToken is required")
+  await getAuth();
+  const { db } = getPlatform();
+  const input = (await request.json().catch(() => ({}))) as { pollToken?: unknown };
+  if (typeof input.pollToken !== "string") return fail(400, "pollToken is required");
   const row = await db.get<PairRow>(
     "SELECT * FROM dc_pair_requests WHERE poll_hash = ?",
     await sha256(input.pollToken),
-  )
-  if (row === undefined || row.expires_at < Date.now()) return json({ status: "expired" })
-  if (row.computer_id === null) return json({ status: "pending" })
-  const token = `${TOKEN_PREFIX}${randomToken()}`
+  );
+  if (row === undefined || row.expires_at < Date.now()) return json({ status: "expired" });
+  if (row.computer_id === null) return json({ status: "pending" });
+  const token = `${TOKEN_PREFIX}${randomToken()}`;
   await db.batch([
     {
       sql: "UPDATE dc_computers SET token_hash = ? WHERE id = ? AND token_hash IS NULL",
       params: [await sha256(token), row.computer_id],
     },
     { sql: "DELETE FROM dc_pair_requests WHERE code = ?", params: [row.code] },
-  ])
-  const computer = await db.get<ComputerRow>(
-    "SELECT * FROM dc_computers WHERE id = ?",
-    row.computer_id,
-  )
-  if (computer === undefined) return json({ status: "expired" })
-  return json({ status: "approved", computerId: computer.id, name: computer.name, token })
+  ]);
+  const computer = await db.get<ComputerRow>("SELECT * FROM dc_computers WHERE id = ?", row.computer_id);
+  if (computer === undefined) return json({ status: "expired" });
+  return json({ status: "approved", computerId: computer.id, name: computer.name, token });
 }
 
-const normalizeCode = (code: string) => code.trim().toUpperCase()
+const normalizeCode = (code: string) => code.trim().toUpperCase();
 
 /** What the confirmation page shows before the user agrees. */
 export async function getPairing(code: string): Promise<Response> {
@@ -194,8 +184,8 @@ export async function getPairing(code: string): Promise<Response> {
     "SELECT * FROM dc_pair_requests WHERE code = ? AND expires_at >= ? AND computer_id IS NULL",
     normalizeCode(code),
     Date.now(),
-  )
-  if (row === undefined) return fail(404, "That code is not valid or has expired.")
+  );
+  if (row === undefined) return fail(404, "That code is not valid or has expired.");
   return json({
     code: row.code,
     name: row.name,
@@ -203,59 +193,52 @@ export async function getPairing(code: string): Promise<Response> {
     hostname: row.hostname,
     home: row.home,
     readOnly: row.read_only === 1,
-  })
+  });
 }
 
 /** The home directory on a computer, from when it was paired or from what its daemon says. */
 async function homeOf(row: ComputerRow): Promise<string | undefined> {
-  if (row.home !== null && row.home !== "") return row.home
-  const { db, agents, computers } = getPlatform()
-  const status = await linkStatus(computers.get(computerActorName(row.id))).catch(() => undefined)
-  if (status?.hello?.home) return status.hello.home
+  if (row.home !== null && row.home !== "") return row.home;
+  const { db, agents, computers } = getPlatform();
+  const status = await linkStatus(computers.get(computerActorName(row.id))).catch(() => undefined);
+  if (status?.hello?.home) return status.hello.home;
   // Paired before this was kept, and its daemon is not here to ask: an agent that has it knows.
   for (const agentId of (await agentsOn(db, [row.id])).get(row.id) ?? []) {
     const response = await agents
       .get(agentId)
       .fetch(new Request("http://agent/computers"))
-      .catch(() => undefined)
-    if (response?.ok !== true) continue
+      .catch(() => undefined);
+    if (response?.ok !== true) continue;
     const { computers: known } = (await response.json()) as {
-      computers: (AgentComputer & { id: string })[]
-    }
-    const home = known.find((computer) => computer.id === row.id)?.home
-    if (home) return home
+      computers: (AgentComputer & { id: string })[];
+    };
+    const home = known.find((computer) => computer.id === row.id)?.home;
+    if (home) return home;
   }
-  return undefined
+  return undefined;
 }
 
 /**
  * Let an agent work on a computer: the agent is told about it, and then the connection is
  * recorded. Resolves with the name the agent knows it by, or with why it could not be done.
  */
-async function connect(
-  row: ComputerRow,
-  agentId: string,
-  by: string,
-): Promise<{ name: string } | Response> {
-  const { db, agents, computers } = getPlatform()
+async function connect(row: ComputerRow, agentId: string, by: string): Promise<{ name: string } | Response> {
+  const { db, agents, computers } = getPlatform();
   if (isMachine(row)) {
     // The record first: what the agent is told is every machine the record says it can use.
-    await grant(db, row.id, agentId, by)
+    await grant(db, row.id, agentId, by);
     if (!(await mayUse(db, agentId, row.id))) {
-      await ungrant(db, row.id, agentId)
-      return fail(409, "That Janet can no longer be connected to this computer.")
+      await ungrant(db, row.id, agentId);
+      return fail(409, "That Janet can no longer be connected to this computer.");
     }
-    const told = await tellMachines(agentId)
-    return { name: told?.find((machine) => machine.id === row.id)?.name ?? row.name }
+    const told = await tellMachines(agentId);
+    return { name: told?.find((machine) => machine.id === row.id)?.name ?? row.name };
   }
-  const home = await homeOf(row)
+  const home = await homeOf(row);
   if (home === undefined) {
-    return fail(
-      409,
-      "Start the daemon on that computer once, so that its home directory is known, and try again.",
-    )
+    return fail(409, "Start the daemon on that computer once, so that its home directory is known, and try again.");
   }
-  const status = await linkStatus(computers.get(computerActorName(row.id))).catch(() => undefined)
+  const status = await linkStatus(computers.get(computerActorName(row.id))).catch(() => undefined);
   // The agent decides the final name, so two computers of one agent never share one.
   const registered = await agents.get(agentId).fetch(
     new Request(`http://agent/computers/${row.id}`, {
@@ -270,17 +253,17 @@ async function connect(
         pairedAt: Date.now(),
       } satisfies AgentComputer),
     }),
-  )
-  if (!registered.ok) return fail(502, "The Janet could not be told about the computer.")
-  const { name } = (await registered.json()) as AgentComputer
-  await grant(db, row.id, agentId, by)
+  );
+  if (!registered.ok) return fail(502, "The Janet could not be told about the computer.");
+  const { name } = (await registered.json()) as AgentComputer;
+  await grant(db, row.id, agentId, by);
   // Telling the agent took a while. If in the meantime it was moved, the computer changed
   // hands or its owner left, whatever tidied up after that did not see this connection.
   if (!(await mayUse(db, agentId, row.id))) {
-    await disconnect(row.id, agentId)
-    return fail(409, "That Janet can no longer be connected to this computer.")
+    await disconnect(row.id, agentId);
+    return fail(409, "That Janet can no longer be connected to this computer.");
   }
-  return { name }
+  return { name };
 }
 
 /** Have an agent forget a computer: one it had, or one it had asked for. */
@@ -288,15 +271,15 @@ async function tellGone(computerId: string, agentId: string): Promise<void> {
   await getPlatform()
     .agents.get(agentId)
     .fetch(new Request(`http://agent/computers/${computerId}`, { method: "DELETE" }))
-    .catch(() => {})
+    .catch(() => {});
 }
 
 /** An agent can no longer work on a computer, and forgets it. */
 async function disconnect(computerId: string, agentId: string): Promise<void> {
   // Access ends with this delete, since the agent's host looks here before each use. Telling
   // the agent is so that it knows.
-  await ungrant(getPlatform().db, computerId, agentId)
-  await tellGone(computerId, agentId)
+  await ungrant(getPlatform().db, computerId, agentId);
+  await tellGone(computerId, agentId);
 }
 
 /**
@@ -305,10 +288,8 @@ async function disconnect(computerId: string, agentId: string): Promise<void> {
  * that could not be told catches up the next time it looks. Resolves with what the agent calls
  * them, or undefined where it could not be told.
  */
-export async function tellMachines(
-  agentId: string,
-): Promise<(AgentComputer & { id: string })[] | undefined> {
-  const { db, agents } = getPlatform()
+export async function tellMachines(agentId: string): Promise<(AgentComputer & { id: string })[] | undefined> {
+  const { db, agents } = getPlatform();
   const response = await agents
     .get(agentId)
     .fetch(
@@ -318,9 +299,9 @@ export async function tellMachines(
         body: JSON.stringify({ machines: await machinesOf(db, agentId) }),
       }),
     )
-    .catch(() => undefined)
-  if (response?.ok !== true) return undefined
-  return ((await response.json()) as { computers: (AgentComputer & { id: string })[] }).computers
+    .catch(() => undefined);
+  if (response?.ok !== true) return undefined;
+  return ((await response.json()) as { computers: (AgentComputer & { id: string })[] }).computers;
 }
 
 /** Tell every agent of a workspace which machines it can use: one was added, removed or changed. */
@@ -328,48 +309,45 @@ export async function tellWorkspace(workspaceId: string): Promise<void> {
   const rows = await getPlatform().db.all<{ id: string }>(
     "SELECT id FROM dc_agents WHERE workspace_id = ?",
     workspaceId,
-  )
-  await Promise.all(rows.map((row) => tellMachines(row.id)))
+  );
+  await Promise.all(rows.map((row) => tellMachines(row.id)));
 }
 
 /** Whether a kind's machine is one agent's alone, where this server runs. */
-const unshared = (kind: string) => unsharedKinds(getPlatform().target).includes(kind)
+const unshared = (kind: string) => unsharedKinds(getPlatform().target).includes(kind);
 
 /** Whether a machine can serve more than one agent. One whose files are with an agent cannot. */
-const shareable = (row: Pick<ComputerRow, "kind">) => isMachine(row) && !unshared(row.kind)
+const shareable = (row: Pick<ComputerRow, "kind">) => isMachine(row) && !unshared(row.kind);
 
 /** A name in a workspace that no other computer of it has: `wanted`, or that with a number. */
 async function freeName(workspaceId: string, wanted: string): Promise<string> {
   const taken = new Set(
     (
-      await getPlatform().db.all<{ name: string }>(
-        "SELECT name FROM dc_computers WHERE workspace_id = ?",
-        workspaceId,
-      )
+      await getPlatform().db.all<{ name: string }>("SELECT name FROM dc_computers WHERE workspace_id = ?", workspaceId)
     ).map((row) => row.name.toLowerCase()),
-  )
-  let name = wanted
-  for (let suffix = 2; taken.has(name.toLowerCase()); suffix++) name = `${wanted}-${suffix}`
-  return name
+  );
+  let name = wanted;
+  for (let suffix = 2; taken.has(name.toLowerCase()); suffix++) name = `${wanted}-${suffix}`;
+  return name;
 }
 
 /** Record a machine for a workspace. Nothing is made at a provider until something runs on it. */
 async function insertMachine(input: {
-  workspaceId: string
-  by: string
-  kind: string
-  name: string
+  workspaceId: string;
+  by: string;
+  kind: string;
+  name: string;
   /** What its files are kept under: itself, or the one agent a kind that is not shared is for. */
-  key?: string
-  access: "open" | "chosen"
+  key?: string;
+  access: "open" | "chosen";
   /** The agent that is adding it, where one is. */
-  agentId?: string
+  agentId?: string;
 }): Promise<ComputerRow> {
-  const { db, machines } = getPlatform()
-  const id = crypto.randomUUID()
-  const key = input.key ?? id
+  const { db, machines } = getPlatform();
+  const id = crypto.randomUUID();
+  const key = input.key ?? id;
   // Null for a kind only its agent can say the home directory of.
-  const home = machines.create(input.kind, key)?.home ?? null
+  const home = machines.create(input.kind, key)?.home ?? null;
   await db.run(
     `INSERT INTO dc_computers
        (id, owner_id, workspace_id, name, platform, hostname, home, read_only, token_hash,
@@ -385,26 +363,24 @@ async function insertMachine(input: {
     key,
     input.access,
     input.agentId ?? null,
-  )
-  return (await db.get<ComputerRow>("SELECT * FROM dc_computers WHERE id = ?", id))!
+  );
+  return (await db.get<ComputerRow>("SELECT * FROM dc_computers WHERE id = ?", id))!;
 }
 
 /** The kinds of machine that can be added to a workspace: every kind that agents can share. */
 export function addableKinds(): AddableKind[] {
-  return deploymentComputers().kinds.filter((kind) => kind.id !== "none" && !unshared(kind.id))
+  return deploymentComputers().kinds.filter((kind) => kind.id !== "none" && !unshared(kind.id));
 }
 
 /** The workspace an agent is in, and who made it. */
-async function placeOf(
-  agentId: string,
-): Promise<{ workspaceId: string; ownerId: string } | undefined> {
+async function placeOf(agentId: string): Promise<{ workspaceId: string; ownerId: string } | undefined> {
   const row = await getPlatform().db.get<{ owner_id: string; workspace_id: string | null }>(
     "SELECT owner_id, workspace_id FROM dc_agents WHERE id = ?",
     agentId,
-  )
+  );
   return row === undefined
     ? undefined
-    : { workspaceId: row.workspace_id ?? personalWorkspaceId(row.owner_id), ownerId: row.owner_id }
+    : { workspaceId: row.workspace_id ?? personalWorkspaceId(row.owner_id), ownerId: row.owner_id };
 }
 
 /**
@@ -417,34 +393,32 @@ export async function addMachineFor(
   agentId: string,
   input: { kind?: string; name?: string; by?: string },
 ): Promise<{ id: string; name: string; kind: string } | { error: string }> {
-  const { db } = getPlatform()
-  const place = await placeOf(agentId)
-  if (place === undefined) return { error: "This Janet is not in a workspace any more." }
-  const { workspaceId } = place
+  const { db } = getPlatform();
+  const place = await placeOf(agentId);
+  if (place === undefined) return { error: "This Janet is not in a workspace any more." };
+  const { workspaceId } = place;
   const by =
-    input.by !== undefined && (await roleIn(db, input.by, workspaceId)) !== undefined
-      ? input.by
-      : place.ownerId
-  const kinds = addableKinds()
+    input.by !== undefined && (await roleIn(db, input.by, workspaceId)) !== undefined ? input.by : place.ownerId;
+  const kinds = addableKinds();
   if (kinds.length === 0) {
-    return { error: "This deployment has no kind of machine that can be added." }
+    return { error: "This deployment has no kind of machine that can be added." };
   }
-  const usual = await defaultComputerFor(by)
-  const kind = input.kind ?? (kinds.some((offered) => offered.id === usual) ? usual : kinds[0]!.id)
+  const usual = await defaultComputerFor(by);
+  const kind = input.kind ?? (kinds.some((offered) => offered.id === usual) ? usual : kinds[0]!.id);
   if (!kinds.some((offered) => offered.id === kind)) {
     return {
       error: `There is no kind of machine "${kind}" to add. The kinds are: ${kinds.map((offered) => offered.id).join(", ")}.`,
-    }
+    };
   }
   const count = await db.get<{ n: number }>(
     "SELECT COUNT(*) AS n FROM dc_computers WHERE workspace_id = ? AND kind != ?",
     workspaceId,
     PAIRED_COMPUTER,
-  )
+  );
   if ((count?.n ?? 0) >= MAX_MACHINES_PER_WORKSPACE) {
     return {
       error: `The workspace already has ${MAX_MACHINES_PER_WORKSPACE} machines, which is the most it can have. One has to be removed first.`,
-    }
+    };
   }
   const row = await insertMachine({
     workspaceId,
@@ -453,9 +427,9 @@ export async function addMachineFor(
     name: slug(text(input.name, 60) ?? "computer"),
     access: "open",
     agentId,
-  })
-  await tellWorkspace(workspaceId)
-  return { id: row.id, name: row.name, kind: row.kind }
+  });
+  await tellWorkspace(workspaceId);
+  return { id: row.id, name: row.name, kind: row.kind };
 }
 
 /**
@@ -463,28 +437,25 @@ export async function addMachineFor(
  * for the people they belong to. As from the app, it is forgotten only once it is gone at its
  * provider.
  */
-export async function removeMachineFor(
-  agentId: string,
-  computerId: string,
-): Promise<{ ok: true } | { error: string }> {
-  const { db } = getPlatform()
-  const place = await placeOf(agentId)
-  const row = await db.get<ComputerRow>("SELECT * FROM dc_computers WHERE id = ?", computerId)
+export async function removeMachineFor(agentId: string, computerId: string): Promise<{ ok: true } | { error: string }> {
+  const { db } = getPlatform();
+  const place = await placeOf(agentId);
+  const row = await db.get<ComputerRow>("SELECT * FROM dc_computers WHERE id = ?", computerId);
   if (place === undefined || row === undefined || row.workspace_id !== place.workspaceId) {
-    return { error: "There is no such machine in your workspace." }
+    return { error: "There is no such machine in your workspace." };
   }
   if (!isMachine(row) || !shareable(row) || row.added_by_agent !== agentId) {
     return {
       error: `You can only remove a machine you added, and "${row.name}" is not one. Whoever it belongs to can remove it from Computers, in the workspace settings of the app.`,
-    }
+    };
   }
-  const problem = await destroyMachine(row)
+  const problem = await destroyMachine(row);
   if (problem !== undefined) {
-    return { error: `The machine could not be deleted, so it was kept: ${problem}` }
+    return { error: `The machine could not be deleted, so it was kept: ${problem}` };
   }
-  await revokeComputer(row)
-  await tellWorkspace(row.workspace_id)
-  return { ok: true }
+  await revokeComputer(row);
+  await tellWorkspace(row.workspace_id);
+  return { ok: true };
 }
 
 /**
@@ -494,8 +465,8 @@ export async function removeMachineFor(
  * alone, and the kind that means no computer adds nothing. Then the agent is told what it has.
  */
 export async function provideFor(agentId: string, workspaceId: string, by: string): Promise<void> {
-  const { db } = getPlatform()
-  const kind = await defaultComputerFor(by)
+  const { db } = getPlatform();
+  const kind = await defaultComputerFor(by);
   if (unshared(kind)) {
     const row = await insertMachine({
       workspaceId,
@@ -504,28 +475,28 @@ export async function provideFor(agentId: string, workspaceId: string, by: strin
       name: "computer",
       key: agentId,
       access: "chosen",
-    })
-    await grant(db, row.id, agentId, by)
+    });
+    await grant(db, row.id, agentId, by);
   } else if (kind !== "none" && (await machinesOf(db, agentId)).length === 0) {
     const count = await db.get<{ n: number }>(
       "SELECT COUNT(*) AS n FROM dc_computers WHERE workspace_id = ? AND kind != ?",
       workspaceId,
       PAIRED_COMPUTER,
-    )
+    );
     if ((count?.n ?? 0) < MAX_MACHINES_PER_WORKSPACE) {
       // An admin setting up Prime grants its default machine only to Prime.
-      const prime = agentId === JANET_PRIME_ID
+      const prime = agentId === JANET_PRIME_ID;
       const machine = await insertMachine({
         workspaceId,
         by,
         kind,
         name: "computer",
         access: prime ? "chosen" : "open",
-      })
-      if (prime) await grant(db, machine.id, agentId, by)
+      });
+      if (prime) await grant(db, machine.id, agentId, by);
     }
   }
-  await tellMachines(agentId)
+  await tellMachines(agentId);
 }
 
 /**
@@ -533,48 +504,43 @@ export async function provideFor(agentId: string, workspaceId: string, by: strin
  * paired, as far as they can be its: the one the app is on, which is where such a server's
  * agents are meant to work. Elsewhere a computer is given to the agents its owner chooses.
  */
-export async function giveOwnComputers(
-  agentId: string,
-  workspaceId: string,
-  by: string,
-): Promise<void> {
-  const { db, config } = getPlatform()
-  if (config.ownerKey === undefined) return
+export async function giveOwnComputers(agentId: string, workspaceId: string, by: string): Promise<void> {
+  const { db, config } = getPlatform();
+  if (config.ownerKey === undefined) return;
   const rows = await db.all<ComputerRow>(
     "SELECT * FROM dc_computers WHERE owner_id = ? AND workspace_id = ? AND kind = ? ORDER BY created_at",
     by,
     workspaceId,
     PAIRED_COMPUTER,
-  )
+  );
   for (const row of rows) {
     // One that cannot be told of it now can be connected later, from Computers.
-    await connect(row, agentId, by).catch(() => undefined)
+    await connect(row, agentId, by).catch(() => undefined);
   }
 }
 
 /** Add a machine to a workspace, for its agents to share. Anyone in the workspace can. */
 export async function addComputer(user: SessionUser, request: Request): Promise<Response> {
-  const { db } = getPlatform()
-  const input = (await request.json().catch(() => ({}))) as Partial<AddComputerRequest>
-  const workspaceId =
-    typeof input.workspaceId === "string" ? input.workspaceId : personalWorkspaceId(user.id)
-  if ((await roleIn(db, user.id, workspaceId)) === undefined) return fail(404, "Team not found")
-  const kind = input.kind
+  const { db } = getPlatform();
+  const input = (await request.json().catch(() => ({}))) as Partial<AddComputerRequest>;
+  const workspaceId = typeof input.workspaceId === "string" ? input.workspaceId : personalWorkspaceId(user.id);
+  if ((await roleIn(db, user.id, workspaceId)) === undefined) return fail(404, "Team not found");
+  const kind = input.kind;
   if (
     typeof kind !== "string" ||
     kind === "none" ||
     unshared(kind) ||
     !deploymentComputers().kinds.some((offered) => offered.id === kind)
   ) {
-    return fail(400, "This deployment has no machine of that kind to add.")
+    return fail(400, "This deployment has no machine of that kind to add.");
   }
   const count = await db.get<{ n: number }>(
     "SELECT COUNT(*) AS n FROM dc_computers WHERE workspace_id = ? AND kind != ?",
     workspaceId,
     PAIRED_COMPUTER,
-  )
+  );
   if ((count?.n ?? 0) >= MAX_MACHINES_PER_WORKSPACE) {
-    return fail(409, `A workspace can have at most ${MAX_MACHINES_PER_WORKSPACE} machines.`)
+    return fail(409, `A workspace can have at most ${MAX_MACHINES_PER_WORKSPACE} machines.`);
   }
   const row = await insertMachine({
     workspaceId,
@@ -582,9 +548,9 @@ export async function addComputer(user: SessionUser, request: Request): Promise<
     kind,
     name: slug(text(input.name, 60) ?? "computer"),
     access: "open",
-  })
-  await tellWorkspace(workspaceId)
-  return json({ computerId: row.id, name: row.name }, 201)
+  });
+  await tellWorkspace(workspaceId);
+  return json({ computerId: row.id, name: row.name }, 201);
 }
 
 /**
@@ -593,27 +559,23 @@ export async function addComputer(user: SessionUser, request: Request): Promise<
  * disconnected one by one. Anyone the machine belongs to can.
  */
 async function setAccess(row: ComputerRow, access: unknown, by: string): Promise<Response> {
-  const { db } = getPlatform()
-  if (access !== "open" && access !== "chosen") return fail(400, "Say who can use it.")
+  const { db } = getPlatform();
+  if (access !== "open" && access !== "chosen") return fail(400, "Say who can use it.");
   if (!shareable(row)) {
-    return fail(409, "Only a machine that Janets can share can be opened to a workspace.")
+    return fail(409, "Only a machine that Janets can share can be opened to a workspace.");
   }
-  if (access === row.access) return json({ ok: true })
+  if (access === row.access) return json({ ok: true });
   if (access === "chosen") {
-    const using = (await agentsUsing(db, [row])).get(row.id) ?? []
-    for (const agentId of using) await grant(db, row.id, agentId, by)
+    const using = (await agentsUsing(db, [row])).get(row.id) ?? [];
+    for (const agentId of using) await grant(db, row.id, agentId, by);
   }
-  await db.run("UPDATE dc_computers SET access = ? WHERE id = ?", access, row.id)
+  await db.run("UPDATE dc_computers SET access = ? WHERE id = ?", access, row.id);
   // Prime is the only agent that still needs an explicit grant when a machine is open.
   if (access === "open") {
-    await db.run(
-      "DELETE FROM dc_computer_grants WHERE computer_id = ? AND agent_id != ?",
-      row.id,
-      JANET_PRIME_ID,
-    )
+    await db.run("DELETE FROM dc_computer_grants WHERE computer_id = ? AND agent_id != ?", row.id, JANET_PRIME_ID);
   }
-  await tellWorkspace(row.workspace_id)
-  return json({ ok: true })
+  await tellWorkspace(row.workspace_id);
+  return json({ ok: true });
 }
 
 /**
@@ -625,17 +587,17 @@ async function destroyMachine(row: ComputerRow): Promise<string | undefined> {
   try {
     await getPlatform()
       .machines.create(row.kind, row.machine_key ?? row.id)
-      ?.destroy?.()
-    return undefined
+      ?.destroy?.();
+    return undefined;
   } catch (error) {
-    return error instanceof Error ? error.message : String(error)
+    return error instanceof Error ? error.message : String(error);
   }
 }
 
 /** End the connections that no longer hold, and tell the agents whose requests were dropped. */
 async function end(gone: Misfits): Promise<void> {
-  for (const grant of gone.grants) await disconnect(grant.computerId, grant.agentId)
-  for (const request of gone.requests) await tellGone(request.computerId, request.agentId)
+  for (const grant of gone.grants) await disconnect(grant.computerId, grant.agentId);
+  for (const request of gone.requests) await tellGone(request.computerId, request.agentId);
 }
 
 /**
@@ -643,14 +605,13 @@ async function end(gone: Misfits): Promise<void> {
  * connected to whichever agents they name.
  */
 export async function confirmPairing(user: SessionUser, request: Request): Promise<Response> {
-  const { db } = getPlatform()
+  const { db } = getPlatform();
   const input = (await request.json().catch(() => ({}))) as Partial<ConfirmPairingRequest> & {
-    agentId?: unknown
-  }
-  if (typeof input.code !== "string") return fail(400, "code is required")
-  const workspaceId =
-    typeof input.workspaceId === "string" ? input.workspaceId : personalWorkspaceId(user.id)
-  if ((await roleIn(db, user.id, workspaceId)) === undefined) return fail(404, "Team not found")
+    agentId?: unknown;
+  };
+  if (typeof input.code !== "string") return fail(400, "code is required");
+  const workspaceId = typeof input.workspaceId === "string" ? input.workspaceId : personalWorkspaceId(user.id);
+  if ((await roleIn(db, user.id, workspaceId)) === undefined) return fail(404, "Team not found");
   const agentIds = [
     ...new Set(
       [
@@ -659,15 +620,15 @@ export async function confirmPairing(user: SessionUser, request: Request): Promi
         ...(typeof input.agentId === "string" ? [input.agentId] : []),
       ].filter((id): id is string => typeof id === "string"),
     ),
-  ]
+  ];
   const row = await db.get<PairRow>(
     "SELECT * FROM dc_pair_requests WHERE code = ? AND expires_at >= ? AND computer_id IS NULL",
     normalizeCode(input.code),
     Date.now(),
-  )
-  if (row === undefined) return fail(404, "That code is not valid or has expired.")
-  const id = crypto.randomUUID()
-  const now = Date.now()
+  );
+  if (row === undefined) return fail(404, "That code is not valid or has expired.");
+  const id = crypto.randomUUID();
+  const now = Date.now();
   const computer: ComputerRow = {
     id,
     owner_id: user.id,
@@ -682,22 +643,19 @@ export async function confirmPairing(user: SessionUser, request: Request): Promi
     kind: PAIRED_COMPUTER,
     machine_key: null,
     access: "chosen",
-  }
+  };
   // Anyone who can use an agent can give it a computer of theirs, a team's agent included.
   for (const agentId of agentIds) {
-    const agent = await agentAccess(db, user.id, agentId)
-    if (agent === undefined) return fail(404, "Janet not found")
-    if (!mayConfigureAgent(agent)) return fail(403, PRIME_ADMIN_REQUIRED)
+    const agent = await agentAccess(db, user.id, agentId);
+    if (agent === undefined) return fail(404, "Janet not found");
+    if (!mayConfigureAgent(agent)) return fail(403, PRIME_ADMIN_REQUIRED);
     if (!(await fits(db, computer, agent.workspaceId))) {
-      return fail(409, "A team's computer can only be connected to that team's Janets.")
+      return fail(409, "A team's computer can only be connected to that team's Janets.");
     }
   }
-  const owned = await db.get<{ n: number }>(
-    "SELECT COUNT(*) AS n FROM dc_computers WHERE owner_id = ?",
-    user.id,
-  )
+  const owned = await db.get<{ n: number }>("SELECT COUNT(*) AS n FROM dc_computers WHERE owner_id = ?", user.id);
   if ((owned?.n ?? 0) >= MAX_COMPUTERS_PER_USER) {
-    return fail(409, `An account can have at most ${MAX_COMPUTERS_PER_USER} computers.`)
+    return fail(409, `An account can have at most ${MAX_COMPUTERS_PER_USER} computers.`);
   }
   await db.batch([
     {
@@ -705,50 +663,40 @@ export async function confirmPairing(user: SessionUser, request: Request): Promi
               (id, owner_id, workspace_id, name, platform, hostname, home, read_only, token_hash,
                created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
-      params: [
-        id,
-        user.id,
-        workspaceId,
-        row.name,
-        row.platform,
-        row.hostname,
-        row.home,
-        row.read_only,
-        now,
-      ],
+      params: [id, user.id, workspaceId, row.name, row.platform, row.hostname, row.home, row.read_only, now],
     },
     { sql: "UPDATE dc_pair_requests SET computer_id = ? WHERE code = ?", params: [id, row.code] },
-  ])
-  let name = row.name
+  ]);
+  let name = row.name;
   for (const agentId of agentIds) {
-    const connected = await connect(computer, agentId, user.id)
+    const connected = await connect(computer, agentId, user.id);
     // The computer is paired either way; an agent that could not be told can be connected later.
-    if (!(connected instanceof Response)) name = connected.name
+    if (!(connected instanceof Response)) name = connected.name;
   }
-  return json({ computerId: id, name }, 201)
+  return json({ computerId: id, name }, 201);
 }
 
 /** The computers in the user's list: their own, and those of the teams they are in. */
 export async function listComputers(user: SessionUser): Promise<Response> {
-  const { db, computers } = getPlatform()
-  const rows = await computersOf(db, user.id)
-  const agentIds = await agentsUsing(db, rows)
+  const { db, computers } = getPlatform();
+  const rows = await computersOf(db, user.id);
+  const agentIds = await agentsUsing(db, rows);
   const folders = await foldersOn(
     db,
     rows.map((row) => row.id),
-  )
+  );
   const people = await peopleById(
     db,
     rows.map((row) => row.owner_id),
-  )
-  const served = await servedDaemon()
+  );
+  const served = await servedDaemon();
   const summaries = await Promise.all(
     rows.map(async (row): Promise<ComputerSummary> => {
       // A machine has no daemon to be away: it starts when something runs on it.
       const status = isMachine(row)
         ? { online: true, hello: null, lastSeenAt: null }
-        : await linkStatus(computers.get(computerActorName(row.id))).catch(() => undefined)
-      const hello = status?.hello ?? null
+        : await linkStatus(computers.get(computerActorName(row.id))).catch(() => undefined);
+      const hello = status?.hello ?? null;
       const daemon =
         hello === null
           ? undefined
@@ -756,13 +704,13 @@ export async function listComputers(user: SessionUser): Promise<Response> {
             ? ("current" as const)
             : hello.updates === true
               ? ("updating" as const)
-              : ("outdated" as const)
+              : ("outdated" as const);
       // Someone is looking at a daemon that is behind and can catch up, so it is told to.
       if (daemon === "updating" && status?.online === true) {
         await computers
           .get(computerActorName(row.id))
           .fetch(new Request("http://computer/update", { method: "POST" }))
-          .catch(() => undefined)
+          .catch(() => undefined);
       }
       return {
         id: row.id,
@@ -784,24 +732,20 @@ export async function listComputers(user: SessionUser): Promise<Response> {
         lastSeenAt: status?.lastSeenAt ?? null,
         ...(status?.hello?.screen === true ? { screen: true } : {}),
         ...(status?.hello?.browser === true ? { browser: true } : {}),
-        ...(hello?.screenAdapter
-          ? { screenAdapter: boundedAdapterStatus(hello.screenAdapter) }
-          : {}),
-        ...(hello?.browserAdapter
-          ? { browserAdapter: boundedAdapterStatus(hello.browserAdapter) }
-          : {}),
+        ...(hello?.screenAdapter ? { screenAdapter: boundedAdapterStatus(hello.screenAdapter) } : {}),
+        ...(hello?.browserAdapter ? { browserAdapter: boundedAdapterStatus(hello.browserAdapter) } : {}),
         ...(daemon === undefined ? {} : { daemon }),
-      }
+      };
     }),
-  )
-  return json({ computers: summaries })
+  );
+  return json({ computers: summaries });
 }
 
 async function computerOf(user: SessionUser, computerId: string): Promise<ComputerRow | undefined> {
-  const { db } = getPlatform()
-  const row = await db.get<ComputerRow>("SELECT * FROM dc_computers WHERE id = ?", computerId)
+  const { db } = getPlatform();
+  const row = await db.get<ComputerRow>("SELECT * FROM dc_computers WHERE id = ?", computerId);
   // Someone it does not belong to is not told that it exists.
-  return row !== undefined && (await isTheirs(db, user.id, row)) ? row : undefined
+  return row !== undefined && (await isTheirs(db, user.id, row)) ? row : undefined;
 }
 
 /**
@@ -810,22 +754,22 @@ async function computerOf(user: SessionUser, computerId: string): Promise<Comput
  * once that has worked: otherwise it would go on costing money where nobody can find it.
  */
 export async function removeComputer(user: SessionUser, computerId: string): Promise<Response> {
-  const row = await computerOf(user, computerId)
-  if (row === undefined) return fail(404, "Computer not found")
+  const row = await computerOf(user, computerId);
+  if (row === undefined) return fail(404, "Computer not found");
   if (!(await mayRemove(getPlatform().db, user.id, row))) {
-    return fail(403, "Only whoever added it, or an admin of the team, can remove it.")
+    return fail(403, "Only whoever added it, or an admin of the team, can remove it.");
   }
   if (isMachine(row) && !shareable(row)) {
-    return fail(409, "This one is part of its Janet, and goes when the Janet is deleted.")
+    return fail(409, "This one is part of its Janet, and goes when the Janet is deleted.");
   }
   if (isMachine(row)) {
-    const problem = await destroyMachine(row)
+    const problem = await destroyMachine(row);
     if (problem !== undefined) {
-      return fail(502, `The machine could not be deleted, so it was kept: ${problem}`)
+      return fail(502, `The machine could not be deleted, so it was kept: ${problem}`);
     }
   }
-  await revokeComputer(row)
-  return json({ ok: true })
+  await revokeComputer(row);
+  return json({ ok: true });
 }
 
 /**
@@ -834,146 +778,127 @@ export async function removeComputer(user: SessionUser, computerId: string): Pro
  * command that replaces it, which it runs as it runs any command: so not a read-only one,
  * which runs none, and whose owner has to do it there.
  */
-export async function updateDaemon(
-  user: SessionUser,
-  computerId: string,
-  request: Request,
-): Promise<Response> {
-  const { db, computers, config } = getPlatform()
-  const row = await computerOf(user, computerId)
-  if (row === undefined) return fail(404, "Computer not found")
-  if (isMachine(row)) return fail(409, "A machine of a workspace has no daemon.")
+export async function updateDaemon(user: SessionUser, computerId: string, request: Request): Promise<Response> {
+  const { db, computers, config } = getPlatform();
+  const row = await computerOf(user, computerId);
+  if (row === undefined) return fail(404, "Computer not found");
+  if (isMachine(row)) return fail(409, "A machine of a workspace has no daemon.");
   if (!(await mayRemove(db, user.id, row))) {
-    return fail(403, "Only whoever connected it, or an admin of the team, can update its daemon.")
+    return fail(403, "Only whoever connected it, or an admin of the team, can update its daemon.");
   }
-  const link = computers.get(computerActorName(row.id))
-  const status = await linkStatus(link).catch(() => undefined)
+  const link = computers.get(computerActorName(row.id));
+  const status = await linkStatus(link).catch(() => undefined);
   if (status?.online !== true) {
-    return fail(409, "It is offline. Start the daemon there, or run the install command again.")
+    return fail(409, "It is offline. Start the daemon there, or run the install command again.");
   }
-  const served = await servedDaemon()
-  if (status.hello?.version === served) return json({ ok: true, how: "current" })
+  const served = await servedDaemon();
+  if (status.hello?.version === served) return json({ ok: true, how: "current" });
   if (status.hello?.updates === true) {
-    await link.fetch(new Request("http://computer/update", { method: "POST" }))
-    return json({ ok: true, how: "told" })
+    await link.fetch(new Request("http://computer/update", { method: "POST" }));
+    return json({ ok: true, how: "told" });
   }
   if (status.hello?.readOnly ?? row.read_only === 1) {
-    return fail(
-      409,
-      "It is read-only, so nothing can be run there from here. Run the install command on it again.",
-    )
+    return fail(409, "It is read-only, so nothing can be run there from here. Run the install command on it again.");
   }
-  const origin = config.baseUrl ?? new URL(request.url).origin
+  const origin = config.baseUrl ?? new URL(request.url).origin;
   const answer = await link.fetch(
     new Request("http://computer/exec", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ command: reinstallCommand(origin, served), timeoutMs: 120_000 }),
     }),
-  )
+  );
   const result = (await answer.json().catch(() => ({}))) as {
-    stdout?: string
-    stderr?: string
-    exitCode?: number
-    error?: string
-  }
-  if (!answer.ok) return fail(502, result.error ?? "The computer could not be reached.")
+    stdout?: string;
+    stderr?: string;
+    exitCode?: number;
+    error?: string;
+  };
+  if (!answer.ok) return fail(502, result.error ?? "The computer could not be reached.");
   if (result.exitCode !== 0) {
-    const said = `${result.stderr ?? ""}${result.stdout ?? ""}`.trim().slice(-400)
-    return fail(502, `Its daemon could not be replaced${said === "" ? "." : `: ${said}`}`)
+    const said = `${result.stderr ?? ""}${result.stdout ?? ""}`.trim().slice(-400);
+    return fail(502, `Its daemon could not be replaced${said === "" ? "." : `: ${said}`}`);
   }
-  return json({ ok: true, how: "reinstalled" })
+  return json({ ok: true, how: "reinstalled" });
 }
 
 /**
  * Change something about a computer: who can use a machine (`access`), or whose a paired
  * computer is (`workspaceId`).
  */
-export async function patchComputer(
-  user: SessionUser,
-  computerId: string,
-  request: Request,
-): Promise<Response> {
-  const { db } = getPlatform()
-  const row = await computerOf(user, computerId)
-  if (row === undefined) return fail(404, "Computer not found")
+export async function patchComputer(user: SessionUser, computerId: string, request: Request): Promise<Response> {
+  const { db } = getPlatform();
+  const row = await computerOf(user, computerId);
+  if (row === undefined) return fail(404, "Computer not found");
   const input = (await request.json().catch(() => ({}))) as {
-    workspaceId?: unknown
-    access?: unknown
-  }
+    workspaceId?: unknown;
+    access?: unknown;
+  };
   if (input.access !== undefined) {
     if (await isGranted(db, computerId, JANET_PRIME_ID)) {
-      const prime = await agentAccess(db, user.id, JANET_PRIME_ID)
-      if (!prime || !mayConfigureAgent(prime)) return fail(403, PRIME_ADMIN_REQUIRED)
+      const prime = await agentAccess(db, user.id, JANET_PRIME_ID);
+      if (!prime || !mayConfigureAgent(prime)) return fail(403, PRIME_ADMIN_REQUIRED);
     }
-    return setAccess(row, input.access, user.id)
+    return setAccess(row, input.access, user.id);
   }
   // Whose a computer is: its pairer's own, or a team of theirs. Only whoever paired it can say,
   // since it is their account there that the agents act as. Agents it can no longer serve lose it.
-  if (typeof input.workspaceId !== "string") return fail(400, "Say whose it should be.")
-  if (isMachine(row)) return fail(409, "A machine stays with the workspace it was added to.")
-  if (row.owner_id !== user.id) return fail(403, "Only whoever paired it can change whose it is.")
+  if (typeof input.workspaceId !== "string") return fail(400, "Say whose it should be.");
+  if (isMachine(row)) return fail(409, "A machine stays with the workspace it was added to.");
+  if (row.owner_id !== user.id) return fail(403, "Only whoever paired it can change whose it is.");
   if ((await roleIn(db, user.id, input.workspaceId)) === undefined) {
-    return fail(404, "Team not found")
+    return fail(404, "Team not found");
   }
-  await db.run("UPDATE dc_computers SET workspace_id = ? WHERE id = ?", input.workspaceId, row.id)
-  await end(await misfitsOfComputer(db, row.id))
-  return json({ ok: true })
+  await db.run("UPDATE dc_computers SET workspace_id = ? WHERE id = ?", input.workspaceId, row.id);
+  await end(await misfitsOfComputer(db, row.id));
+  return json({ ok: true });
 }
 
 /** Connect an agent to a computer. Anyone the computer belongs to can, for an agent they can use. */
-export async function connectAgent(
-  user: SessionUser,
-  computerId: string,
-  agentId: string,
-): Promise<Response> {
-  const { db } = getPlatform()
-  const row = await computerOf(user, computerId)
-  if (row === undefined) return fail(404, "Computer not found")
-  const agent = await agentAccess(db, user.id, agentId)
-  if (agent === undefined) return fail(404, "Janet not found")
-  if (!mayConfigureAgent(agent)) return fail(403, PRIME_ADMIN_REQUIRED)
+export async function connectAgent(user: SessionUser, computerId: string, agentId: string): Promise<Response> {
+  const { db } = getPlatform();
+  const row = await computerOf(user, computerId);
+  if (row === undefined) return fail(404, "Computer not found");
+  const agent = await agentAccess(db, user.id, agentId);
+  if (agent === undefined) return fail(404, "Janet not found");
+  if (!mayConfigureAgent(agent)) return fail(403, PRIME_ADMIN_REQUIRED);
   if (!(await fits(db, row, agent.workspaceId))) {
-    return fail(409, "A team's computer can only be connected to that team's Janets.")
+    return fail(409, "A team's computer can only be connected to that team's Janets.");
   }
   if (isMachine(row) && !shareable(row) && row.machine_key !== agent.id) {
-    return fail(409, "This one is part of another Janet and cannot be shared.")
+    return fail(409, "This one is part of another Janet and cannot be shared.");
   }
-  const connected = await connect(row, agent.id, user.id)
-  return connected instanceof Response ? connected : json(connected)
+  const connected = await connect(row, agent.id, user.id);
+  return connected instanceof Response ? connected : json(connected);
 }
 
 /** Take a computer away from an agent. Anyone the computer belongs to can. */
-export async function disconnectAgent(
-  user: SessionUser,
-  computerId: string,
-  agentId: string,
-): Promise<Response> {
-  const row = await computerOf(user, computerId)
-  if (row === undefined) return fail(404, "Computer not found")
+export async function disconnectAgent(user: SessionUser, computerId: string, agentId: string): Promise<Response> {
+  const row = await computerOf(user, computerId);
+  if (row === undefined) return fail(404, "Computer not found");
   // A computer's owner can always withdraw their own computer.
   if (agentId === JANET_PRIME_ID && row.owner_id !== user.id) {
-    const agent = await agentAccess(getPlatform().db, user.id, agentId)
-    if (!agent || !mayConfigureAgent(agent)) return fail(403, PRIME_ADMIN_REQUIRED)
+    const agent = await agentAccess(getPlatform().db, user.id, agentId);
+    if (!agent || !mayConfigureAgent(agent)) return fail(403, PRIME_ADMIN_REQUIRED);
   }
   // Only an agent that has it: this must not reach an agent that has nothing to do with it.
-  if (!(await isGranted(getPlatform().db, row.id, agentId))) return json({ ok: true })
+  if (!(await isGranted(getPlatform().db, row.id, agentId))) return json({ ok: true });
   if (isMachine(row)) {
-    await ungrant(getPlatform().db, row.id, agentId)
-    await tellMachines(agentId)
-  } else await disconnect(row.id, agentId)
-  return json({ ok: true })
+    await ungrant(getPlatform().db, row.id, agentId);
+    await tellMachines(agentId);
+  } else await disconnect(row.id, agentId);
+  return json({ ok: true });
 }
 
 /** What the user's agents are waiting to hear about computers they asked for. */
 export async function listComputerRequests(user: SessionUser): Promise<Response> {
-  const { db } = getPlatform()
-  const waiting = await requestsFor(db, user.id)
+  const { db } = getPlatform();
+  const waiting = await requestsFor(db, user.id);
   const people = await peopleById(
     db,
     waiting.map(({ computer }) => computer.owner_id),
-  )
-  const requests: ComputerRequest[] = []
+  );
+  const requests: ComputerRequest[] = [];
   for (const { request, computer } of waiting) {
     requests.push({
       id: request.id,
@@ -993,52 +918,42 @@ export async function listComputerRequests(user: SessionUser): Promise<Response>
       reason: request.reason,
       canAnswer: await isTheirs(db, user.id, computer),
       createdAt: request.created_at,
-    })
+    });
   }
-  return json({ requests })
+  return json({ requests });
 }
 
 /**
  * Answer an agent that asked for a computer: connect it, or say no. Anyone the computer belongs
  * to can answer. Either way the agent is told, in the chat it asked from.
  */
-export async function answerComputerRequest(
-  user: SessionUser,
-  requestId: string,
-  request: Request,
-): Promise<Response> {
-  const { db, agents } = getPlatform()
-  const input = (await request.json().catch(() => ({}))) as { approve?: unknown }
-  if (typeof input.approve !== "boolean") return fail(400, "Say whether to approve it.")
-  const asked = await db.get<RequestRow>(
-    "SELECT * FROM dc_computer_requests WHERE id = ?",
-    requestId,
-  )
-  const row = asked === undefined ? undefined : await computerOf(user, asked.computer_id)
-  if (asked === undefined || row === undefined) return fail(404, "That request is gone.")
+export async function answerComputerRequest(user: SessionUser, requestId: string, request: Request): Promise<Response> {
+  const { db, agents } = getPlatform();
+  const input = (await request.json().catch(() => ({}))) as { approve?: unknown };
+  if (typeof input.approve !== "boolean") return fail(400, "Say whether to approve it.");
+  const asked = await db.get<RequestRow>("SELECT * FROM dc_computer_requests WHERE id = ?", requestId);
+  const row = asked === undefined ? undefined : await computerOf(user, asked.computer_id);
+  if (asked === undefined || row === undefined) return fail(404, "That request is gone.");
   const agent = await db.get<{ owner_id: string; workspace_id: string | null }>(
     "SELECT owner_id, workspace_id FROM dc_agents WHERE id = ?",
     asked.agent_id,
-  )
-  let name = row.name
+  );
+  let name = row.name;
   if (input.approve) {
     if (asked.agent_id === JANET_PRIME_ID) {
-      const access = await agentAccess(db, user.id, asked.agent_id)
-      if (!access || !mayConfigureAgent(access)) return fail(403, PRIME_ADMIN_REQUIRED)
+      const access = await agentAccess(db, user.id, asked.agent_id);
+      if (!access || !mayConfigureAgent(access)) return fail(403, PRIME_ADMIN_REQUIRED);
     }
-    if (
-      agent === undefined ||
-      !(await fits(db, row, agent.workspace_id ?? personalWorkspaceId(agent.owner_id)))
-    ) {
-      await db.run("DELETE FROM dc_computer_requests WHERE id = ?", asked.id)
-      await tellGone(row.id, asked.agent_id)
-      return fail(409, "That Janet can no longer be connected to this computer.")
+    if (agent === undefined || !(await fits(db, row, agent.workspace_id ?? personalWorkspaceId(agent.owner_id)))) {
+      await db.run("DELETE FROM dc_computer_requests WHERE id = ?", asked.id);
+      await tellGone(row.id, asked.agent_id);
+      return fail(409, "That Janet can no longer be connected to this computer.");
     }
-    const connected = await connect(row, asked.agent_id, user.id)
-    if (connected instanceof Response) return connected
-    name = connected.name
+    const connected = await connect(row, asked.agent_id, user.id);
+    if (connected instanceof Response) return connected;
+    name = connected.name;
   }
-  await db.run("DELETE FROM dc_computer_requests WHERE id = ?", asked.id)
+  await db.run("DELETE FROM dc_computer_requests WHERE id = ?", asked.id);
   await agents
     .get(asked.agent_id)
     .fetch(
@@ -1054,13 +969,13 @@ export async function answerComputerRequest(
         } satisfies ComputerAnswer),
       }),
     )
-    .catch(() => {})
-  return json({ ok: true })
+    .catch(() => {});
+  return json({ ok: true });
 }
 
 /** An agent is being deleted: nothing is connected to it or asked for by it any more. */
 export async function forgetComputersOf(agentId: string): Promise<void> {
-  await forgetAgent(getPlatform().db, agentId)
+  await forgetAgent(getPlatform().db, agentId);
 }
 
 /**
@@ -1069,27 +984,21 @@ export async function forgetComputersOf(agentId: string): Promise<void> {
  * forgotten yet and that is the answer. Resolves with the ones to forget once the agent is gone.
  * A machine whose files are with the agent always goes, since the agent takes them with it.
  */
-export async function deleteMachinesOf(
-  agentId: string,
-  keep: boolean,
-): Promise<ComputerRow[] | Response> {
-  const rows = await machinesOnlyOf(getPlatform().db, agentId)
-  const going = rows.filter((row) => !shareable(row) || !keep)
+export async function deleteMachinesOf(agentId: string, keep: boolean): Promise<ComputerRow[] | Response> {
+  const rows = await machinesOnlyOf(getPlatform().db, agentId);
+  const going = rows.filter((row) => !shareable(row) || !keep);
   for (const row of going) {
-    const problem = await destroyMachine(row)
+    const problem = await destroyMachine(row);
     if (problem !== undefined) {
-      return fail(
-        502,
-        `The Janet's computer ${row.name} could not be deleted, so nothing was: ${problem}`,
-      )
+      return fail(502, `The Janet's computer ${row.name} could not be deleted, so nothing was: ${problem}`);
     }
   }
-  return going
+  return going;
 }
 
 /** Forget machines that are gone: the ones `deleteMachinesOf` said would go. */
 export async function forgetMachines(rows: readonly ComputerRow[]): Promise<void> {
-  for (const row of rows) await forgetComputer(getPlatform().db, row.id)
+  for (const row of rows) await forgetComputer(getPlatform().db, row.id);
 }
 
 /**
@@ -1098,9 +1007,9 @@ export async function forgetMachines(rows: readonly ComputerRow[]): Promise<void
  * connections are looked over, so that these still fit.
  */
 export async function moveMachinesOf(agentId: string, workspaceId: string): Promise<void> {
-  const { db } = getPlatform()
+  const { db } = getPlatform();
   for (const row of await machinesOnlyOf(db, agentId)) {
-    await db.run("UPDATE dc_computers SET workspace_id = ? WHERE id = ?", workspaceId, row.id)
+    await db.run("UPDATE dc_computers SET workspace_id = ? WHERE id = ?", workspaceId, row.id);
   }
 }
 
@@ -1109,9 +1018,9 @@ export async function moveMachinesOf(agentId: string, workspaceId: string): Prom
  * as them, and their own computers stop serving its agents.
  */
 export async function removeComputersOfMember(userId: string, workspaceId: string): Promise<void> {
-  const left = await leftBehind(getPlatform().db, userId, workspaceId)
-  for (const row of left.computers) await revokeComputer(row)
-  await end(left)
+  const left = await leftBehind(getPlatform().db, userId, workspaceId);
+  for (const row of left.computers) await revokeComputer(row);
+  await end(left);
 }
 
 /**
@@ -1120,9 +1029,9 @@ export async function removeComputersOfMember(userId: string, workspaceId: strin
  * to serve the people it was shared with then.
  */
 export async function removeMisfitComputersOf(agentId: string): Promise<void> {
-  await end(await misfitsOfAgent(getPlatform().db, agentId))
+  await end(await misfitsOfAgent(getPlatform().db, agentId));
   // It is in another workspace now, with other machines open to it.
-  await tellMachines(agentId)
+  await tellMachines(agentId);
 }
 
 /**
@@ -1134,17 +1043,17 @@ export async function removeComputersOfWorkspace(workspaceId: string): Promise<v
   const rows = await getPlatform().db.all<ComputerRow>(
     "SELECT * FROM dc_computers WHERE workspace_id = ?",
     workspaceId,
-  )
+  );
   for (const row of rows) {
     if (isMachine(row)) {
-      const problem = await destroyMachine(row)
+      const problem = await destroyMachine(row);
       if (problem !== undefined) {
         console.error(
           `The machine ${row.machine_key ?? row.id} (${row.kind}) of a deleted team could not be deleted: ${problem}`,
-        )
+        );
       }
     }
-    await revokeComputer(row)
+    await revokeComputer(row);
   }
 }
 
@@ -1153,35 +1062,32 @@ export async function removeComputersOfWorkspace(workspaceId: string): Promise<v
  * working and its daemon is disconnected.
  */
 async function revokeComputer(row: ComputerRow): Promise<void> {
-  const { db, computers } = getPlatform()
+  const { db, computers } = getPlatform();
   // The agents that had it, and the ones that were waiting to hear about it.
-  const agentIds = new Set([
-    ...((await agentsUsing(db, [row])).get(row.id) ?? []),
-    ...(await askersOf(db, row.id)),
-  ])
+  const agentIds = new Set([...((await agentsUsing(db, [row])).get(row.id) ?? []), ...(await askersOf(db, row.id))]);
   // Access ends with this delete; the rest is tidying up.
-  await forgetComputer(db, row.id)
+  await forgetComputer(db, row.id);
   if (!isMachine(row)) {
     await computers
       .get(computerActorName(row.id))
       .fetch(new Request("http://computer/revoke", { method: "POST" }))
-      .catch(() => {})
+      .catch(() => {});
   }
-  for (const agentId of agentIds) await tellGone(row.id, agentId)
+  for (const agentId of agentIds) await tellGone(row.id, agentId);
 }
 
 /** The computer a daemon's bearer token belongs to, or undefined. */
 export async function authenticateDaemon(request: Request): Promise<string | undefined> {
-  const header = request.headers.get("authorization") ?? ""
-  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : ""
-  if (!token.startsWith(TOKEN_PREFIX)) return undefined
-  await getAuth()
+  const header = request.headers.get("authorization") ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  if (!token.startsWith(TOKEN_PREFIX)) return undefined;
+  await getAuth();
   const row = await getPlatform().db.get<{ id: string }>(
     "SELECT id FROM dc_computers WHERE token_hash = ?",
     await sha256(token),
-  )
-  return row?.id
+  );
+  return row?.id;
 }
 
-export const CONNECT_PATH = "/api/computers/connect"
-export { computerActorName }
+export const CONNECT_PATH = "/api/computers/connect";
+export { computerActorName };

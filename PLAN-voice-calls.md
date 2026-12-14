@@ -339,10 +339,10 @@ Codex sign-in on the owner's machine, from our own code and not through Codex's 
 
 - `POST https://chatgpt.com/backend-api/codex/realtime/calls?intent=quicksilver&architecture=avas`
   with the sign-in's access token, its account id (`ChatGPT-Account-ID`), `openai-alpha:
-quicksilver=v2` and a JSON body `{ sdp, session }`. The answer is the SDP, with the call's id
+  quicksilver=v2` and a JSON body `{ sdp, session }`. The answer is the SDP, with the call's id
   in `Location`.
 - `session` is `{ model: "gpt-live-1-codex", instructions, audio: { output: { voice } },
-delegation: { type: "client" }, initial_items }`. `initial_items` are earlier messages: up to
+  delegation: { type: "client" }, initial_items }`. `initial_items` are earlier messages: up to
   128, 8,192 tokens.
 - The browser's offer must carry a data channel named `oai-events` as well as the microphone.
   Without it the call is made and never connects.
@@ -388,7 +388,7 @@ own did (it is the same kind of token, from the same OAuth client).
 - **An OpenAI API key works on the public route**, and not on Codex's (which answers it
   "Your account does not have access to Quicksilver v2 sessions"). The public route is
   `POST https://api.openai.com/v1/live/sessions` with `{ session, transport: { type: "webrtc",
-sdp } }`, answered with `{ session: { id }, transport: { sdp } }`. The session is the same
+  sdp } }`, answered with `{ session: { id }, transport: { sdp } }`. The session is the same
   but for `model: "gpt-live-1"` and `input` in place of `initial_items`. Its events are
   `session.started`, `session.input_transcript.delta` and `session.output_transcript.delta`
   (words only, with no end of a turn), `session.delegation.created` (an id, and not the

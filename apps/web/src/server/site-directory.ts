@@ -1,11 +1,6 @@
-import { type SiteDirectory, SiteError } from "@do-computer/agent"
-import {
-  MAX_SITE_TITLE,
-  MAX_SITES_PER_WORKSPACE,
-  personalWorkspaceId,
-  type SiteSummary,
-} from "@do-computer/protocol"
-import type { AppDatabase } from "@do-computer/runtime"
+import { type SiteDirectory, SiteError } from "@do-computer/agent";
+import { MAX_SITE_TITLE, MAX_SITES_PER_WORKSPACE, personalWorkspaceId, type SiteSummary } from "@do-computer/protocol";
+import type { AppDatabase } from "@do-computer/runtime";
 
 /**
  * A site as it is kept: a page or a folder of a workspace's library, given an address. `secret`
@@ -13,20 +8,19 @@ import type { AppDatabase } from "@do-computer/runtime"
  * the site, so that an address handed out before stops working at once.
  */
 export type SiteRow = {
-  id: string
-  workspace_id: string
-  path: string
-  title: string
-  public: number
-  secret: string
-  agent_id: string | null
-  user_id: string | null
-  created_at: number
-  updated_at: number
-}
+  id: string;
+  workspace_id: string;
+  path: string;
+  title: string;
+  public: number;
+  secret: string;
+  agent_id: string | null;
+  user_id: string | null;
+  created_at: number;
+  updated_at: number;
+};
 
-const COLUMNS =
-  "id, workspace_id, path, title, public, secret, agent_id, user_id, created_at, updated_at"
+const COLUMNS = "id, workspace_id, path, title, public, secret, agent_id, user_id, created_at, updated_at";
 
 export const siteOf = (row: SiteRow): SiteSummary => ({
   id: row.id,
@@ -37,24 +31,24 @@ export const siteOf = (row: SiteRow): SiteSummary => ({
   userId: row.user_id,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
-})
+});
 
 /** Letters and digits that are not mistaken for one another when read aloud or typed. */
-const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
+const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 
 /** What a site's address ends in: sixteen characters nobody could guess. */
 function newSiteId(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16))
-  return Array.from(bytes, (byte) => ALPHABET[byte % ALPHABET.length]).join("")
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (byte) => ALPHABET[byte % ALPHABET.length]).join("");
 }
 
 function newSecret(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(32))
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 export function siteById(db: AppDatabase, siteId: string): Promise<SiteRow | undefined> {
-  return db.get<SiteRow>(`SELECT ${COLUMNS} FROM dc_sites WHERE id = ?`, siteId)
+  return db.get<SiteRow>(`SELECT ${COLUMNS} FROM dc_sites WHERE id = ?`, siteId);
 }
 
 /** The sites of a workspace, newest first. */
@@ -62,8 +56,8 @@ export async function sitesOf(db: AppDatabase, workspaceId: string): Promise<Sit
   const rows = await db.all<SiteRow>(
     `SELECT ${COLUMNS} FROM dc_sites WHERE workspace_id = ? ORDER BY created_at DESC, id`,
     workspaceId,
-  )
-  return rows.map(siteOf)
+  );
+  return rows.map(siteOf);
 }
 
 /**
@@ -76,31 +70,23 @@ export async function shareSite(
   workspaceId: string,
   input: { path: string; title?: string; agentId?: string; userId?: string },
 ): Promise<SiteSummary> {
-  const title = input.title?.replace(/\s+/g, " ").trim().slice(0, MAX_SITE_TITLE)
+  const title = input.title?.replace(/\s+/g, " ").trim().slice(0, MAX_SITE_TITLE);
   const existing = await db.get<SiteRow>(
     `SELECT ${COLUMNS} FROM dc_sites WHERE workspace_id = ? AND path = ?`,
     workspaceId,
     input.path,
-  )
-  const now = Date.now()
+  );
+  const now = Date.now();
   if (existing !== undefined) {
-    if (title === undefined || title === "" || title === existing.title) return siteOf(existing)
-    await db.run(
-      "UPDATE dc_sites SET title = ?, updated_at = ? WHERE id = ?",
-      title,
-      now,
-      existing.id,
-    )
-    return siteOf({ ...existing, title, updated_at: now })
+    if (title === undefined || title === "" || title === existing.title) return siteOf(existing);
+    await db.run("UPDATE dc_sites SET title = ?, updated_at = ? WHERE id = ?", title, now, existing.id);
+    return siteOf({ ...existing, title, updated_at: now });
   }
-  const count = await db.get<{ n: number }>(
-    "SELECT COUNT(*) AS n FROM dc_sites WHERE workspace_id = ?",
-    workspaceId,
-  )
+  const count = await db.get<{ n: number }>("SELECT COUNT(*) AS n FROM dc_sites WHERE workspace_id = ?", workspaceId);
   if ((count?.n ?? 0) >= MAX_SITES_PER_WORKSPACE) {
     throw new SiteError(
       `The workspace already shares ${MAX_SITES_PER_WORKSPACE} sites, which is the most it can. Stop sharing one first.`,
-    )
+    );
   }
   const row: SiteRow = {
     id: newSiteId(),
@@ -113,7 +99,7 @@ export async function shareSite(
     user_id: input.userId ?? null,
     created_at: now,
     updated_at: now,
-  }
+  };
   await db.run(
     `INSERT INTO dc_sites (${COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     row.id,
@@ -126,8 +112,8 @@ export async function shareSite(
     row.user_id,
     row.created_at,
     row.updated_at,
-  )
-  return siteOf(row)
+  );
+  return siteOf(row);
 }
 
 /** Change a site's title, or who can open it. Undefined for a site the workspace does not have. */
@@ -137,17 +123,17 @@ export async function changeSite(
   siteId: string,
   change: { public?: boolean; title?: string },
 ): Promise<SiteSummary | undefined> {
-  const row = await siteById(db, siteId)
-  if (row === undefined || row.workspace_id !== workspaceId) return undefined
-  const title = change.title?.replace(/\s+/g, " ").trim().slice(0, MAX_SITE_TITLE)
+  const row = await siteById(db, siteId);
+  if (row === undefined || row.workspace_id !== workspaceId) return undefined;
+  const title = change.title?.replace(/\s+/g, " ").trim().slice(0, MAX_SITE_TITLE);
   const next: SiteRow = {
     ...row,
     title: title === undefined || title === "" ? row.title : title,
     public: change.public === undefined ? row.public : change.public ? 1 : 0,
     updated_at: Date.now(),
-  }
+  };
   // Closed to those outside: the addresses its files were served at stop working now.
-  if (row.public === 1 && next.public === 0) next.secret = newSecret()
+  if (row.public === 1 && next.public === 0) next.secret = newSecret();
   await db.run(
     "UPDATE dc_sites SET title = ?, public = ?, secret = ?, updated_at = ? WHERE id = ?",
     next.title,
@@ -155,20 +141,16 @@ export async function changeSite(
     next.secret,
     next.updated_at,
     siteId,
-  )
-  return siteOf(next)
+  );
+  return siteOf(next);
 }
 
 /** Stop sharing a site. Whether the workspace had it. */
-export async function stopSite(
-  db: AppDatabase,
-  workspaceId: string,
-  siteId: string,
-): Promise<boolean> {
-  const row = await siteById(db, siteId)
-  if (row === undefined || row.workspace_id !== workspaceId) return false
-  await db.run("DELETE FROM dc_sites WHERE id = ?", siteId)
-  return true
+export async function stopSite(db: AppDatabase, workspaceId: string, siteId: string): Promise<boolean> {
+  const row = await siteById(db, siteId);
+  if (row === undefined || row.workspace_id !== workspaceId) return false;
+  await db.run("DELETE FROM dc_sites WHERE id = ?", siteId);
+  return true;
 }
 
 /**
@@ -181,16 +163,14 @@ export function siteDirectory(db: AppDatabase): SiteDirectory {
     const row = await db.get<{ owner_id: string; workspace_id: string | null }>(
       "SELECT owner_id, workspace_id FROM dc_agents WHERE id = ?",
       agentId,
-    )
-    if (row === undefined) throw new SiteError("This Janet is not in a workspace any more.")
-    return row.workspace_id ?? personalWorkspaceId(row.owner_id)
-  }
+    );
+    if (row === undefined) throw new SiteError("This Janet is not in a workspace any more.");
+    return row.workspace_id ?? personalWorkspaceId(row.owner_id);
+  };
   return {
     list: async (agentId) => sitesOf(db, await workspaceOf(agentId)),
-    publish: async (agentId, input) =>
-      shareSite(db, await workspaceOf(agentId), { ...input, agentId }),
-    setPublic: async (agentId, siteId, open) =>
-      changeSite(db, await workspaceOf(agentId), siteId, { public: open }),
+    publish: async (agentId, input) => shareSite(db, await workspaceOf(agentId), { ...input, agentId }),
+    setPublic: async (agentId, siteId, open) => changeSite(db, await workspaceOf(agentId), siteId, { public: open }),
     remove: async (agentId, siteId) => stopSite(db, await workspaceOf(agentId), siteId),
-  }
+  };
 }

@@ -1,12 +1,12 @@
-import { type AgentSummary, EMPTY_CHAT } from "@do-computer/protocol"
-import { useAtomValue } from "jotai"
-import { AgentFace } from "@/components/agent-avatar"
-import { ComposerPlaceholder, TranscriptPlaceholder } from "@/components/placeholders"
-import { AgentPanelPlaceholder } from "@/components/shell/app-skeleton"
-import { agentPanelOpenAtom } from "@/lib/atoms"
-import { agentPanelColumn } from "@/lib/columns"
-import { useWide } from "@/lib/use-wide"
-import { AgentPanel } from "./agent-panel.tsx"
+import { type AgentSummary, EMPTY_CHAT } from "@do-computer/protocol";
+import { useAtomValue } from "jotai";
+import { AgentFace } from "@/components/agent-avatar";
+import { ComposerPlaceholder, TranscriptPlaceholder } from "@/components/placeholders";
+import { AgentPanelPlaceholder } from "@/components/shell/app-skeleton";
+import { agentPanelOpenAtom } from "@/lib/atoms";
+import { agentPanelColumn } from "@/lib/columns";
+import { useWide } from "@/lib/use-wide";
+import { AgentPanel } from "./agent-panel.tsx";
 
 /**
  * A chat's place before the chat can be opened: while the agent says which chat is its main one,
@@ -14,9 +14,9 @@ import { AgentPanel } from "./agent-panel.tsx"
  * nothing moves when the chat takes its place, and the agent is beside it as soon as it is known.
  */
 export function ChatPlaceholder({ agent }: { agent: AgentSummary | undefined }) {
-  const open = useAtomValue(agentPanelOpenAtom)
-  const width = useAtomValue(agentPanelColumn.width)
-  const wide = useWide()
+  const open = useAtomValue(agentPanelOpenAtom);
+  const width = useAtomValue(agentPanelColumn.width);
+  const wide = useWide();
   return (
     <div className="flex h-full min-h-0">
       <div className="flex min-w-0 flex-1 flex-col">
@@ -38,5 +38,5 @@ export function ChatPlaceholder({ agent }: { agent: AgentSummary | undefined }) 
         />
       )}
     </div>
-  )
+  );
 }

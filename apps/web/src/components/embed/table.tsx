@@ -1,22 +1,14 @@
-import { type DelimitedTable, TABLE_COLUMNS } from "@do-computer/protocol"
-import { cn } from "@/lib/utils"
+import { type DelimitedTable, TABLE_COLUMNS } from "@do-computer/protocol";
+import { cn } from "@/lib/utils";
 
 /**
  * The rows of a CSV or TSV file as a table: its first row the headings, which stay in place
  * while the rest scrolls under them. Figures are set to line up.
  */
-export function RowsTable({
-  table,
-  name,
-  className,
-}: {
-  table: DelimitedTable
-  name: string
-  className?: string
-}) {
-  const [head, ...body] = table.rows
+export function RowsTable({ table, name, className }: { table: DelimitedTable; name: string; className?: string }) {
+  const [head, ...body] = table.rows;
   if (head === undefined) {
-    return <p className="px-1 text-sm text-muted-foreground">{name} has no rows in it.</p>
+    return <p className="px-1 text-sm text-muted-foreground">{name} has no rows in it.</p>;
   }
   return (
     // As wide as the table, up to the room there is: a narrow one is not set in a wide box.
@@ -58,7 +50,7 @@ export function RowsTable({
         </tbody>
       </table>
     </div>
-  )
+  );
 }
 
 /** What is said under a table that is not all of its file. */
@@ -68,5 +60,5 @@ export function CutNote({ table }: { table: DelimitedTable }) {
       Showing the first {Math.max(0, table.rows.length - 1)} rows
       {(table.rows[0]?.length ?? 0) >= TABLE_COLUMNS ? ` and ${TABLE_COLUMNS} columns` : ""}.
     </p>
-  ) : null
+  ) : null;
 }

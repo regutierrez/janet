@@ -1,14 +1,7 @@
-import {
-  MAX_SITE_TITLE,
-  SHARE_TOOL,
-  sitePath,
-  siteRoot,
-  type SiteSummary,
-  siteTitleFor,
-} from "@do-computer/protocol"
-import { Type } from "typebox"
-import { defineExtension, defineTool, type Extension, section } from "@earendil-works/pi-durable"
-import { LIBRARY_FOLDER, type LibraryBackend } from "./library-store.ts"
+import { MAX_SITE_TITLE, SHARE_TOOL, sitePath, siteRoot, type SiteSummary, siteTitleFor } from "@do-computer/protocol";
+import { Type } from "typebox";
+import { defineExtension, defineTool, type Extension, section } from "@earendil-works/pi-durable";
+import { LIBRARY_FOLDER, type LibraryBackend } from "./library-store.ts";
 
 /** Something about a site that the agent is told in words: there are too many, or it is gone. */
 export class SiteError extends Error {}
@@ -20,26 +13,26 @@ export class SiteError extends Error {}
  */
 export type SiteDirectory = {
   /** The sites of the workspace of `agentId`, newest first. */
-  list(agentId: string): Promise<SiteSummary[]>
+  list(agentId: string): Promise<SiteSummary[]>;
   /**
    * Share what is at `path` in the workspace's library, or say what it is already shared as.
    * A site starts open to the workspace only.
    */
-  publish(agentId: string, input: { path: string; title: string }): Promise<SiteSummary>
+  publish(agentId: string, input: { path: string; title: string }): Promise<SiteSummary>;
   /** Let anyone with the address open a site, or only the workspace again. */
-  setPublic(agentId: string, siteId: string, open: boolean): Promise<SiteSummary | undefined>
+  setPublic(agentId: string, siteId: string, open: boolean): Promise<SiteSummary | undefined>;
   /** Stop sharing a site. Its address then leads nowhere. */
-  remove(agentId: string, siteId: string): Promise<boolean>
-}
+  remove(agentId: string, siteId: string): Promise<boolean>;
+};
 
 export type SitesOptions = {
-  readonly agentId: string
-  readonly directory: SiteDirectory
+  readonly agentId: string;
+  readonly directory: SiteDirectory;
   /** Where the library is kept right now. */
-  readonly backend: () => Promise<LibraryBackend>
+  readonly backend: () => Promise<LibraryBackend>;
   /** The address people reach the app at, which a site's address begins with. */
-  readonly appUrl: () => string | undefined
-}
+  readonly appUrl: () => string | undefined;
+};
 
 /**
  * Lets the agent share a file of the library, or a folder of them, with a link of its own. The
@@ -47,31 +40,27 @@ export type SitesOptions = {
  * which a person is asked about.
  */
 export function sites(options: SitesOptions): Extension {
-  const { agentId, directory } = options
-  const fail = (text: string) => ({ isError: true, output: [{ type: "text" as const, text }] })
+  const { agentId, directory } = options;
+  const fail = (text: string) => ({ isError: true, output: [{ type: "text" as const, text }] });
   const address = (site: SiteSummary) => {
-    const app = options.appUrl()
-    return app === undefined ? sitePath(site.id) : `${app}${sitePath(site.id)}`
-  }
+    const app = options.appUrl();
+    return app === undefined ? sitePath(site.id) : `${app}${sitePath(site.id)}`;
+  };
   const who = (site: SiteSummary) =>
-    site.public
-      ? "anyone who has the link, without signing in"
-      : "people in this workspace, signed in"
+    site.public ? "anyone who has the link, without signing in" : "people in this workspace, signed in";
   /** The site meant by what the agent wrote: an id, an address, a title or a place in the library. */
   const find = async (wanted: string | undefined): Promise<SiteSummary | string> => {
-    const text = wanted?.trim() ?? ""
-    if (text === "") return "Say which site: its link, its title or its path, as `list` shows them."
-    const all = await directory.list(agentId)
-    const id = /\/s\/([^/?#\s]+)/.exec(text)?.[1] ?? text
-    const path = text.replace(/^~?\/?library\//, "").replace(/\/+$/, "")
+    const text = wanted?.trim() ?? "";
+    if (text === "") return "Say which site: its link, its title or its path, as `list` shows them.";
+    const all = await directory.list(agentId);
+    const id = /\/s\/([^/?#\s]+)/.exec(text)?.[1] ?? text;
+    const path = text.replace(/^~?\/?library\//, "").replace(/\/+$/, "");
     const site =
       all.find((entry) => entry.id === id) ??
-      all.find(
-        (entry) => entry.path === path || entry.path === path.replace(/\/index\.html?$/i, ""),
-      ) ??
-      all.find((entry) => entry.title.toLowerCase() === text.toLowerCase())
-    return site ?? `There is no shared site "${text}". Use the list action to see them.`
-  }
+      all.find((entry) => entry.path === path || entry.path === path.replace(/\/index\.html?$/i, "")) ??
+      all.find((entry) => entry.title.toLowerCase() === text.toLowerCase());
+    return site ?? `There is no shared site "${text}". Use the list action to see them.`;
+  };
   const tool = defineTool({
     name: SHARE_TOOL,
     // Described to the model only once it loads it (`deferred.ts`).
@@ -96,14 +85,12 @@ export function sites(options: SitesOptions): Extension {
         }),
       ),
       title: Type.Optional(Type.String({ description: "For publish: what the site is called" })),
-      site: Type.Optional(
-        Type.String({ description: "For public, private and stop: its link, title or path" }),
-      ),
+      site: Type.Optional(Type.String({ description: "For public, private and stop: its link, title or path" })),
     }),
     execute: async (args) => {
       try {
         if (args.action === "list") {
-          const all = await directory.list(agentId)
+          const all = await directory.list(agentId);
           return {
             output: [
               {
@@ -112,27 +99,24 @@ export function sites(options: SitesOptions): Extension {
                   all.length === 0
                     ? "Nothing is shared as a site."
                     : all
-                        .map(
-                          (site) =>
-                            `${site.title}: ${address(site)} (${site.path}, open to ${who(site)})`,
-                        )
+                        .map((site) => `${site.title}: ${address(site)} (${site.path}, open to ${who(site)})`)
                         .join("\n"),
               },
             ],
-          }
+          };
         }
         if (args.action === "publish") {
-          const files = await (await options.backend()).list()
+          const files = await (await options.backend()).list();
           const root = siteRoot(
             files.map((file) => file.path),
             args.path ?? "",
-          )
-          if ("error" in root) return fail(root.error)
-          const title = (args.title ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_SITE_TITLE)
+          );
+          if ("error" in root) return fail(root.error);
+          const title = (args.title ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_SITE_TITLE);
           const site = await directory.publish(agentId, {
             path: root.path,
             title: title === "" ? siteTitleFor(root.path) : title,
-          })
+          });
           return {
             output: [
               {
@@ -141,12 +125,12 @@ export function sites(options: SitesOptions): Extension {
               },
             ],
             details: { site },
-          }
+          };
         }
-        const found = await find(args.site)
-        if (typeof found === "string") return fail(found)
+        const found = await find(args.site);
+        if (typeof found === "string") return fail(found);
         if (args.action === "stop") {
-          await directory.remove(agentId, found.id)
+          await directory.remove(agentId, found.id);
           return {
             output: [
               {
@@ -154,10 +138,10 @@ export function sites(options: SitesOptions): Extension {
                 text: `“${found.title}” is no longer shared: ${address(found)} leads nowhere now. Its files are still in the library.`,
               },
             ],
-          }
+          };
         }
-        const site = await directory.setPublic(agentId, found.id, args.action === "public")
-        if (site === undefined) return fail(`“${found.title}” is no longer shared.`)
+        const site = await directory.setPublic(agentId, found.id, args.action === "public");
+        if (site === undefined) return fail(`“${found.title}” is no longer shared.`);
         return {
           output: [
             {
@@ -166,13 +150,13 @@ export function sites(options: SitesOptions): Extension {
             },
           ],
           details: { site },
-        }
+        };
       } catch (error) {
-        if (error instanceof SiteError) return fail(error.message)
-        throw error
+        if (error instanceof SiteError) return fail(error.message);
+        throw error;
       }
     },
-  })
+  });
   return defineExtension({
     name: "dc.sites",
     tools: [tool],
@@ -184,5 +168,5 @@ export function sites(options: SitesOptions): Extension {
         ].join(" "),
       ),
     ],
-  })
+  });
 }

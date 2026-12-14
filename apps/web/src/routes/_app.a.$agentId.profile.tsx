@@ -1,5 +1,5 @@
-import { createFileRoute, redirect } from "@tanstack/react-router"
-import { settingsAddress } from "@/lib/settings"
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { settingsAddress } from "@/lib/settings";
 
 /** This page is now a section of the agent's settings, which open over the chat. */
 export const Route = createFileRoute("/_app/a/$agentId/profile")({
@@ -12,6 +12,6 @@ export const Route = createFileRoute("/_app/a/$agentId/profile")({
         settings: settingsAddress({ at: "agent", agentId: params.agentId, section: "profile" }),
       },
       replace: true,
-    })
+    });
   },
-})
+});

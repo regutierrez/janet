@@ -1,11 +1,11 @@
-import type { SiteSummary } from "@do-computer/protocol"
-import { CheckIcon, CopyIcon, GlobeIcon, LinkSimpleIcon, LockIcon } from "@phosphor-icons/react"
-import { type ReactElement, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { shownAddress, siteUrl, useAudience, useSharing } from "@/lib/sites"
-import { cn } from "@/lib/utils"
+import type { SiteSummary } from "@do-computer/protocol";
+import { CheckIcon, CopyIcon, GlobeIcon, LinkSimpleIcon, LockIcon } from "@phosphor-icons/react";
+import { type ReactElement, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { shownAddress, siteUrl, useAudience, useSharing } from "@/lib/sites";
+import { cn } from "@/lib/utils";
 
 /** Who can open a site, as a word beside it: the workspace's people, or anyone. */
 export function SitePill({
@@ -13,25 +13,23 @@ export function SitePill({
   site,
   className,
 }: {
-  agentId: string
-  site: Pick<SiteSummary, "public">
-  className?: string
+  agentId: string;
+  site: Pick<SiteSummary, "public">;
+  className?: string;
 }) {
-  const audience = useAudience(agentId)
+  const audience = useAudience(agentId);
   return (
     <span
       className={cn(
         "inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-2 text-[0.6875rem] font-medium whitespace-nowrap",
-        site.public
-          ? "bg-primary/15 text-primary dark:text-foreground"
-          : "bg-accent text-muted-foreground",
+        site.public ? "bg-primary/15 text-primary dark:text-foreground" : "bg-accent text-muted-foreground",
         className,
       )}
     >
       {site.public ? <GlobeIcon className="size-3" /> : <LockIcon className="size-3" />}
       {site.public ? "Public" : audience.short}
     </span>
-  )
+  );
 }
 
 /** Copies a site's address, and says that it has. */
@@ -40,11 +38,11 @@ export function CopyLink({
   label = "Copy link",
   iconOnly = false,
 }: {
-  url: string
-  label?: string
-  iconOnly?: boolean
+  url: string;
+  label?: string;
+  iconOnly?: boolean;
 }) {
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState(false);
   return (
     <Button
       variant={iconOnly ? "ghost" : "outline"}
@@ -52,40 +50,28 @@ export function CopyLink({
       aria-label={iconOnly ? label : undefined}
       title={iconOnly ? label : undefined}
       onClick={async () => {
-        await navigator.clipboard.writeText(url).catch(() => {})
-        setCopied(true)
-        setTimeout(() => setCopied(false), 1_500)
+        await navigator.clipboard.writeText(url).catch(() => {});
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1_500);
       }}
     >
       {copied ? <CheckIcon /> : <CopyIcon />}
       {iconOnly ? null : copied ? "Copied" : label}
     </Button>
-  )
+  );
 }
 
-function Choice({
-  value,
-  icon,
-  title,
-  line,
-}: {
-  value: string
-  icon: ReactElement
-  title: string
-  line: string
-}) {
+function Choice({ value, icon, title, line }: { value: string; icon: ReactElement; title: string; line: string }) {
   return (
     <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 hover:bg-accent">
-      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent text-muted-foreground">
-        {icon}
-      </span>
+      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent text-muted-foreground">{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{title}</span>
         <span className="block text-xs text-muted-foreground">{line}</span>
       </span>
       <RadioGroupItem value={value} aria-label={title} />
     </label>
-  )
+  );
 }
 
 /**
@@ -99,14 +85,14 @@ export function ShareControls({
   path,
   title,
 }: {
-  agentId: string
-  site: SiteSummary | undefined
+  agentId: string;
+  site: SiteSummary | undefined;
   /** What would be shared, where nothing is yet. */
-  path: string
-  title?: string | undefined
+  path: string;
+  title?: string | undefined;
 }) {
-  const audience = useAudience(agentId)
-  const { share, open, stop, error } = useSharing(agentId)
+  const audience = useAudience(agentId);
+  const { share, open, stop, error } = useSharing(agentId);
   if (site === undefined) {
     return (
       <>
@@ -131,9 +117,9 @@ export function ShareControls({
           </p>
         ) : null}
       </>
-    )
+    );
   }
-  const url = siteUrl(site.id)
+  const url = siteUrl(site.id);
   return (
     <>
       <PopoverTitle className="flex items-center gap-2 text-sm font-semibold">
@@ -159,12 +145,7 @@ export function ShareControls({
           disabled={open.isPending}
           onValueChange={(value) => open.mutate({ siteId: site.id, public: value === "public" })}
         >
-          <Choice
-            value="workspace"
-            icon={<LockIcon className="size-4" />}
-            title={audience.long}
-            line={audience.who}
-          />
+          <Choice value="workspace" icon={<LockIcon className="size-4" />} title={audience.long} line={audience.who} />
           <Choice
             value="public"
             icon={<GlobeIcon className="size-4" />}
@@ -190,7 +171,7 @@ export function ShareControls({
         </Button>
       </div>
     </>
-  )
+  );
 }
 
 /** The share controls, opened from whatever `children` is: a button on a card, a row or a page. */
@@ -202,13 +183,13 @@ export function SharePopover({
   children,
   align = "end",
 }: {
-  agentId: string
-  site: SiteSummary | undefined
-  path: string
-  title?: string | undefined
+  agentId: string;
+  site: SiteSummary | undefined;
+  path: string;
+  title?: string | undefined;
   /** The button that opens it. */
-  children: ReactElement
-  align?: "start" | "center" | "end"
+  children: ReactElement;
+  align?: "start" | "center" | "end";
 }) {
   return (
     <Popover>
@@ -217,5 +198,5 @@ export function SharePopover({
         <ShareControls agentId={agentId} site={site} path={path} title={title} />
       </PopoverContent>
     </Popover>
-  )
+  );
 }

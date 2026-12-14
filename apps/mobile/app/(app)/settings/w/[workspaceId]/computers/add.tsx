@@ -1,36 +1,29 @@
-import { HOUSEHOLD_WORKSPACE_ID, isPersonalWorkspace } from "@do-computer/protocol"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams, useRouter } from "expo-router"
-import { useState } from "react"
-import { ActivityIndicator, View } from "react-native"
-import {
-  canBeAdded,
-  HOUSEHOLD_MACHINE_NOTE,
-  Problem,
-  RadioRow,
-  useComputerKinds,
-} from "@/computers/shared"
-import { keys, useWorkspaces } from "@/lib/queries"
-import { mono } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { Button, Empty, Field, haptic, Row, Screen, Section } from "@/ui"
+import { HOUSEHOLD_WORKSPACE_ID, isPersonalWorkspace } from "@do-computer/protocol";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { canBeAdded, HOUSEHOLD_MACHINE_NOTE, Problem, RadioRow, useComputerKinds } from "@/computers/shared";
+import { keys, useWorkspaces } from "@/lib/queries";
+import { mono } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { Button, Empty, Field, haptic, Row, Screen, Section } from "@/ui";
 
 /**
  * Adding a machine to the workspace: the app makes it at a provider.
  */
 export default function AddComputer() {
-  const { workspaceId } = useLocalSearchParams<{ workspaceId: string }>()
-  const router = useRouter()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const kinds = useComputerKinds()
-  const workspace = useWorkspaces().data?.workspaces.find((each) => each.id === workspaceId)
-  const addable = (kinds.data?.kinds ?? []).filter(canBeAdded)
-  const [picked, setPicked] = useState<string>()
-  const [name, setName] = useState("")
+  const { workspaceId } = useLocalSearchParams<{ workspaceId: string }>();
+  const router = useRouter();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const kinds = useComputerKinds();
+  const workspace = useWorkspaces().data?.workspaces.find((each) => each.id === workspaceId);
+  const addable = (kinds.data?.kinds ?? []).filter(canBeAdded);
+  const [picked, setPicked] = useState<string>();
+  const [name, setName] = useState("");
   // The kind the deployment gives new agents, if it is one that can be added.
-  const kind =
-    picked ?? addable.find((entry) => entry.id === kinds.data?.default)?.id ?? addable[0]?.id
+  const kind = picked ?? addable.find((entry) => entry.id === kinds.data?.default)?.id ?? addable[0]?.id;
   const add = useMutation({
     mutationFn: () =>
       client.addComputer({
@@ -40,14 +33,14 @@ export default function AddComputer() {
         ...(name.trim() ? { name: name.trim() } : {}),
       }),
     onSuccess: () => {
-      haptic.done()
+      haptic.done();
       // Opened by its address alone, there is nothing under it to go back to.
-      if (router.canGoBack()) router.back()
-      else router.replace(`/settings/w/${encodeURIComponent(workspaceId)}/computers`)
+      if (router.canGoBack()) router.back();
+      else router.replace(`/settings/w/${encodeURIComponent(workspaceId)}/computers`);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.computers }),
-  })
-  const only = addable[0]
+  });
+  const only = addable[0];
 
   return (
     <Screen>
@@ -95,9 +88,7 @@ export default function AddComputer() {
             />
             <Row
               title="For"
-              value={
-                workspace === undefined || workspace.kind === "personal" ? "You" : workspace.name
-              }
+              value={workspace === undefined || workspace.kind === "personal" ? "You" : workspace.name}
             />
           </Section>
           <View style={{ marginHorizontal: 16 }}>
@@ -111,5 +102,5 @@ export default function AddComputer() {
         </>
       )}
     </Screen>
-  )
+  );
 }

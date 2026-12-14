@@ -1,5 +1,5 @@
-import { type AgentSummary, canConfigureAgent, type WorkspaceSummary } from "@do-computer/protocol"
-import type { AgentState } from "@do-computer/client"
+import { type AgentSummary, canConfigureAgent, type WorkspaceSummary } from "@do-computer/protocol";
+import type { AgentState } from "@do-computer/client";
 import {
   ArrowLeftIcon,
   CaretDownIcon,
@@ -7,15 +7,15 @@ import {
   PhoneIcon,
   SidebarSimpleIcon,
   SlidersHorizontalIcon,
-} from "@phosphor-icons/react"
-import { useQuery } from "@tanstack/react-query"
-import { useNavigate, useParams, useRouter } from "@tanstack/react-router"
-import { useAtom, useAtomValue, useSetAtom } from "jotai"
-import { useEffect, useState } from "react"
-import { AgentFace } from "@/components/agent-avatar"
-import { useCallButton } from "@/components/call/call"
-import { FaceStack } from "@/components/people"
-import { Button } from "@/components/ui/button"
+} from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate, useParams, useRouter } from "@tanstack/react-router";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { useEffect, useState } from "react";
+import { AgentFace } from "@/components/agent-avatar";
+import { useCallButton } from "@/components/call/call";
+import { FaceStack } from "@/components/people";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,49 +23,49 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { agentPanelOpenAtom, stripEndAtom, stripStartAtom } from "@/lib/atoms"
-import { agentPanelColumn, BESIDE_GAP, besideWidthAtom } from "@/lib/columns"
-import { isSideChat, mainChatOf } from "@/lib/chats"
-import { Skeleton } from "@/components/ui/skeleton"
-import { agentQuery } from "@/lib/collections"
-import { creatureWardrobeAtom, useCreature } from "@/lib/creature"
-import { useSettings } from "@/lib/settings"
-import { useWide } from "@/lib/use-wide"
-import { useHere, usePeople, whoIs } from "@/lib/workspaces"
-import { DoodsButton } from "./agent-list.tsx"
-import { OldSideChats } from "./old-side-chats.tsx"
+} from "@/components/ui/dropdown-menu";
+import { agentPanelOpenAtom, stripEndAtom, stripStartAtom } from "@/lib/atoms";
+import { agentPanelColumn, BESIDE_GAP, besideWidthAtom } from "@/lib/columns";
+import { isSideChat, mainChatOf } from "@/lib/chats";
+import { Skeleton } from "@/components/ui/skeleton";
+import { agentQuery } from "@/lib/collections";
+import { creatureWardrobeAtom, useCreature } from "@/lib/creature";
+import { useSettings } from "@/lib/settings";
+import { useWide } from "@/lib/use-wide";
+import { useHere, usePeople, whoIs } from "@/lib/workspaces";
+import { DoodsButton } from "./agent-list.tsx";
+import { OldSideChats } from "./old-side-chats.tsx";
 
 /** The pages of an agent: the things it is used for, as against how it is set up. */
-export type AgentTab = "chat" | "library" | "automations"
+export type AgentTab = "chat" | "library" | "automations";
 
 /**
  * The chat each agent was last on, so that its Chat tab goes back to it from another tab. With
  * none to go back to, the tab opens the main chat.
  */
-const lastChat = new Map<string, string>()
+const lastChat = new Map<string, string>();
 
 /** What each page is called, in the menu on the agent's name and beside the name itself. */
 const tabs: [AgentTab, string][] = [
   ["chat", "Chat"],
   ["library", "Library"],
   ["automations", "Automations"],
-]
+];
 
 /** The way to one of an agent's tabs from something that is not a link: a menu's row, a button. */
 function useOpenTab(agentId: string, back: string | undefined) {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
   return (to: AgentTab) => {
     if (to === "library") {
-      return navigate({ to: "/a/$agentId/library", params: { agentId }, search: {} })
+      return navigate({ to: "/a/$agentId/library", params: { agentId }, search: {} });
     }
     if (to === "automations") {
-      return navigate({ to: "/a/$agentId/automations", params: { agentId } })
+      return navigate({ to: "/a/$agentId/automations", params: { agentId } });
     }
     return back === undefined
       ? navigate({ to: "/a/$agentId", params: { agentId } })
-      : navigate({ to: "/a/$agentId/c/$chatId", params: { agentId, chatId: back } })
-  }
+      : navigate({ to: "/a/$agentId/c/$chatId", params: { agentId, chatId: back } });
+  };
 }
 
 /**
@@ -83,57 +83,57 @@ function AgentPill({
   state,
   callIn,
 }: {
-  agent: AgentSummary
-  workspace: WorkspaceSummary
-  page: AgentTab
+  agent: AgentSummary;
+  workspace: WorkspaceSummary;
+  page: AgentTab;
   /** The chat the Chat page goes back to. */
-  back: string | undefined
-  state: AgentState | undefined
+  back: string | undefined;
+  state: AgentState | undefined;
   /** The chat a call would be held in, once it is known. */
-  callIn: string | undefined
+  callIn: string | undefined;
 }) {
-  const { chatId } = useParams({ strict: false })
-  const open = useOpenTab(agent.id, back)
-  const router = useRouter()
+  const { chatId } = useParams({ strict: false });
+  const open = useOpenTab(agent.id, back);
+  const router = useRouter();
   const ahead = (to: AgentTab) => {
-    const agentId = agent.id
+    const agentId = agent.id;
     // What it finds out is kept for the page; that it could not be found out is the page's to say.
     if (to === "library") {
-      void router.preloadRoute({ to: "/a/$agentId/library", params: { agentId }, search: {} })
+      void router.preloadRoute({ to: "/a/$agentId/library", params: { agentId }, search: {} });
     } else if (to === "automations") {
-      void router.preloadRoute({ to: "/a/$agentId/automations", params: { agentId } })
+      void router.preloadRoute({ to: "/a/$agentId/automations", params: { agentId } });
     }
-  }
-  const { open: openSettings } = useSettings()
-  const [shown, setShown] = useState(false)
-  const name = agent.name ?? "New Janet"
-  const canConfigure = canConfigureAgent(agent.id, workspace)
-  const openWardrobe = useSetAtom(creatureWardrobeAtom)
-  const creature = useCreature(agent.id, agent.hatched && canConfigure)
-  const waiting = canConfigure && (creature?.boxes ?? 0) > 0
-  const call = useCallButton(agent)
+  };
+  const { open: openSettings } = useSettings();
+  const [shown, setShown] = useState(false);
+  const name = agent.name ?? "New Janet";
+  const canConfigure = canConfigureAgent(agent.id, workspace);
+  const openWardrobe = useSetAtom(creatureWardrobeAtom);
+  const creature = useCreature(agent.id, agent.hatched && canConfigure);
+  const waiting = canConfigure && (creature?.boxes ?? 0) > 0;
+  const call = useCallButton(agent);
   // The panel is only ever beside a page where there is room for both.
-  const wide = useWide()
-  const [panel, setPanel] = useAtom(agentPanelOpenAtom)
-  const togglePanel = () => setPanel(!panel)
+  const wide = useWide();
+  const [panel, setPanel] = useAtom(agentPanelOpenAtom);
+  const togglePanel = () => setPanel(!panel);
 
   // An old side chat, or a thread from Slack, is named beside the Janet's name:
   // nothing else over the chat says which it is.
-  const onScreen = page === "chat" ? state?.chats.find((chat) => chat.id === chatId) : undefined
+  const onScreen = page === "chat" ? state?.chats.find((chat) => chat.id === chatId) : undefined;
   const titled =
     onScreen?.kind === "slack" || (isSideChat(onScreen) && mainChatOf(state?.chats) !== undefined)
       ? onScreen.title
-      : undefined
+      : undefined;
 
-  const team = workspace.kind === "team"
-  const here = useHere(team ? workspace.id : undefined)
-  const people = usePeople(team ? workspace : undefined)
+  const team = workspace.kind === "team";
+  const here = useHere(team ? workspace.id : undefined);
+  const people = usePeople(team ? workspace : undefined);
   const present =
     chatId === undefined
       ? []
       : whoIs(here, (place) => place.agentId === agent.id && place.chatId === chatId).flatMap(
           (id) => people.get(id) ?? [],
-        )
+        );
 
   return (
     <div
@@ -238,7 +238,7 @@ function AgentPill({
         </span>
       ) : null}
     </div>
-  )
+  );
 }
 
 /**
@@ -259,36 +259,35 @@ export function AgentStrip({
   onShowSidebar,
 }: {
   /** The agent whose pages these are. The address says so before the agent itself is here. */
-  agentId: string
+  agentId: string;
   /** That agent. Until it is here its name's place is held. */
-  agent: AgentSummary | undefined
-  workspace: WorkspaceSummary
-  page: AgentTab
-  meId: string
+  agent: AgentSummary | undefined;
+  workspace: WorkspaceSummary;
+  page: AgentTab;
+  meId: string;
   /** Brings the sidebar out, where it is not beside the page. */
-  onShowSidebar?: (() => void) | undefined
+  onShowSidebar?: (() => void) | undefined;
 }) {
-  const { chatId } = useParams({ strict: false })
+  const { chatId } = useParams({ strict: false });
   // Shares the layout's query, so this never fetches on its own.
-  const { data: state } = useQuery(agentQuery(agentId))
+  const { data: state } = useQuery(agentQuery(agentId));
   useEffect(() => {
-    if (chatId !== undefined) lastChat.set(agentId, chatId)
-  }, [agentId, chatId])
-  const back = lastChat.get(agentId)
-  const open = useOpenTab(agentId, back)
+    if (chatId !== undefined) lastChat.set(agentId, chatId);
+  }, [agentId, chatId]);
+  const back = lastChat.get(agentId);
+  const open = useOpenTab(agentId, back);
   // A call is held in the Janet's main chat, wherever the person is.
-  const callIn = mainChatOf(state?.chats)?.id
+  const callIn = mainChatOf(state?.chats)?.id;
   // The name is over the middle of the page's own column, and not of what is beside it: a
   // document, or else the agent's panel, where that is wanted and there is room.
-  const beside = useAtomValue(besideWidthAtom)
-  const panel = useAtomValue(agentPanelOpenAtom)
-  const panelWidth = useAtomValue(agentPanelColumn.width)
-  const wide = useWide()
-  const taken =
-    beside > 0 ? `${beside}px` : panel && wide ? `calc(${panelWidth}px + ${BESIDE_GAP})` : "0px"
+  const beside = useAtomValue(besideWidthAtom);
+  const panel = useAtomValue(agentPanelOpenAtom);
+  const panelWidth = useAtomValue(agentPanelColumn.width);
+  const wide = useWide();
+  const taken = beside > 0 ? `${beside}px` : panel && wide ? `calc(${panelWidth}px + ${BESIDE_GAP})` : "0px";
 
-  const setStart = useSetAtom(stripStartAtom)
-  const setEnd = useSetAtom(stripEndAtom)
+  const setStart = useSetAtom(stripStartAtom);
+  const setEnd = useSetAtom(stripEndAtom);
 
   return (
     <header
@@ -317,11 +316,7 @@ export function AgentStrip({
             <ArrowLeftIcon />
           </Button>
         )}
-        <div
-          ref={setStart}
-          data-strip-slot=""
-          className="flex min-w-0 flex-1 items-center gap-1 pl-0.5"
-        />
+        <div ref={setStart} data-strip-slot="" className="flex min-w-0 flex-1 items-center gap-1 pl-0.5" />
       </div>
       {agent === undefined ? (
         <div
@@ -333,20 +328,9 @@ export function AgentStrip({
           <Skeleton className="h-3 w-20 rounded-full" />
         </div>
       ) : (
-        <AgentPill
-          agent={agent}
-          workspace={workspace}
-          page={page}
-          back={back}
-          state={state}
-          callIn={callIn}
-        />
+        <AgentPill agent={agent} workspace={workspace} page={page} back={back} state={state} callIn={callIn} />
       )}
-      <div
-        ref={setEnd}
-        data-strip-slot=""
-        className="flex min-w-0 items-center justify-end gap-1"
-      />
+      <div ref={setEnd} data-strip-slot="" className="flex min-w-0 items-center justify-end gap-1" />
     </header>
-  )
+  );
 }

@@ -4,9 +4,9 @@ import {
   isPersonalWorkspace,
   type Presence,
   personalWorkspaceId,
-} from "@do-computer/protocol"
-import type { ActorNamespace, AppDatabase } from "@do-computer/runtime"
-import { peopleOfAgent } from "./teams.ts"
+} from "@do-computer/protocol";
+import type { ActorNamespace, AppDatabase } from "@do-computer/runtime";
+import { peopleOfAgent } from "./teams.ts";
 
 /**
  * Tell a person's open tabs something about their agents. Each person has a feed of their own:
@@ -14,11 +14,7 @@ import { peopleOfAgent } from "./teams.ts"
  * to. A courtesy, so it never fails what caused it; a tab that misses it asks for the list of
  * agents the next time it connects.
  */
-export function tellPerson(
-  presence: ActorNamespace,
-  userId: string,
-  event: FeedEvent,
-): Promise<void> {
+export function tellPerson(presence: ActorNamespace, userId: string, event: FeedEvent): Promise<void> {
   return presence
     .get(personalWorkspaceId(userId))
     .fetch(
@@ -31,7 +27,7 @@ export function tellPerson(
     .then(
       () => undefined,
       () => undefined,
-    )
+    );
 }
 
 /**
@@ -49,17 +45,15 @@ export async function typingIn(
     const row = await db.get<{ workspace_id: string | null }>(
       "SELECT workspace_id FROM dc_agents WHERE id = ?",
       agentId,
-    )
-    const workspaceId = row?.workspace_id ?? null
-    if (workspaceId === null || isPersonalWorkspace(workspaceId)) return false
-    const response = await presence.get(workspaceId).fetch(new Request("http://presence/"))
-    if (!response.ok) return false
-    const { here } = (await response.json()) as { here?: Presence[] }
-    return (here ?? []).some(
-      (someone) => someone.agentId === agentId && someone.chatId === chatId && someone.typing,
-    )
+    );
+    const workspaceId = row?.workspace_id ?? null;
+    if (workspaceId === null || isPersonalWorkspace(workspaceId)) return false;
+    const response = await presence.get(workspaceId).fetch(new Request("http://presence/"));
+    if (!response.ok) return false;
+    const { here } = (await response.json()) as { here?: Presence[] };
+    return (here ?? []).some((someone) => someone.agentId === agentId && someone.chatId === chatId && someone.typing);
   } catch {
-    return false
+    return false;
   }
 }
 
@@ -73,9 +67,7 @@ export async function tellPeopleOfAgent(
   presence: ActorNamespace,
   change: { agentId: string } & AgentActivity,
 ): Promise<void> {
-  const people = await peopleOfAgent(db, change.agentId).catch((): string[] => [])
-  const { agentId, ...activity } = change
-  await Promise.all(
-    people.map((userId) => tellPerson(presence, userId, { type: "agent", agentId, ...activity })),
-  )
+  const people = await peopleOfAgent(db, change.agentId).catch((): string[] => []);
+  const { agentId, ...activity } = change;
+  await Promise.all(people.map((userId) => tellPerson(presence, userId, { type: "agent", agentId, ...activity })));
 }

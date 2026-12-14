@@ -8,14 +8,14 @@ import {
   MAX_POSTAL_CODE_CHARS,
   NO_CARD,
   type TypedCard,
-} from "@do-computer/protocol"
-import { useQueryClient } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams, useRouter } from "expo-router"
-import { useState } from "react"
-import { mono } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { cardsKey } from "@/passwords/keys"
-import { errorText, Field, haptic, HeaderItems, Screen, Section, Text } from "@/ui"
+} from "@do-computer/protocol";
+import { useQueryClient } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { mono } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { cardsKey } from "@/passwords/keys";
+import { errorText, Field, haptic, HeaderItems, Screen, Section, Text } from "@/ui";
 
 /**
  * A card typed for the workspace, as the web app's window for one has it. There is no box for
@@ -26,46 +26,46 @@ import { errorText, Field, haptic, HeaderItems, Screen, Section, Text } from "@/
  * added again.
  */
 export default function AddCard() {
-  const { workspaceId } = useLocalSearchParams<{ workspaceId: string }>()
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const api = useSession().client.workspace(workspaceId)
-  const [typed, setTyped] = useState<TypedCard>(NO_CARD)
-  const [problem, setProblem] = useState<string>()
-  const [busy, setBusy] = useState(false)
+  const { workspaceId } = useLocalSearchParams<{ workspaceId: string }>();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const api = useSession().client.workspace(workspaceId);
+  const [typed, setTyped] = useState<TypedCard>(NO_CARD);
+  const [problem, setProblem] = useState<string>();
+  const [busy, setBusy] = useState(false);
 
   const box = (key: keyof TypedCard, shown = (value: string) => value) => ({
     editable: !busy,
     value: typed[key],
     onChangeText: (text: string) => {
-      setProblem(undefined)
-      setTyped((current) => ({ ...current, [key]: shown(text) }))
+      setProblem(undefined);
+      setTyped((current) => ({ ...current, [key]: shown(text) }));
     },
-  })
+  });
 
   const save = async () => {
     // What cannot be saved is said here, before anything is sent.
-    const sent = cardToSend(typed)
+    const sent = cardToSend(typed);
     if ("problem" in sent) {
-      haptic.fail()
-      return setProblem(sent.problem)
+      haptic.fail();
+      return setProblem(sent.problem);
     }
-    setBusy(true)
-    setProblem(undefined)
+    setBusy(true);
+    setProblem(undefined);
     try {
-      await api.saveCard(sent.card)
-      setTyped(NO_CARD)
-      haptic.done()
-      await queryClient.invalidateQueries({ queryKey: cardsKey(workspaceId) })
-      if (router.canGoBack()) router.back()
-      else router.replace(`/settings/w/${encodeURIComponent(workspaceId)}/passwords` as never)
+      await api.saveCard(sent.card);
+      setTyped(NO_CARD);
+      haptic.done();
+      await queryClient.invalidateQueries({ queryKey: cardsKey(workspaceId) });
+      if (router.canGoBack()) router.back();
+      else router.replace(`/settings/w/${encodeURIComponent(workspaceId)}/passwords` as never);
     } catch (error) {
-      haptic.fail()
-      setProblem(errorText(error, "That did not work. Try again."))
+      haptic.fail();
+      setProblem(errorText(error, "That did not work. Try again."));
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }
+  };
 
   return (
     <Screen>
@@ -82,8 +82,8 @@ export default function AddCard() {
         ]}
       />
       <Text variant="subhead" tone="ink2" style={{ marginHorizontal: 32, marginBottom: 14 }}>
-        A Janet of this workspace can pay with it on websites, once someone says it may. It is never
-        shown the number, and neither is anyone else once it is saved.
+        A Janet of this workspace can pay with it on websites, once someone says it may. It is never shown the number,
+        and neither is anyone else once it is saved.
       </Text>
 
       <Section footer="There is no box for the security code, since it is never kept. Whoever says the card may be used types it then.">
@@ -158,5 +158,5 @@ export default function AddCard() {
         </Text>
       )}
     </Screen>
-  )
+  );
 }

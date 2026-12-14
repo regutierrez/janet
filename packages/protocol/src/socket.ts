@@ -1,5 +1,5 @@
-import type { AgentEvent } from "./agent.ts"
-import type { ChatEvent } from "./chat.ts"
+import type { AgentEvent } from "./agent.ts";
+import type { ChatEvent } from "./chat.ts";
 
 /**
  * What an agent is followed over: one WebSocket for everything a client follows of it, in place
@@ -15,10 +15,10 @@ import type { ChatEvent } from "./chat.ts"
 /** What a client says on an agent's socket. */
 export type AgentSocketRequest =
   /** Send this chat's state, and then every change to it. Asked again, the state is sent again. */
-  { type: "follow"; chat: string } | { type: "unfollow"; chat: string }
+  { type: "follow"; chat: string } | { type: "unfollow"; chat: string };
 
 /** What says where one of an agent's documents stands, by the name it goes by in `changed`. */
-export type DocDigests = Record<string, string>
+export type DocDigests = Record<string, string>;
 
 /** What an agent says on its socket. */
 export type AgentSocketMessage =
@@ -36,13 +36,13 @@ export type AgentSocketMessage =
    * documents stand and `chats` where each chat this socket follows does, as `digest` has it. A
    * client that has something else follows the chat again, or reads the document again.
    */
-  | { type: "resumed"; docs: DocDigests; chats: Record<string, string> }
+  | { type: "resumed"; docs: DocDigests; chats: Record<string, string> };
 
 /** What a workspace's library says on its socket: where it stands, each time that may be news. */
-export type LibrarySocketMessage = { type: "at"; rev: number }
+export type LibrarySocketMessage = { type: "at"; rev: number };
 
 /** How many chats one socket can follow. A client shows one or two; this is to bound the rest. */
-export const MAX_FOLLOWED_CHATS = 16
+export const MAX_FOLLOWED_CHATS = 16;
 
 /**
  * A short fingerprint of a JSON value: the same for two values that are equal as JSON, in
@@ -53,38 +53,38 @@ export const MAX_FOLLOWED_CHATS = 16
  * adversary gains by forging.
  */
 export function digest(value: unknown): string {
-  let a = 0x811c9dc5
-  let b = 0x9747b28c
+  let a = 0x811c9dc5;
+  let b = 0x9747b28c;
   const add = (text: string) => {
     for (let index = 0; index < text.length; index++) {
-      const code = text.charCodeAt(index)
-      a = Math.imul(a ^ code, 0x01000193)
-      b = Math.imul(b + code, 0x5bd1e995)
-      b ^= b >>> 15
+      const code = text.charCodeAt(index);
+      a = Math.imul(a ^ code, 0x01000193);
+      b = Math.imul(b + code, 0x5bd1e995);
+      b ^= b >>> 15;
     }
-  }
+  };
   const walk = (value: unknown): void => {
-    if (value === null || value === undefined) return add("n")
-    if (typeof value === "string") return add(`"${value.length}:${value}`)
-    if (typeof value === "number") return add(`#${Number.isFinite(value) ? value : "n"};`)
-    if (typeof value === "boolean") return add(value ? "t" : "f")
+    if (value === null || value === undefined) return add("n");
+    if (typeof value === "string") return add(`"${value.length}:${value}`);
+    if (typeof value === "number") return add(`#${Number.isFinite(value) ? value : "n"};`);
+    if (typeof value === "boolean") return add(value ? "t" : "f");
     if (Array.isArray(value)) {
-      add("[")
-      for (const item of value) walk(item)
-      return add("]")
+      add("[");
+      for (const item of value) walk(item);
+      return add("]");
     }
     if (typeof value === "object") {
-      add("{")
-      const record = value as Record<string, unknown>
+      add("{");
+      const record = value as Record<string, unknown>;
       for (const key of Object.keys(record).sort()) {
-        if (record[key] === undefined) continue
-        add(`${key.length}:${key}`)
-        walk(record[key])
+        if (record[key] === undefined) continue;
+        add(`${key.length}:${key}`);
+        walk(record[key]);
       }
-      return add("}")
+      return add("}");
     }
-    add("?")
-  }
-  walk(value)
-  return (a >>> 0).toString(16).padStart(8, "0") + (b >>> 0).toString(16).padStart(8, "0")
+    add("?");
+  };
+  walk(value);
+  return (a >>> 0).toString(16).padStart(8, "0") + (b >>> 0).toString(16).padStart(8, "0");
 }

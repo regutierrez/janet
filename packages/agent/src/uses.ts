@@ -16,11 +16,11 @@ import {
   type UseWhat,
   type UsingAgent,
   VIEW_WAIT_MS,
-} from "@do-computer/protocol"
-import type { BlobStore } from "@do-computer/runtime"
-import type { Context } from "@earendil-works/chord/context"
-import { type Message, StringEnum } from "@earendil-works/pi-ai"
-import { Type } from "typebox"
+} from "@do-computer/protocol";
+import type { BlobStore } from "@do-computer/runtime";
+import type { Context } from "@earendil-works/chord/context";
+import { type Message, StringEnum } from "@earendil-works/pi-ai";
+import { Type } from "typebox";
 import {
   defineExtension,
   defineTool,
@@ -28,35 +28,35 @@ import {
   section,
   type ToolExecutionResult,
   type ToolRegistration,
-} from "@earendil-works/pi-durable"
-import { ComputerEnv, type ComputerTarget, isPaired } from "./computers.ts"
+} from "@earendil-works/pi-durable";
+import { ComputerEnv, type ComputerTarget, isPaired } from "./computers.ts";
 
 /** How many of the pictures a screen or a browser gave it the agent keeps in front of it. */
-const KEPT_PICTURES = 4
+const KEPT_PICTURES = 4;
 /** What stands in a tool result where a picture was. */
-const DROPPED = "(A picture was here. It is no longer shown: look again if you need to.)"
+const DROPPED = "(A picture was here. It is no longer shown: look again if you need to.)";
 /** The longest a wait on the screen may be. */
-const MAX_WAIT_SECONDS = 10
+const MAX_WAIT_SECONDS = 10;
 
-export const SCREEN_TOOL = "screen"
-export const BROWSER_TOOL = "browser"
+export const SCREEN_TOOL = "screen";
+export const BROWSER_TOOL = "browser";
 
 export type UsesOptions = {
-  readonly agentId: string
+  readonly agentId: string;
   /** Where the pictures taken at each step are kept, for a chat to show afterwards. */
-  readonly blobs: BlobStore
+  readonly blobs: BlobStore;
   /** Who the agent is, as it is said on the computer and to whoever watches. */
-  readonly agent: (context: Context) => Promise<UsingAgent>
+  readonly agent: (context: Context) => Promise<UsingAgent>;
   /**
    * Whether the browser kept for agents on a computer has a window its owner can watch, as the
    * agent's workspace has it now. Where this is absent or does not know, the computer is not told.
    */
-  readonly showsBrowser?: (context: Context) => Promise<boolean | undefined>
+  readonly showsBrowser?: (context: Context) => Promise<boolean | undefined>;
   /** Whether the model the agent runs on takes pictures. */
-  readonly sees: (context: Context) => Promise<boolean>
+  readonly sees: (context: Context) => Promise<boolean>;
   /** The computer of that name or id, ready to work on, or why there is none. */
-  readonly computer: (id: string, context: Context) => Promise<ComputerTarget | string>
-}
+  readonly computer: (id: string, context: Context) => Promise<ComputerTarget | string>;
+};
 
 /** A failure the agent is told of, as opposed to a bug. */
 export class UseError extends Error {}
@@ -64,177 +64,172 @@ export class UseError extends Error {}
 const fail = (text: string): ToolExecutionResult => ({
   isError: true,
   output: [{ type: "text", text }],
-})
+});
 
-const shotKey = (id: string) => `shots/${id}`
+const shotKey = (id: string) => `shots/${id}`;
 
-const EXTENSION: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png" }
+const EXTENSION: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png" };
 
 function bytesOf(base64: string): Uint8Array {
-  const binary = atob(base64)
-  const bytes = new Uint8Array(binary.length)
-  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index)
-  return bytes
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+  return bytes;
 }
 
 /** What an action is called while it is done, where the agent did not say. */
 function sayOf(action: ScreenAction): string {
   switch (action.do) {
     case "windows":
-      return "Looking at what is open"
+      return "Looking at what is open";
     case "open":
-      return `Opening ${action.app}`
+      return `Opening ${action.app}`;
     case "in_window":
-      return action.act.do === "screenshot" ? "Looking at a window" : sayOf(action.act)
+      return action.act.do === "screenshot" ? "Looking at a window" : sayOf(action.act);
     case "screenshot":
-      return "Looking at the screen"
+      return "Looking at the screen";
     case "click":
-      return "Clicking"
+      return "Clicking";
     case "double_click":
-      return "Double-clicking"
+      return "Double-clicking";
     case "right_click":
-      return "Right-clicking"
+      return "Right-clicking";
     case "move":
-      return "Moving the pointer"
+      return "Moving the pointer";
     case "drag":
-      return "Dragging"
+      return "Dragging";
     case "scroll":
-      return `Scrolling ${action.direction}`
+      return `Scrolling ${action.direction}`;
     case "type":
       // Not what is typed: it is said on the computer and kept with the chat, and may be private.
-      return "Typing"
+      return "Typing";
     case "key":
-      return `Pressing ${action.keys}`
+      return `Pressing ${action.keys}`;
     case "wait":
-      return "Waiting"
+      return "Waiting";
   }
 }
 
 /** A window as it is listed for an agent: what it is asked for by, and what tells it from the others. */
 function windowLine(window: ScreenWindow): string {
-  const title = window.title.trim()
+  const title = window.title.trim();
   return [
     String(window.id),
     window.app.trim() || "(no name)",
     ...(title === "" || title === window.app.trim() ? [] : [title]),
     `${window.width}×${window.height}`,
     ...(window.shown ? [] : ["not showing"]),
-  ].join(" · ")
+  ].join(" · ");
 }
 
 const windowLines = (windows: readonly ScreenWindow[]) =>
-  windows.length === 0 ? "(none)" : windows.map(windowLine).join("\n")
+  windows.length === 0 ? "(none)" : windows.map(windowLine).join("\n");
 
 /** What a window is called in a sentence. */
 function windowSaid(window: ScreenWindow): string {
-  return `Window ${window.id} (${windowName(window)})`
+  return `Window ${window.id} (${windowName(window)})`;
 }
 
 /** The action a call's arguments ask for, or what is wrong with them. */
 export function screenAction(args: {
-  action: string
-  window?: number
-  in_front?: boolean
-  app?: string
-  x?: number
-  y?: number
-  to_x?: number
-  to_y?: number
-  direction?: string
-  amount?: number
-  text?: string
-  keys?: string
-  seconds?: number
+  action: string;
+  window?: number;
+  in_front?: boolean;
+  app?: string;
+  x?: number;
+  y?: number;
+  to_x?: number;
+  to_y?: number;
+  direction?: string;
+  amount?: number;
+  text?: string;
+  keys?: string;
+  seconds?: number;
 }): ScreenAction | string {
-  if (args.action === "windows") return { do: "windows" }
+  if (args.action === "windows") return { do: "windows" };
   if (args.action === "open") {
     return typeof args.app === "string" && args.app.trim() !== ""
       ? { do: "open", app: args.app.trim() }
-      : "open needs app: the name of the app to open, such as Notes."
+      : "open needs app: the name of the app to open, such as Notes.";
   }
-  if (args.window === undefined || args.window === null) return desktopAction(args)
+  if (args.window === undefined || args.window === null) return desktopAction(args);
   if (!Number.isInteger(args.window) || args.window <= 0) {
-    return "window is the id of a window, a whole number: ask for `windows` to see the ones there are."
+    return "window is the id of a window, a whole number: ask for `windows` to see the ones there are.";
   }
   if (args.action === "move") {
-    return "move is for the whole screen. In a window nothing is under your pointer until you click: leave out `window` to move the computer's own pointer."
+    return "move is for the whole screen. In a window nothing is under your pointer until you click: leave out `window` to move the computer's own pointer.";
   }
-  const act = desktopAction(args)
-  if (typeof act === "string") return act
+  const act = desktopAction(args);
+  if (typeof act === "string") return act;
   // In a window the keyboard is wherever was last clicked, or at a place given with the text.
   const place =
     act.do === "type" && Number.isFinite(args.x) && Number.isFinite(args.y)
       ? { x: Math.round(args.x!), y: Math.round(args.y!) }
-      : {}
+      : {};
   return {
     do: "in_window",
     window: args.window,
     ...(args.in_front === true ? { inFront: true } : {}),
     act: { ...act, ...place } as WindowAct,
-  }
+  };
 }
 
 /** The same for an action done to the whole screen. */
 function desktopAction(args: {
-  action: string
-  x?: number
-  y?: number
-  to_x?: number
-  to_y?: number
-  direction?: string
-  amount?: number
-  text?: string
-  keys?: string
-  seconds?: number
+  action: string;
+  x?: number;
+  y?: number;
+  to_x?: number;
+  to_y?: number;
+  direction?: string;
+  amount?: number;
+  text?: string;
+  keys?: string;
+  seconds?: number;
 }): DesktopAction | string {
   const at = (): { x: number; y: number } | undefined =>
-    Number.isFinite(args.x) && Number.isFinite(args.y)
-      ? { x: Math.round(args.x!), y: Math.round(args.y!) }
-      : undefined
-  const place = at()
+    Number.isFinite(args.x) && Number.isFinite(args.y) ? { x: Math.round(args.x!), y: Math.round(args.y!) } : undefined;
+  const place = at();
   switch (args.action) {
     case "screenshot":
-      return { do: "screenshot" }
+      return { do: "screenshot" };
     case "click":
     case "double_click":
     case "right_click":
     case "move":
       return place === undefined
         ? `${args.action} needs x and y, in the pixels of the last picture.`
-        : { do: args.action, ...place }
+        : { do: args.action, ...place };
     case "drag":
       if (place === undefined || !Number.isFinite(args.to_x) || !Number.isFinite(args.to_y)) {
-        return "drag needs x and y to start from, and to_x and to_y to end at."
+        return "drag needs x and y to start from, and to_x and to_y to end at.";
       }
-      return { do: "drag", ...place, toX: Math.round(args.to_x!), toY: Math.round(args.to_y!) }
+      return { do: "drag", ...place, toX: Math.round(args.to_x!), toY: Math.round(args.to_y!) };
     case "scroll": {
-      const direction = args.direction
+      const direction = args.direction;
       if (
         place === undefined ||
-        (direction !== "up" &&
-          direction !== "down" &&
-          direction !== "left" &&
-          direction !== "right")
+        (direction !== "up" && direction !== "down" && direction !== "left" && direction !== "right")
       ) {
-        return "scroll needs x and y to scroll at, and a direction: up, down, left or right."
+        return "scroll needs x and y to scroll at, and a direction: up, down, left or right.";
       }
-      const amount = Number.isFinite(args.amount) ? Math.min(Math.max(1, args.amount!), 30) : 3
-      return { do: "scroll", ...place, direction, amount }
+      const amount = Number.isFinite(args.amount) ? Math.min(Math.max(1, args.amount!), 30) : 3;
+      return { do: "scroll", ...place, direction, amount };
     }
     case "type":
       return typeof args.text === "string" && args.text !== ""
         ? { do: "type", text: args.text }
-        : "type needs the text to type."
+        : "type needs the text to type.";
     case "key":
       return typeof args.keys === "string" && args.keys.trim() !== ""
         ? { do: "key", keys: args.keys.trim() }
-        : "key needs keys, such as enter or cmd+s."
+        : "key needs keys, such as enter or cmd+s.";
     case "wait": {
-      const seconds = Number.isFinite(args.seconds) ? args.seconds! : 1
-      return { do: "wait", seconds: Math.min(Math.max(0.1, seconds), MAX_WAIT_SECONDS) }
+      const seconds = Number.isFinite(args.seconds) ? args.seconds! : 1;
+      return { do: "wait", seconds: Math.min(Math.max(0.1, seconds), MAX_WAIT_SECONDS) };
     }
     default:
-      return `There is no action "${args.action}". The actions: ${SCREEN_ACTIONS.join(", ")}.`
+      return `There is no action "${args.action}". The actions: ${SCREEN_ACTIONS.join(", ")}.`;
   }
 }
 
@@ -244,28 +239,28 @@ function desktopAction(args: {
  * Applied to every request by `shapeRequest` in `limits.ts`.
  */
 export function dropOldPictures(messages: readonly Message[], keep = KEPT_PICTURES): Message[] {
-  let left = keep
-  const kept: Message[] = []
+  let left = keep;
+  const kept: Message[] = [];
   for (let index = messages.length - 1; index >= 0; index--) {
-    const message = messages[index]!
+    const message = messages[index]!;
     if (
       message.role !== "toolResult" ||
       (message.toolName !== SCREEN_TOOL && message.toolName !== BROWSER_TOOL) ||
       !message.content.some((part) => part.type === "image")
     ) {
-      kept.push(message)
-      continue
+      kept.push(message);
+      continue;
     }
     // Newest first within a result too: the last picture a script took is the page as it is.
-    const content = [...message.content]
+    const content = [...message.content];
     for (let part = content.length - 1; part >= 0; part--) {
-      if (content[part]!.type !== "image") continue
-      if (left > 0) left--
-      else content[part] = { type: "text", text: DROPPED }
+      if (content[part]!.type !== "image") continue;
+      if (left > 0) left--;
+      else content[part] = { type: "text", text: DROPPED };
     }
-    kept.push({ ...message, content })
+    kept.push({ ...message, content });
   }
-  return kept.reverse()
+  return kept.reverse();
 }
 
 /**
@@ -275,16 +270,16 @@ export function dropOldPictures(messages: readonly Message[], keep = KEPT_PICTUR
  * with is kept, so that a chat can show afterwards what was done.
  */
 export class Uses {
-  readonly extension: Extension
+  readonly extension: Extension;
   /** To be given the `computer` argument by the computers extension, as the file tools are. */
-  readonly tools: readonly ToolRegistration[]
-  readonly #options: UsesOptions
+  readonly tools: readonly ToolRegistration[];
+  readonly #options: UsesOptions;
   /** What is being done on each computer's screen, so that the next thing waits for it. */
-  readonly #turns = new Map<string, Promise<unknown>>()
+  readonly #turns = new Map<string, Promise<unknown>>();
 
   constructor(options: UsesOptions) {
-    this.#options = options
-    this.tools = [this.#screen(), this.#browser()] as unknown as ToolRegistration[]
+    this.#options = options;
+    this.tools = [this.#screen(), this.#browser()] as unknown as ToolRegistration[];
     this.extension = defineExtension({
       name: "dc.uses",
       tools: [...this.tools],
@@ -296,43 +291,43 @@ export class Uses {
             `On somebody's own computer you may be able to use more than files and commands: \`${BROWSER_TOOL}\` for anything on a website, and \`${SCREEN_TOOL}\` for the programs on its screen that can be worked no other way. Prefer a command, a file or the browser when one of those would do, because the screen is slow. The person can watch either while you work, pause you, and stop you. Whether a computer allows either is its owner's to say, on that computer: where it does not, the tool says so, and you cannot switch it on.`,
         ),
       ],
-    })
+    });
   }
 
   /** One thing at a time on a computer: the calls of a round start together. */
   #inTurn<T>(key: string, work: () => Promise<T>): Promise<T> {
-    const before = this.#turns.get(key) ?? Promise.resolve()
-    const mine = before.then(work, work)
-    const settled = mine.catch(() => {})
-    this.#turns.set(key, settled)
+    const before = this.#turns.get(key) ?? Promise.resolve();
+    const mine = before.then(work, work);
+    const settled = mine.catch(() => {});
+    this.#turns.set(key, settled);
     void settled.then(() => {
-      if (this.#turns.get(key) === settled) this.#turns.delete(key)
-    })
-    return mine
+      if (this.#turns.get(key) === settled) this.#turns.delete(key);
+    });
+    return mine;
   }
 
   /** The computer a call is for, where it is one whose screen and browser can be asked for. */
   #target(env: unknown, what: string): ComputerTarget | string {
-    const target = env instanceof ComputerEnv ? env.target : undefined
+    const target = env instanceof ComputerEnv ? env.target : undefined;
     if (target === undefined || !isPaired(target.computer) || target.sandbox.use === undefined) {
-      return `${what} can be used only on somebody's own computer: one they connected themselves. Name one with \`computer\`. A machine of the workspace has neither a screen nor a browser to use.`
+      return `${what} can be used only on somebody's own computer: one they connected themselves. Name one with \`computer\`. A machine of the workspace has neither a screen nor a browser to use.`;
     }
-    return target
+    return target;
   }
 
   /** Keep a picture, and resolve with the id it is fetched by. */
   async #keep(shot: Shot): Promise<string> {
-    const id = `${crypto.randomUUID().replaceAll("-", "").slice(0, 20)}.${EXTENSION[shot.mimeType] ?? "img"}`
-    await this.#options.blobs.put(shotKey(id), bytesOf(shot.data), { contentType: shot.mimeType })
-    return id
+    const id = `${crypto.randomUUID().replaceAll("-", "").slice(0, 20)}.${EXTENSION[shot.mimeType] ?? "img"}`;
+    await this.#options.blobs.put(shotKey(id), bytesOf(shot.data), { contentType: shot.mimeType });
+    return id;
   }
 
   /** A picture kept of a step, by its id. */
   async shot(id: string): Promise<{ bytes: Uint8Array; contentType: string } | undefined> {
-    if (!/^[a-z0-9]+\.[a-z]+$/.test(id)) return undefined
-    const found = await this.#options.blobs.get(shotKey(id))
-    if (found === undefined) return undefined
-    return { bytes: await found.bytes(), contentType: found.contentType ?? "image/jpeg" }
+    if (!/^[a-z0-9]+\.[a-z]+$/.test(id)) return undefined;
+    const found = await this.#options.blobs.get(shotKey(id));
+    if (found === undefined) return undefined;
+    return { bytes: await found.bytes(), contentType: found.contentType ?? "image/jpeg" };
   }
 
   /**
@@ -341,29 +336,29 @@ export class Uses {
    * to see.
    */
   async view(computer: string, what: UseWhat, after: number, context: Context): Promise<LiveView> {
-    const nothing: LiveView = { active: false, seq: after }
-    const target = await this.#options.computer(computer, context)
-    if (typeof target === "string" || target.sandbox.use === undefined) return nothing
+    const nothing: LiveView = { active: false, seq: after };
+    const target = await this.#options.computer(computer, context);
+    if (typeof target === "string" || target.sandbox.use === undefined) return nothing;
     try {
       return (await target.sandbox.use(what, {
         op: "view",
         after,
         waitMs: VIEW_WAIT_MS,
-      })) as LiveView
+      })) as LiveView;
     } catch {
-      return nothing
+      return nothing;
     }
   }
 
   /** Pause the agent on a computer's screen or browser, or let it carry on. */
   async hold(computer: string, what: UseWhat, held: boolean, context: Context): Promise<void> {
-    const target = await this.#options.computer(computer, context)
-    if (typeof target === "string") throw new UseError(target)
-    if (target.sandbox.use === undefined) throw new UseError("That computer has nothing to pause.")
+    const target = await this.#options.computer(computer, context);
+    if (typeof target === "string") throw new UseError(target);
+    if (target.sandbox.use === undefined) throw new UseError("That computer has nothing to pause.");
     try {
-      await target.sandbox.use(what, { op: "hold", held })
+      await target.sandbox.use(what, { op: "hold", held });
     } catch (error) {
-      throw new UseError(error instanceof Error ? error.message : String(error))
+      throw new UseError(error instanceof Error ? error.message : String(error));
     }
   }
 
@@ -384,8 +379,7 @@ export class Uses {
         action: StringEnum([...SCREEN_ACTIONS], { description: "What to do" }),
         window: Type.Optional(
           Type.Number({
-            description:
-              "The id of the window to do it in, from `windows` or `open`. Left out: the whole screen",
+            description: "The id of the window to do it in, from `windows` or `open`. Left out: the whole screen",
           }),
         ),
         in_front: Type.Optional(
@@ -399,82 +393,74 @@ export class Uses {
         y: Type.Optional(Type.Number({ description: "Pixels from the top of the last picture" })),
         to_x: Type.Optional(Type.Number({ description: "For drag: where it ends" })),
         to_y: Type.Optional(Type.Number({ description: "For drag: where it ends" })),
-        direction: Type.Optional(
-          StringEnum(["up", "down", "left", "right"], { description: "For scroll" }),
-        ),
-        amount: Type.Optional(
-          Type.Number({ description: "For scroll: wheel notches, 3 if left out" }),
-        ),
+        direction: Type.Optional(StringEnum(["up", "down", "left", "right"], { description: "For scroll" })),
+        amount: Type.Optional(Type.Number({ description: "For scroll: wheel notches, 3 if left out" })),
         text: Type.Optional(Type.String({ description: "For type: the text" })),
         keys: Type.Optional(Type.String({ description: "For key: keys joined with +" })),
         seconds: Type.Optional(Type.Number({ description: "For wait: how long, 10 at most" })),
         note: Type.Optional(
           Type.String({
-            description:
-              "What you are doing, in a few words, for the person watching: “Clicking Mail in the Dock”",
+            description: "What you are doing, in a few words, for the person watching: “Clicking Mail in the Dock”",
           }),
         ),
       }),
       execute: async (args, api, context) => {
-        const target = this.#target(api.env, "A screen")
-        if (typeof target === "string") return fail(target)
+        const target = this.#target(api.env, "A screen");
+        if (typeof target === "string") return fail(target);
         if (!(await this.#options.sees(context))) {
           return fail(
             "The model you are running on cannot see pictures, so it cannot use a screen. Say so: the person can choose a model that can in your settings.",
-          )
+          );
         }
-        const action = screenAction(args)
-        if (typeof action === "string") return fail(action)
-        const say = args.note?.trim() || sayOf(action)
-        const computer = { id: target.id, name: target.computer.name }
+        const action = screenAction(args);
+        if (typeof action === "string") return fail(action);
+        const say = args.note?.trim() || sayOf(action);
+        const computer = { id: target.id, name: target.computer.name };
         const details = (more: Partial<UseDetails["use"]> = {}): UseDetails => ({
           use: { what: "screen", computer, say, ...more },
-        })
-        await api.details(details() as unknown as Json, context)
-        const agent = await this.#options.agent(context)
-        let acted: ScreenActed
+        });
+        await api.details(details() as unknown as Json, context);
+        const agent = await this.#options.agent(context);
+        let acted: ScreenActed;
         try {
           acted = (await this.#inTurn(target.id, () =>
             target.sandbox.use!("screen", { op: "act", agent, action, say }),
-          )) as ScreenActed
+          )) as ScreenActed;
         } catch (error) {
-          return fail(error instanceof Error ? error.message : String(error))
+          return fail(error instanceof Error ? error.message : String(error));
         }
         // An app from before windows does nothing with what it was asked, and says nothing of windows.
-        const inWindows =
-          action.do === "windows" || action.do === "open" || action.do === "in_window"
+        const inWindows = action.do === "windows" || action.do === "open" || action.do === "in_window";
         if (inWindows && acted.window === undefined && acted.windows === undefined) {
           return fail(
             `The Janet app on ${computer.name} is from before agents could work in a window, so nothing was done. Its owner can install the newest Janet there. Until then, leave out \`window\` and use the whole screen, which takes their mouse and keyboard while you work.`,
-          )
+          );
         }
-        const { shot, pointer, window, windows, note } = acted
-        const said: string[] = []
+        const { shot, pointer, window, windows, note } = acted;
+        const said: string[] = [];
         if (action.do === "windows") {
           said.push(
             `The windows on ${computer.name}, the nearest the front first (id · app · title · size):\n${windowLines(windows ?? [])}\nGive an id as \`window\` to look at one and work in it. \`open\` starts an app that has no window here.`,
-          )
+          );
         } else if (action.do === "open") {
-          said.push(
-            `Opened ${action.app}, behind what is in front. Its windows:\n${windowLines(windows ?? [])}`,
-          )
+          said.push(`Opened ${action.app}, behind what is in front. Its windows:\n${windowLines(windows ?? [])}`);
         } else if (windows !== undefined) {
-          said.push(`The windows there are now:\n${windowLines(windows)}`)
+          said.push(`The windows there are now:\n${windowLines(windows)}`);
         }
-        if (note !== undefined) said.unshift(note)
+        if (note !== undefined) said.unshift(note);
         if (shot === undefined) {
           return {
             output: [{ type: "text", text: said.join("\n") }],
             details: details() as unknown as Json,
-          }
+          };
         }
-        const kept = await this.#keep(shot)
-        const of = window === undefined ? "The screen" : windowSaid(window)
+        const kept = await this.#keep(shot);
+        const of = window === undefined ? "The screen" : windowSaid(window);
         const looked =
           action.do === "screenshot" ||
           action.do === "open" ||
-          (action.do === "in_window" && action.act.do === "screenshot")
-        said.push(`${looked ? of : `Done. ${of} now`}, ${shot.width} by ${shot.height}:`)
+          (action.do === "in_window" && action.act.do === "screenshot");
+        said.push(`${looked ? of : `Done. ${of} now`}, ${shot.width} by ${shot.height}:`);
         return {
           output: [
             { type: "text", text: said.join("\n") },
@@ -487,9 +473,9 @@ export class Uses {
             ...(pointer === undefined ? {} : { pointer }),
             ...(window === undefined ? {} : { title: windowName(window) }),
           }) as unknown as Json,
-        }
+        };
       },
-    })
+    });
   }
 
   #browser() {
@@ -510,28 +496,27 @@ export class Uses {
         ),
         note: Type.Optional(
           Type.String({
-            description:
-              "What you are doing, in a few words, for the person watching: “Opening the pricing page”",
+            description: "What you are doing, in a few words, for the person watching: “Opening the pricing page”",
           }),
         ),
       }),
       execute: async (args, api, context) => {
-        const target = this.#target(api.env, "A browser")
-        if (typeof target === "string") return fail(target)
-        if (args.script.trim() === "") return fail("There is no script to run.")
-        const say = args.note?.trim() || "Using the browser"
-        const computer = { id: target.id, name: target.computer.name }
+        const target = this.#target(api.env, "A browser");
+        if (typeof target === "string") return fail(target);
+        if (args.script.trim() === "") return fail("There is no script to run.");
+        const say = args.note?.trim() || "Using the browser";
+        const computer = { id: target.id, name: target.computer.name };
         const details = (more: Partial<UseDetails["use"]> = {}): UseDetails => ({
           use: { what: "browser", computer, say, ...more },
-        })
-        await api.details(details() as unknown as Json, context)
-        const agent = await this.#options.agent(context)
+        });
+        await api.details(details() as unknown as Json, context);
+        const agent = await this.#options.agent(context);
         const timeoutMs = Math.min(
           Math.max(1, args.timeout ?? DEFAULT_BROWSER_TIMEOUT_MS / 1000) * 1000,
           MAX_BROWSER_TIMEOUT_MS,
-        )
-        const shown = await this.#options.showsBrowser?.(context)
-        let ran: BrowserRan
+        );
+        const shown = await this.#options.showsBrowser?.(context);
+        let ran: BrowserRan;
         try {
           // Scripts on one page would get in each other's way, so they take turns as well.
           ran = (await this.#inTurn(`${target.id}/browser`, () =>
@@ -543,13 +528,13 @@ export class Uses {
               say,
               ...(shown === undefined ? {} : { shown }),
             }),
-          )) as BrowserRan
+          )) as BrowserRan;
         } catch (error) {
-          return fail(error instanceof Error ? error.message : String(error))
+          return fail(error instanceof Error ? error.message : String(error));
         }
-        const sees = await this.#options.sees(context)
-        const last = ran.shots.at(-1)
-        const kept = last === undefined ? undefined : await this.#keep(last)
+        const sees = await this.#options.sees(context);
+        const last = ran.shots.at(-1);
+        const kept = last === undefined ? undefined : await this.#keep(last);
         const words = [
           ran.output.trim(),
           ran.error === undefined ? "" : `The script failed: ${ran.error}`,
@@ -560,7 +545,7 @@ export class Uses {
             : "",
         ]
           .filter((line) => line !== "")
-          .join("\n")
+          .join("\n");
         return {
           ...(ran.error === undefined ? {} : { isError: true }),
           output: [
@@ -574,15 +559,13 @@ export class Uses {
               : []),
           ],
           details: details({
-            ...(kept === undefined || last === undefined
-              ? {}
-              : { shot: kept, width: last.width, height: last.height }),
+            ...(kept === undefined || last === undefined ? {} : { shot: kept, width: last.width, height: last.height }),
             ...(ran.url === undefined ? {} : { url: ran.url }),
             ...(ran.title === undefined ? {} : { title: ran.title }),
             own: ran.own,
           }) as unknown as Json,
-        }
+        };
       },
-    })
+    });
   }
 }

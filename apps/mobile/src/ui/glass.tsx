@@ -1,11 +1,11 @@
-import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect"
-import type { ReactNode } from "react"
-import { Platform, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native"
-import { useTheme } from "@/lib/theme"
-import { Icon, type IconName } from "./icon"
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
+import type { ReactNode } from "react";
+import { Platform, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { useTheme } from "@/lib/theme";
+import { Icon, type IconName } from "./icon";
 
 /** Whether this phone draws the system's glass: iOS 26 and later. */
-export const hasGlass = Platform.OS === "ios" && isLiquidGlassAvailable()
+export const hasGlass = Platform.OS === "ios" && isLiquidGlassAvailable();
 
 /**
  * A surface that floats over the page: the system's glass where there is any, and elsewhere a
@@ -17,24 +17,19 @@ export function Glass({
   interactive = false,
   tint,
 }: {
-  children?: ReactNode
-  style?: StyleProp<ViewStyle>
+  children?: ReactNode;
+  style?: StyleProp<ViewStyle>;
   /** It answers a touch, as a button's glass does. */
-  interactive?: boolean
-  tint?: string
+  interactive?: boolean;
+  tint?: string;
 }) {
-  const theme = useTheme()
+  const theme = useTheme();
   if (hasGlass) {
     return (
-      <GlassView
-        glassEffectStyle="regular"
-        isInteractive={interactive}
-        tintColor={tint}
-        style={style}
-      >
+      <GlassView glassEffectStyle="regular" isInteractive={interactive} tintColor={tint} style={style}>
         {children}
       </GlassView>
-    )
+    );
   }
   return (
     <View
@@ -54,7 +49,7 @@ export function Glass({
     >
       {children}
     </View>
-  )
+  );
 }
 
 /** A round glass button with one symbol in it, 44 points across, as a bar's buttons are. */
@@ -67,25 +62,19 @@ export function GlassButton({
   badge,
   testID,
 }: {
-  icon: IconName
-  onPress?: () => void
+  icon: IconName;
+  onPress?: () => void;
   /** What it does, for someone who cannot see the symbol. */
-  label: string
-  size?: number
-  color?: string
+  label: string;
+  size?: number;
+  color?: string;
   /** A small count at its corner. */
-  badge?: ReactNode
-  testID?: string
+  badge?: ReactNode;
+  testID?: string;
 }) {
-  const theme = useTheme()
+  const theme = useTheme();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      hitSlop={6}
-      testID={testID}
-    >
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} testID={testID}>
       <Glass
         interactive
         style={{
@@ -96,14 +85,9 @@ export function GlassButton({
           justifyContent: "center",
         }}
       >
-        <Icon
-          name={icon}
-          size={Math.round(size * 0.48)}
-          color={color ?? theme.ink}
-          weight="medium"
-        />
+        <Icon name={icon} size={Math.round(size * 0.48)} color={color ?? theme.ink} weight="medium" />
       </Glass>
       {badge}
     </Pressable>
-  )
+  );
 }

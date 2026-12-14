@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { createAgent, listAgents, withUser } from "@/server/agents"
+import { createFileRoute } from "@tanstack/react-router";
+import { createAgent, listAgents, withUser } from "@/server/agents";
 
 export const Route = createFileRoute("/api/agents/")({
   server: {
@@ -8,4 +8,4 @@ export const Route = createFileRoute("/api/agents/")({
       POST: ({ request }) => withUser(request, (user) => createAgent(user, request)),
     },
   },
-})
+});

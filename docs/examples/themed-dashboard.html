@@ -334,10 +334,7 @@
           <h2>Signups by week</h2>
           <ul class="legend" id="legend"></ul>
           <div class="plot" id="plot">
-            <svg
-              role="img"
-              aria-label="Signups by week for three channels. The table below has the figures."
-            ></svg>
+            <svg role="img" aria-label="Signups by week for three channels. The table below has the figures."></svg>
             <div class="tip" id="tip" hidden></div>
           </div>
         </div>
@@ -389,7 +386,7 @@
         "9 Sep",
         "16 Sep",
         "23 Sep",
-      ]
+      ];
       // A series keeps its color wherever it is drawn: the line, the legend, the table. The
       // fallback is for a bare copy of the file, which has no variables: its marks are still drawn.
       const SERIES = [
@@ -417,61 +414,59 @@
           good: false,
           values: [88, 92, 85, 90, 83, 79, 84, 76, 78, 71, 74, 69, 66],
         },
-      ]
+      ];
       const el = (name, attributes = {}, text) => {
-        const node = document.createElementNS("http://www.w3.org/2000/svg", name)
-        for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value)
-        if (text !== undefined) node.textContent = text
-        return node
-      }
-      const sum = (values) => values.reduce((total, value) => total + value, 0)
+        const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+        for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+        if (text !== undefined) node.textContent = text;
+        return node;
+      };
+      const sum = (values) => values.reduce((total, value) => total + value, 0);
 
       document.getElementById("legend").innerHTML = SERIES.map(
-        (series) =>
-          `<li><span class="key" style="--series:${series.color}"></span>${series.name}</li>`,
-      ).join("")
+        (series) => `<li><span class="key" style="--series:${series.color}"></span>${series.name}</li>`,
+      ).join("");
       document.getElementById("rows").innerHTML = SERIES.map((series) => {
-        const total = sum(series.values)
+        const total = sum(series.values);
         const sign = series.good
           ? '<svg class="sign good" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7.5 6 10.5l5-6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>On track'
-          : '<svg class="sign bad" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5 12.5 12h-11zM7 6v3M7 10.6v.1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Watch'
+          : '<svg class="sign bad" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5 12.5 12h-11zM7 6v3M7 10.6v.1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Watch';
         return `<tr><td><span class="name"><span class="dot" style="--series:${series.color}"></span>${series.name}</span></td>
           <td class="num">${total.toLocaleString("en")}</td><td class="num">${series.activated.toLocaleString("en")}</td>
           <td class="num">${((series.activated / total) * 100).toFixed(1)}%</td><td class="num">${series.change}</td>
-          <td><span class="state">${sign}</span></td></tr>`
-      }).join("")
+          <td><span class="state">${sign}</span></td></tr>`;
+      }).join("");
 
-      const plot = document.getElementById("plot")
-      const svg = plot.querySelector("svg")
-      const tip = document.getElementById("tip")
-      const TOP = 240
-      const pad = { top: 12, right: 44, bottom: 24, left: 32 }
-      let x = () => 0
+      const plot = document.getElementById("plot");
+      const svg = plot.querySelector("svg");
+      const tip = document.getElementById("tip");
+      const TOP = 240;
+      const pad = { top: 12, right: 44, bottom: 24, left: 32 };
+      let x = () => 0;
 
       // Drawn at the width it has, so the type is the same size on a phone as on a desk.
       function draw() {
-        const width = plot.clientWidth
-        const height = plot.clientHeight
-        const inner = { width: width - pad.left - pad.right, height: height - pad.top - pad.bottom }
-        x = (at) => pad.left + (at / (WEEKS.length - 1)) * inner.width
-        const y = (value) => pad.top + inner.height - (value / TOP) * inner.height
-        svg.replaceChildren()
-        svg.setAttribute("viewBox", `0 0 ${width} ${height}`)
-        const grid = svg.appendChild(el("g", { class: "grid" }))
+        const width = plot.clientWidth;
+        const height = plot.clientHeight;
+        const inner = { width: width - pad.left - pad.right, height: height - pad.top - pad.bottom };
+        x = (at) => pad.left + (at / (WEEKS.length - 1)) * inner.width;
+        const y = (value) => pad.top + inner.height - (value / TOP) * inner.height;
+        svg.replaceChildren();
+        svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+        const grid = svg.appendChild(el("g", { class: "grid" }));
         for (const tick of [0, 80, 160, 240]) {
           grid.append(
             el("line", { x1: pad.left, x2: width - pad.right, y1: y(tick), y2: y(tick) }),
             el("text", { x: pad.left - 8, y: y(tick) + 4, "text-anchor": "end" }, tick),
-          )
+          );
         }
-        const every = width < 480 ? 4 : 2
+        const every = width < 480 ? 4 : 2;
         WEEKS.forEach((week, at) => {
-          if (at % every === 0)
-            svg.append(el("text", { x: x(at), y: height - 4, "text-anchor": "middle" }, week))
-        })
+          if (at % every === 0) svg.append(el("text", { x: x(at), y: height - 4, "text-anchor": "middle" }, week));
+        });
         for (const series of SERIES) {
-          const points = series.values.map((value, at) => `${x(at)},${y(value)}`)
-          const last = series.values.length - 1
+          const points = series.values.map((value, at) => `${x(at)},${y(value)}`);
+          const last = series.values.length - 1;
           svg.append(
             el("polyline", {
               points: points.join(" "),
@@ -490,12 +485,8 @@
               stroke: "var(--card, Canvas)",
               "stroke-width": 2,
             }),
-            el(
-              "text",
-              { class: "end", x: x(last) + 10, y: y(series.values[last]) + 4 },
-              series.values[last],
-            ),
-          )
+            el("text", { class: "end", x: x(last) + 10, y: y(series.values[last]) + 4 }, series.values[last]),
+          );
         }
         svg.append(
           el("line", {
@@ -505,39 +496,36 @@
             stroke: "var(--input, currentColor)",
             visibility: "hidden",
           }),
-        )
+        );
       }
 
       // Pointing anywhere over the chart shows the week under the pointer, for all three.
       function point(event) {
-        const box = plot.getBoundingClientRect()
-        const step = (x(WEEKS.length - 1) - x(0)) / (WEEKS.length - 1)
-        const at = Math.max(
-          0,
-          Math.min(WEEKS.length - 1, Math.round((event.clientX - box.left - x(0)) / step)),
-        )
-        const cross = svg.querySelector("#cross")
-        cross.setAttribute("x1", x(at))
-        cross.setAttribute("x2", x(at))
-        cross.setAttribute("visibility", "visible")
+        const box = plot.getBoundingClientRect();
+        const step = (x(WEEKS.length - 1) - x(0)) / (WEEKS.length - 1);
+        const at = Math.max(0, Math.min(WEEKS.length - 1, Math.round((event.clientX - box.left - x(0)) / step)));
+        const cross = svg.querySelector("#cross");
+        cross.setAttribute("x1", x(at));
+        cross.setAttribute("x2", x(at));
+        cross.setAttribute("visibility", "visible");
         tip.innerHTML =
           `<p>Week of ${WEEKS[at]}</p>` +
           SERIES.map(
             (series) =>
               `<p><span class="key" style="--series:${series.color}"></span>${series.name}<b>${series.values[at]}</b></p>`,
-          ).join("")
-        tip.hidden = false
-        const left = x(at) + 12
-        tip.style.left = `${left + tip.offsetWidth > box.width ? x(at) - 12 - tip.offsetWidth : left}px`
+          ).join("");
+        tip.hidden = false;
+        const left = x(at) + 12;
+        tip.style.left = `${left + tip.offsetWidth > box.width ? x(at) - 12 - tip.offsetWidth : left}px`;
       }
-      plot.addEventListener("pointermove", point)
-      plot.addEventListener("pointerdown", point)
+      plot.addEventListener("pointermove", point);
+      plot.addEventListener("pointerdown", point);
       plot.addEventListener("pointerleave", () => {
-        tip.hidden = true
-        svg.querySelector("#cross").setAttribute("visibility", "hidden")
-      })
-      new ResizeObserver(draw).observe(plot)
-      draw()
+        tip.hidden = true;
+        svg.querySelector("#cross").setAttribute("visibility", "hidden");
+      });
+      new ResizeObserver(draw).observe(plot);
+      draw();
     </script>
   </body>
 </html>

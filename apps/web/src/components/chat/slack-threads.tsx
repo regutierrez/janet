@@ -1,27 +1,23 @@
-import type { AgentState } from "@do-computer/client"
-import type { AgentSummary, ChatSummary } from "@do-computer/protocol"
-import { ArrowSquareOutIcon, SlackLogoIcon, StopIcon } from "@phosphor-icons/react"
-import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
-import { useAtomValue } from "jotai"
-import { useMemo } from "react"
-import { createPortal } from "react-dom"
-import { Button } from "@/components/ui/button"
-import { stripEndAtom, stripStartAtom } from "@/lib/atoms"
-import { client } from "@/lib/client"
-import { agentKey } from "@/lib/collections"
-import { cn } from "@/lib/utils"
-import { StatusMark, threadWords } from "./agent-threads.tsx"
-import { FLOATS, MainChatLink } from "./old-side-chat.tsx"
-import { isAtWork } from "./subagents.tsx"
+import type { AgentState } from "@do-computer/client";
+import type { AgentSummary, ChatSummary } from "@do-computer/protocol";
+import { ArrowSquareOutIcon, SlackLogoIcon, StopIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useAtomValue } from "jotai";
+import { useMemo } from "react";
+import { createPortal } from "react-dom";
+import { Button } from "@/components/ui/button";
+import { stripEndAtom, stripStartAtom } from "@/lib/atoms";
+import { client } from "@/lib/client";
+import { agentKey } from "@/lib/collections";
+import { cn } from "@/lib/utils";
+import { StatusMark, threadWords } from "./agent-threads.tsx";
+import { FLOATS, MainChatLink } from "./old-side-chat.tsx";
+import { isAtWork } from "./subagents.tsx";
 
 /** Where in Slack a thread is, in a word or two. */
 export const slackPlace = (chat: ChatSummary) =>
-  chat.slack?.direct === true
-    ? "Direct message"
-    : chat.slack?.channel
-      ? `#${chat.slack.channel}`
-      : "Slack"
+  chat.slack?.direct === true ? "Direct message" : chat.slack?.channel ? `#${chat.slack.channel}` : "Slack";
 
 /** The Slack mark where a face would be: a thread, or someone who is only known from Slack. */
 export function SlackMark({ className }: { className?: string }) {
@@ -35,13 +31,13 @@ export function SlackMark({ className }: { className?: string }) {
     >
       <SlackLogoIcon />
     </span>
-  )
+  );
 }
 
 /** The way to a thread in Slack itself, where its address is known. */
 function OpenInSlack({ chat, short = false }: { chat: ChatSummary; short?: boolean }) {
-  const url = chat.slack?.url
-  if (!url) return null
+  const url = chat.slack?.url;
+  if (!url) return null;
   return (
     <a
       href={url}
@@ -55,7 +51,7 @@ function OpenInSlack({ chat, short = false }: { chat: ChatSummary; short?: boole
       <span className={cn(short && "max-md:hidden")}>Open in Slack</span>
       <ArrowSquareOutIcon className="size-3.5" />
     </a>
-  )
+  );
 }
 
 /** The threads in Slack the agent has been spoken to in, newest first. */
@@ -63,14 +59,14 @@ export function useSlackThreads(agentId: string): ChatSummary[] {
   const { data } = useQuery<AgentState>({
     queryKey: agentKey(agentId),
     queryFn: () => client.agent(agentId).state(),
-  })
+  });
   return useMemo(
     () =>
       (data?.chats ?? [])
         .filter((chat) => chat.kind === "slack" && !chat.archived)
         .sort((a, b) => b.updatedAt - a.updatedAt),
     [data],
-  )
+  );
 }
 
 /** Threads from Slack as a list: each opens to be read. */
@@ -79,10 +75,10 @@ export function SlackRows({
   threads,
   current,
 }: {
-  agentId: string
-  threads: ChatSummary[]
+  agentId: string;
+  threads: ChatSummary[];
   /** The thread that is open, if one is. */
-  current?: string | undefined
+  current?: string | undefined;
 }) {
   return (
     <ul aria-label="From Slack" className="flex flex-col gap-0.5">
@@ -114,7 +110,7 @@ export function SlackRows({
         </li>
       ))}
     </ul>
-  )
+  );
 }
 
 /**
@@ -128,27 +124,22 @@ export function SlackBar({
   main,
   onStop,
 }: {
-  agent: AgentSummary
-  chat: ChatSummary
-  main: ChatSummary | undefined
-  onStop: () => void
+  agent: AgentSummary;
+  chat: ChatSummary;
+  main: ChatSummary | undefined;
+  onStop: () => void;
 }) {
-  const start = useAtomValue(stripStartAtom)
-  const end = useAtomValue(stripEndAtom)
-  if (start === null || end === null) return null
+  const start = useAtomValue(stripStartAtom);
+  const end = useAtomValue(stripEndAtom);
+  if (start === null || end === null) return null;
   return (
     <>
-      {main === undefined
-        ? null
-        : createPortal(<MainChatLink agentId={agent.id} mainId={main.id} />, start)}
+      {main === undefined ? null : createPortal(<MainChatLink agentId={agent.id} mainId={main.id} />, start)}
       {createPortal(
         <div
           data-floats=""
           data-no-drag=""
-          className={cn(
-            "flex h-8 min-w-0 items-center gap-2 rounded-full pr-3 pl-2.5 text-sm",
-            FLOATS,
-          )}
+          className={cn("flex h-8 min-w-0 items-center gap-2 rounded-full pr-3 pl-2.5 text-sm", FLOATS)}
         >
           <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
             <SlackLogoIcon className="size-3.5 shrink-0" />
@@ -178,7 +169,7 @@ export function SlackBar({
         end,
       )}
     </>
-  )
+  );
 }
 
 /** Where the message box would be. A thread from Slack is written in there, and read here. */
@@ -191,5 +182,5 @@ export function SlackFoot({ chat }: { chat: ChatSummary }) {
         <OpenInSlack chat={chat} />
       </div>
     </div>
-  )
+  );
 }

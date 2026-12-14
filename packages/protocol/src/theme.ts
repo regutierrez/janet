@@ -18,16 +18,16 @@
  */
 
 export type ThemeToken = {
-  readonly name: string
-  readonly light: string
+  readonly name: string;
+  readonly light: string;
   /** What it is in the dark, where that is something else. */
-  readonly dark?: string
+  readonly dark?: string;
   /** Given to pages only: the app's stylesheet has it some other way. */
-  readonly pageOnly?: true
-}
+  readonly pageOnly?: true;
+};
 
 /** A surface: the canvas with this much ink in it. */
-const mix = (ink: number) => `color-mix(in oklch, var(--ink) ${ink}%, var(--canvas))`
+const mix = (ink: number) => `color-mix(in oklch, var(--ink) ${ink}%, var(--canvas))`;
 
 export const THEME_TOKENS: readonly ThemeToken[] = [
   { name: "--agent-color", light: "oklch(0.5 0.08 195)" },
@@ -61,9 +61,7 @@ export const THEME_TOKENS: readonly ThemeToken[] = [
     light:
       "0 0 0 1px var(--hairline), 0 2px 5px oklch(from var(--shade) l c h / 0.05), " +
       "0 22px 48px -22px oklch(from var(--shade) l c h / 0.26)",
-    dark:
-      "0 0 0 1px var(--hairline), inset 0 1px 0 oklch(1 0 0 / 0.05), " +
-      "0 22px 48px -22px oklch(0 0 0 / 0.7)",
+    dark: "0 0 0 1px var(--hairline), inset 0 1px 0 oklch(1 0 0 / 0.05), " + "0 22px 48px -22px oklch(0 0 0 / 0.7)",
   },
   { name: "--background", light: "var(--canvas)" },
   { name: "--foreground", light: "var(--ink)" },
@@ -127,8 +125,7 @@ export const THEME_TOKENS: readonly ThemeToken[] = [
   {
     name: "--font-sans",
     light:
-      '"Geist Variable", "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, ' +
-      '"Segoe UI", sans-serif',
+      '"Geist Variable", "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, ' + '"Segoe UI", sans-serif',
     pageOnly: true,
   },
   {
@@ -136,39 +133,39 @@ export const THEME_TOKENS: readonly ThemeToken[] = [
     light: '"Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
     pageOnly: true,
   },
-]
+];
 
 const declarations = (tokens: readonly ThemeToken[], mode: "light" | "dark", between = "") =>
   tokens
     .filter((token) => mode === "light" || token.dark !== undefined)
-    .map((token) => `${token.name}:${between}${mode === "light" ? token.light : token.dark}`)
+    .map((token) => `${token.name}:${between}${mode === "light" ? token.light : token.dark}`);
 
 /** The app's own stylesheet for its colors, as it is kept in `apps/web/src/theme-tokens.css`. */
 export function appThemeCss(): string {
-  const own = THEME_TOKENS.filter((token) => token.pageOnly !== true)
+  const own = THEME_TOKENS.filter((token) => token.pageOnly !== true);
   const block = (selector: string, mode: "light" | "dark") =>
     `${selector} {\n${declarations(own, mode, " ")
       .map((line) => `  ${line};\n`)
-      .join("")}}\n`
+      .join("")}}\n`;
   return (
     "/*\n * Written out from packages/protocol/src/theme.ts, which says what each of these is.\n" +
     " * Change them there, then run `pnpm --filter @do-computer/web theme`.\n */\n" +
     `${block(":root", "light")}\n${block(".dark", "dark")}`
-  )
+  );
 }
 
 /** Where the app serves its typefaces from, for a page that is not the app to load. */
 export const THEME_FONTS = {
   "geist.woff2": '"Geist Variable"',
   "geist-mono.woff2": '"Geist Mono Variable"',
-} as const
-export type ThemeFont = keyof typeof THEME_FONTS
-export const THEME_FONT_PATH = "/theme"
+} as const;
+export type ThemeFont = keyof typeof THEME_FONTS;
+export const THEME_FONT_PATH = "/theme";
 
 /** The letters the fonts served have: Latin. Anything else is drawn in the device's own. */
 const LATIN =
   "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329," +
-  "U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+  "U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD";
 
 // A page is served from the app's own address, so the path alone finds the font. A copy of the
 // page opened from somewhere else finds none and is drawn in the device's own.
@@ -178,18 +175,18 @@ const FONT_FACES = Object.entries(THEME_FONTS)
       `@font-face{font-family:${family};font-style:normal;font-weight:100 900;font-display:swap;` +
       `src:url(${THEME_FONT_PATH}/${file}) format("woff2");unicode-range:${LATIN}}`,
   )
-  .join("")
+  .join("");
 
 /** What a page's root says of itself, and is told. */
-export const PAGE_ATTRIBUTE = "data-dc-page"
-export const THEME_ATTRIBUTE = "data-dc-theme"
-export const INLINE_ATTRIBUTE = "data-dc-inline"
+export const PAGE_ATTRIBUTE = "data-dc-page";
+export const THEME_ATTRIBUTE = "data-dc-theme";
+export const INLINE_ATTRIBUTE = "data-dc-inline";
 
-const DARK = declarations(THEME_TOKENS, "dark").join(";")
-const BASE = `:root[${PAGE_ATTRIBUTE}]`
+const DARK = declarations(THEME_TOKENS, "dark").join(";");
+const BASE = `:root[${PAGE_ATTRIBUTE}]`;
 
-const FIELD = `input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=image])`
-const FILLED = `color-mix(in oklch,var(--secondary),var(--foreground) 6%)`
+const FIELD = `input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=image])`;
+const FILLED = `color-mix(in oklch,var(--secondary),var(--foreground) 6%)`;
 
 /**
  * The app's own controls, for a page that asked for its look: a button, a field, a choice, a
@@ -223,7 +220,7 @@ const CONTROLS =
   "background:var(--popover);color:var(--popover-foreground);box-shadow:var(--elevation-float)}" +
   `:where(${BASE}) :where(dialog)::backdrop{background:oklch(0 0 0/.4)}` +
   `:where(${BASE}) :where(kbd){padding:1px 5px;border:1px solid var(--border);border-bottom-width:2px;` +
-  "border-radius:5px;background:var(--surface);font-size:.85em}"
+  "border-radius:5px;background:var(--surface);font-size:.85em}";
 
 /**
  * What is put in a page for it to be in the app's look.
@@ -266,10 +263,10 @@ export const PAGE_THEME_CSS =
   CONTROLS +
   `:where(${BASE}) :where(:focus-visible){outline:2px solid var(--ring);outline-offset:2px}` +
   `${BASE}[${INLINE_ATTRIBUTE}]{scrollbar-width:none}${BASE}[${INLINE_ATTRIBUTE}]::-webkit-scrollbar{display:none}` +
-  `:root[${PAGE_ATTRIBUTE}="visual"]:not([${INLINE_ATTRIBUTE}]) body{max-width:720px;margin:0 auto;padding:24px}`
+  `:root[${PAGE_ATTRIBUTE}="visual"]:not([${INLINE_ATTRIBUTE}]) body{max-width:720px;margin:0 auto;padding:24px}`;
 
 /** The names of the variables a page is given. */
-export const THEME_TOKEN_NAMES: readonly string[] = THEME_TOKENS.map((token) => token.name)
+export const THEME_TOKEN_NAMES: readonly string[] = THEME_TOKENS.map((token) => token.name);
 
 /**
  * How a page should look, as an agent is told it: the same for a page drawn into a chat and
@@ -292,4 +289,4 @@ export const PAGE_STYLE_GUIDE = [
   "Charts: draw them yourself as inline SVG with a viewBox and width:100%, grid lines in --border, axis labels in --muted-foreground at 12px, and a table of the figures where they matter.",
   "Width: the page is read at 320px and at 1200px. Use fluid widths, grid with repeat(auto-fit, minmax(…)), and overflow-x:auto around a wide table; nothing should scroll sideways.",
   "Write the page whole, with its styles, scripts and drawings inline: load nothing from a CDN unless the person asks for something that needs it.",
-].join(" ")
+].join(" ");

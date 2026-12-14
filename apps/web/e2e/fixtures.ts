@@ -1,10 +1,10 @@
-import { type ChildProcess, spawn } from "node:child_process"
-import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs"
-import { createServer } from "node:net"
-import { homedir, tmpdir } from "node:os"
-import { join } from "node:path"
-import { fileURLToPath } from "node:url"
-import { test as base, chromium } from "@playwright/test"
+import { type ChildProcess, spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { createServer } from "node:net";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { test as base, chromium } from "@playwright/test";
 
 /**
  * Every file of tests has a server to itself: the built Node server on a fresh data directory and
@@ -13,16 +13,16 @@ import { test as base, chromium } from "@playwright/test"
  * answers with its built-in echo model, so the tests need no network.
  */
 type Server = {
-  file: string
-  url: string
+  file: string;
+  url: string;
   /** Where this server looks for Slack. Nothing is there unless a file's tests put it there. */
-  slack: string
+  slack: string;
   /** Where this server takes the Apps connector to be. Nothing is there either, until a test is. */
-  apps: string
-  stop: () => void
-}
+  apps: string;
+  stop: () => void;
+};
 
-const entry = fileURLToPath(new URL("../server.node.mjs", import.meta.url))
+const entry = fileURLToPath(new URL("../server.node.mjs", import.meta.url));
 
 /**
  * The browser these tests are run in, for a server to look at a page with: the one named, the
@@ -30,38 +30,38 @@ const entry = fileURLToPath(new URL("../server.node.mjs", import.meta.url))
  * that run these for every push, that.
  */
 function testBrowser(): string {
-  if (process.env.PLAYWRIGHT_CHROMIUM_PATH) return process.env.PLAYWRIGHT_CHROMIUM_PATH
-  const whole = chromium.executablePath()
-  if (existsSync(whole)) return whole
+  if (process.env.PLAYWRIGHT_CHROMIUM_PATH) return process.env.PLAYWRIGHT_CHROMIUM_PATH;
+  const whole = chromium.executablePath();
+  if (existsSync(whole)) return whole;
   // Beside it: `chromium-1228/…` and `chromium_headless_shell-1228/…` are kept in one folder.
-  const kept = process.env.PLAYWRIGHT_BROWSERS_PATH || join(homedir(), ".cache", "ms-playwright")
+  const kept = process.env.PLAYWRIGHT_BROWSERS_PATH || join(homedir(), ".cache", "ms-playwright");
   for (const folder of existsSync(kept) ? readdirSync(kept).sort().reverse() : []) {
-    if (!folder.startsWith("chromium_headless_shell-")) continue
+    if (!folder.startsWith("chromium_headless_shell-")) continue;
     for (const inner of readdirSync(join(kept, folder))) {
       for (const name of ["chrome-headless-shell", "headless_shell", "chrome-headless-shell.exe"]) {
-        const shell = join(kept, folder, inner, name)
-        if (existsSync(shell)) return shell
+        const shell = join(kept, folder, inner, name);
+        if (existsSync(shell)) return shell;
       }
     }
   }
-  return whole
+  return whole;
 }
 
 /** A port nothing is listening on, found by asking for any and giving it straight back. */
 async function freePort(): Promise<number> {
-  const probe = createServer()
-  await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", resolve))
-  const { port } = probe.address() as { port: number }
-  await new Promise((resolve) => probe.close(resolve))
-  return port
+  const probe = createServer();
+  await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", resolve));
+  const { port } = probe.address() as { port: number };
+  await new Promise((resolve) => probe.close(resolve));
+  return port;
 }
 
 async function start(file: string, settings: Record<string, string>): Promise<Server> {
-  const url = `http://127.0.0.1:${await freePort()}`
-  const slack = `http://127.0.0.1:${await freePort()}`
-  const apps = `http://127.0.0.1:${await freePort()}`
-  const data = mkdtempSync(join(tmpdir(), "dc-e2e-"))
-  let errors = ""
+  const url = `http://127.0.0.1:${await freePort()}`;
+  const slack = `http://127.0.0.1:${await freePort()}`;
+  const apps = `http://127.0.0.1:${await freePort()}`;
+  const data = mkdtempSync(join(tmpdir(), "dc-e2e-"));
+  let errors = "";
   const child: ChildProcess = spawn("node", [entry], {
     stdio: ["ignore", "ignore", "pipe"],
     env: {
@@ -86,50 +86,50 @@ async function start(file: string, settings: Record<string, string>): Promise<Se
       DC_CHROME_PATH: file.endsWith("preview.spec.ts") ? testBrowser() : "none",
       ...settings,
     },
-  })
+  });
   child.stderr!.on("data", (chunk) => {
-    errors += String(chunk)
-    process.stderr.write(String(chunk).replace(/^(?=.)/gm, "[server] "))
-  })
+    errors += String(chunk);
+    process.stderr.write(String(chunk).replace(/^(?=.)/gm, "[server] "));
+  });
   const stop = () => {
-    child.kill("SIGKILL")
-    rmSync(data, { recursive: true, force: true })
-  }
+    child.kill("SIGKILL");
+    rmSync(data, { recursive: true, force: true });
+  };
   // A worker that is cut short must not leave its server behind.
-  process.once("exit", stop)
+  process.once("exit", stop);
 
-  const deadline = Date.now() + 30_000
+  const deadline = Date.now() + 30_000;
   for (;;) {
     if (child.exitCode !== null) {
-      stop()
-      throw new Error(`The server stopped before it was ready. Is it built?\n${errors}`)
+      stop();
+      throw new Error(`The server stopped before it was ready. Is it built?\n${errors}`);
     }
     const up = await fetch(`${url}/api/health`).then(
       (response) => response.ok,
       () => false,
-    )
-    if (up) return { file, url, slack, apps, stop }
+    );
+    if (up) return { file, url, slack, apps, stop };
     if (Date.now() > deadline) {
-      stop()
-      throw new Error(`The server did not come up at ${url}.\n${errors}`)
+      stop();
+      throw new Error(`The server did not come up at ${url}.\n${errors}`);
     }
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await new Promise((resolve) => setTimeout(resolve, 50));
   }
 }
 
 type WorkerFixtures = {
   servers: {
-    for: (file: string) => Promise<string>
+    for: (file: string) => Promise<string>;
     /** The address a file's server calls Slack at, for a stand-in to listen on. */
-    slackFor: (file: string) => Promise<string>
+    slackFor: (file: string) => Promise<string>;
     /** The address a file's server takes the Apps connector to be at, for a stand-in to listen on. */
-    appsFor: (file: string) => Promise<string>
-  }
+    appsFor: (file: string) => Promise<string>;
+  };
   /** Whether the agent's creature is drawn live. Set with `test.use` by the tests that are about it. */
-  creature: boolean
+  creature: boolean;
   /** Settings of the deployment that a file's server is started with, over the ones every file gets. */
-  settings: Record<string, string>
-}
+  settings: Record<string, string>;
+};
 
 export const test = base.extend<object, WorkerFixtures>({
   // A row in the sidebar repeats the start of what its agent last said or was told, a moment
@@ -137,10 +137,9 @@ export const test = base.extend<object, WorkerFixtures>({
   // the rows' own lines are left out of `page.getByText`: otherwise the same words are one
   // thing or two, by how fast the row caught up. A test about a row asks the row for its words.
   page: async ({ page }, use) => {
-    const byText = page.getByText.bind(page)
-    page.getByText = (text, options) =>
-      byText(text, options).and(page.locator(":not([data-latest])"))
-    await use(page)
+    const byText = page.getByText.bind(page);
+    page.getByText = (text, options) => byText(text, options).and(page.locator(":not([data-latest])"));
+    await use(page);
   },
   creature: [false, { option: true, scope: "worker" }],
   settings: [{}, { option: true, scope: "worker" }],
@@ -149,35 +148,35 @@ export const test = base.extend<object, WorkerFixtures>({
   // still picture, which is all that most tests need of it.
   launchOptions: [
     async ({ launchOptions, creature }, use) => {
-      const args = creature ? [] : ["--disable-webgl", "--disable-webgl2"]
-      await use({ ...launchOptions, args: [...(launchOptions.args ?? []), ...args] })
+      const args = creature ? [] : ["--disable-webgl", "--disable-webgl2"];
+      await use({ ...launchOptions, args: [...(launchOptions.args ?? []), ...args] });
     },
     { scope: "worker" },
   ],
   servers: [
     // Playwright reads what a fixture needs from this pattern, so it has to be one.
     async ({ settings }, use) => {
-      let server: Server | undefined
+      let server: Server | undefined;
       // A worker runs one file at a time. When it moves on to the next, that one starts clean.
       const serverFor = async (file: string) => {
         if (server?.file !== file) {
-          server?.stop()
-          server = await start(file, settings)
+          server?.stop();
+          server = await start(file, settings);
         }
-        return server
-      }
+        return server;
+      };
       await use({
         for: async (file) => (await serverFor(file)).url,
         slackFor: async (file) => (await serverFor(file)).slack,
         appsFor: async (file) => (await serverFor(file)).apps,
-      })
-      server?.stop()
+      });
+      server?.stop();
     },
     { scope: "worker" },
   ],
   baseURL: async ({ servers }, use, testInfo) => {
-    await use(await servers.for(testInfo.file))
+    await use(await servers.for(testInfo.file));
   },
-})
+});
 
-export { expect } from "@playwright/test"
+export { expect } from "@playwright/test";

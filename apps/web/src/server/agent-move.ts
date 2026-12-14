@@ -1,5 +1,5 @@
-import { getPlatform } from "#platform"
-import { type AgentSummary, isPersonalWorkspace, type Outfit } from "@do-computer/protocol"
+import { getPlatform } from "#platform";
+import { type AgentSummary, isPersonalWorkspace, type Outfit } from "@do-computer/protocol";
 import {
   agentFor,
   callAgent,
@@ -9,13 +9,13 @@ import {
   reauthorize,
   teamName,
   tellAgentItsTeam,
-} from "./agents.ts"
-import type { SessionUser } from "./auth.ts"
-import { moveMachinesOf, removeMisfitComputersOf } from "./computers.ts"
-import { defaultModelIn, offersModel } from "./models.ts"
-import { announce } from "./presence.ts"
-import { mayRemoveAgent, roleIn } from "./teams.ts"
-import { addToWardrobe } from "./wardrobe.ts"
+} from "./agents.ts";
+import type { SessionUser } from "./auth.ts";
+import { moveMachinesOf, removeMisfitComputersOf } from "./computers.ts";
+import { defaultModelIn, offersModel } from "./models.ts";
+import { announce } from "./presence.ts";
+import { mayRemoveAgent, roleIn } from "./teams.ts";
+import { addToWardrobe } from "./wardrobe.ts";
 
 /**
  * An agent runs on a model of a provider its workspace is signed in to only while it is there.
@@ -23,15 +23,15 @@ import { addToWardrobe } from "./wardrobe.ts"
  * so that it goes on answering.
  */
 async function keepRunnable(agentId: string, workspaceId: string): Promise<void> {
-  const response = await callAgent(agentId, "/").catch(() => undefined)
-  if (response === undefined || !response.ok) return
-  const { agent } = (await response.json()) as { agent: AgentSummary }
-  if (await offersModel(agent.model, workspaceId)) return
+  const response = await callAgent(agentId, "/").catch(() => undefined);
+  if (response === undefined || !response.ok) return;
+  const { agent } = (await response.json()) as { agent: AgentSummary };
+  if (await offersModel(agent.model, workspaceId)) return;
   await callAgent(agentId, "/", {
     method: "PATCH",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ model: await defaultModelIn(workspaceId) }),
-  }).catch(() => undefined)
+  }).catch(() => undefined);
 }
 
 /**
@@ -39,10 +39,10 @@ async function keepRunnable(agentId: string, workspaceId: string): Promise<void>
  * what it has on: those things go into the wardrobe where it arrives, as found by it.
  */
 async function bringWhatItWears(agentId: string, workspaceId: string): Promise<void> {
-  const response = await callAgent(agentId, "/creature").catch(() => undefined)
-  if (response === undefined || !response.ok) return
-  const { outfit } = (await response.json()) as { outfit?: Outfit }
-  await addToWardrobe(workspaceId, Object.values(outfit ?? {}), agentId).catch(() => undefined)
+  const response = await callAgent(agentId, "/creature").catch(() => undefined);
+  if (response === undefined || !response.ok) return;
+  const { outfit } = (await response.json()) as { outfit?: Outfit };
+  await addToWardrobe(workspaceId, Object.values(outfit ?? {}), agentId).catch(() => undefined);
 }
 
 /**
@@ -51,40 +51,33 @@ async function bringWhatItWears(agentId: string, workspaceId: string): Promise<v
  * with the workspace it leaves, and where it arrives it has that workspace's. Whoever could
  * delete it where it is can move it, to anywhere they are a member.
  */
-export async function moveAgent(
-  user: SessionUser,
-  agentId: string,
-  workspaceId: unknown,
-): Promise<Response> {
-  const { db, agents } = getPlatform()
-  const access = await agentFor(user, agentId)
-  if (access === undefined) return fail(404, "Janet not found")
-  if (typeof workspaceId !== "string") return fail(400, "Say which workspace to move it to.")
-  if (!mayRemoveAgent(access)) return fail(403, "Only an admin can move a team's Janet.")
-  if ((await roleIn(db, user.id, workspaceId)) === undefined) return fail(404, "Team not found")
-  if (workspaceId === access.workspaceId) return json({ ok: true })
-  const count = await db.get<{ n: number }>(
-    "SELECT COUNT(*) AS n FROM dc_agents WHERE workspace_id = ?",
-    workspaceId,
-  )
+export async function moveAgent(user: SessionUser, agentId: string, workspaceId: unknown): Promise<Response> {
+  const { db, agents } = getPlatform();
+  const access = await agentFor(user, agentId);
+  if (access === undefined) return fail(404, "Janet not found");
+  if (typeof workspaceId !== "string") return fail(400, "Say which workspace to move it to.");
+  if (!mayRemoveAgent(access)) return fail(403, "Only an admin can move a team's Janet.");
+  if ((await roleIn(db, user.id, workspaceId)) === undefined) return fail(404, "Team not found");
+  if (workspaceId === access.workspaceId) return json({ ok: true });
+  const count = await db.get<{ n: number }>("SELECT COUNT(*) AS n FROM dc_agents WHERE workspace_id = ?", workspaceId);
   if ((count?.n ?? 0) >= MAX_AGENTS_PER_WORKSPACE) {
-    return fail(409, `It is full there: at most ${MAX_AGENTS_PER_WORKSPACE} Janets.`)
+    return fail(409, `It is full there: at most ${MAX_AGENTS_PER_WORKSPACE} Janets.`);
   }
   // Told first: an agent that thinks it is in a team it is not yet in does no harm, and one
   // that is shared without knowing it would talk as if to one person.
-  const told = await tellAgentItsTeam(agentId, workspaceId, await teamName(workspaceId))
-  if (told.status === 409) return told
-  if (!told.ok) return fail(502, "The Janet could not be told. Try again.")
-  await db.run("UPDATE dc_agents SET workspace_id = ? WHERE id = ?", workspaceId, agentId)
+  const told = await tellAgentItsTeam(agentId, workspaceId, await teamName(workspaceId));
+  if (told.status === 409) return told;
+  if (!told.ok) return fail(502, "The Janet could not be told. Try again.");
+  await db.run("UPDATE dc_agents SET workspace_id = ? WHERE id = ?", workspaceId, agentId);
   try {
-    if (!isPersonalWorkspace(access.workspaceId)) await reauthorize(agents.get(agentId))
+    if (!isPersonalWorkspace(access.workspaceId)) await reauthorize(agents.get(agentId));
   } finally {
-    await keepRunnable(agentId, workspaceId)
-    await moveMachinesOf(agentId, workspaceId)
-    await removeMisfitComputersOf(agentId)
-    await bringWhatItWears(agentId, workspaceId)
-    await announce(access.workspaceId)
-    await announce(workspaceId)
+    await keepRunnable(agentId, workspaceId);
+    await moveMachinesOf(agentId, workspaceId);
+    await removeMisfitComputersOf(agentId);
+    await bringWhatItWears(agentId, workspaceId);
+    await announce(access.workspaceId);
+    await announce(workspaceId);
   }
-  return json({ ok: true })
+  return json({ ok: true });
 }

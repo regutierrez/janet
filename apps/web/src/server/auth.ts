@@ -1,36 +1,36 @@
-import { getPlatform } from "#platform"
-import { expo } from "@better-auth/expo"
-import { betterAuth, type BetterAuthOptions } from "better-auth"
-import { getMigrations } from "better-auth/db/migration"
-import { bearer } from "better-auth/plugins"
-import { tanstackStartCookies } from "better-auth/tanstack-start"
-import { askTwice, NO_SHARED_SCHEMA_CHECK, seedAuthStores } from "./auth-guard.ts"
-import { desktopHandoff } from "./desktop-handoff.ts"
-import { LOCAL_OWNER_METHOD, localOwner } from "./local-owner.ts"
-import { LOCAL_OWNER_EMAIL, type Platform } from "./platform.ts"
-import { migrateAppDatabase, readMeta, writeMeta } from "./schema.ts"
-import { socketTickets, TICKET_PARAM, TICKET_SHAPE } from "./socket-tickets.ts"
-import { isInvited } from "./teams.ts"
-import { isWaiting, waitlistSince } from "./waitlist.ts"
+import { getPlatform } from "#platform";
+import { expo } from "@better-auth/expo";
+import { betterAuth, type BetterAuthOptions } from "better-auth";
+import { getMigrations } from "better-auth/db/migration";
+import { bearer } from "better-auth/plugins";
+import { tanstackStartCookies } from "better-auth/tanstack-start";
+import { askTwice, NO_SHARED_SCHEMA_CHECK, seedAuthStores } from "./auth-guard.ts";
+import { desktopHandoff } from "./desktop-handoff.ts";
+import { LOCAL_OWNER_METHOD, localOwner } from "./local-owner.ts";
+import { LOCAL_OWNER_EMAIL, type Platform } from "./platform.ts";
+import { migrateAppDatabase, readMeta, writeMeta } from "./schema.ts";
+import { socketTickets, TICKET_PARAM, TICKET_SHAPE } from "./socket-tickets.ts";
+import { isInvited } from "./teams.ts";
+import { isWaiting, waitlistSince } from "./waitlist.ts";
 
 // Before anything of Better Auth's is called: see the function.
-seedAuthStores()
+seedAuthStores();
 
 /**
  * Names the auth tables this build expects. Bump it when the Better Auth version or its plugins
  * change, so the next start runs Better Auth's migrations again.
  */
-const AUTH_SCHEMA = "better-auth-1.7:email-password,social"
-const AUTH_SCHEMA_KEY = "auth_schema"
+const AUTH_SCHEMA = "better-auth-1.7:email-password,social";
+const AUTH_SCHEMA_KEY = "auth_schema";
 /** How long a request is answered from the cookie that says who is signed in. */
-const SESSION_CACHE_SECONDS = 5 * 60
+const SESSION_CACHE_SECONDS = 5 * 60;
 /** URL scheme of the mobile app; must match `scheme` in apps/mobile/app.json. */
-export const MOBILE_SCHEME = "docomputer"
+export const MOBILE_SCHEME = "docomputer";
 
 function authOptions(platform: Platform) {
-  const { config } = platform
+  const { config } = platform;
   if (config.authSecret === undefined) {
-    throw new Error("DC_AUTH_SECRET is not set. Generate one with: openssl rand -base64 32")
+    throw new Error("DC_AUTH_SECRET is not set. Generate one with: openssl rand -base64 32");
   }
   return {
     appName: "Janet",
@@ -59,47 +59,46 @@ function authOptions(platform: Platform) {
         user,
         source,
       }: {
-        user: Record<string, unknown>
+        user: Record<string, unknown>;
         source: {
-          action: string
-          method?: string
-          oauth?: { providerId: string; profile?: Record<string, unknown> }
-        }
+          action: string;
+          method?: string;
+          oauth?: { providerId: string; profile?: Record<string, unknown> };
+        };
       }) => {
-        if (source.action !== "create-user") return
-        const email = typeof user.email === "string" ? user.email.toLowerCase() : ""
+        if (source.action !== "create-user") return;
+        const email = typeof user.email === "string" ? user.email.toLowerCase() : "";
         // The owner of a server the desktop app runs is made by the app, which has the key.
         // Nobody makes an account by that address any other way, with a password of their own.
-        if (source.method === LOCAL_OWNER_METHOD) return
+        if (source.method === LOCAL_OWNER_METHOD) return;
         if (email === LOCAL_OWNER_EMAIL) {
           return {
             error: "signup_not_allowed",
             errorDescription: "That address is not one an account can be made with.",
-          }
+          };
         }
         // With a waiting list anyone may make an account. What it lets them do is another matter.
-        if (config.signup !== "invite") return
-        if (config.allowedEmails.includes(email)) return
+        if (config.signup !== "invite") return;
+        if (config.allowedEmails.includes(email)) return;
         // The first account on a fresh deployment is its owner and needs no invitation. Where
         // the desktop app runs the server its owner is whoever the app says, and makes none.
-        const existing = await platform.db.get<{ id: string }>("SELECT id FROM user LIMIT 1")
-        if (existing === undefined && config.ownerKey === undefined) return
+        const existing = await platform.db.get<{ id: string }>("SELECT id FROM user LIMIT 1");
+        if (existing === undefined && config.ownerKey === undefined) return;
         // Someone a team has asked to join is invited, by the address or the GitHub account
         // the team named.
-        const githubId =
-          source.oauth?.providerId === "github" ? source.oauth.profile?.id : undefined
+        const githubId = source.oauth?.providerId === "github" ? source.oauth.profile?.id : undefined;
         if (
           await isInvited(platform.db, {
             email,
             githubId: githubId === undefined ? undefined : String(githubId),
           })
         ) {
-          return
+          return;
         }
         return {
           error: "signup_not_allowed",
           errorDescription: "Sign-up is by invitation on this deployment.",
-        }
+        };
       },
     },
     // No call waits on another's: see the constant.
@@ -112,23 +111,16 @@ function authOptions(platform: Platform) {
     // as `Authorization: Bearer`. Its sockets it opens with tickets (socket-tickets.ts).
     // tanstackStartCookies must stay last: it turns the Set-Cookie headers of server-side calls
     // into response cookies.
-    plugins: [
-      expo(),
-      bearer(),
-      socketTickets(),
-      desktopHandoff(),
-      localOwner(config.ownerKey),
-      tanstackStartCookies(),
-    ],
-  } satisfies BetterAuthOptions
+    plugins: [expo(), bearer(), socketTickets(), desktopHandoff(), localOwner(config.ownerKey), tanstackStartCookies()],
+  } satisfies BetterAuthOptions;
 }
 
-type Auth = ReturnType<typeof betterAuth<ReturnType<typeof authOptions>>>
+type Auth = ReturnType<typeof betterAuth<ReturnType<typeof authOptions>>>;
 
-let built: Auth | undefined
+let built: Auth | undefined;
 
 /** How many times the auth tables are tried when another request is making them too. */
-const AUTH_MIGRATION_TRIES = 3
+const AUTH_MIGRATION_TRIES = 3;
 
 /**
  * Bring Better Auth's tables up to date. Several requests may be doing this at once, each on its
@@ -137,14 +129,14 @@ const AUTH_MIGRATION_TRIES = 3
  */
 async function migrateAuthTables(platform: Platform, options: ReturnType<typeof authOptions>) {
   for (let tries = 1; ; tries++) {
-    if ((await readMeta(platform.db, AUTH_SCHEMA_KEY)) === AUTH_SCHEMA) return
+    if ((await readMeta(platform.db, AUTH_SCHEMA_KEY)) === AUTH_SCHEMA) return;
     try {
-      const { runMigrations } = await getMigrations(options)
-      await runMigrations()
-      await writeMeta(platform.db, AUTH_SCHEMA_KEY, AUTH_SCHEMA)
-      return
+      const { runMigrations } = await getMigrations(options);
+      await runMigrations();
+      await writeMeta(platform.db, AUTH_SCHEMA_KEY, AUTH_SCHEMA);
+      return;
     } catch (error) {
-      if (tries >= AUTH_MIGRATION_TRIES) throw error
+      if (tries >= AUTH_MIGRATION_TRIES) throw error;
     }
   }
 }
@@ -160,33 +152,33 @@ async function migrateAuthTables(platform: Platform, options: ReturnType<typeof 
  * first to finish is kept.
  */
 export async function getAuth(): Promise<Auth> {
-  if (built !== undefined) return built
-  const platform = getPlatform()
-  await migrateAppDatabase(platform.db)
+  if (built !== undefined) return built;
+  const platform = getPlatform();
+  await migrateAppDatabase(platform.db);
   // From here on an account can be made: with a waiting list, it is one that waits.
-  if (platform.config.signup === "waitlist") await waitlistSince(platform.db)
-  const options = authOptions(platform)
+  if (platform.config.signup === "waitlist") await waitlistSince(platform.db);
+  const options = authOptions(platform);
   // Migrate before building the instance, which checks for its tables as it starts.
-  await migrateAuthTables(platform, options)
-  const auth = betterAuth(options)
+  await migrateAuthTables(platform, options);
+  const auth = betterAuth(options);
   // It finishes setting itself up after it is returned, which is the same kind of promise.
-  await auth.$context
-  return (built ??= auth)
+  await auth.$context;
+  return (built ??= auth);
 }
 
 export type SessionUser = {
-  id: string
-  email: string
-  name: string
-  image?: string | null
+  id: string;
+  email: string;
+  name: string;
+  image?: string | null;
   /** Whether the address is known to be theirs: a social sign-in vouches for it. */
-  emailVerified?: boolean
+  emailVerified?: boolean;
   /** When the account was made. */
-  createdAt?: Date | string | number
-}
+  createdAt?: Date | string | number;
+};
 
 /** How long who is signed in is waited for. It is answered in milliseconds, or not at all. */
-const SESSION_PATIENCE_MS = 5_000
+const SESSION_PATIENCE_MS = 5_000;
 
 /**
  * Whoever is signed in, whether or not they may use the app yet: someone on the waiting list
@@ -198,17 +190,14 @@ const SESSION_PATIENCE_MS = 5_000
  * let go of and a new one asked, and if that does not answer either the request fails.
  */
 export async function getSignedIn(request: Request): Promise<SessionUser | undefined> {
-  const session = await askTwice(
-    async () => (await getAuth()).api.getSession({ headers: request.headers }),
-    {
-      ms: SESSION_PATIENCE_MS,
-      renew: () => {
-        built = undefined
-      },
-      report: (message) => console.error(`[auth] ${message}`),
+  const session = await askTwice(async () => (await getAuth()).api.getSession({ headers: request.headers }), {
+    ms: SESSION_PATIENCE_MS,
+    renew: () => {
+      built = undefined;
     },
-  )
-  return session?.user
+    report: (message) => console.error(`[auth] ${message}`),
+  });
+  return session?.user;
 }
 
 /**
@@ -216,13 +205,13 @@ export async function getSignedIn(request: Request): Promise<SessionUser | undef
  * someone still on the waiting list. This is what everything of the app's asks.
  */
 export async function getUser(request: Request): Promise<SessionUser | undefined> {
-  const user = await getSignedIn(request)
-  return user === undefined || (await isWaiting(user)) ? undefined : user
+  const user = await getSignedIn(request);
+  return user === undefined || (await isWaiting(user)) ? undefined : user;
 }
 
 /** Sign-in options this deployment offers, for the login page. */
 export function authMethods() {
-  const { config } = getPlatform()
+  const { config } = getPlatform();
   return {
     google: Boolean(config.googleClientId && config.googleClientSecret),
     github: Boolean(config.githubClientId && config.githubClientSecret),
@@ -230,7 +219,7 @@ export function authMethods() {
     signup: config.signup,
     // The desktop app runs this server for its owner, who has no password to type.
     ...(config.ownerKey === undefined ? {} : { local: true as const }),
-  }
+  };
 }
 
 /**
@@ -239,14 +228,14 @@ export function authMethods() {
  * cookies with a WebSocket to any site that asks, so this is asked of each one.
  */
 export function fromApp(request: Request): boolean {
-  const origin = request.headers.get("origin")
-  if (origin === null) return true
-  const { config } = getPlatform()
+  const origin = request.headers.get("origin");
+  if (origin === null) return true;
+  const { config } = getPlatform();
   return (
     origin === new URL(config.baseUrl ?? request.url).origin ||
     origin === new URL(request.url).origin ||
     config.alsoAt.includes(origin)
-  )
+  );
 }
 
 /**
@@ -259,18 +248,18 @@ export function fromApp(request: Request): boolean {
  * that names no origin, which no page is.
  */
 export async function socketUser(request: Request): Promise<SessionUser | undefined> {
-  const ticket = new URL(request.url).searchParams.get(TICKET_PARAM)
-  if (ticket === null) return fromApp(request) ? getUser(request) : undefined
-  const origin = request.headers.get("origin") ?? ""
-  if (!fromApp(request) && !getPlatform().config.clientOrigins.includes(origin)) return undefined
+  const ticket = new URL(request.url).searchParams.get(TICKET_PARAM);
+  if (ticket === null) return fromApp(request) ? getUser(request) : undefined;
+  const origin = request.headers.get("origin") ?? "";
+  if (!fromApp(request) && !getPlatform().config.clientOrigins.includes(origin)) return undefined;
   // Before the database is asked: anyone can knock with something.
-  if (!TICKET_SHAPE.test(ticket)) return undefined
-  const { user } = await (await getAuth()).api.redeemSocketTicket({ body: { ticket } })
-  return user === null || (await isWaiting(user)) ? undefined : user
+  if (!TICKET_SHAPE.test(ticket)) return undefined;
+  const { user } = await (await getAuth()).api.redeemSocketTicket({ body: { ticket } });
+  return user === null || (await isWaiting(user)) ? undefined : user;
 }
 
 /** Whether anyone has an account here yet. Once someone has, someone always does. */
-let anyAccount = false
+let anyAccount = false;
 
 /**
  * What someone who is not signed in is shown first: the ways to sign in, whether `/` is the
@@ -278,19 +267,19 @@ let anyAccount = false
  * to the first person to arrive, who is the deployment's owner, and shut to strangers after.
  */
 export async function frontDoor() {
-  const platform = getPlatform()
-  const { config } = platform
+  const platform = getPlatform();
+  const { config } = platform;
   if (config.signup === "invite" && !anyAccount) {
     anyAccount = await platform.db.get<{ id: string }>("SELECT id FROM user LIMIT 1").then(
       (found) => found !== undefined,
       // No table of accounts yet: nobody has asked to sign in since the deployment was made.
       () => false,
-    )
+    );
   }
   return {
     ...authMethods(),
     landing: config.landing,
     // With a waiting list a stranger may make an account too, and then waits.
     open: config.signup !== "invite" || (!anyAccount && config.ownerKey === undefined),
-  }
+  };
 }

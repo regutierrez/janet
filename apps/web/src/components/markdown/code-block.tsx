@@ -1,29 +1,29 @@
-import { ArrowElbowDownLeftIcon, CheckIcon, CopyIcon } from "@phosphor-icons/react"
-import { type ReactNode, useEffect, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { highlight, highlightedBefore, type Token } from "./highlight.ts"
-import { useCopied } from "./use-copied.ts"
+import { ArrowElbowDownLeftIcon, CheckIcon, CopyIcon } from "@phosphor-icons/react";
+import { type ReactNode, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { highlight, highlightedBefore, type Token } from "./highlight.ts";
+import { useCopied } from "./use-copied.ts";
 
 /** The code's colors, once they have been read. Until then, and where there are none, it is plain. */
 function useHighlighted(code: string, language: string, wanted: boolean): Token[][] | undefined {
-  const [read, setRead] = useState<{ of: string; lines: Token[][] | undefined }>()
-  const of = `${language}\n${code}`
+  const [read, setRead] = useState<{ of: string; lines: Token[][] | undefined }>();
+  const of = `${language}\n${code}`;
   useEffect(() => {
-    if (!wanted) return
-    let current = true
+    if (!wanted) return;
+    let current = true;
     void highlight(code, language).then(
       (lines) => {
-        if (current) setRead({ of, lines })
+        if (current) setRead({ of, lines });
       },
       // A grammar that would not load leaves the code plain, which is still the code.
       () => {},
-    )
+    );
     return () => {
-      current = false
-    }
-  }, [code, language, of, wanted])
-  if (!wanted) return undefined
-  return read?.of === of ? read.lines : highlightedBefore(code, language)
+      current = false;
+    };
+  }, [code, language, of, wanted]);
+  if (!wanted) return undefined;
+  return read?.of === of ? read.lines : highlightedBefore(code, language);
 }
 
 /**
@@ -41,16 +41,16 @@ export function CodeBlock({
   actions,
   children,
 }: {
-  code: string
-  language: string
+  code: string;
+  language: string;
   /** The reply is still writing this block. */
-  writing?: boolean
-  actions?: ReactNode
-  children?: ReactNode
+  writing?: boolean;
+  actions?: ReactNode;
+  children?: ReactNode;
 }) {
-  const [wrap, setWrap] = useState(false)
-  const [copied, copy] = useCopied()
-  const lines = useHighlighted(code, language, !writing && children === undefined)
+  const [wrap, setWrap] = useState(false);
+  const [copied, copy] = useCopied();
+  const lines = useHighlighted(code, language, !writing && children === undefined);
   return (
     <div className="md-code" data-language={language || undefined}>
       <div className="md-code-head">
@@ -110,5 +110,5 @@ export function CodeBlock({
         </pre>
       )}
     </div>
-  )
+  );
 }

@@ -1,7 +1,7 @@
-import { ArrowClockwiseIcon, DownloadSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react"
-import { useEffect, useRef, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+import { ArrowClockwiseIcon, DownloadSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /**
  * A film or a sound, played where it is. Nothing of it is asked for until it is near the
@@ -20,63 +20,63 @@ export function MediaPlayer({
   onStale,
   className,
 }: {
-  kind: "video" | "audio"
-  src: string
-  name: string
+  kind: "video" | "audio";
+  src: string;
+  name: string;
   /** Where the file can be had whole, offered when it cannot be played. */
-  download?: string
-  onStale?: () => Promise<string | undefined>
-  className?: string
+  download?: string;
+  onStale?: () => Promise<string | undefined>;
+  className?: string;
 }) {
-  const player = useRef<HTMLVideoElement & HTMLAudioElement>(null)
-  const [address, setAddress] = useState(src)
-  const [near, setNear] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const [retrying, setRetrying] = useState(false)
+  const player = useRef<HTMLVideoElement & HTMLAudioElement>(null);
+  const [address, setAddress] = useState(src);
+  const [near, setNear] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   // Where it was when its address stopped working, to go back to with the new one.
-  const resume = useRef(0)
+  const resume = useRef(0);
   // Whether a fresh address has been asked for since it last played.
-  const asked = useRef(false)
+  const asked = useRef(false);
 
   useEffect(() => {
-    const element = player.current
-    if (element === null || near) return
-    if (typeof IntersectionObserver === "undefined") return setNear(true)
+    const element = player.current;
+    if (element === null || near) return;
+    if (typeof IntersectionObserver === "undefined") return setNear(true);
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) setNear(true)
+        if (entries.some((entry) => entry.isIntersecting)) setNear(true);
       },
       { rootMargin: "300px" },
-    )
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [near])
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [near]);
 
   useEffect(() => {
     const onHidden = () => {
-      const element = player.current
+      const element = player.current;
       // A film that fills the screen is being watched, whatever the page says of itself.
       if (document.hidden && element !== null && document.fullscreenElement !== element) {
-        element.pause()
+        element.pause();
       }
-    }
-    document.addEventListener("visibilitychange", onHidden)
-    return () => document.removeEventListener("visibilitychange", onHidden)
-  }, [])
+    };
+    document.addEventListener("visibilitychange", onHidden);
+    return () => document.removeEventListener("visibilitychange", onHidden);
+  }, []);
 
   const again = async () => {
-    setRetrying(true)
+    setRetrying(true);
     try {
-      const fresh = await onStale?.()
-      asked.current = true
-      setAddress(fresh ?? src)
-      setFailed(false)
+      const fresh = await onStale?.();
+      asked.current = true;
+      setAddress(fresh ?? src);
+      setFailed(false);
     } catch {
-      setFailed(true)
+      setFailed(true);
     } finally {
-      setRetrying(false)
+      setRetrying(false);
     }
-  }
+  };
 
   if (failed) {
     return (
@@ -105,7 +105,7 @@ export function MediaPlayer({
           )}
         </span>
       </div>
-    )
+    );
   }
 
   const shared = {
@@ -115,21 +115,21 @@ export function MediaPlayer({
     preload: near ? ("metadata" as const) : ("none" as const),
     "aria-label": name,
     onLoadedMetadata: () => {
-      const element = player.current
-      if (element !== null && resume.current > 0) element.currentTime = resume.current
-      resume.current = 0
+      const element = player.current;
+      if (element !== null && resume.current > 0) element.currentTime = resume.current;
+      resume.current = 0;
     },
     onPlaying: () => {
-      asked.current = false
+      asked.current = false;
     },
     onError: () => {
-      const element = player.current
-      resume.current = element?.currentTime ?? 0
+      const element = player.current;
+      resume.current = element?.currentTime ?? 0;
       // Once by itself, for an address that has grown old. After that it is the reader's to try.
-      if (onStale !== undefined && !asked.current) void again()
-      else setFailed(true)
+      if (onStale !== undefined && !asked.current) void again();
+      else setFailed(true);
     },
-  }
+  };
   return kind === "video" ? (
     // A film is fitted inside a box of the usual shape, so that nothing under it moves when
     // its own shape is known.
@@ -140,5 +140,5 @@ export function MediaPlayer({
     />
   ) : (
     <audio {...shared} className={cn("block h-10 w-full max-w-md", className)} />
-  )
+  );
 }

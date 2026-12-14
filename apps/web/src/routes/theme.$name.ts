@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router";
 
 /**
  * `GET /theme/<name>`: one of the app's typefaces, for a page of the library to be set in. Such
@@ -11,4 +11,4 @@ export const Route = createFileRoute("/theme/$name")({
       GET: async ({ params }) => (await import("@/server/theme-fonts")).themeFont(params.name),
     },
   },
-})
+});

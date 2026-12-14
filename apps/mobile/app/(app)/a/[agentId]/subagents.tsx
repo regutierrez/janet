@@ -1,11 +1,11 @@
-import type { ChatSummary } from "@do-computer/protocol"
-import { useQueryClient } from "@tanstack/react-query"
-import { useLocalSearchParams, useRouter } from "expo-router"
-import { isAtWork, subagentSeed, subagentsOf, subagentWords } from "@/chat/chats"
-import { keys, useAgentState } from "@/lib/queries"
-import { useSession } from "@/lib/use-session"
-import { Button, Empty, errorText, haptic, Row, Screen, Section, tell } from "@/ui"
-import { Avatar } from "@/ui/avatar"
+import type { ChatSummary } from "@do-computer/protocol";
+import { useQueryClient } from "@tanstack/react-query";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { isAtWork, subagentSeed, subagentsOf, subagentWords } from "@/chat/chats";
+import { keys, useAgentState } from "@/lib/queries";
+import { useSession } from "@/lib/use-session";
+import { Button, Empty, errorText, haptic, Row, Screen, Section, tell } from "@/ui";
+import { Avatar } from "@/ui/avatar";
 
 /**
  * The sub-agents at work in one chat, as a sheet from the pill under the chat's bar: each opens
@@ -13,43 +13,35 @@ import { Avatar } from "@/ui/avatar"
  * started and where it reported back.
  */
 export default function Subagents() {
-  const { agentId, chatId } = useLocalSearchParams<{ agentId: string; chatId?: string }>()
-  const router = useRouter()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const state = useAgentState(agentId)
-  const atWork = subagentsOf(state.data?.chats, chatId ?? "").filter((entry) =>
-    isAtWork(entry.status),
-  )
+  const { agentId, chatId } = useLocalSearchParams<{ agentId: string; chatId?: string }>();
+  const router = useRouter();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const state = useAgentState(agentId);
+  const atWork = subagentsOf(state.data?.chats, chatId ?? "").filter((entry) => isAtWork(entry.status));
 
   const open = (subagent: ChatSummary) => {
-    haptic.tap()
-    router.back()
-    router.push(`/a/${agentId}/c/${subagent.id}`)
-  }
+    haptic.tap();
+    router.back();
+    router.push(`/a/${agentId}/c/${subagent.id}`);
+  };
   // Its agent is told that it was stopped.
   const stop = async (subagent: ChatSummary) => {
-    haptic.medium()
+    haptic.medium();
     try {
-      await client.agent(agentId).abort(subagent.id)
+      await client.agent(agentId).abort(subagent.id);
     } catch (caught) {
-      tell(`${subagent.title} was not stopped`, errorText(caught))
+      tell(`${subagent.title} was not stopped`, errorText(caught));
     } finally {
-      void queryClient.invalidateQueries({ queryKey: keys.agent(agentId) })
+      void queryClient.invalidateQueries({ queryKey: keys.agent(agentId) });
     }
-  }
+  };
 
   return (
-    <Screen
-      onRefresh={() => void state.refetch()}
-      refreshing={state.isRefetching}
-      accessibilityLabel="Sub-agents"
-    >
+    <Screen onRefresh={() => void state.refetch()} refreshing={state.isRefetching} accessibilityLabel="Sub-agents">
       {atWork.length === 0 ? (
         <Empty title={state.data === undefined ? "Loading…" : "No sub-agents at work"}>
-          {state.data === undefined
-            ? undefined
-            : "What each one did is in the chat, where it reported back."}
+          {state.data === undefined ? undefined : "What each one did is in the chat, where it reported back."}
         </Empty>
       ) : (
         <Section>
@@ -85,5 +77,5 @@ export default function Subagents() {
         </Section>
       )}
     </Screen>
-  )
+  );
 }

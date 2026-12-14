@@ -1,4 +1,4 @@
-const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
+const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 
 /**
  * A command that replaces the daemon on a computer with the one this deployment serves, for a
@@ -33,5 +33,5 @@ mkdir -p "$DIR"
 # After this command has answered, so that the answer is not lost with the daemon it ends.
 nohup sh -c 'sleep 1; exec "$0" "$1"' "$NODE" "$SCRIPT" >> "$DIR/daemon.log" 2>&1 < /dev/null &
 echo "Installed daemon "${quote(version)}"."
-`
+`;
 }

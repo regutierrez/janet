@@ -1,4 +1,4 @@
-import { AVATAR_COLORS, type Person, workspaceColor } from "@do-computer/protocol"
+import { AVATAR_COLORS, type Person, workspaceColor } from "@do-computer/protocol";
 import {
   Avatar,
   AvatarBadge,
@@ -6,21 +6,20 @@ import {
   AvatarGroup,
   AvatarGroupCount,
   AvatarImage,
-} from "@/components/ui/avatar"
-import { cn } from "@/lib/utils"
+} from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
 
 /** A color for someone with no picture, the same every time for the same person. */
 function colorOf(id: string): string {
-  let hash = 0
-  for (let index = 0; index < id.length; index++) hash = (hash * 31 + id.charCodeAt(index)) >>> 0
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length]!.hex
+  let hash = 0;
+  for (let index = 0; index < id.length; index++) hash = (hash * 31 + id.charCodeAt(index)) >>> 0;
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length]!.hex;
 }
 
 function initials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean)
-  const letters =
-    words.length > 1 ? words[0]![0]! + words.at(-1)![0]! : (words[0]?.slice(0, 2) ?? "?")
-  return letters.toUpperCase()
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const letters = words.length > 1 ? words[0]![0]! + words.at(-1)![0]! : (words[0]?.slice(0, 2) ?? "?");
+  return letters.toUpperCase();
 }
 
 /**
@@ -33,11 +32,11 @@ export function PersonFace({
   here,
   title,
 }: {
-  person: Person
-  className?: string
+  person: Person;
+  className?: string;
   /** Mark them as here right now. */
-  here?: boolean
-  title?: string
+  here?: boolean;
+  title?: string;
 }) {
   return (
     <Avatar
@@ -62,7 +61,7 @@ export function PersonFace({
         />
       ) : null}
     </Avatar>
-  )
+  );
 }
 
 /** A few faces overlapping, for who is in a place. More than fit are counted. */
@@ -71,14 +70,14 @@ export function FaceStack({
   className,
   max = 3,
 }: {
-  people: readonly Person[]
+  people: readonly Person[];
   /** The size of each face. */
-  className?: string
-  max?: number
+  className?: string;
+  max?: number;
 }) {
-  if (people.length === 0) return null
-  const shown = people.slice(0, max)
-  const more = people.length - shown.length
+  if (people.length === 0) return null;
+  const shown = people.slice(0, max);
+  const more = people.length - shown.length;
   return (
     <AvatarGroup
       className="inline-flex shrink-0 items-center -space-x-1 *:data-[slot=avatar]:ring-(--face-ring,var(--background))"
@@ -94,7 +93,7 @@ export function FaceStack({
         </AvatarGroupCount>
       ) : null}
     </AvatarGroup>
-  )
+  );
 }
 
 /** A team's tile: its first letter on its color. A personal workspace is its owner's face. */
@@ -102,8 +101,8 @@ export function WorkspaceTile({
   workspace,
   className,
 }: {
-  workspace: { name: string; color: string }
-  className?: string
+  workspace: { name: string; color: string };
+  className?: string;
 }) {
   return (
     <span
@@ -116,14 +115,14 @@ export function WorkspaceTile({
     >
       <span className="text-[46cqw]">{(workspace.name.trim()[0] ?? "?").toUpperCase()}</span>
     </span>
-  )
+  );
 }
 
 /** "Maya", "Maya and Jon", "Maya, Jon and Priya". */
 export function names(people: readonly { name: string }[], you?: string): string {
-  const list = people.map((person) => (person.name === you ? "you" : person.name.split(" ")[0]!))
+  const list = people.map((person) => (person.name === you ? "you" : person.name.split(" ")[0]!));
   // At the start of what is said, as this always is.
-  if (list[0] === "you") list[0] = "You"
-  if (list.length <= 1) return list.join("")
-  return `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`
+  if (list[0] === "you") list[0] = "You";
+  if (list.length <= 1) return list.join("");
+  return `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`;
 }

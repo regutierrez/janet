@@ -1,32 +1,32 @@
-import { type VisualTheme, visualThemeFragment, visualThemeMessage } from "@do-computer/protocol"
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react"
+import { type VisualTheme, visualThemeFragment, visualThemeMessage } from "@do-computer/protocol";
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
-const ACCENT_CHANGED = "dc-accent-changed"
+const ACCENT_CHANGED = "dc-accent-changed";
 
 /**
  * Said by whatever sets the open agent's color on the root, once it has: a page that is shown
  * in the app's colors is then told the new one.
  */
-export const accentChanged = () => void window.dispatchEvent(new Event(ACCENT_CHANGED))
+export const accentChanged = () => void window.dispatchEvent(new Event(ACCENT_CHANGED));
 
 /** The app's colors as they were last read: light or dark, then the agent's color. */
-let read: string | undefined
+let read: string | undefined;
 
 /** Told whenever the app goes from light to dark or back, which is a class on its root, or the agent's color changes. */
 function watchColors(changed: () => void): () => void {
   const again = () => {
-    read = undefined
-    changed()
-  }
+    read = undefined;
+    changed();
+  };
   // Whatever was read while nobody was watching may be old.
-  read = undefined
-  const observer = new MutationObserver(again)
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
-  window.addEventListener(ACCENT_CHANGED, again)
+  read = undefined;
+  const observer = new MutationObserver(again);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  window.addEventListener(ACCENT_CHANGED, again);
   return () => {
-    observer.disconnect()
-    window.removeEventListener(ACCENT_CHANGED, again)
-  }
+    observer.disconnect();
+    window.removeEventListener(ACCENT_CHANGED, again);
+  };
 }
 
 const colors = () =>
@@ -34,21 +34,21 @@ const colors = () =>
     document.documentElement,
   )
     .getPropertyValue("--agent-color")
-    .trim()}`)
+    .trim()}`);
 
 /**
  * The colors the app is in, for a page to be shown in the same: light or dark, with the open
  * agent's own color. It changes when either does.
  */
 export function useAppColors(): VisualTheme {
-  const now = useSyncExternalStore(watchColors, colors, () => "dark\n")
+  const now = useSyncExternalStore(watchColors, colors, () => "dark\n");
   return useMemo(() => {
-    const [mode, color] = now.split("\n")
+    const [mode, color] = now.split("\n");
     return {
       appearance: mode === "light" ? "light" : "dark",
       ...(color === undefined || color === "" ? {} : { color }),
-    }
-  }, [now])
+    };
+  }, [now]);
 }
 
 /**
@@ -58,18 +58,15 @@ export function useAppColors(): VisualTheme {
  * address is then made with the colors as they are at that moment.
  */
 export function useThemedFrame(url: string, loaded: unknown = "") {
-  const theme = useAppColors()
-  const frame = useRef<HTMLIFrameElement>(null)
-  const latest = useRef(theme)
-  latest.current = theme
+  const theme = useAppColors();
+  const frame = useRef<HTMLIFrameElement>(null);
+  const latest = useRef(theme);
+  latest.current = theme;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `loaded` is what asks for a new address
-  const src = useMemo(() => `${url}${visualThemeFragment(latest.current)}`, [url, loaded])
+  const src = useMemo(() => `${url}${visualThemeFragment(latest.current)}`, [url, loaded]);
   // Its origin is nobody's, so "*" is the only address that reaches it; the window is what
   // makes sure it is this frame that hears.
-  const tell = useCallback(
-    () => frame.current?.contentWindow?.postMessage(visualThemeMessage(theme), "*"),
-    [theme],
-  )
-  useEffect(() => void tell(), [tell])
-  return { frame, src, onLoad: tell, theme }
+  const tell = useCallback(() => frame.current?.contentWindow?.postMessage(visualThemeMessage(theme), "*"), [theme]);
+  useEffect(() => void tell(), [tell]);
+  return { frame, src, onLoad: tell, theme };
 }

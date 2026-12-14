@@ -1,4 +1,4 @@
-import type { AgentPatch, AgentState } from "@do-computer/client"
+import type { AgentPatch, AgentState } from "@do-computer/client";
 import {
   type AgentUsage,
   type Avatar,
@@ -9,43 +9,28 @@ import {
   PAIRED_COMPUTER,
   randomId,
   type ThinkingLevel,
-} from "@do-computer/protocol"
-import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query"
-import { useNavigate, useParams } from "@tanstack/react-router"
-import { useEffect, useId, useState } from "react"
-import { AgentAvatar } from "@/components/agent-avatar"
-import { useCalls } from "@/components/call/call"
-import { useConfirm } from "@/components/confirm"
-import { Loads } from "@/components/loads"
-import { ModelPicker } from "@/components/model-picker"
-import { FormPlaceholder, RowsPlaceholder } from "@/components/placeholders"
-import { ThinkingPicker } from "@/components/thinking-picker"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { Textarea } from "@/components/ui/textarea"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { mainChatOf } from "@/lib/chats"
-import { client } from "@/lib/client"
+} from "@do-computer/protocol";
+import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useNavigate, useParams } from "@tanstack/react-router";
+import { useEffect, useId, useState } from "react";
+import { AgentAvatar } from "@/components/agent-avatar";
+import { useCalls } from "@/components/call/call";
+import { useConfirm } from "@/components/confirm";
+import { Loads } from "@/components/loads";
+import { ModelPicker } from "@/components/model-picker";
+import { FormPlaceholder, RowsPlaceholder } from "@/components/placeholders";
+import { ThinkingPicker } from "@/components/thinking-picker";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { mainChatOf } from "@/lib/chats";
+import { client } from "@/lib/client";
 import {
   agentKey,
   agentsCollection,
@@ -56,23 +41,23 @@ import {
   unlistAgents,
   workspaceModelsKey,
   usageKey,
-} from "@/lib/collections"
-import { queryClient } from "@/lib/query"
-import { useSettings } from "@/lib/settings"
-import { cn } from "@/lib/utils"
+} from "@/lib/collections";
+import { queryClient } from "@/lib/query";
+import { useSettings } from "@/lib/settings";
+import { cn } from "@/lib/utils";
 
-import { refreshWorkspaces, useWorkspaceOfAgent, useWorkspaces } from "@/lib/workspaces"
+import { refreshWorkspaces, useWorkspaceOfAgent, useWorkspaces } from "@/lib/workspaces";
 
 type Form = {
-  name: string
-  tagline: string
-  avatar: Avatar
-  soul: string
-  user: string
-  memory: string
-  model: string
-  thinking: ThinkingLevel
-}
+  name: string;
+  tagline: string;
+  avatar: Avatar;
+  soul: string;
+  user: string;
+  memory: string;
+  model: string;
+  thinking: ThinkingLevel;
+};
 
 function toForm(state: AgentState): Form {
   return {
@@ -84,19 +69,11 @@ function toForm(state: AgentState): Form {
     memory: state.memory,
     model: state.agent.model,
     thinking: state.agent.thinking,
-  }
+  };
 }
 
-function Section({
-  title,
-  hint,
-  children,
-}: {
-  title: string
-  hint: string
-  children: React.ReactNode
-}) {
-  const heading = useId()
+function Section({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
+  const heading = useId();
   return (
     <section aria-labelledby={heading} className="flex flex-col gap-3 border-t pt-6">
       <div>
@@ -107,7 +84,7 @@ function Section({
       </div>
       {children}
     </section>
-  )
+  );
 }
 
 function Counted({
@@ -117,13 +94,13 @@ function Counted({
   rows,
   onChange,
 }: {
-  id: string
-  value: string
-  limit: number
-  rows: number
-  onChange: (value: string) => void
+  id: string;
+  value: string;
+  limit: number;
+  rows: number;
+  onChange: (value: string) => void;
 }) {
-  const over = value.length > limit
+  const over = value.length > limit;
   return (
     <div className="flex flex-col gap-1">
       <Textarea
@@ -138,30 +115,27 @@ function Counted({
         {value.length} / {limit}
       </p>
     </div>
-  )
+  );
 }
 
 /** Who the agent is and what it remembers. The agent edits the same fields itself, in chat. */
-const tokens = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 })
+const tokens = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 /** Small amounts keep their cents' cents: a chat can cost a fraction of one. */
 const dollars = (cost: number) =>
-  cost === 0 ? "$0" : cost < 0.01 ? "under $0.01" : `$${cost.toFixed(cost < 10 ? 2 : 0)}`
+  cost === 0 ? "$0" : cost < 0.01 ? "under $0.01" : `$${cost.toFixed(cost < 10 ? 2 : 0)}`;
 
 /** A column's heading in the table of usage: quieter and lower than a table's usual one. */
-const HEAD = "h-auto py-1 font-normal text-muted-foreground"
+const HEAD = "h-auto py-1 font-normal text-muted-foreground";
 
 /** What the agent has spent on models. Read-only: it is a record, not a setting. */
 function Usage({ agentId }: { agentId: string }) {
   return (
-    <Section
-      title="Usage"
-      hint="What this Janet's thinking has cost so far, across its chats and scheduled runs."
-    >
+    <Section title="Usage" hint="What this Janet's thinking has cost so far, across its chats and scheduled runs.">
       <Loads key={agentId} fallback={<RowsPlaceholder />}>
         <UsageNumbers agentId={agentId} />
       </Loads>
     </Section>
-  )
+  );
 }
 
 /** The numbers themselves, which wait for the agent to add them up. */
@@ -169,8 +143,8 @@ function UsageNumbers({ agentId }: { agentId: string }) {
   const { data: usage } = useSuspenseQuery<AgentUsage>({
     queryKey: usageKey(agentId),
     queryFn: () => client.agent(agentId).usage(),
-  })
-  const used = usage.total.inputTokens + usage.total.outputTokens
+  });
+  const used = usage.total.inputTokens + usage.total.outputTokens;
   return (
     <>
       {used === 0 ? (
@@ -184,15 +158,11 @@ function UsageNumbers({ agentId }: { agentId: string }) {
             </div>
             <div>
               <dt className="text-muted-foreground">Read</dt>
-              <dd className="text-lg font-medium tabular-nums">
-                {tokens.format(usage.total.inputTokens)}
-              </dd>
+              <dd className="text-lg font-medium tabular-nums">{tokens.format(usage.total.inputTokens)}</dd>
             </div>
             <div>
               <dt className="text-muted-foreground">Written</dt>
-              <dd className="text-lg font-medium tabular-nums">
-                {tokens.format(usage.total.outputTokens)}
-              </dd>
+              <dd className="text-lg font-medium tabular-nums">{tokens.format(usage.total.outputTokens)}</dd>
             </div>
           </dl>
           <Table>
@@ -207,15 +177,11 @@ function UsageNumbers({ agentId }: { agentId: string }) {
             <TableBody>
               {usage.models.map((entry) => (
                 <TableRow key={entry.model} className="hover:bg-transparent">
-                  <TableCell className="py-1.5 pl-0 break-all whitespace-normal">
-                    {entry.model}
-                  </TableCell>
+                  <TableCell className="py-1.5 pl-0 break-all whitespace-normal">{entry.model}</TableCell>
                   <TableCell className="py-1.5 text-right tabular-nums">
                     {tokens.format(entry.inputTokens + entry.outputTokens)}
                   </TableCell>
-                  <TableCell className="py-1.5 pr-0 text-right tabular-nums">
-                    {dollars(entry.cost)}
-                  </TableCell>
+                  <TableCell className="py-1.5 pr-0 text-right tabular-nums">{dollars(entry.cost)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -223,14 +189,13 @@ function UsageNumbers({ agentId }: { agentId: string }) {
           {usage.scheduled.inputTokens + usage.scheduled.outputTokens > 0 ? (
             <p className="text-xs text-muted-foreground">
               Scheduled runs account for {dollars(usage.scheduled.cost)} of the cost and{" "}
-              {tokens.format(usage.scheduled.inputTokens + usage.scheduled.outputTokens)} of the
-              tokens.
+              {tokens.format(usage.scheduled.inputTokens + usage.scheduled.outputTokens)} of the tokens.
             </p>
           ) : null}
         </>
       )}
     </>
-  )
+  );
 }
 
 /**
@@ -238,14 +203,14 @@ function UsageNumbers({ agentId }: { agentId: string }) {
  * a second click, and it makes sure the agent on screen is the one being deleted.
  */
 function DeleteAgent({ agentId, name }: { agentId: string; name: string | null }) {
-  const navigate = useNavigate()
-  const [open, setOpen] = useState(false)
-  const [typed, setTyped] = useState("")
-  const expected = name ?? "delete"
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const expected = name ?? "delete";
   const { data: computers } = useQuery({
     queryKey: computersKey,
     queryFn: () => client.listComputers(),
-  })
+  });
   // Machines no other agent can use, which nothing would work on once this agent is gone.
   const alone = (computers ?? []).filter(
     (computer) =>
@@ -253,25 +218,21 @@ function DeleteAgent({ agentId, name }: { agentId: string; name: string | null }
       computer.access === "chosen" &&
       computer.agentIds.length === 1 &&
       computer.agentIds[0] === agentId,
-  )
-  const [withComputers, setWithComputers] = useState(true)
+  );
+  const [withComputers, setWithComputers] = useState(true);
   const remove = useMutation({
-    mutationFn: () =>
-      client.deleteAgent(
-        agentId,
-        alone.length > 0 && !withComputers ? { keepComputers: true } : {},
-      ),
+    mutationFn: () => client.deleteAgent(agentId, alone.length > 0 && !withComputers ? { keepComputers: true } : {}),
     onSuccess: async () => {
-      queryClient.removeQueries({ queryKey: agentKey(agentId) })
-      void queryClient.invalidateQueries({ queryKey: computersKey })
+      queryClient.removeQueries({ queryKey: agentKey(agentId) });
+      void queryClient.invalidateQueries({ queryKey: computersKey });
       // Out of the list at once, and not by asking for the list again, which waits for every
       // agent there is. The index route picks another agent from it, or makes a new one if
       // this was the last.
-      unlistAgents((agent) => agent.id === agentId)
-      await navigate({ to: "/" })
-      void queryClient.invalidateQueries({ queryKey: agentsKey, exact: true })
+      unlistAgents((agent) => agent.id === agentId);
+      await navigate({ to: "/" });
+      void queryClient.invalidateQueries({ queryKey: agentsKey, exact: true });
     },
-  })
+  });
   return (
     <Section
       title="Delete this Janet"
@@ -330,8 +291,8 @@ function DeleteAgent({ agentId, name }: { agentId: string; name: string | null }
               variant="ghost"
               disabled={remove.isPending}
               onClick={() => {
-                setOpen(false)
-                setTyped("")
+                setOpen(false);
+                setTyped("");
               }}
             >
               Cancel
@@ -339,17 +300,12 @@ function DeleteAgent({ agentId, name }: { agentId: string; name: string | null }
           </div>
         </div>
       ) : (
-        <Button
-          type="button"
-          variant="outline"
-          className="self-start text-destructive"
-          onClick={() => setOpen(true)}
-        >
+        <Button type="button" variant="outline" className="self-start text-destructive" onClick={() => setOpen(true)}>
           Delete Janet…
         </Button>
       )}
     </Section>
-  )
+  );
 }
 
 /**
@@ -357,16 +313,16 @@ function DeleteAgent({ agentId, name }: { agentId: string; name: string | null }
  * are depends on what places the call, and where nothing can, there is nothing to choose.
  */
 function Voice({ agentId, name }: { agentId: string; name: string }) {
-  const calls = useCalls(agentId)
+  const calls = useCalls(agentId);
   const save = useMutation({
     mutationFn: (voice: string) => client.agent(agentId).update({ voice }),
     onSuccess: async (next) => {
-      queryClient.setQueryData(agentKey(agentId), next)
-      await queryClient.invalidateQueries({ queryKey: callsKey(agentId) })
+      queryClient.setQueryData(agentKey(agentId), next);
+      await queryClient.invalidateQueries({ queryKey: callsKey(agentId) });
     },
-  })
-  if (calls?.available !== true) return null
-  const chosen = save.isPending ? save.variables : calls.voice
+  });
+  if (calls?.available !== true) return null;
+  const chosen = save.isPending ? save.variables : calls.voice;
   return (
     <Section
       title="Voice"
@@ -398,28 +354,28 @@ function Voice({ agentId, name }: { agentId: string; name: string }) {
         </p>
       ) : null}
     </Section>
-  )
+  );
 }
 
 /** Where the agent lives, and moving it: to a team, to share it, or back to oneself. */
 function Workspace({ agentId, name }: { agentId: string; name: string }) {
-  const workspace = useWorkspaceOfAgent(agentId)
-  const all = useWorkspaces()?.workspaces ?? []
-  const [target, setTarget] = useState("")
+  const workspace = useWorkspaceOfAgent(agentId);
+  const all = useWorkspaces()?.workspaces ?? [];
+  const [target, setTarget] = useState("");
   const move = useMutation({
     mutationFn: () => client.moveAgent(agentId, target),
     onSuccess: async () => {
-      setTarget("")
-      refreshWorkspaces()
-      await agentsCollection.utils.refetch()
-      await queryClient.invalidateQueries({ queryKey: agentKey(agentId) })
+      setTarget("");
+      refreshWorkspaces();
+      await agentsCollection.utils.refetch();
+      await queryClient.invalidateQueries({ queryKey: agentKey(agentId) });
     },
-  })
-  if (workspace === undefined) return null
-  const elsewhere = all.filter((entry) => entry.id !== workspace.id)
+  });
+  if (workspace === undefined) return null;
+  const elsewhere = all.filter((entry) => entry.id !== workspace.id);
   // Its owner, or an admin of the team it is in.
-  const may = workspace.role !== "member"
-  const to = all.find((entry) => entry.id === target)
+  const may = workspace.role !== "member";
+  const to = all.find((entry) => entry.id === target);
   return (
     <Section
       title="Workspace"
@@ -480,7 +436,7 @@ function Workspace({ agentId, name }: { agentId: string; name: string }) {
         </p>
       ) : null}
     </Section>
-  )
+  );
 }
 
 /**
@@ -488,19 +444,19 @@ function Workspace({ agentId, name }: { agentId: string; name: string }) {
  * this only lists them: adding one, and saying which agents may use it, is done for the workspace.
  */
 function Computers({ agentId }: { agentId: string }) {
-  const { open } = useSettings()
-  const workspace = useWorkspaceOfAgent(agentId)
+  const { open } = useSettings();
+  const workspace = useWorkspaceOfAgent(agentId);
   const { data: computers } = useQuery({
     queryKey: computersKey,
     queryFn: () => client.listComputers(),
-  })
+  });
   // The same for every agent, and it only changes with the deployment.
   const { data: kinds } = useQuery({
     queryKey: computerKindsKey,
     queryFn: () => client.computerKinds(),
     staleTime: Number.POSITIVE_INFINITY,
-  })
-  const usable = (computers ?? []).filter((computer) => computer.agentIds.includes(agentId))
+  });
+  const usable = (computers ?? []).filter((computer) => computer.agentIds.includes(agentId));
   return (
     <Section
       title="Computers"
@@ -513,7 +469,7 @@ function Computers({ agentId }: { agentId: string }) {
       ) : (
         <ul aria-label="Computers this Janet can use" className="flex flex-col gap-2">
           {usable.map((computer) => {
-            const folder = computer.folders.find((entry) => entry.agentId === agentId)?.path
+            const folder = computer.folders.find((entry) => entry.agentId === agentId)?.path;
             return (
               <li
                 key={computer.id}
@@ -523,16 +479,13 @@ function Computers({ agentId }: { agentId: string }) {
                 <span className="text-muted-foreground">
                   {computer.kind === PAIRED_COMPUTER
                     ? "paired"
-                    : (kinds?.kinds.find((kind) => kind.id === computer.kind)?.label ??
-                      computer.kind)}
+                    : (kinds?.kinds.find((kind) => kind.id === computer.kind)?.label ?? computer.kind)}
                 </span>
                 {folder === undefined ? null : (
-                  <span className="ml-auto min-w-0 truncate font-mono text-xs text-muted-foreground">
-                    {folder}
-                  </span>
+                  <span className="ml-auto min-w-0 truncate font-mono text-xs text-muted-foreground">{folder}</span>
                 )}
               </li>
-            )
+            );
           })}
         </ul>
       )}
@@ -554,7 +507,7 @@ function Computers({ agentId }: { agentId: string }) {
         in the workspace's settings.
       </p>
     </Section>
-  )
+  );
 }
 
 /** The parts of an agent's settings that are kept on the agent itself. */
@@ -563,15 +516,15 @@ function Computers({ agentId }: { agentId: string }) {
  * the chat on screen where that is one the person talks in, and otherwise to the main chat.
  */
 function StartFresh({ agentId, state }: { agentId: string; state: AgentState }) {
-  const { chatId } = useParams({ strict: false })
-  const [confirm, confirming] = useConfirm()
-  const onScreen = state.chats.find((chat) => chat.id === chatId)
-  const chat = onScreen?.kind === "chat" ? onScreen : mainChatOf(state.chats)
+  const { chatId } = useParams({ strict: false });
+  const [confirm, confirming] = useConfirm();
+  const onScreen = state.chats.find((chat) => chat.id === chatId);
+  const chat = onScreen?.kind === "chat" ? onScreen : mainChatOf(state.chats);
   const reset = useMutation({
     mutationFn: (id: string) => client.agent(agentId).resetChat(id),
-  })
-  if (chat === undefined) return null
-  const where = chat.main === true ? "the main chat" : `“${chat.title}”`
+  });
+  if (chat === undefined) return null;
+  const where = chat.main === true ? "the main chat" : `“${chat.title}”`;
   return (
     <Section
       title="Start fresh"
@@ -588,8 +541,8 @@ function StartFresh({ agentId, state }: { agentId: string; state: AgentState }) 
               title: "Start fresh?",
               description: `From here on the Janet answers in ${where} without what was said in it before. Its memory is kept, and the earlier messages can still be read.`,
               action: "Start fresh",
-            })
-            if (agreed) reset.mutate(chat.id)
+            });
+            if (agreed) reset.mutate(chat.id);
           }}
         >
           Start fresh
@@ -607,10 +560,10 @@ function StartFresh({ agentId, state }: { agentId: string; state: AgentState }) 
       ) : null}
       {confirming}
     </Section>
-  )
+  );
 }
 
-export type ProfileSection = "profile" | "memory" | "model" | "usage"
+export type ProfileSection = "profile" | "memory" | "model" | "usage";
 
 /**
  * What an agent is like, a section at a time. The sections that are typed into share one form,
@@ -620,55 +573,55 @@ export function ProfileSettings({
   agentId,
   section,
 }: {
-  agentId: string
+  agentId: string;
   /** The section to show. With none, the form is kept but nothing of it is shown. */
-  section: ProfileSection | undefined
+  section: ProfileSection | undefined;
 }) {
-  const { open } = useSettings()
-  const workspace = useWorkspaceOfAgent(agentId)
+  const { open } = useSettings();
+  const workspace = useWorkspaceOfAgent(agentId);
   const { data: state } = useQuery<AgentState>({
     queryKey: agentKey(agentId),
     queryFn: () => client.agent(agentId).state(),
-  })
+  });
   // What its workspace offers: the deployment's models, and those of the providers the
   // workspace is signed in to.
   const { data: models } = useQuery({
     queryKey: workspaceModelsKey(workspace?.id),
     queryFn: () => client.models(workspace?.id),
     staleTime: Number.POSITIVE_INFINITY,
-  })
-  const [form, setForm] = useState<Form>()
-  const [dirty, setDirty] = useState(false)
+  });
+  const [form, setForm] = useState<Form>();
+  const [dirty, setDirty] = useState(false);
 
   // Follow the agent's own edits until the user starts typing.
   useEffect(() => {
-    if (state !== undefined && !dirty) setForm(toForm(state))
-  }, [state, dirty])
+    if (state !== undefined && !dirty) setForm(toForm(state));
+  }, [state, dirty]);
 
   const save = useMutation({
     mutationFn: (change: AgentPatch) => client.agent(agentId).update(change),
     onSuccess: (next) => {
-      queryClient.setQueryData(agentKey(agentId), next)
-      void queryClient.invalidateQueries({ queryKey: agentsKey })
-      setDirty(false)
+      queryClient.setQueryData(agentKey(agentId), next);
+      void queryClient.invalidateQueries({ queryKey: agentsKey });
+      setDirty(false);
     },
-  })
+  });
 
   // With no section of it showing there is nothing to hold a place for.
   if (state === undefined || form === undefined) {
-    return section === undefined ? null : <FormPlaceholder />
+    return section === undefined ? null : <FormPlaceholder />;
   }
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
-    setForm({ ...form, [key]: value })
-    setDirty(true)
-  }
-  const prime = agentId === JANET_PRIME_ID
+    setForm({ ...form, [key]: value });
+    setDirty(true);
+  };
+  const prime = agentId === JANET_PRIME_ID;
   // Which levels there are to choose from depends on the model, so it waits for the list of them.
-  const chosen = models?.find((model) => model.id === form.model)
-  const over = form.user.length > state.limits.user || form.memory.length > state.limits.memory
+  const chosen = models?.find((model) => model.id === form.model);
+  const over = form.user.length > state.limits.user || form.memory.length > state.limits.memory;
 
   const submit = (event: React.FormEvent) => {
-    event.preventDefault()
+    event.preventDefault();
     save.mutate({
       ...(!prime && form.name.trim() ? { name: form.name.trim() } : {}),
       tagline: form.tagline,
@@ -679,11 +632,11 @@ export function ProfileSettings({
       model: form.model,
       // What is saved is what the picker showed as chosen, which is what the model will do.
       thinking: nearestThinking(chosen?.thinking ?? [], form.thinking) ?? form.thinking,
-    })
-  }
+    });
+  };
 
-  const typed = section === "profile" || section === "memory" || section === "model"
-  const name = state.agent.name ?? "this Janet"
+  const typed = section === "profile" || section === "memory" || section === "model";
+  const name = state.agent.name ?? "this Janet";
   return (
     <form hidden={section === undefined} className="flex flex-col gap-6" onSubmit={submit}>
       <div hidden={section !== "profile"} className="flex flex-col gap-6">
@@ -696,12 +649,7 @@ export function ProfileSettings({
           </p>
         </div>
         <div className="flex items-center gap-5">
-          <AgentAvatar
-            avatar={form.avatar}
-            seed={agentId}
-            className="size-24"
-            hatched={state.agent.hatched}
-          />
+          <AgentAvatar avatar={form.avatar} seed={agentId} className="size-24" hatched={state.agent.hatched} />
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             {prime ? null : (
               <div className="flex flex-col gap-1.5">
@@ -736,8 +684,8 @@ export function ProfileSettings({
             value={[form.avatar.color]}
             // Pressing the color it has leaves it that color: a creature always has one.
             onValueChange={([next]) => {
-              const color = AVATAR_COLORS.find((entry) => entry.id === next)
-              if (color !== undefined) set("avatar", { ...form.avatar, color: color.id })
+              const color = AVATAR_COLORS.find((entry) => entry.id === next);
+              if (color !== undefined) set("avatar", { ...form.avatar, color: color.id });
             }}
             spacing={1.5}
             className="flex-wrap"
@@ -750,10 +698,7 @@ export function ProfileSettings({
                 title={color.label}
                 className="size-auto min-w-0 rounded-full border-2 border-transparent p-0.5 hover:bg-transparent aria-pressed:border-primary aria-pressed:bg-transparent"
               >
-                <span
-                  className="block size-7 rounded-full"
-                  style={{ backgroundColor: color.hex }}
-                />
+                <span className="block size-7 rounded-full" style={{ backgroundColor: color.hex }} />
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -772,10 +717,7 @@ export function ProfileSettings({
         {/* How it sounds is beside how it looks. It is saved as it is chosen, apart from the form. */}
         <Voice agentId={agentId} name={state.agent.name ?? "your Janet"} />
 
-        <Section
-          title="Personality"
-          hint="How the Janet talks and behaves, written to it in the second person."
-        >
+        <Section title="Personality" hint="How the Janet talks and behaves, written to it in the second person.">
           <Textarea
             id="soul"
             rows={6}
@@ -788,19 +730,14 @@ export function ProfileSettings({
 
         {prime ? null : <Workspace agentId={agentId} name={state.agent.name ?? "This Janet"} />}
         {/* A team's agent is everyone's, so deleting it is for the people who run the team. */}
-        {prime || workspace?.role === "member" ? null : (
-          <DeleteAgent agentId={agentId} name={state.agent.name} />
-        )}
+        {prime || workspace?.role === "member" ? null : <DeleteAgent agentId={agentId} name={state.agent.name} />}
       </div>
       <div hidden={section !== "memory"} className="flex flex-col gap-6">
         <div>
           <h2 className="text-lg font-semibold tracking-tight">Memory</h2>
           <p className="text-sm text-muted-foreground">{`What ${name} has learned and keeps between chats, and what it has been told about who it works for.`}</p>
         </div>
-        <Section
-          title="Memory"
-          hint="The Janet's own long-term notes, also read in every conversation."
-        >
+        <Section title="Memory" hint="The Janet's own long-term notes, also read in every conversation.">
           <Counted
             id="memory"
             rows={8}
@@ -832,10 +769,7 @@ export function ProfileSettings({
           <h2 className="text-lg font-semibold tracking-tight">Model and computers</h2>
           <p className="text-sm text-muted-foreground">{`What ${name} thinks with, the computers it can work on, and what it does with a message that arrives while it is busy.`}</p>
         </div>
-        <Section
-          title="Model"
-          hint="Which model this Janet thinks with. Applies from its next reply."
-        >
+        <Section title="Model" hint="Which model this Janet thinks with. Applies from its next reply.">
           <ModelPicker
             label="Model"
             models={models ?? []}
@@ -857,9 +791,7 @@ export function ProfileSettings({
                 type="button"
                 variant="link"
                 className="h-auto p-0 align-baseline text-foreground underline"
-                onClick={() =>
-                  open({ at: "workspace", workspaceId: workspace.id, section: "models" })
-                }
+                onClick={() => open({ at: "workspace", workspaceId: workspace.id, section: "models" })}
               >
                 Models
               </Button>{" "}
@@ -885,5 +817,5 @@ export function ProfileSettings({
         </div>
       ) : null}
     </form>
-  )
+  );
 }

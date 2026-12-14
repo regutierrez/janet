@@ -4,4 +4,4 @@
  * it, so the very last message may be that and not the input that set the request going.
  */
 export const newest = <T>(messages: readonly T[]): T | undefined =>
-  messages.findLast((message) => (message as { role?: string }).role !== "system")
+  messages.findLast((message) => (message as { role?: string }).role !== "system");

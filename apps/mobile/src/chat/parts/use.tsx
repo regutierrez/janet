@@ -8,19 +8,10 @@ import {
   type UseWhat,
   // Not a hook, whatever its name says: the words for a use in a sentence.
   useWords as wordsOf,
-} from "@do-computer/protocol"
-import { Image } from "expo-image"
-import { atom, useAtomValue, useSetAtom } from "jotai"
-import {
-  memo,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react"
+} from "@do-computer/protocol";
+import { Image } from "expo-image";
+import { atom, useAtomValue, useSetAtom } from "jotai";
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -33,181 +24,174 @@ import {
   ScrollView,
   StyleSheet,
   View,
-} from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
-import Svg, { Path } from "react-native-svg"
-import { useAgentSummary } from "@/lib/queries"
-import { authHeaders, type Session } from "@/lib/session"
-import { type Accent, accentOf, mono, radius, useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { Button, haptic, Icon, Text } from "@/ui"
-import { Card, Fold, NoticeLine, useChatScope, UsesContext } from "./shared"
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
+import { useAgentSummary } from "@/lib/queries";
+import { authHeaders, type Session } from "@/lib/session";
+import { type Accent, accentOf, mono, radius, useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { Button, haptic, Icon, Text } from "@/ui";
+import { Card, Fold, NoticeLine, useChatScope, UsesContext } from "./shared";
 
 /* ---------- how a screen or browser looks now ---------- */
 
 /** The pause between one picture and asking for the next: two or three pictures a second. */
-const BETWEEN_MS = 300
+const BETWEEN_MS = 300;
 /**
  * How long to leave it after hearing that nobody is using it, or hearing nothing. Doubles to
  * the longest.
  */
-const IDLE_MS = 2_000
-const LONGEST_IDLE_MS = 30_000
+const IDLE_MS = 2_000;
+const LONGEST_IDLE_MS = 30_000;
 
 /** One screen or browser of one computer, and what is needed to ask about it. */
 type Spot = {
   /** What it is kept under: the server, the agent, the computer and which of its two things. */
-  key: string
-  client: Session["client"]
-  agentId: string
-  computerId: string
-  what: UseWhat
-}
+  key: string;
+  client: Session["client"];
+  agentId: string;
+  computerId: string;
+  what: UseWhat;
+};
 
 /**
  * One screen or browser being watched. However many places show it, it is asked about by one
  * loop, which runs only while something is showing it.
  */
 type Watch = {
-  view: LiveView | undefined
-  watchers: number
-  listeners: Set<() => void>
-  stop: AbortController | undefined
-}
+  view: LiveView | undefined;
+  watchers: number;
+  listeners: Set<() => void>;
+  stop: AbortController | undefined;
+};
 
-const watches = new Map<string, Watch>()
+const watches = new Map<string, Watch>();
 
 function watchOf(key: string): Watch {
-  let watch = watches.get(key)
+  let watch = watches.get(key);
   if (watch === undefined) {
-    watch = { view: undefined, watchers: 0, listeners: new Set(), stop: undefined }
-    watches.set(key, watch)
+    watch = { view: undefined, watchers: 0, listeners: new Set(), stop: undefined };
+    watches.set(key, watch);
   }
-  return watch
+  return watch;
 }
 
 const tellAll = (watch: Watch) => {
-  for (const listener of watch.listeners) listener()
-}
+  for (const listener of watch.listeners) listener();
+};
 
 /** Whether nobody is looking at the app: it is behind another, or its tab is. */
-const away = () => AppState.currentState === "background"
+const away = () => AppState.currentState === "background";
 
 /** Waits, unless it is stopped first or the app comes back into view. */
 const rest = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve) => {
     const done = () => {
-      clearTimeout(timer)
-      signal.removeEventListener("abort", done)
-      woke.remove()
-      resolve()
-    }
-    const timer = setTimeout(done, ms)
-    signal.addEventListener("abort", done)
-    const woke = AppState.addEventListener("change", done)
-  })
+      clearTimeout(timer);
+      signal.removeEventListener("abort", done);
+      woke.remove();
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal.addEventListener("abort", done);
+    const woke = AppState.addEventListener("change", done);
+  });
 
 /** Asks how it looks, over and over, until it is stopped. The same loop as the web app's. */
 async function run(watch: Watch, spot: Spot) {
-  const stop = new AbortController()
-  watch.stop = stop
-  let idle = IDLE_MS
+  const stop = new AbortController();
+  watch.stop = stop;
+  let idle = IDLE_MS;
   while (!stop.signal.aborted) {
     // An app nobody is looking at asks for nothing.
     if (away()) {
-      await rest(LONGEST_IDLE_MS, stop.signal)
-      continue
+      await rest(LONGEST_IDLE_MS, stop.signal);
+      continue;
     }
-    let wait = BETWEEN_MS
+    let wait = BETWEEN_MS;
     try {
       // The server answers at once with what it has when asked from zero, and otherwise holds
       // the question until there is a newer picture.
       const view = await spot.client
         .agent(spot.agentId)
-        .view(
-          spot.computerId,
-          spot.what,
-          watch.view?.active === true ? watch.view.seq : 0,
-          stop.signal,
-        )
-      if (stop.signal.aborted) break
+        .view(spot.computerId, spot.what, watch.view?.active === true ? watch.view.seq : 0, stop.signal);
+      if (stop.signal.aborted) break;
       // An answer with no picture means nothing changed: the one on screen still stands.
-      const before = watch.view
+      const before = watch.view;
       watch.view =
-        view.active && view.shot === undefined && before?.shot !== undefined
-          ? { ...view, shot: before.shot }
-          : view
-      tellAll(watch)
-      if (view.active) idle = IDLE_MS
-      else wait = idle
+        view.active && view.shot === undefined && before?.shot !== undefined ? { ...view, shot: before.shot } : view;
+      tellAll(watch);
+      if (view.active) idle = IDLE_MS;
+      else wait = idle;
     } catch {
-      if (stop.signal.aborted) break
-      wait = idle
+      if (stop.signal.aborted) break;
+      wait = idle;
     }
-    if (wait === idle) idle = Math.min(idle * 2, LONGEST_IDLE_MS)
-    await rest(wait, stop.signal)
+    if (wait === idle) idle = Math.min(idle * 2, LONGEST_IDLE_MS);
+    await rest(wait, stop.signal);
   }
 }
 
 /** Pauses the agent there, or lets it carry on. Shown at once, and put right by the next answer. */
 async function holdUse(spot: Spot, held: boolean) {
-  const watch = watchOf(spot.key)
+  const watch = watchOf(spot.key);
   if (watch.view !== undefined) {
-    watch.view = { ...watch.view, held }
-    tellAll(watch)
+    watch.view = { ...watch.view, held };
+    tellAll(watch);
   }
-  await spot.client.agent(spot.agentId).hold(spot.computerId, spot.what, held)
+  await spot.client.agent(spot.agentId).hold(spot.computerId, spot.what, held);
 }
 
 /** Forgets what was last seen there, once the agent has been stopped: it is not using it now. */
 function endUse(spot: Spot) {
-  const watch = watchOf(spot.key)
-  if (watch.view === undefined) return
-  watch.view = { active: false, seq: watch.view.seq }
-  tellAll(watch)
+  const watch = watchOf(spot.key);
+  if (watch.view === undefined) return;
+  watch.view = { active: false, seq: watch.view.seq };
+  tellAll(watch);
 }
 
 /** Forgets that nobody was using it, when the agent has done something there since. */
 function askAgain(spot: Spot) {
-  const watch = watchOf(spot.key)
-  if (watch.view === undefined || watch.view.active) return
-  watch.view = undefined
-  tellAll(watch)
+  const watch = watchOf(spot.key);
+  if (watch.view === undefined || watch.view.active) return;
+  watch.view = undefined;
+  tellAll(watch);
 }
 
 /** What was last heard of a screen or browser. Reading it asks for nothing. */
 function useView(spot: Spot | undefined): LiveView | undefined {
-  const key = spot?.key
+  const key = spot?.key;
   const subscribe = useCallback(
     (changed: () => void) => {
-      if (key === undefined) return () => {}
-      const { listeners } = watchOf(key)
-      listeners.add(changed)
+      if (key === undefined) return () => {};
+      const { listeners } = watchOf(key);
+      listeners.add(changed);
       return () => {
-        listeners.delete(changed)
-      }
+        listeners.delete(changed);
+      };
     },
     [key],
-  )
+  );
   return useSyncExternalStore(
     subscribe,
     () => (key === undefined ? undefined : watches.get(key)?.view),
     () => undefined,
-  )
+  );
 }
 
 /** Keeps a screen or browser asked about while `on`: the caller says whether it can be seen. */
 function useWatching(spot: Spot | undefined, on: boolean) {
   useEffect(() => {
-    if (spot === undefined || !on) return
-    const watch = watchOf(spot.key)
-    watch.watchers += 1
-    if (watch.watchers === 1) void run(watch, spot)
+    if (spot === undefined || !on) return;
+    const watch = watchOf(spot.key);
+    watch.watchers += 1;
+    if (watch.watchers === 1) void run(watch, spot);
     return () => {
-      watch.watchers -= 1
-      if (watch.watchers === 0) watch.stop?.abort()
-    }
-  }, [spot, on])
+      watch.watchers -= 1;
+      if (watch.watchers === 0) watch.stop?.abort();
+    };
+  }, [spot, on]);
 }
 
 /* ---------- a use in the chat ---------- */
@@ -216,20 +200,20 @@ function useWatching(spot: Spot | undefined, on: boolean) {
  * The uses someone stopped. A screen counts as in use a while longer; a stopped one is not
  * shown as such.
  */
-const stoppedUsesAtom = atom<ReadonlySet<string>>(new Set<string>())
+const stoppedUsesAtom = atom<ReadonlySet<string>>(new Set<string>());
 
 /** The shape of a screen whose size is not known yet. */
-const UNKNOWN_SHAPE = 16 / 10
+const UNKNOWN_SHAPE = 16 / 10;
 /** How wide a picture of the film is. */
-const FRAME_WIDTH = 208
-const FRAME_GAP = 8
+const FRAME_WIDTH = 208;
+const FRAME_GAP = 8;
 /** The room kept beside the pointer for the agent's name. */
-const NAME_ROOM = 220
+const NAME_ROOM = 220;
 /** Animations run off the JavaScript thread wherever there is another to run them on. */
-const NATIVE = Platform.OS !== "web"
-const GLIDE = Easing.bezier(0.3, 0.1, 0.2, 1)
+const NATIVE = Platform.OS !== "web";
+const GLIDE = Easing.bezier(0.3, 0.1, 0.2, 1);
 
-type Box = { width: number; height: number }
+type Box = { width: number; height: number };
 
 /**
  * The screen or browser a use is on, where it may still be in use: the one going, and the last
@@ -237,10 +221,10 @@ type Box = { width: number; height: number }
  * from one message of the chat to the next, so that nothing keyed on it starts again.
  */
 function useSpot(use: Use): Spot | undefined {
-  const { agentId } = useChatScope()
-  const { client, server } = useSession()
-  const computerId = use.going || use.last ? use.computer.id : undefined
-  const { what } = use
+  const { agentId } = useChatScope();
+  const { client, server } = useSession();
+  const computerId = use.going || use.last ? use.computer.id : undefined;
+  const { what } = use;
   return useMemo(
     () =>
       computerId === undefined
@@ -253,7 +237,7 @@ function useSpot(use: Use): Spot | undefined {
             what,
           },
     [server, client, agentId, computerId, what],
-  )
+  );
 }
 
 /**
@@ -262,36 +246,36 @@ function useSpot(use: Use): Spot | undefined {
  * its last step, so the last use of a chat is asked about once, and watched while it is.
  */
 function useWatched(use: Use, seen: boolean) {
-  const spot = useSpot(use)
-  const stopped = useAtomValue(stoppedUsesAtom).has(use.id)
-  const view = useView(spot)
-  const count = use.steps.length
+  const spot = useSpot(use);
+  const stopped = useAtomValue(stoppedUsesAtom).has(use.id);
+  const view = useView(spot);
+  const count = use.steps.length;
   // Asked about again at each new step: what was last heard may be from before it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: each new step asks again
   useEffect(() => {
-    if (spot !== undefined) askAgain(spot)
-  }, [spot, count])
-  const over = view !== undefined && !view.active
-  useWatching(spot, seen && !stopped && (use.going || (use.last && !over)))
-  return { spot, view, live: !stopped && (use.going || (use.last && view?.active === true)) }
+    if (spot !== undefined) askAgain(spot);
+  }, [spot, count]);
+  const over = view !== undefined && !view.active;
+  useWatching(spot, seen && !stopped && (use.going || (use.last && !over)));
+  return { spot, view, live: !stopped && (use.going || (use.last && view?.active === true)) };
 }
 
 /** Stops the agent, as the chat's own stop does, and takes the use for ended at once. */
 function useStop(use: Use, spot: Spot | undefined) {
-  const { agentId, chatId } = useChatScope()
-  const { client } = useSession()
-  const setStopped = useSetAtom(stoppedUsesAtom)
+  const { agentId, chatId } = useChatScope();
+  const { client } = useSession();
+  const setStopped = useSetAtom(stoppedUsesAtom);
   return () => {
-    setStopped((before) => new Set(before).add(use.id))
-    if (spot !== undefined) endUse(spot)
+    setStopped((before) => new Set(before).add(use.id));
+    if (spot !== undefined) endUse(spot);
     void client
       .agent(agentId)
       .abort(chatId)
-      .catch(() => {})
-  }
+      .catch(() => {});
+  };
 }
 
-const CAN_OBSERVE = Platform.OS === "web" && typeof IntersectionObserver !== "undefined"
+const CAN_OBSERVE = Platform.OS === "web" && typeof IntersectionObserver !== "undefined";
 
 /**
  * Whether what the ref is on can be seen. In a browser that is asked of the page. A phone has
@@ -299,33 +283,31 @@ const CAN_OBSERVE = Platform.OS === "web" && typeof IntersectionObserver !== "un
  * the foot of its chat, which is where its reader is.
  */
 function useSeen() {
-  const ref = useRef<View>(null)
-  const [seen, setSeen] = useState(!CAN_OBSERVE)
+  const ref = useRef<View>(null);
+  const [seen, setSeen] = useState(!CAN_OBSERVE);
   useEffect(() => {
-    if (!CAN_OBSERVE || ref.current === null) return
-    const observer = new IntersectionObserver((entries) =>
-      setSeen(entries.at(-1)?.isIntersecting === true),
-    )
+    if (!CAN_OBSERVE || ref.current === null) return;
+    const observer = new IntersectionObserver((entries) => setSeen(entries.at(-1)?.isIntersecting === true));
     // In a browser a view is an element of the page.
-    observer.observe(ref.current as unknown as Element)
-    return () => observer.disconnect()
-  }, [])
-  return [ref, seen] as const
+    observer.observe(ref.current as unknown as Element);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, seen] as const;
 }
 
 /** How long ago `since` was, kept up to the second while it is on screen. */
 function Clock({ since }: { since: number }) {
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1_000)
-    return () => clearInterval(timer)
-  }, [])
+    const timer = setInterval(() => setNow(Date.now()), 1_000);
+    return () => clearInterval(timer);
+  }, []);
   return (
     <Text variant="footnote" tone="ink2" style={{ fontVariant: ["tabular-nums"] }}>
       {" · "}
       {spanOf(Math.max(0, now - since))}
     </Text>
-  )
+  );
 }
 
 /** A spinner smaller than the system's small one. */
@@ -334,25 +316,25 @@ function Spin({ size, color }: { size: number; color: string }) {
     <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
       <ActivityIndicator size="small" color={color} style={{ transform: [{ scale: size / 20 }] }} />
     </View>
-  )
+  );
 }
 
 /** A color at a quarter of its strength, where it is one that can be thinned. */
-const faint = (color: string) => (/^#[0-9a-f]{6}$/i.test(color) ? `${color}40` : "transparent")
+const faint = (color: string) => (/^#[0-9a-f]{6}$/i.test(color) ? `${color}40` : "transparent");
 
 /** A ring that spreads from the pointer and is gone: one click of the agent's. */
 function Ripple({ color }: { color: string }) {
-  const [spread] = useState(() => new Animated.Value(0))
+  const [spread] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const ripple = Animated.timing(spread, {
       toValue: 1,
       duration: 500,
       easing: Easing.out(Easing.ease),
       useNativeDriver: NATIVE,
-    })
-    ripple.start()
-    return () => ripple.stop()
-  }, [spread])
+    });
+    ripple.start();
+    return () => ripple.stop();
+  }, [spread]);
   return (
     <Animated.View
       style={{
@@ -369,7 +351,7 @@ function Ripple({ color }: { color: string }) {
         transform: [{ scale: spread.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1.6] }) }],
       }}
     />
-  )
+  );
 }
 
 /**
@@ -385,32 +367,32 @@ function Pointer({
   clicks,
   held = false,
 }: {
-  at: ShotPoint
+  at: ShotPoint;
   /** The picture's size in its own pixels, which `at` is in. */
-  size: Box
+  size: Box;
   /** The size the picture is drawn at. */
-  box: Box
-  name: string | undefined
+  box: Box;
+  name: string | undefined;
   /** The agent's color, and what reads on it. */
-  ink: Accent
-  clicks?: number | undefined
-  held?: boolean | undefined
+  ink: Accent;
+  clicks?: number | undefined;
+  held?: boolean | undefined;
 }) {
-  const x = (at.x / size.width) * box.width
-  const y = (at.y / size.height) * box.height
-  const [place] = useState(() => new Animated.ValueXY({ x, y }))
+  const x = (at.x / size.width) * box.width;
+  const y = (at.y / size.height) * box.height;
+  const [place] = useState(() => new Animated.ValueXY({ x, y }));
   useEffect(() => {
     const glide = Animated.timing(place, {
       toValue: { x, y },
       duration: 700,
       easing: GLIDE,
       useNativeDriver: NATIVE,
-    })
-    glide.start()
-    return () => glide.stop()
-  }, [place, x, y])
-  const far = at.x / size.width > 0.78
-  const low = at.y / size.height > 0.88
+    });
+    glide.start();
+    return () => glide.stop();
+  }, [place, x, y]);
+  const far = at.x / size.width > 0.78;
+  const low = at.y / size.height > 0.88;
   return (
     <Animated.View
       aria-hidden
@@ -430,13 +412,7 @@ function Pointer({
         <Ripple key={clicks} color={ink.a} />
       )}
       <Svg width={18} height={20} viewBox="0 0 18 20">
-        <Path
-          d="M1 1l5.2 16 2.6-6.4L15.5 8z"
-          fill={ink.a}
-          stroke={ink.onA}
-          strokeWidth={1.5}
-          strokeLinejoin="round"
-        />
+        <Path d="M1 1l5.2 16 2.6-6.4L15.5 8z" fill={ink.a} stroke={ink.onA} strokeWidth={1.5} strokeLinejoin="round" />
       </Svg>
       {name === undefined ? null : (
         // The room its name may take, of a width of its own: words in something placed like
@@ -446,9 +422,7 @@ function Pointer({
             { position: "absolute", width: NAME_ROOM },
             // Its name goes to whichever side of the pointer has room for it.
             low ? { bottom: 20 } : { top: 15 },
-            far
-              ? { left: -NAME_ROOM, alignItems: "flex-end" }
-              : { left: 13, alignItems: "flex-start" },
+            far ? { left: -NAME_ROOM, alignItems: "flex-end" } : { left: 13, alignItems: "flex-start" },
           ]}
         >
           <View
@@ -457,12 +431,7 @@ function Pointer({
               low || far ? null : { borderTopLeftRadius: 4 },
             ]}
           >
-            <Text
-              numberOfLines={1}
-              color={ink.onA}
-              weight="600"
-              style={{ fontSize: 11, lineHeight: 16.5 }}
-            >
+            <Text numberOfLines={1} color={ink.onA} weight="600" style={{ fontSize: 11, lineHeight: 16.5 }}>
               {name}
               {held ? " · waiting" : ""}
             </Text>
@@ -470,23 +439,21 @@ function Pointer({
         </View>
       )}
     </Animated.View>
-  )
+  );
 }
 
 /** Notes the size something is laid out at, and only says so when it changes. */
 function useBox() {
-  const [box, setBox] = useState<Box>()
+  const [box, setBox] = useState<Box>();
   const measure = useCallback((event: LayoutChangeEvent) => {
-    const { width, height } = event.nativeEvent.layout
-    setBox((before) =>
-      before?.width === width && before.height === height ? before : { width, height },
-    )
-  }, [])
-  return [box, measure] as const
+    const { width, height } = event.nativeEvent.layout;
+    setBox((before) => (before?.width === width && before.height === height ? before : { width, height }));
+  }, []);
+  return [box, measure] as const;
 }
 
 /** The last picture kept of a use, for before the first live one arrives. */
-const keptOf = (use: Use) => use.steps.findLast((step) => step.shot !== undefined)
+const keptOf = (use: Use) => use.steps.findLast((step) => step.shot !== undefined);
 
 /**
  * The screen or page as it is now, with the agent's pointer over it. Its shape is known before
@@ -494,16 +461,16 @@ const keptOf = (use: Use) => use.steps.findLast((step) => step.shot !== undefine
  * each new picture arrives, and shows the last until the next is ready.
  */
 function LivePicture({ use, view }: { use: Use; view: LiveView | undefined }) {
-  const theme = useTheme()
-  const { agentId, accent } = useChatScope()
-  const { client, auth } = useSession()
-  const me = useAgentSummary(agentId)
-  const [box, measure] = useBox()
-  const kept = keptOf(use)
-  const keptShot = kept?.shot
-  const shot = view?.shot
-  const width = shot?.width ?? kept?.width
-  const height = shot?.height ?? kept?.height
+  const theme = useTheme();
+  const { agentId, accent } = useChatScope();
+  const { client, auth } = useSession();
+  const me = useAgentSummary(agentId);
+  const [box, measure] = useBox();
+  const kept = keptOf(use);
+  const keptShot = kept?.shot;
+  const shot = view?.shot;
+  const width = shot?.width ?? kept?.width;
+  const height = shot?.height ?? kept?.height;
   // The picture is a long string: it is only put together again when there is a new one.
   const source = useMemo(
     () =>
@@ -513,14 +480,11 @@ function LivePicture({ use, view }: { use: Use; view: LiveView | undefined }) {
           ? { uri: client.agent(agentId).shotUrl(keptShot), headers: authHeaders(auth) }
           : undefined,
     [shot, keptShot, client, agentId, auth],
-  )
-  const pointer = shot !== undefined ? view?.pointer : kept?.pointer
-  const using = view?.agent?.color
-  const ink = useMemo(
-    () => (using === undefined ? accent : accentOf(using, theme.dark)),
-    [using, accent, theme.dark],
-  )
-  const held = view?.held === true
+  );
+  const pointer = shot !== undefined ? view?.pointer : kept?.pointer;
+  const using = view?.agent?.color;
+  const ink = useMemo(() => (using === undefined ? accent : accentOf(using, theme.dark)), [using, accent, theme.dark]);
+  const held = view?.held === true;
   return (
     <View
       onLayout={measure}
@@ -575,25 +539,21 @@ function LivePicture({ use, view }: { use: Use; view: LiveView | undefined }) {
         </View>
       ) : null}
     </View>
-  )
+  );
 }
 
 /** What the agent is doing there, in a few words: what the screen says, else its last step. */
-const sayOf = (use: Use, view: LiveView | undefined) =>
-  view?.say ?? use.steps.at(-1)?.say ?? "Getting started"
+const sayOf = (use: Use, view: LiveView | undefined) => view?.say ?? use.steps.at(-1)?.say ?? "Getting started";
 
 /** The address of the page in front, without what every address begins with. */
 const pageOf = (use: Use, view: LiveView | undefined) =>
-  (view?.url ?? use.steps.findLast((step) => step.url !== undefined)?.url)?.replace(
-    /^https?:\/\//,
-    "",
-  )
+  (view?.url ?? use.steps.findLast((step) => step.url !== undefined)?.url)?.replace(/^https?:\/\//, "");
 
 /** The steps so far, and the one under way, in a box that keeps the newest in view. */
 function StepList({ use, view, live }: { use: Use; view: LiveView | undefined; live: boolean }) {
-  const theme = useTheme()
-  const scroll = useRef<ScrollView>(null)
-  const count = use.steps.length
+  const theme = useTheme();
+  const scroll = useRef<ScrollView>(null);
+  const count = use.steps.length;
   return (
     <ScrollView
       ref={scroll}
@@ -608,8 +568,8 @@ function StepList({ use, view, live }: { use: Use; view: LiveView | undefined; l
     >
       <View role="list" accessibilityLabel="Steps so far" style={{ gap: 1 }}>
         {use.steps.map((step, index) => {
-          const now = live && index === count - 1
-          const going = step.status === "pending" || step.status === "running"
+          const now = live && index === count - 1;
+          const going = step.status === "pending" || step.status === "running";
           return (
             <View
               key={step.toolCallId}
@@ -631,20 +591,15 @@ function StepList({ use, view, live }: { use: Use; view: LiveView | undefined; l
                   <Icon name="check" size={12} color={now ? theme.ink : theme.ink2} />
                 )}
               </View>
-              <Text
-                variant="footnote"
-                tone={now ? "ink" : "ink2"}
-                numberOfLines={1}
-                style={{ flex: 1, minWidth: 0 }}
-              >
+              <Text variant="footnote" tone={now ? "ink" : "ink2"} numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
                 {now && going ? sayOf(use, view) : step.say}
               </Text>
             </View>
-          )
+          );
         })}
       </View>
     </ScrollView>
-  )
+  );
 }
 
 /** Pause, or carry on: a round button with the symbol alone, or one with the word beside it. */
@@ -653,31 +608,21 @@ function HoldButton({
   view,
   words = false,
 }: {
-  spot: Spot | undefined
-  view: LiveView | undefined
-  words?: boolean
+  spot: Spot | undefined;
+  view: LiveView | undefined;
+  words?: boolean;
 }) {
-  const theme = useTheme()
-  const held = view?.held === true
-  const label = held ? "Carry on" : "Pause"
-  const icon = held ? "play" : "pause"
-  const disabled = spot === undefined
+  const theme = useTheme();
+  const held = view?.held === true;
+  const label = held ? "Carry on" : "Pause";
+  const icon = held ? "play" : "pause";
+  const disabled = spot === undefined;
   const press = () => {
-    if (spot === undefined) return
-    haptic.tap()
-    void holdUse(spot, !held).catch(() => {})
-  }
-  if (words)
-    return (
-      <Button
-        kind="line"
-        size="small"
-        icon={icon}
-        title={label}
-        disabled={disabled}
-        onPress={press}
-      />
-    )
+    if (spot === undefined) return;
+    haptic.tap();
+    void holdUse(spot, !held).catch(() => {});
+  };
+  if (words) return <Button kind="line" size="small" icon={icon} title={label} disabled={disabled} onPress={press} />;
   // The look of the transcript's other round buttons, and one that can be out of use.
   return (
     <Pressable
@@ -699,27 +644,19 @@ function HoldButton({
     >
       <Icon name={icon} size={15} color={theme.ink} weight="medium" />
     </Pressable>
-  )
+  );
 }
 
 /**
  * The little window in the chat while the agent is at it. A tap on the picture unfolds its
  * steps under it, as the web app does at a phone's width.
  */
-function UseWindow({
-  use,
-  view,
-  spot,
-}: {
-  use: Use
-  view: LiveView | undefined
-  spot: Spot | undefined
-}) {
-  const theme = useTheme()
-  const stop = useStop(use, spot)
-  const [unfolded, setUnfolded] = useState(false)
-  const held = view?.held === true
-  const page = pageOf(use, view)
+function UseWindow({ use, view, spot }: { use: Use; view: LiveView | undefined; spot: Spot | undefined }) {
+  const theme = useTheme();
+  const stop = useStop(use, spot);
+  const [unfolded, setUnfolded] = useState(false);
+  const held = view?.held === true;
+  const page = pageOf(use, view);
   return (
     <Card style={{ width: "100%", maxWidth: 520 }}>
       <View
@@ -755,8 +692,8 @@ function UseWindow({
           size="small"
           title="Stop"
           onPress={() => {
-            haptic.medium()
-            stop()
+            haptic.medium();
+            stop();
           }}
         />
       </View>
@@ -765,8 +702,8 @@ function UseWindow({
         accessibilityLabel="Open it large"
         accessibilityState={{ expanded: unfolded }}
         onPress={() => {
-          haptic.tap()
-          setUnfolded((was) => !was)
+          haptic.tap();
+          setUnfolded((was) => !was);
         }}
         style={{
           borderTopWidth: StyleSheet.hairlineWidth,
@@ -789,11 +726,7 @@ function UseWindow({
           paddingRight: 8,
         }}
       >
-        {held ? (
-          <Icon name="pause" size={14} color={theme.ink2} />
-        ) : (
-          <Spin size={14} color={theme.ink2} />
-        )}
+        {held ? <Icon name="pause" size={14} color={theme.ink2} /> : <Spin size={14} color={theme.ink2} />}
         <Text variant="footnote" tone="ink2" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
           {sayOf(use, view)}
         </Text>
@@ -801,7 +734,7 @@ function UseWindow({
       </View>
       {unfolded ? <StepList use={use} view={view} live /> : null}
     </Card>
-  )
+  );
 }
 
 /**
@@ -813,22 +746,19 @@ function FrameBox({
   box,
   children,
 }: {
-  step: UseStep
+  step: UseStep;
   /** The size to draw it at. Left out: as wide as it is let, and as tall as its shape makes it. */
-  box?: Box
-  children?: React.ReactNode
+  box?: Box;
+  children?: React.ReactNode;
 }) {
-  const theme = useTheme()
-  const { agentId } = useChatScope()
-  const { client, auth } = useSession()
-  const { shot, width, height } = step
+  const theme = useTheme();
+  const { agentId } = useChatScope();
+  const { client, auth } = useSession();
+  const { shot, width, height } = step;
   const source = useMemo(
-    () =>
-      shot === undefined
-        ? undefined
-        : { uri: client.agent(agentId).shotUrl(shot), headers: authHeaders(auth) },
+    () => (shot === undefined ? undefined : { uri: client.agent(agentId).shotUrl(shot), headers: authHeaders(auth) }),
     [shot, client, agentId, auth],
-  )
+  );
   return (
     <View
       style={[
@@ -850,17 +780,17 @@ function FrameBox({
       )}
       {children}
     </View>
-  )
+  );
 }
 
 /** The film of a use: the picture kept at each step, side by side, each over what the step was. */
 function Film({ use, onOpen }: { use: Use; onOpen: (index: number) => void }) {
-  const theme = useTheme()
+  const theme = useTheme();
   // It opens on the first step there is a picture of: listing the windows leaves none.
   const first = Math.max(
     0,
     use.steps.findIndex((each) => each.shot !== undefined),
-  )
+  );
   return (
     <ScrollView
       horizontal
@@ -881,7 +811,7 @@ function Film({ use, onOpen }: { use: Use; onOpen: (index: number) => void }) {
           >
             <FrameBox step={step} />
           </View>
-        )
+        );
         return (
           <View key={step.toolCallId} style={{ width: FRAME_WIDTH, gap: 4 }}>
             {step.shot === undefined ? (
@@ -891,8 +821,8 @@ function Film({ use, onOpen }: { use: Use; onOpen: (index: number) => void }) {
                 accessibilityRole="button"
                 accessibilityLabel={`Step ${index + 1}: ${step.say}`}
                 onPress={() => {
-                  haptic.tap()
-                  onOpen(index)
+                  haptic.tap();
+                  onOpen(index);
                 }}
                 style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
               >
@@ -903,32 +833,32 @@ function Film({ use, onOpen }: { use: Use; onOpen: (index: number) => void }) {
               {step.say}
             </Text>
           </View>
-        )
+        );
       })}
     </ScrollView>
-  )
+  );
 }
 
 /** The largest box of a shape that fits in a room. */
 const fit = (room: Box, shape: number): Box =>
   room.width / room.height > shape
     ? { width: room.height * shape, height: room.height }
-    : { width: room.width, height: room.width / shape }
+    : { width: room.width, height: room.width / shape };
 
 /** One picture of the film over the whole screen, with the pointer where the agent left it. */
 function Large({ use, at, onClose }: { use: Use; at: number; onClose: () => void }) {
-  const theme = useTheme()
-  const insets = useSafeAreaInsets()
-  const { agentId, accent } = useChatScope()
-  const me = useAgentSummary(agentId)
-  const [room, measure] = useBox()
-  const step = use.steps[at]
-  if (step === undefined) return null
-  const { width, height, pointer } = step
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { agentId, accent } = useChatScope();
+  const me = useAgentSummary(agentId);
+  const [room, measure] = useBox();
+  const step = use.steps[at];
+  if (step === undefined) return null;
+  const { width, height, pointer } = step;
   const box =
     room === undefined || room.width === 0 || room.height === 0
       ? undefined
-      : fit(room, width && height ? width / height : UNKNOWN_SHAPE)
+      : fit(room, width && height ? width / height : UNKNOWN_SHAPE);
   return (
     <Modal visible animationType="fade" onRequestClose={onClose}>
       <View
@@ -954,45 +884,31 @@ function Large({ use, at, onClose }: { use: Use; at: number; onClose: () => void
           </Text>
           <Button kind="grey" size="small" title="Close" onPress={onClose} />
         </View>
-        <View
-          onLayout={measure}
-          style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
-        >
+        <View onLayout={measure} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
           {box === undefined ? null : (
             <FrameBox step={step} box={box}>
               {step.shot !== undefined && pointer !== undefined && width && height ? (
-                <Pointer
-                  at={pointer}
-                  size={{ width, height }}
-                  box={box}
-                  name={me?.name ?? undefined}
-                  ink={accent}
-                />
+                <Pointer at={pointer} size={{ width, height }} box={box} name={me?.name ?? undefined} ink={accent} />
               ) : null}
             </FrameBox>
           )}
         </View>
-        <Text
-          variant="subhead"
-          tone="ink2"
-          style={{ textAlign: "center", paddingHorizontal: 20, paddingVertical: 14 }}
-        >
+        <Text variant="subhead" tone="ink2" style={{ textAlign: "center", paddingHorizontal: 20, paddingVertical: 14 }}>
           {step.say}
         </Text>
       </View>
     </Modal>
-  )
+  );
 }
 
 /** Word that a use ended, which unfolds into what was done: the picture kept at each step. */
 const UseEnded = memo(function UseEnded({ use }: { use: Use }) {
-  const { agentId } = useChatScope()
-  const name = useAgentSummary(agentId)?.name ?? "It"
+  const { agentId } = useChatScope();
+  const name = useAgentSummary(agentId)?.name ?? "It";
   /** The step whose picture is open large, by where it is among the steps. */
-  const [large, setLarge] = useState<number | null>(null)
-  const count = use.steps.length
-  const [computer, rest] =
-    use.what === "screen" ? [wordsOf(use), ""] : ["a browser", ` on ${use.computer.name}`]
+  const [large, setLarge] = useState<number | null>(null);
+  const count = use.steps.length;
+  const [computer, rest] = use.what === "screen" ? [wordsOf(use), ""] : ["a browser", ` on ${use.computer.name}`];
   return (
     <NoticeLine icon="checkCircle">
       <Text variant="subhead" tone="ink2">
@@ -1010,8 +926,8 @@ const UseEnded = memo(function UseEnded({ use }: { use: Use }) {
       </Fold>
       {large === null ? null : <Large use={use} at={large} onClose={() => setLarge(null)} />}
     </NoticeLine>
-  )
-})
+  );
+});
 
 const sameStep = (a: UseStep, b: UseStep) =>
   a.toolCallId === b.toolCallId &&
@@ -1023,7 +939,7 @@ const sameStep = (a: UseStep, b: UseStep) =>
   a.pointer?.x === b.pointer?.x &&
   a.pointer?.y === b.pointer?.y &&
   a.url === b.url &&
-  a.title === b.title
+  a.title === b.title;
 
 /**
  * Whether two tellings of a use say the same. A use is made anew whenever anything in its chat
@@ -1041,9 +957,9 @@ const sameUse = (a: Use, b: Use) =>
     a.ms === b.ms &&
     a.steps.length === b.steps.length &&
     a.steps.every((step, index) => {
-      const other = b.steps[index]
-      return other !== undefined && sameStep(step, other)
-    }))
+      const other = b.steps[index];
+      return other !== undefined && sameStep(step, other);
+    }));
 
 /**
  * A use, drawn again only when what it says changes: the screen while the agent is at it, and
@@ -1051,20 +967,16 @@ const sameUse = (a: Use, b: Use) =>
  */
 const UseShown = memo(
   function UseShown({ use }: { use: Use }) {
-    const [ref, seen] = useSeen()
-    const { spot, view, live } = useWatched(use, seen)
-    return (
-      <View ref={ref}>
-        {live ? <UseWindow use={use} view={view} spot={spot} /> : <UseEnded use={use} />}
-      </View>
-    )
+    const [ref, seen] = useSeen();
+    const { spot, view, live } = useWatched(use, seen);
+    return <View ref={ref}>{live ? <UseWindow use={use} view={view} spot={spot} /> : <UseEnded use={use} />}</View>;
   },
   (before, after) => sameUse(before.use, after.use),
-)
+);
 
 /** The use this tool call is the first step of; nothing for a later step of the same use. */
 export const UseView = memo(function UseView({ part }: { part: ToolPart }) {
-  const use = useContext(UsesContext).byId.get(part.toolCallId)
+  const use = useContext(UsesContext).byId.get(part.toolCallId);
   // The other steps of a use are in the one thing shown where it began.
-  return use === undefined ? null : <UseShown use={use} />
-})
+  return use === undefined ? null : <UseShown use={use} />;
+});

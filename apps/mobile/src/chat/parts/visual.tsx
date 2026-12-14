@@ -5,18 +5,18 @@ import {
   visualFrameHeight,
   type VisualTheme,
   visualThemeFragment,
-} from "@do-computer/protocol"
-import { useQuery } from "@tanstack/react-query"
-import { useRouter } from "expo-router"
-import { memo, useCallback, useMemo, useRef, useState } from "react"
-import { View } from "react-native"
-import { useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import { saveText } from "@/lib/files"
-import { errorText, GlassButton, tell, Text } from "@/ui"
-import { useSay } from "../composer"
-import { useChatScope } from "./shared"
-import { VisualPage } from "./visual-frame"
+} from "@do-computer/protocol";
+import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { View } from "react-native";
+import { useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { saveText } from "@/lib/files";
+import { errorText, GlassButton, tell, Text } from "@/ui";
+import { useSay } from "../composer";
+import { useChatScope } from "./shared";
+import { VisualPage } from "./visual-frame";
 
 /**
  * A visual the agent drew, in the chat: the page itself on the chat's own background, as tall
@@ -26,53 +26,53 @@ import { VisualPage } from "./visual-frame"
  * `dc.expand` it is opened on a screen of its own, and with `dc.save` they are handed a file.
  */
 export const VisualFrame = memo(function VisualFrame({ part }: { part: ToolPart }) {
-  const drawn = part.details as unknown as LibraryFile
-  const { agentId, chatId, accent } = useChatScope()
-  const say = useSay(chatId)
-  const { client } = useSession()
-  const router = useRouter()
-  const dark = useTheme().dark
+  const drawn = part.details as unknown as LibraryFile;
+  const { agentId, chatId, accent } = useChatScope();
+  const say = useSay(chatId);
+  const { client } = useSession();
+  const router = useRouter();
+  const dark = useTheme().dark;
   // Under the library's own name, so that whatever asks for the library again asks for this too.
   const { data: listing } = useQuery({
     queryKey: ["agents", agentId, "library", "listing"],
     queryFn: () => client.agent(agentId).libraryListing(),
-  })
+  });
   // The file as it is now: it may have been changed, moved, or deleted since it was drawn.
-  const file = listing?.files.find((entry) => entry.id === drawn.id)
+  const file = listing?.files.find((entry) => entry.id === drawn.id);
   const theme = useMemo(
     (): VisualTheme => ({ appearance: dark ? "dark" : "light", color: accent.a, inline: true }),
     [dark, accent.a],
-  )
-  const [height, setHeight] = useState<number>()
-  const onHeight = useCallback((tall: number) => setHeight(tall), [])
+  );
+  const [height, setHeight] = useState<number>();
+  const onHeight = useCallback((tall: number) => setHeight(tall), []);
   // Shown large, a page is the library's own screen for it: a phone has no window to lift a
   // page out of its reply into, and the page starts again there.
-  const fileId = file?.id
+  const fileId = file?.id;
   const onExpand = useCallback(() => {
-    if (fileId !== undefined) router.push(`/a/${agentId}/library/${fileId}`)
-  }, [router, agentId, fileId])
+    if (fileId !== undefined) router.push(`/a/${agentId}/library/${fileId}`);
+  }, [router, agentId, fileId]);
   const onSave = useCallback((saved: { name: string; type: string; text: string }) => {
-    saveText(saved).catch((error) => tell("That file could not be saved", errorText(error)))
-  }, [])
+    saveText(saved).catch((error) => tell("That file could not be saved", errorText(error)));
+  }, []);
 
   // The page keeps the address it was first given for as long as it is the same page: a new
   // address would load it again. The colors it starts in ride on the address.
-  const first = useRef(theme)
-  const view = listing?.view
+  const first = useRef(theme);
+  const view = listing?.view;
   const src = useMemo(
     () =>
       view === undefined || file === undefined
         ? undefined
         : `${client.agent(agentId).libraryViewUrl(view, file.path)}?v=${file.rev}${visualThemeFragment(first.current)}`,
     [client, agentId, view, file?.path, file?.rev],
-  )
+  );
 
   if (listing !== undefined && file === undefined) {
     return (
       <Text variant="subhead" tone="ink2">
         “{drawn.name}” is no longer in the library, so it cannot be shown here.
       </Text>
-    )
+    );
   }
   return (
     <View
@@ -108,5 +108,5 @@ export const VisualFrame = memo(function VisualFrame({ part }: { part: ToolPart 
         </>
       )}
     </View>
-  )
-})
+  );
+});

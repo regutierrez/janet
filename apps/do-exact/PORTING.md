@@ -241,13 +241,13 @@ parallel merges.
 3. `data/library.ts`:
 
    ```ts
-   import type { Result, Sources } from '../app.contract.d.ts';
-   import type { LibraryListing } from '../protocol/agent.ts';
-   import { current, get, NOBODY, seg } from './api.ts';
+   import type { Result, Sources } from "../app.contract.d.ts";
+   import type { LibraryListing } from "../protocol/agent.ts";
+   import { current, get, NOBODY, seg } from "./api.ts";
 
-   export const librarySources: Pick<Sources, 'loadLibrary'> = {
-     loadLibrary: async ([owner, agentId], store): Promise<Result<'loadLibrary'>> => {
-       if (agentId === '' || !current(owner, store)) return { owner: NOBODY, agentId: '', files: [] };
+   export const librarySources: Pick<Sources, "loadLibrary"> = {
+     loadLibrary: async ([owner, agentId], store): Promise<Result<"loadLibrary">> => {
+       if (agentId === "" || !current(owner, store)) return { owner: NOBODY, agentId: "", files: [] };
        const { files } = await get<LibraryListing>(store, `/api/agents/${seg(agentId)}/library`);
        return { owner, agentId, files: files.map((f) => ({ id: f.id, name: f.name })) };
      },
@@ -317,6 +317,7 @@ To add another (Shiki and Mermaid follow this recipe):
    A DOM click already runs the authored `press=`. Do not also emit 0 for the same click.
    Use `message=` for domain events (`"pet"`, `"hatched"`), not new event attributes. The host
    queues callbacks after the current commit and drops callbacks after destruction.
+
 5. Give it an explicit `width` and `height`, or an otherwise sized box. `side` controls mascot
    drawing resolution, not layout. The web observes the element's size, but has no JS
    `intrinsicSize` callback. A `ResizeObserver` handles the view's own canvas. Its shadow DOM

@@ -1,12 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { AgentAvatar } from "@/components/agent-avatar"
-import { Button } from "@/components/ui/button"
-import { client } from "@/lib/client"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AgentAvatar } from "@/components/agent-avatar";
+import { Button } from "@/components/ui/button";
+import { client } from "@/lib/client";
 
-const waitlistKey = ["waitlist"] as const
+const waitlistKey = ["waitlist"] as const;
 
-const joined = (at: number) =>
-  new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })
+const joined = (at: number) => new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 /**
  * Who has made an account and is waiting to be let in, for whoever looks after a deployment
@@ -14,20 +13,20 @@ const joined = (at: number) =>
  * once by opening the deployment (`DC_SIGNUP=open`).
  */
 export function WaitlistSettings() {
-  const queryClient = useQueryClient()
-  const { data, error } = useQuery({ queryKey: waitlistKey, queryFn: client.waitlist.list })
+  const queryClient = useQueryClient();
+  const { data, error } = useQuery({ queryKey: waitlistKey, queryFn: client.waitlist.list });
   const admit = useMutation({
     mutationFn: (userId: string) => client.waitlist.admit(userId),
     onSettled: () => queryClient.invalidateQueries({ queryKey: waitlistKey }),
-  })
-  const people = data?.people ?? []
+  });
+  const people = data?.people ?? [];
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h2 className="text-lg font-semibold tracking-tight">Waiting list</h2>
         <p className="text-sm text-muted-foreground">
-          Anyone can make an account and hatch a Janet. The app itself is for you, the people you
-          invite to a team, and whoever you let in here.
+          Anyone can make an account and hatch a Janet. The app itself is for you, the people you invite to a team, and
+          whoever you let in here.
         </p>
       </div>
       <section className="flex flex-col gap-3 border-t pt-6">
@@ -61,10 +60,7 @@ export function WaitlistSettings() {
                   <p className="truncate text-sm font-medium">
                     {person.name}
                     {person.dood === null ? null : (
-                      <span className="font-normal text-muted-foreground">
-                        {" "}
-                        with {person.dood.name}
-                      </span>
+                      <span className="font-normal text-muted-foreground"> with {person.dood.name}</span>
                     )}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
@@ -84,9 +80,7 @@ export function WaitlistSettings() {
           </ul>
         )}
         {data !== undefined && data.total > people.length ? (
-          <p className="text-xs text-muted-foreground">
-            Showing the {people.length} who have waited longest.
-          </p>
+          <p className="text-xs text-muted-foreground">Showing the {people.length} who have waited longest.</p>
         ) : null}
         {admit.error ? (
           <p role="alert" className="text-sm text-destructive">
@@ -95,5 +89,5 @@ export function WaitlistSettings() {
         ) : null}
       </section>
     </div>
-  )
+  );
 }

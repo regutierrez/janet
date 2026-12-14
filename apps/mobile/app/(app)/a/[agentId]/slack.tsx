@@ -1,53 +1,40 @@
-import type { AgentSummary, SlackApp, SlackState } from "@do-computer/protocol"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams } from "expo-router"
-import { useState } from "react"
-import { ActivityIndicator, StyleSheet } from "react-native"
-import { hostOf, open } from "@/agent/connectors"
-import { keys, useAgentLive, useAgentSummary } from "@/lib/queries"
-import { mono, useTheme } from "@/lib/theme"
-import { useSession } from "@/lib/use-session"
-import {
-  confirm,
-  Empty,
-  errorText,
-  Field,
-  haptic,
-  Icon,
-  Pill,
-  Row,
-  Screen,
-  Section,
-  tell,
-  Text,
-} from "@/ui"
-import { Avatar } from "@/ui/avatar"
+import type { AgentSummary, SlackApp, SlackState } from "@do-computer/protocol";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, StyleSheet } from "react-native";
+import { hostOf, open } from "@/agent/connectors";
+import { keys, useAgentLive, useAgentSummary } from "@/lib/queries";
+import { mono, useTheme } from "@/lib/theme";
+import { useSession } from "@/lib/use-session";
+import { confirm, Empty, errorText, Field, haptic, Icon, Pill, Row, Screen, Section, tell, Text } from "@/ui";
+import { Avatar } from "@/ui/avatar";
 
 /** Slack's own color, for its mark. */
-const SLACK = "#611f69"
+const SLACK = "#611f69";
 
 /**
  * The agent in Slack, as a bot under its own name: the three steps that put it there, and once
  * it is there, what it is called, its picture, and what it does.
  */
 export default function Slack() {
-  const { agentId } = useLocalSearchParams<{ agentId: string }>()
-  const theme = useTheme()
-  const { client } = useSession()
-  useAgentLive(agentId)
-  const agent = useAgentSummary(agentId)
+  const { agentId } = useLocalSearchParams<{ agentId: string }>();
+  const theme = useTheme();
+  const { client } = useSession();
+  useAgentLive(agentId);
+  const agent = useAgentSummary(agentId);
   const slack = useQuery({
     queryKey: keys.slack(agentId),
     queryFn: () => client.agent(agentId).slack(),
-  })
-  const [refreshing, setRefreshing] = useState(false)
-  const name = agent?.name ?? "your Janet"
+  });
+  const [refreshing, setRefreshing] = useState(false);
+  const name = agent?.name ?? "your Janet";
 
   const refresh = async () => {
-    setRefreshing(true)
-    await slack.refetch()
-    setRefreshing(false)
-  }
+    setRefreshing(true);
+    await slack.refetch();
+    setRefreshing(false);
+  };
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
@@ -69,7 +56,7 @@ export default function Slack() {
         <InSlack agentId={agentId} agent={agent} name={name} app={slack.data.app} />
       )}
     </Screen>
-  )
+  );
 }
 
 /**
@@ -83,13 +70,13 @@ function BotPicture({
   name,
   title,
 }: {
-  agentId: string
-  agent: AgentSummary | undefined
-  name: string
-  title?: string
+  agentId: string;
+  agent: AgentSummary | undefined;
+  name: string;
+  title?: string;
 }) {
-  const theme = useTheme()
-  const { server } = useSession()
+  const theme = useTheme();
+  const { server } = useSession();
   return (
     <Section
       title={title}
@@ -110,12 +97,10 @@ function BotPicture({
         }
         title="Download picture"
         tail={<Icon name="arrowUpRight" size={16} color={theme.ink3} weight="semibold" />}
-        onPress={() =>
-          open(`${server}/a/${agentId}?settings=${encodeURIComponent(`agent.${agentId}.slack`)}`)
-        }
+        onPress={() => open(`${server}/a/${agentId}?settings=${encodeURIComponent(`agent.${agentId}.slack`)}`)}
       />
     </Section>
-  )
+  );
 }
 
 /** The three steps, and the rows the Slack app's credentials are pasted into. */
@@ -125,32 +110,32 @@ function AddToSlack({
   name,
   state,
 }: {
-  agentId: string
-  agent: AgentSummary | undefined
-  name: string
-  state: SlackState
+  agentId: string;
+  agent: AgentSummary | undefined;
+  name: string;
+  state: SlackState;
 }) {
-  const theme = useTheme()
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const [botToken, setBotToken] = useState("")
-  const [signingSecret, setSigningSecret] = useState("")
-  const [connecting, setConnecting] = useState(false)
-  const filled = botToken.trim() !== "" && signingSecret.trim() !== ""
+  const theme = useTheme();
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const [botToken, setBotToken] = useState("");
+  const [signingSecret, setSigningSecret] = useState("");
+  const [connecting, setConnecting] = useState(false);
+  const filled = botToken.trim() !== "" && signingSecret.trim() !== "";
 
   const connect = async () => {
-    if (!filled || connecting) return
-    setConnecting(true)
+    if (!filled || connecting) return;
+    setConnecting(true);
     try {
-      const next = await client.agent(agentId).connectSlack({ botToken, signingSecret })
-      queryClient.setQueryData(keys.slack(agentId), next)
-      haptic.done()
+      const next = await client.agent(agentId).connectSlack({ botToken, signingSecret });
+      queryClient.setQueryData(keys.slack(agentId), next);
+      haptic.done();
     } catch (error) {
-      tell(`${name} could not be put in Slack`, errorText(error))
+      tell(`${name} could not be put in Slack`, errorText(error));
     } finally {
-      setConnecting(false)
+      setConnecting(false);
     }
-  }
+  };
 
   return (
     <>
@@ -224,7 +209,7 @@ function AddToSlack({
         </Text>
       </Text>
     </>
-  )
+  );
 }
 
 /** What the agent is in Slack: what it is called there, its picture, and what it does. */
@@ -234,42 +219,40 @@ function InSlack({
   name,
   app,
 }: {
-  agentId: string
-  agent: AgentSummary | undefined
-  name: string
-  app: SlackApp
+  agentId: string;
+  agent: AgentSummary | undefined;
+  name: string;
+  app: SlackApp;
 }) {
-  const { client } = useSession()
-  const queryClient = useQueryClient()
-  const [removing, setRemoving] = useState(false)
-  const teamHost = hostOf(app.teamUrl)
-  const teamUrl = app.teamUrl
+  const { client } = useSession();
+  const queryClient = useQueryClient();
+  const [removing, setRemoving] = useState(false);
+  const teamHost = hostOf(app.teamUrl);
+  const teamUrl = app.teamUrl;
 
   const remove = async () => {
-    if (removing) return
+    if (removing) return;
     const sure = await confirm({
       title: `Remove ${name} from Slack?`,
       message: `@${app.bot} stops answering in ${app.team}.`,
       action: "Remove from Slack",
-    })
-    if (!sure) return
-    setRemoving(true)
+    });
+    if (!sure) return;
+    setRemoving(true);
     try {
-      await client.agent(agentId).disconnectSlack()
-      haptic.done()
+      await client.agent(agentId).disconnectSlack();
+      haptic.done();
     } catch (error) {
-      tell(`${name} could not be removed from Slack`, errorText(error))
+      tell(`${name} could not be removed from Slack`, errorText(error));
     } finally {
-      setRemoving(false)
-      void queryClient.invalidateQueries({ queryKey: keys.slack(agentId) })
+      setRemoving(false);
+      void queryClient.invalidateQueries({ queryKey: keys.slack(agentId) });
     }
-  }
+  };
 
   return (
     <>
-      <Section
-        footer={`Each thread it is spoken to in shows up on ${name}'s page, under From Slack.`}
-      >
+      <Section footer={`Each thread it is spoken to in shows up on ${name}'s page, under From Slack.`}>
         <Row
           icon={["hash", SLACK]}
           title={`@${app.bot}`}
@@ -289,8 +272,8 @@ function InSlack({
           numberOfLines={2}
           subtitle={
             <Text variant="subhead" tone="ink2">
-              Anyone there can mention {name} or write to it, and it works for them as it does for
-              you here, with everything it knows and can do.
+              Anyone there can mention {name} or write to it, and it works for them as it does for you here, with
+              everything it knows and can do.
             </Text>
           }
         />
@@ -299,8 +282,8 @@ function InSlack({
           numberOfLines={2}
           subtitle={
             <Text variant="subhead" tone="ink2" selectable>
-              From any chat or automation, {name} can read the channels it has been added to and
-              write in them, or to one person. Add it to a channel by typing{" "}
+              From any chat or automation, {name} can read the channels it has been added to and write in them, or to
+              one person. Add it to a channel by typing{" "}
               <Text variant="footnote" tone="ink2" style={{ fontFamily: mono }}>
                 /invite @{app.bot}
               </Text>{" "}
@@ -314,10 +297,10 @@ function InSlack({
         <Row title="Remove from Slack" tone="red" busy={removing} onPress={() => void remove()} />
       </Section>
     </>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
   intro: { marginHorizontal: 32, marginBottom: 18 },
   events: { marginHorizontal: 32, marginBottom: 12 },
-})
+});

@@ -1,6 +1,6 @@
-import { createRouter as createTanStackRouter } from "@tanstack/react-router"
-import { PageError } from "./components/page-error"
-import { routeTree } from "./routeTree.gen"
+import { createRouter as createTanStackRouter } from "@tanstack/react-router";
+import { PageError } from "./components/page-error";
+import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
   return createTanStackRouter({
@@ -14,11 +14,11 @@ export function getRouter() {
     defaultPendingMinMs: 0,
     // What a page waits for may never come. It then says so, and offers to ask again.
     defaultErrorComponent: PageError,
-  })
+  });
 }
 
 declare module "@tanstack/react-router" {
   interface Register {
-    router: ReturnType<typeof getRouter>
+    router: ReturnType<typeof getRouter>;
   }
 }

@@ -1,7 +1,7 @@
-import { TextInputWrapper } from "expo-paste-input"
-import { type ReactNode, useEffect, useRef } from "react"
-import { Platform, type View } from "react-native"
-import { type Chosen, pastedFiles, pastedPictures } from "./attachments"
+import { TextInputWrapper } from "expo-paste-input";
+import { type ReactNode, useEffect, useRef } from "react";
+import { Platform, type View } from "react-native";
+import { type Chosen, pastedFiles, pastedPictures } from "./attachments";
 
 /**
  * Around the box a message is written in, so that a picture can be pasted into it as words
@@ -14,39 +14,39 @@ export function PasteTarget({
   onRefused,
   children,
 }: {
-  onPaste: (files: Chosen[]) => void
+  onPaste: (files: Chosen[]) => void;
   /** What was copied is nothing that can be attached. */
-  onRefused: () => void
-  children: ReactNode
+  onRefused: () => void;
+  children: ReactNode;
 }) {
-  const box = useRef<View>(null)
-  const told = useRef(onPaste)
-  told.current = onPaste
+  const box = useRef<View>(null);
+  const told = useRef(onPaste);
+  told.current = onPaste;
 
   useEffect(() => {
-    if (Platform.OS !== "web") return
-    const element = box.current as unknown as HTMLElement | null
-    if (element === null) return
+    if (Platform.OS !== "web") return;
+    const element = box.current as unknown as HTMLElement | null;
+    if (element === null) return;
     const pasted = (event: ClipboardEvent) => {
-      const files = [...(event.clipboardData?.files ?? [])]
-      if (files.length === 0) return
+      const files = [...(event.clipboardData?.files ?? [])];
+      if (files.length === 0) return;
       // Text that came with it is still pasted as text.
-      if (!event.clipboardData?.types.includes("text/plain")) event.preventDefault()
-      told.current(pastedFiles(files))
-    }
-    element.addEventListener("paste", pasted)
-    return () => element.removeEventListener("paste", pasted)
-  }, [])
+      if (!event.clipboardData?.types.includes("text/plain")) event.preventDefault();
+      told.current(pastedFiles(files));
+    };
+    element.addEventListener("paste", pasted);
+    return () => element.removeEventListener("paste", pasted);
+  }, []);
 
   return (
     <TextInputWrapper
       ref={box}
       onPaste={(pasted) => {
-        if (pasted.type === "images") told.current(pastedPictures(pasted.uris))
-        else if (pasted.type === "unsupported") onRefused()
+        if (pasted.type === "images") told.current(pastedPictures(pasted.uris));
+        else if (pasted.type === "unsupported") onRefused();
       }}
     >
       {children}
     </TextInputWrapper>
-  )
+  );
 }

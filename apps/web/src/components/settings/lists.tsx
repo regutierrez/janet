@@ -6,24 +6,24 @@ import {
   JANET_PRIME_NAME,
   newAgentLabel,
   type WorkspaceSummary,
-} from "@do-computer/protocol"
-import { CaretRightIcon, PlusIcon, SparkleIcon } from "@phosphor-icons/react"
-import { useQuery } from "@tanstack/react-query"
-import { useNavigate } from "@tanstack/react-router"
-import { type ReactNode, useState } from "react"
-import { AgentFace } from "@/components/agent-avatar"
-import { WorkspaceTile } from "@/components/people"
-import { WorkspaceMark } from "@/components/shell/workspace-menu"
-import { NewTeamDialog } from "@/components/team/new-team"
-import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
-import { client } from "@/lib/client"
-import { computersKey, modelsKey } from "@/lib/collections"
-import { useNewAgent } from "@/lib/new-agent"
-import { useSettings } from "@/lib/settings"
-import { canSetUpPrime } from "@/lib/workspaces"
+} from "@do-computer/protocol";
+import { CaretRightIcon, PlusIcon, SparkleIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { type ReactNode, useState } from "react";
+import { AgentFace } from "@/components/agent-avatar";
+import { WorkspaceTile } from "@/components/people";
+import { WorkspaceMark } from "@/components/shell/workspace-menu";
+import { NewTeamDialog } from "@/components/team/new-team";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { client } from "@/lib/client";
+import { computersKey, modelsKey } from "@/lib/collections";
+import { useNewAgent } from "@/lib/new-agent";
+import { useSettings } from "@/lib/settings";
+import { canSetUpPrime } from "@/lib/workspaces";
 
-const count = (many: number, one: string, more: string) => `${many} ${many === 1 ? one : more}`
+const count = (many: number, one: string, more: string) => `${many} ${many === 1 ? one : more}`;
 
 /** One thing in a list that is gone inside of: its mark, its name, and a few words about it. */
 function Row({
@@ -33,11 +33,11 @@ function Row({
   label,
   onClick,
 }: {
-  mark: ReactNode
-  name: string
-  about: string
-  label: string
-  onClick: () => void
+  mark: ReactNode;
+  name: string;
+  about: string;
+  label: string;
+  onClick: () => void;
 }) {
   return (
     <li className="border-t first:border-t-0">
@@ -55,10 +55,10 @@ function Row({
         <CaretRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
       </button>
     </li>
-  )
+  );
 }
 
-const groupHeading = "text-[0.8125rem] font-medium text-muted-foreground"
+const groupHeading = "text-[0.8125rem] font-medium text-muted-foreground";
 
 /** A workspace's agents, and the way to make another there. */
 function AgentsOf({
@@ -67,15 +67,15 @@ function AgentsOf({
   agents,
   about,
 }: {
-  workspace: WorkspaceSummary
-  creationLabel: string | undefined
-  agents: readonly AgentSummary[]
-  about: (agent: AgentSummary) => string
+  workspace: WorkspaceSummary;
+  creationLabel: string | undefined;
+  agents: readonly AgentSummary[];
+  about: (agent: AgentSummary) => string;
 }) {
-  const { open } = useSettings()
-  const { create, making, makingPrime, error } = useNewAgent(workspace.id)
-  const heading = `agents-of-${workspace.id}`
-  const configurable = agents.filter((agent) => canConfigureAgent(agent.id, workspace))
+  const { open } = useSettings();
+  const { create, making, makingPrime, error } = useNewAgent(workspace.id);
+  const heading = `agents-of-${workspace.id}`;
+  const configurable = agents.filter((agent) => canConfigureAgent(agent.id, workspace));
   return (
     <section aria-labelledby={heading} className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center justify-between gap-3 px-1.5">
@@ -132,7 +132,7 @@ function AgentsOf({
         </ul>
       )}
     </section>
-  )
+  );
 }
 
 /**
@@ -144,41 +144,36 @@ export function AgentsList({
   workspaces,
   current,
 }: {
-  agents: readonly AgentSummary[]
-  workspaces: readonly WorkspaceSummary[]
+  agents: readonly AgentSummary[];
+  workspaces: readonly WorkspaceSummary[];
   /** The workspace on screen, which is listed first. */
-  current: string
+  current: string;
 }) {
   const { data: models } = useQuery({
     queryKey: modelsKey,
     queryFn: () => client.models(),
     staleTime: Number.POSITIVE_INFINITY,
-  })
+  });
   const { data: computers } = useQuery({
     queryKey: computersKey,
     queryFn: () => client.listComputers(),
-  })
+  });
   const about = (agent: AgentSummary) => {
-    const model =
-      models?.find((entry) => entry.id === agent.model)?.name ?? agent.model.split("/").at(-1)!
+    const model = models?.find((entry) => entry.id === agent.model)?.name ?? agent.model.split("/").at(-1)!;
     const on = (computers ?? [])
       .filter((computer) => computer.agentIds.includes(agent.id))
-      .map((computer) => computer.name)
-    return [model, ...(on.length > 2 ? [count(on.length, "computer", "computers")] : on)].join(
-      " · ",
-    )
-  }
-  const hasHousehold = workspaces.some((entry) => entry.id === HOUSEHOLD_WORKSPACE_ID)
-  const inOrder = [...workspaces].sort(
-    (a, b) => Number(b.id === current) - Number(a.id === current),
-  )
+      .map((computer) => computer.name);
+    return [model, ...(on.length > 2 ? [count(on.length, "computer", "computers")] : on)].join(" · ");
+  };
+  const hasHousehold = workspaces.some((entry) => entry.id === HOUSEHOLD_WORKSPACE_ID);
+  const inOrder = [...workspaces].sort((a, b) => Number(b.id === current) - Number(a.id === current));
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h2 className="text-lg font-semibold tracking-tight">Janets</h2>
         <p className="text-sm text-muted-foreground">
-          Every Janet you can set up, by the workspace it is in. Choose one to change who it is, what
-          it thinks with and what it may do.
+          Every Janet you can set up, by the workspace it is in. Choose one to change who it is, what it thinks with and
+          what it may do.
         </p>
       </div>
       {inOrder.map((workspace) => (
@@ -191,7 +186,7 @@ export function AgentsList({
         />
       ))}
     </div>
-  )
+  );
 }
 
 /**
@@ -204,30 +199,26 @@ export function WorkspacesList({
   agents,
   me,
 }: {
-  workspaces: readonly WorkspaceSummary[]
-  invitations: readonly InvitationPreview[]
-  agents: readonly AgentSummary[]
-  me: { id: string; name: string; image?: string | null }
+  workspaces: readonly WorkspaceSummary[];
+  invitations: readonly InvitationPreview[];
+  agents: readonly AgentSummary[];
+  me: { id: string; name: string; image?: string | null };
 }) {
-  const { open } = useSettings()
-  const navigate = useNavigate()
-  const [creating, setCreating] = useState(false)
+  const { open } = useSettings();
+  const navigate = useNavigate();
+  const [creating, setCreating] = useState(false);
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h2 className="text-lg font-semibold tracking-tight">Workspaces</h2>
         <p className="text-sm text-muted-foreground">
-          Your own, and the teams you are in. A workspace has the computers its Janets work on and
-          the models they can run on; a team has its people too.
+          Your own, and the teams you are in. A workspace has the computers its Janets work on and the models they can
+          run on; a team has its people too.
         </p>
       </div>
       <ul>
         {workspaces.map((workspace) => {
-          const has = count(
-            agents.filter((agent) => agent.workspaceId === workspace.id).length,
-            "Janet",
-            "Janets",
-          )
+          const has = count(agents.filter((agent) => agent.workspaceId === workspace.id).length, "Janet", "Janets");
           return (
             <Row
               key={workspace.id}
@@ -241,7 +232,7 @@ export function WorkspacesList({
               label={`${workspace.name}: workspace settings`}
               onClick={() => open({ at: "workspace", workspaceId: workspace.id })}
             />
-          )
+          );
         })}
       </ul>
       {invitations.length > 0 ? (
@@ -251,23 +242,16 @@ export function WorkspacesList({
           </h3>
           <ul>
             {invitations.map((invitation) => (
-              <li
-                key={invitation.id}
-                className="flex items-center gap-3 border-t px-1.5 py-2.5 first:border-t-0"
-              >
+              <li key={invitation.id} className="flex items-center gap-3 border-t px-1.5 py-2.5 first:border-t-0">
                 <WorkspaceTile workspace={invitation.workspace} className="size-8" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{invitation.workspace.name}</span>
-                  <span className="block truncate text-sm text-muted-foreground">
-                    from {invitation.invitedBy.name}
-                  </span>
+                  <span className="block truncate text-sm text-muted-foreground">from {invitation.invitedBy.name}</span>
                 </span>
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() =>
-                    void navigate({ to: "/invite/$token", params: { token: invitation.id } })
-                  }
+                  onClick={() => void navigate({ to: "/invite/$token", params: { token: invitation.id } })}
                 >
                   View
                 </Button>
@@ -283,5 +267,5 @@ export function WorkspacesList({
       </div>
       <NewTeamDialog userId={me.id} open={creating} onOpenChange={setCreating} />
     </div>
-  )
+  );
 }

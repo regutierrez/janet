@@ -1,7 +1,7 @@
-import type { Options } from "react-markdown"
-import rehypeRaw from "rehype-raw"
-import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
-import remarkGfm from "remark-gfm"
+import type { Options } from "react-markdown";
+import rehypeRaw from "rehype-raw";
+import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
+import remarkGfm from "remark-gfm";
 
 /**
  * How Markdown is read, wherever the app shows it: in a reply, in a document of the library,
@@ -10,25 +10,25 @@ import remarkGfm from "remark-gfm"
  */
 
 type Mdast = {
-  type: string
-  value?: string
-  children?: Mdast[]
-  data?: { hProperties?: Record<string, unknown> }
-}
+  type: string;
+  value?: string;
+  children?: Mdast[];
+  data?: { hProperties?: Record<string, unknown> };
+};
 
 type Hast = {
-  type: string
-  tagName?: string
-  value?: string
-  properties?: Record<string, unknown>
-  children?: Hast[]
-}
+  type: string;
+  tagName?: string;
+  value?: string;
+  properties?: Record<string, unknown>;
+  children?: Hast[];
+};
 
 /** The kinds of note GitHub writes as `> [!NOTE]`, in the order it lists them. */
-export const ALERTS = ["note", "tip", "important", "warning", "caution"] as const
-export type Alert = (typeof ALERTS)[number]
+export const ALERTS = ["note", "tip", "important", "warning", "caution"] as const;
+export type Alert = (typeof ALERTS)[number];
 
-const ALERT_MARK = /^\[!(note|tip|important|warning|caution)\][^\S\n]*(?:\n|$)/i
+const ALERT_MARK = /^\[!(note|tip|important|warning|caution)\][^\S\n]*(?:\n|$)/i;
 
 /**
  * A quote whose first line is `[!NOTE]` or one of its kin is a note of that kind: the mark is
@@ -37,25 +37,25 @@ const ALERT_MARK = /^\[!(note|tip|important|warning|caution)\][^\S\n]*(?:\n|$)/i
 function remarkAlerts() {
   const visit = (node: Mdast) => {
     if (node.type === "blockquote") {
-      const first = node.children?.[0]
-      const text = first?.type === "paragraph" ? first.children?.[0] : undefined
-      const mark = text?.type === "text" ? ALERT_MARK.exec(text.value ?? "") : null
+      const first = node.children?.[0];
+      const text = first?.type === "paragraph" ? first.children?.[0] : undefined;
+      const mark = text?.type === "text" ? ALERT_MARK.exec(text.value ?? "") : null;
       if (first !== undefined && text !== undefined && mark !== null) {
-        text.value = (text.value ?? "").slice(mark[0].length)
+        text.value = (text.value ?? "").slice(mark[0].length);
         // A mark on a line of its own leaves a break behind it, and a note that is only its
         // mark leaves an empty paragraph.
-        if (text.value === "") first.children?.shift()
-        if (first.children?.[0]?.type === "break") first.children.shift()
-        if (first.children?.length === 0) node.children?.shift()
+        if (text.value === "") first.children?.shift();
+        if (first.children?.[0]?.type === "break") first.children.shift();
+        if (first.children?.length === 0) node.children?.shift();
         node.data = {
           ...node.data,
           hProperties: { ...node.data?.hProperties, dataAlert: mark[1]!.toLowerCase() },
-        }
+        };
       }
     }
-    node.children?.forEach(visit)
-  }
-  return visit
+    node.children?.forEach(visit);
+  };
+  return visit;
 }
 
 /**
@@ -70,7 +70,7 @@ export const SANITIZE_SCHEMA: NonNullable<Parameters<typeof rehypeSanitize>[0]> 
     ...defaultSchema.attributes,
     blockquote: [...(defaultSchema.attributes?.blockquote ?? []), ["dataAlert", ...ALERTS]],
   },
-}
+};
 
 /** The id GitHub gives a heading, so that `[Setup](#setup)` finds it. */
 export function headingSlug(text: string): string {
@@ -78,17 +78,17 @@ export function headingSlug(text: string): string {
     .trim()
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s_-]/gu, "")
-    .replace(/\s/g, "-")
+    .replace(/\s/g, "-");
 }
 
 /** The prefix the sanitizer puts on a document's own ids; headings are given theirs with it. */
-export const ID_PREFIX = "user-content-"
+export const ID_PREFIX = "user-content-";
 
 const textOf = (node: Hast): string =>
-  node.type === "text" ? (node.value ?? "") : (node.children ?? []).map(textOf).join("")
+  node.type === "text" ? (node.value ?? "") : (node.children ?? []).map(textOf).join("");
 
 const meaningful = (node: Hast) =>
-  (node.children ?? []).filter((child) => !(child.type === "text" && child.value?.trim() === ""))
+  (node.children ?? []).filter((child) => !(child.type === "text" && child.value?.trim() === ""));
 
 /**
  * After the sanitizer: a heading with no id is given GitHub's, a picture that is alone in its
@@ -98,60 +98,60 @@ const meaningful = (node: Hast) =>
  */
 function rehypeMarks() {
   return (tree: Hast) => {
-    const taken = new Map<string, number>()
-    let lastCode: Hast | undefined
+    const taken = new Map<string, number>();
+    let lastCode: Hast | undefined;
     const visit = (node: Hast) => {
-      if (node.type === "element" && node.tagName === "pre") lastCode = node
+      if (node.type === "element" && node.tagName === "pre") lastCode = node;
       if (node.type === "element" && /^h[1-6]$/.test(node.tagName ?? "")) {
         if (typeof node.properties?.id !== "string") {
-          const slug = headingSlug(textOf(node))
-          const seen = taken.get(slug) ?? 0
-          taken.set(slug, seen + 1)
+          const slug = headingSlug(textOf(node));
+          const seen = taken.get(slug) ?? 0;
+          taken.set(slug, seen + 1);
           if (slug !== "") {
             node.properties = {
               ...node.properties,
               id: `${ID_PREFIX}${seen === 0 ? slug : `${slug}-${seen}`}`,
-            }
+            };
           }
         }
       }
       if (node.type === "element" && node.tagName === "p") {
-        const only = meaningful(node)
-        const inner = only.length === 1 && only[0]!.tagName === "a" ? meaningful(only[0]!) : only
+        const only = meaningful(node);
+        const inner = only.length === 1 && only[0]!.tagName === "a" ? meaningful(only[0]!) : only;
         if (only.length === 1 && inner.length === 1 && inner[0]!.tagName === "img") {
-          inner[0]!.properties = { ...inner[0]!.properties, dataAlone: "" }
+          inner[0]!.properties = { ...inner[0]!.properties, dataAlone: "" };
         }
       }
-      node.children?.forEach(visit)
-    }
-    visit(tree)
-    if (lastCode !== undefined) lastCode.properties = { ...lastCode.properties, dataLast: "" }
-  }
+      node.children?.forEach(visit);
+    };
+    visit(tree);
+    if (lastCode !== undefined) lastCode.properties = { ...lastCode.properties, dataLast: "" };
+  };
 }
 
-export const REMARK_PLUGINS: NonNullable<Options["remarkPlugins"]> = [remarkGfm, remarkAlerts]
+export const REMARK_PLUGINS: NonNullable<Options["remarkPlugins"]> = [remarkGfm, remarkAlerts];
 
 export const REHYPE_PLUGINS: NonNullable<Options["rehypePlugins"]> = [
   rehypeRaw,
   [rehypeSanitize, SANITIZE_SCHEMA],
   rehypeMarks,
-]
+];
 
 /** Whether the text ends inside a code fence that has not been closed, as a reply being written may. */
 export function endsInOpenFence(text: string): boolean {
-  let open: { mark: string; size: number } | undefined
+  let open: { mark: string; size: number } | undefined;
   for (const line of text.split("\n")) {
-    const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
-    if (fence === null) continue
-    const mark = fence[1]![0]!
-    const size = fence[1]!.length
+    const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence === null) continue;
+    const mark = fence[1]![0]!;
+    const size = fence[1]!.length;
     if (open === undefined) {
       // A fence of backticks cannot have one in what follows it on the line.
-      if (mark === "`" && fence[2]!.includes("`")) continue
-      open = { mark, size }
+      if (mark === "`" && fence[2]!.includes("`")) continue;
+      open = { mark, size };
     } else if (mark === open.mark && size >= open.size && fence[2]!.trim() === "") {
-      open = undefined
+      open = undefined;
     }
   }
-  return open !== undefined
+  return open !== undefined;
 }

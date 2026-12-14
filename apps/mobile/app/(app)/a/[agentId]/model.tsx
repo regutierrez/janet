@@ -1,40 +1,35 @@
-import {
-  canManageCredentials,
-  nearestThinking,
-  PAIRED_COMPUTER,
-  type ThinkingLevel,
-} from "@do-computer/protocol"
-import { useQuery } from "@tanstack/react-query"
-import { Stack, useLocalSearchParams, useRouter } from "expo-router"
-import { useState } from "react"
-import { ActivityIndicator, View } from "react-native"
-import { modelName, THINKING_LABELS, useAgentPage, useModels, useSaveAgent } from "@/agent/agent"
-import { keys } from "@/lib/queries"
-import { useSession } from "@/lib/use-session"
-import { Empty, errorText, Pill, Row, Screen, Section, Segmented, Text } from "@/ui"
+import { canManageCredentials, nearestThinking, PAIRED_COMPUTER, type ThinkingLevel } from "@do-computer/protocol";
+import { useQuery } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { modelName, THINKING_LABELS, useAgentPage, useModels, useSaveAgent } from "@/agent/agent";
+import { keys } from "@/lib/queries";
+import { useSession } from "@/lib/use-session";
+import { Empty, errorText, Pill, Row, Screen, Section, Segmented, Text } from "@/ui";
 
-const MODEL_HINT = "Which model this Janet thinks with. Applies from its next reply."
+const MODEL_HINT = "Which model this Janet thinks with. Applies from its next reply.";
 
 /**
  * What the agent thinks with, what it does with a message that arrives while it is busy, and
  * the computers it can work on. A choice here is kept as soon as it is made.
  */
 export default function AgentModel() {
-  const { agentId } = useLocalSearchParams<{ agentId: string }>()
-  const router = useRouter()
-  const { client } = useSession()
-  const { state, query, workspace } = useAgentPage(agentId)
-  const { save, saving } = useSaveAgent(agentId)
-  const models = useModels(workspace?.id)
-  const computers = useQuery({ queryKey: keys.computers, queryFn: () => client.listComputers() })
+  const { agentId } = useLocalSearchParams<{ agentId: string }>();
+  const router = useRouter();
+  const { client } = useSession();
+  const { state, query, workspace } = useAgentPage(agentId);
+  const { save, saving } = useSaveAgent(agentId);
+  const models = useModels(workspace?.id);
+  const computers = useQuery({ queryKey: keys.computers, queryFn: () => client.listComputers() });
   const kinds = useQuery({
     queryKey: keys.computerKinds,
     queryFn: () => client.computerKinds(),
     staleTime: Number.POSITIVE_INFINITY,
-  })
+  });
   // Shown at once while the change is on its way, and put back if it does not take.
-  const [pending, setPending] = useState<{ thinking?: ThinkingLevel }>({})
-  const [refreshing, setRefreshing] = useState(false)
+  const [pending, setPending] = useState<{ thinking?: ThinkingLevel }>({});
+  const [refreshing, setRefreshing] = useState(false);
 
   if (state === undefined) {
     return (
@@ -46,24 +41,24 @@ export default function AgentModel() {
           <ActivityIndicator style={{ marginTop: 80 }} />
         )}
       </Screen>
-    )
+    );
   }
 
-  const chosen = models.data?.find((model) => model.id === state.agent.model)
-  const levels = chosen?.thinking ?? []
-  const thinking = nearestThinking(levels, pending.thinking ?? state.agent.thinking)
-  const usable = (computers.data ?? []).filter((computer) => computer.agentIds.includes(agentId))
+  const chosen = models.data?.find((model) => model.id === state.agent.model);
+  const levels = chosen?.thinking ?? [];
+  const thinking = nearestThinking(levels, pending.thinking ?? state.agent.thinking);
+  const usable = (computers.data ?? []).filter((computer) => computer.agentIds.includes(agentId));
 
   const change = async (patch: { thinking?: ThinkingLevel }) => {
-    setPending(patch)
-    await save(patch)
-    setPending({})
-  }
+    setPending(patch);
+    await save(patch);
+    setPending({});
+  };
   const refresh = async () => {
-    setRefreshing(true)
-    await Promise.all([query.refetch(), computers.refetch(), models.refetch()])
-    setRefreshing(false)
-  }
+    setRefreshing(true);
+    await Promise.all([query.refetch(), computers.refetch(), models.refetch()]);
+    setRefreshing(false);
+  };
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
@@ -123,29 +118,26 @@ export default function AgentModel() {
           <Row title={<Text tone="ink2">It has no computer to work on.</Text>} />
         ) : (
           usable.map((computer) => {
-            const paired = computer.kind === PAIRED_COMPUTER
+            const paired = computer.kind === PAIRED_COMPUTER;
             const kind = paired
               ? "paired"
-              : (kinds.data?.kinds.find((entry) => entry.id === computer.kind)?.label ??
-                computer.kind)
+              : (kinds.data?.kinds.find((entry) => entry.id === computer.kind)?.label ?? computer.kind);
             const facts = [
               kind,
               computer.hostname,
               computer.readOnly ? "read-only" : "",
               computer.screen ? "screen" : "",
               computer.browser ? "browser" : "",
-            ].filter((fact) => fact !== "")
+            ].filter((fact) => fact !== "");
             return (
               <Row
                 key={computer.id}
                 icon={paired ? ["desktop", "#2f7fd6"] : ["terminal", "#4b5559"]}
                 title={computer.name}
                 subtitle={facts.join(" · ")}
-                tail={
-                  computer.online ? <Pill label="Online" tone="good" /> : <Pill label="Offline" />
-                }
+                tail={computer.online ? <Pill label="Online" tone="good" /> : <Pill label="Offline" />}
               />
-            )
+            );
           })
         )}
         {workspace === undefined ? null : (
@@ -158,5 +150,5 @@ export default function AgentModel() {
         )}
       </Section>
     </Screen>
-  )
+  );
 }

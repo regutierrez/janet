@@ -6,46 +6,46 @@ import {
   type LibraryFile,
   sentFiles,
   chatUses,
-} from "@do-computer/protocol"
-import { FileIcon, TShirtIcon } from "@phosphor-icons/react"
-import { useAtomValue, useSetAtom } from "jotai"
-import { type ReactNode, useMemo, useRef, useState } from "react"
-import { AgentAvatar, AgentFace } from "@/components/agent-avatar"
-import { CallButton, CallFace } from "@/components/call/call"
-import { CreatureCare } from "@/components/creature/care"
-import { PinnedShelf } from "@/components/pins/shelf"
-import { ResizeHandle } from "@/components/shell/resize-handle"
-import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Spinner } from "@/components/ui/spinner"
-import { callAtom } from "@/lib/call"
-import { client } from "@/lib/client"
-import { agentPanelColumn } from "@/lib/columns"
-import { creatureWardrobeAtom } from "@/lib/creature"
-import { formatBytes, isViewable } from "@/lib/library"
-import { type MascotMood, mascotMoodAtom } from "@/lib/mascot"
-import { cn } from "@/lib/utils"
-import { useCanConfigureAgent } from "@/lib/workspaces"
+} from "@do-computer/protocol";
+import { FileIcon, TShirtIcon } from "@phosphor-icons/react";
+import { useAtomValue, useSetAtom } from "jotai";
+import { type ReactNode, useMemo, useRef, useState } from "react";
+import { AgentAvatar, AgentFace } from "@/components/agent-avatar";
+import { CallButton, CallFace } from "@/components/call/call";
+import { CreatureCare } from "@/components/creature/care";
+import { PinnedShelf } from "@/components/pins/shelf";
+import { ResizeHandle } from "@/components/shell/resize-handle";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { callAtom } from "@/lib/call";
+import { client } from "@/lib/client";
+import { agentPanelColumn } from "@/lib/columns";
+import { creatureWardrobeAtom } from "@/lib/creature";
+import { formatBytes, isViewable } from "@/lib/library";
+import { type MascotMood, mascotMoodAtom } from "@/lib/mascot";
+import { cn } from "@/lib/utils";
+import { useCanConfigureAgent } from "@/lib/workspaces";
 
-import { ThreadRows } from "./agent-threads.tsx"
-import { JobRows, waitingWords } from "./commands.tsx"
-import { PanelSection } from "./panel-section.tsx"
-import { SlackRows } from "./slack-threads.tsx"
-import { AgentIdContext } from "./sent-file.tsx"
-import { UseNow } from "./uses.tsx"
-import { SubagentBrood, SubagentRows, subagentSeed, subagentWords } from "./subagents.tsx"
+import { ThreadRows } from "./agent-threads.tsx";
+import { JobRows, waitingWords } from "./commands.tsx";
+import { PanelSection } from "./panel-section.tsx";
+import { SlackRows } from "./slack-threads.tsx";
+import { AgentIdContext } from "./sent-file.tsx";
+import { UseNow } from "./uses.tsx";
+import { SubagentBrood, SubagentRows, subagentSeed, subagentWords } from "./subagents.tsx";
 
 /** How tall the bar is that stands in for the face once it has been scrolled away, in pixels. */
-const BAR = 52
+const BAR = 52;
 
 /** What it is doing, in a few words. The transcript's own line has the particulars. */
 function moodWords(mood: MascotMood, hatched: boolean): string {
-  if (!hatched) return "About to hatch"
+  if (!hatched) return "About to hatch";
   switch (mood.state) {
     case "listening":
-      return "Listening"
+      return "Listening";
     case "thinking":
-      return "Thinking"
+      return "Thinking";
     case "working":
       return mood.variant === "file"
         ? "Working with files"
@@ -53,64 +53,46 @@ function moodWords(mood: MascotMood, hatched: boolean): string {
           ? "Looking something up"
           : mood.variant === "memory"
             ? "Making a note"
-            : "Running a command"
+            : "Running a command";
     case "speaking":
-      return "Answering"
+      return "Answering";
     case "waiting":
-      return "Waiting for your OK"
+      return "Waiting for your OK";
     case "done":
-      return "Done"
+      return "Done";
     case "error":
-      return "Something went wrong"
+      return "Something went wrong";
     case "asleep":
-      return "Resting"
+      return "Resting";
     default:
-      return "Ready"
+      return "Ready";
   }
 }
 
 /** A file the agent sent in this chat: opened beside it where it can be shown, and otherwise downloaded. */
-function Shared({
-  agentId,
-  file,
-  onOpen,
-}: {
-  agentId: string
-  file: LibraryFile
-  onOpen: (fileId: string) => void
-}) {
+function Shared({ agentId, file, onOpen }: { agentId: string; file: LibraryFile; onOpen: (fileId: string) => void }) {
   const row =
-    "flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm outline-none hover:bg-surface focus-visible:ring-3 focus-visible:ring-ring/40"
+    "flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm outline-none hover:bg-surface focus-visible:ring-3 focus-visible:ring-ring/40";
   const label = (
     <>
       <FileIcon className="size-4 shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1 truncate">{file.name}</span>
       <span className="shrink-0 text-xs text-muted-foreground">{formatBytes(file.size)}</span>
     </>
-  )
+  );
   return (
     <li>
       {isViewable(file) ? (
-        <button
-          type="button"
-          title="Open beside the chat"
-          onClick={() => onOpen(file.id)}
-          className={row}
-        >
+        <button type="button" title="Open beside the chat" onClick={() => onOpen(file.id)} className={row}>
           {label}
         </button>
       ) : (
-        <a
-          href={client.agent(agentId).libraryFileUrl(file.id)}
-          download={file.name}
-          title="Download"
-          className={row}
-        >
+        <a href={client.agent(agentId).libraryFileUrl(file.id)} download={file.name} title="Download" className={row}>
           {label}
         </a>
       )}
     </li>
-  )
+  );
 }
 
 /**
@@ -118,14 +100,14 @@ function Shared({
  * answered, or that every one has had its answer.
  */
 function threadsSaid(threads: ChatSummary[]): ReactNode {
-  const waiting = threads.filter((thread) => thread.status === "waiting").length
+  const waiting = threads.filter((thread) => thread.status === "waiting").length;
   if (waiting > 0) {
     return (
       <>
         <span className="text-foreground">{waiting} waiting</span>
         <span aria-hidden className="size-2 shrink-0 animate-pulse rounded-full bg-amber-500" />
       </>
-    )
+    );
   }
   if (threads.some((thread) => thread.status === "working")) {
     return (
@@ -133,10 +115,10 @@ function threadsSaid(threads: ChatSummary[]): ReactNode {
         Answering
         <Spinner className="size-3.5" />
       </>
-    )
+    );
   }
-  const answered = threads.every((thread) => (thread.status ?? "done") === "done")
-  return answered ? (threads.length === 1 ? "Answered" : "All answered") : undefined
+  const answered = threads.every((thread) => (thread.status ?? "done") === "done");
+  return answered ? (threads.length === 1 ? "Answered" : "All answered") : undefined;
 }
 
 /**
@@ -164,60 +146,60 @@ export function AgentPanel({
   onOpenFile,
   loading = false,
 }: {
-  agent: AgentSummary
-  state: ChatState
+  agent: AgentSummary;
+  state: ChatState;
   /** Its creature, large. Given from outside because a new agent hatches in it. */
-  face: React.ReactNode
+  face: React.ReactNode;
   /** The chat's stream dropped and is being picked up again. */
-  reconnecting: boolean
+  reconnecting: boolean;
   /** Set in a sub-agent's chat: the panel is then about it, not about its agent. */
   subagent?: {
-    chatId: string
-    title: string
-    status: ChatSummary["status"]
-    parentTitle: string | undefined
-  }
+    chatId: string;
+    title: string;
+    status: ChatSummary["status"];
+    parentTitle: string | undefined;
+  };
   /** The sub-agents of this chat that are at work. */
-  subagents: ChatSummary[]
+  subagents: ChatSummary[];
   /** The commands this chat left running in the background. */
-  running?: JobSummary[]
+  running?: JobSummary[];
   /** The conversations other agents have had with it, newest first. */
-  threads?: ChatSummary[]
+  threads?: ChatSummary[];
   /** The threads in Slack it has been spoken to in, newest first. */
-  slack?: ChatSummary[]
+  slack?: ChatSummary[];
   /** The chat the panel is beside, so that a thread which is open is marked in its list. */
-  chatId?: string
+  chatId?: string;
   /** The chat a call with the agent would be held in. Without it there is no calling it from here. */
-  callIn?: string | undefined
+  callIn?: string | undefined;
   /** In a team: who is in this chat right now. */
-  presence?: React.ReactNode
+  presence?: React.ReactNode;
   /** Opens a file the agent sent beside the chat, by its id. Without it the files are not listed. */
-  onOpenFile?: (fileId: string) => void
+  onOpenFile?: (fileId: string) => void;
   /** The chat has not been heard from yet, so what the agent is doing is not known. */
-  loading?: boolean
+  loading?: boolean;
 }) {
   const mood = useAtomValue(
     mascotMoodAtom(subagent === undefined ? agent.id : subagentSeed(agent.id, subagent.chatId)),
-  )
-  const width = useAtomValue(agentPanelColumn.width)
-  const openWardrobe = useSetAtom(creatureWardrobeAtom)
-  const canConfigure = useCanConfigureAgent()
+  );
+  const width = useAtomValue(agentPanelColumn.width);
+  const openWardrobe = useSetAtom(creatureWardrobeAtom);
+  const canConfigure = useCanConfigureAgent();
   // A call with the agent happens here, where its face is. A sub-agent is not who is on it.
-  const onCall = useAtomValue(callAtom)
-  const call = subagent === undefined && onCall?.agentId === agent.id ? onCall : undefined
-  const files = useMemo(() => sentFiles(state), [state])
-  const using = useMemo(() => chatUses(state).at(-1), [state])
-  const scroller = useRef<HTMLDivElement>(null)
-  const nameplate = useRef<HTMLDivElement>(null)
+  const onCall = useAtomValue(callAtom);
+  const call = subagent === undefined && onCall?.agentId === agent.id ? onCall : undefined;
+  const files = useMemo(() => sentFiles(state), [state]);
+  const using = useMemo(() => chatUses(state).at(-1), [state]);
+  const scroller = useRef<HTMLDivElement>(null);
+  const nameplate = useRef<HTMLDivElement>(null);
   // Whether the agent's name has gone up under where the bar is.
-  const [tucked, setTucked] = useState(false)
+  const [tucked, setTucked] = useState(false);
   const follow = () => {
-    const [box, plate] = [scroller.current, nameplate.current]
-    if (box === null || plate === null) return
-    setTucked(plate.getBoundingClientRect().bottom <= box.getBoundingClientRect().top + BAR)
-  }
-  const agentName = agent.name ?? "New Janet"
-  const name = subagent?.title ?? agentName
+    const [box, plate] = [scroller.current, nameplate.current];
+    if (box === null || plate === null) return;
+    setTucked(plate.getBoundingClientRect().bottom <= box.getBoundingClientRect().top + BAR);
+  };
+  const agentName = agent.name ?? "New Janet";
+  const name = subagent?.title ?? agentName;
   // A sub-agent at rest says how it ended; one at work says what it is doing.
   // An agent at rest with a command still running is waiting on it, not ready.
   const doing =
@@ -228,8 +210,8 @@ export function AgentPanel({
         : // At rest itself, while sub-agents of its work for it, it is not idle.
           subagent === undefined && mood.state === "idle" && subagents.length > 0
           ? "Working"
-          : moodWords(mood, agent.hatched)
-  const seed = subagent === undefined ? undefined : subagentSeed(agent.id, subagent.chatId)
+          : moodWords(mood, agent.hatched);
+  const seed = subagent === undefined ? undefined : subagentSeed(agent.id, subagent.chatId);
   return (
     <aside
       aria-label={`About ${name}`}
@@ -253,29 +235,18 @@ export function AgentPanel({
           {seed === undefined ? (
             <AgentFace agent={agent} className="relative size-9 shrink-0" quiet />
           ) : (
-            <AgentAvatar
-              avatar={null}
-              seed={seed}
-              mood={mood}
-              className="relative size-9 shrink-0"
-              quiet
-            />
+            <AgentAvatar avatar={null} seed={seed} mood={mood} className="relative size-9 shrink-0" quiet />
           )}
           <span className="relative truncate text-sm font-medium">{name}</span>
           {loading ? null : (
-            <span className="relative min-w-0 flex-1 truncate text-sm text-muted-foreground">
-              {doing}
-            </span>
+            <span className="relative min-w-0 flex-1 truncate text-sm text-muted-foreground">{doing}</span>
           )}
         </button>
       ) : null}
       <div ref={scroller} onScroll={follow} className="min-h-0 flex-1 overflow-y-auto">
         <div className="relative flex flex-col items-center gap-1 px-6 pt-7 pb-5 text-center">
           {/* Its wardrobe is in the corner, so that its name is in the middle under it. */}
-          {!canConfigure ||
-          subagent !== undefined ||
-          !agent.hatched ||
-          call !== undefined ? null : (
+          {!canConfigure || subagent !== undefined || !agent.hatched || call !== undefined ? null : (
             <Button
               variant="ghost"
               size="icon-sm"
@@ -325,9 +296,7 @@ export function AgentPanel({
               {subagent.parentTitle === undefined ? "" : `, for “${subagent.parentTitle}”`}
             </p>
           )}
-          {reconnecting ? (
-            <p className="mt-1 text-xs text-muted-foreground">reconnecting…</p>
-          ) : null}
+          {reconnecting ? <p className="mt-1 text-xs text-muted-foreground">reconnecting…</p> : null}
         </div>
         {/* What is pinned to the agent is the agent's, not a sub-agent's. */}
         {subagent === undefined ? <PinnedShelf agentId={agent.id} onOpen={onOpenFile} /> : null}
@@ -376,13 +345,7 @@ export function AgentPanel({
           </PanelSection>
         )}
         {subagent !== undefined || slack.length === 0 ? null : (
-          <PanelSection
-            id="slack"
-            title="From Slack"
-            count={slack.length}
-            said={threadsSaid(slack)}
-            startsFolded
-          >
+          <PanelSection id="slack" title="From Slack" count={slack.length} said={threadsSaid(slack)} startsFolded>
             <div className="px-2.5 pb-3">
               <SlackRows agentId={agent.id} threads={slack} current={chatId} />
             </div>
@@ -400,5 +363,5 @@ export function AgentPanel({
         )}
       </div>
     </aside>
-  )
+  );
 }

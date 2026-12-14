@@ -1,4 +1,4 @@
-import { defineConfig } from "@playwright/test"
+import { defineConfig } from "@playwright/test";
 
 /** The council's pictures (`council-shots.ts`), apart from the test suite. */
 export default defineConfig({
@@ -13,4 +13,4 @@ export default defineConfig({
     navigationTimeout: 30_000,
     launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined },
   },
-})
+});

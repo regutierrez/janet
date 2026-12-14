@@ -1,7 +1,7 @@
-import type { AgentState } from "@do-computer/client"
-import type { AgentSummary } from "@do-computer/protocol"
-import { ArchiveIcon } from "@phosphor-icons/react"
-import { useNavigate, useParams } from "@tanstack/react-router"
+import type { AgentState } from "@do-computer/client";
+import type { AgentSummary } from "@do-computer/protocol";
+import { ArchiveIcon } from "@phosphor-icons/react";
+import { useNavigate, useParams } from "@tanstack/react-router";
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -9,29 +9,23 @@ import {
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-} from "@/components/ui/dropdown-menu"
-import { sideChatsOf } from "@/lib/chats"
-import { cn } from "@/lib/utils"
-import { ago } from "./agent-list.tsx"
+} from "@/components/ui/dropdown-menu";
+import { sideChatsOf } from "@/lib/chats";
+import { cn } from "@/lib/utils";
+import { ago } from "./agent-list.tsx";
 
 /**
  * The way to an agent's old side chats, from the menu on its name, where it has any. A Janet is
  * talked to in its main chat alone; the side chats from before that are kept, archived, and are
  * read from here. Nothing new is started here.
  */
-export function OldSideChats({
-  agent,
-  state,
-}: {
-  agent: AgentSummary
-  state: AgentState | undefined
-}) {
-  const { chatId } = useParams({ strict: false })
-  const navigate = useNavigate()
-  const chats = sideChatsOf(state?.chats)
-  const name = agent.name ?? "New Janet"
-  const now = Date.now()
-  if (chats.length === 0) return null
+export function OldSideChats({ agent, state }: { agent: AgentSummary; state: AgentState | undefined }) {
+  const { chatId } = useParams({ strict: false });
+  const navigate = useNavigate();
+  const chats = sideChatsOf(state?.chats);
+  const name = agent.name ?? "New Janet";
+  const now = Date.now();
+  if (chats.length === 0) return null;
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger
@@ -58,16 +52,12 @@ export function OldSideChats({
                 })
               }
             >
-              <span className={cn("min-w-0 flex-1 truncate", chat.id === chatId && "font-medium")}>
-                {chat.title}
-              </span>
-              <span className="shrink-0 text-xs text-muted-foreground">
-                {ago(chat.updatedAt, now)}
-              </span>
+              <span className={cn("min-w-0 flex-1 truncate", chat.id === chatId && "font-medium")}>{chat.title}</span>
+              <span className="shrink-0 text-xs text-muted-foreground">{ago(chat.updatedAt, now)}</span>
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
       </DropdownMenuSubContent>
     </DropdownMenuSub>
-  )
+  );
 }
