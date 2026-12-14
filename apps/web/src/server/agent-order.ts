@@ -1,9 +1,51 @@
-import { type DoodOrder, readOrderIds } from "@do-computer/protocol";
+import { type DoodOrder, personalWorkspaceId, readOrderIds } from "@do-computer/protocol";
+import * as Clock from "effect/Clock";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import { getPlatform } from "#platform";
-import { fail, json } from "./agents.ts";
+import { answerAgent } from "./agents.ts";
 import type { SessionUser } from "./auth.ts";
-import { tellPerson } from "./feed.ts";
-import { roleIn, workspaceIdsOf } from "./teams.ts";
+import { notifyPerson } from "./feed.ts";
+import { Refusal, WorkspaceDatabase, workspaceRole } from "./teams.ts";
+
+const OrderRequest = Schema.Struct({ ids: Schema.Array(Schema.String), carried: Schema.optionalKey(Schema.Boolean) });
+
+interface OrderRequest extends Schema.Schema.Type<typeof OrderRequest> {}
+
+const readOrder = Schema.decodeEffect(Schema.fromJsonString(OrderRequest));
+const idList = Schema.fromJsonString(Schema.mutable(Schema.Array(Schema.String)));
+const readList = Schema.decodeOption(idList);
+const writeList = Schema.encodeEffect(idList);
+
+const savedIds = (text: string) =>
+  readList(text).pipe(Option.flatMap((ids) => Option.fromUndefinedOr(readOrderIds(ids))));
+
+const missing = () => new Refusal({ status: 404, message: "Workspace not found" });
+const malformed = () => new Refusal({ status: 400, message: "An order is a list of the Janets' ids" });
+
+const list = Effect.fn("AgentOrder.list")(function* (userId: string) {
+  const db = yield* WorkspaceDatabase;
+
+  const rows = yield* Effect.promise(() =>
+    db.all<{ workspace_id: string; agent_ids: string }>(
+      `SELECT workspace_id, agent_ids FROM dc_agent_order o WHERE user_id = ?
+       AND (workspace_id = ? OR EXISTS (SELECT 1 FROM dc_members WHERE workspace_id = o.workspace_id AND user_id = o.user_id))`,
+      userId,
+      personalWorkspaceId(userId),
+    ),
+  );
+
+  const order: Record<string, string[]> = {};
+
+  for (const row of rows) {
+    const ids = savedIds(row.agent_ids);
+
+    if (Option.isSome(ids)) order[row.workspace_id] = ids.value;
+  }
+
+  return { order: order satisfies DoodOrder };
+});
 
 /**
  * The order the user put each of their workspaces' Janets in by hand. A workspace they have left
@@ -11,29 +53,82 @@ import { roleIn, workspaceIdsOf } from "./teams.ts";
  * Janet of its workspace is left for the app to pass over, which it must do anyway for a Janet
  * moved or deleted since.
  */
-export async function readAgentOrder(user: SessionUser): Promise<Response> {
-  const { db } = getPlatform();
-  const workspaceIds = new Set(await workspaceIdsOf(db, user.id));
-  const rows = await db.all<{ workspace_id: string; agent_ids: string }>(
-    "SELECT workspace_id, agent_ids FROM dc_agent_order WHERE user_id = ?",
-    user.id,
-  );
-  const order: Record<string, string[]> = {};
-  for (const row of rows) {
-    if (!workspaceIds.has(row.workspace_id)) continue;
-    const ids = readOrderIds(parse(row.agent_ids));
-    if (ids !== undefined) order[row.workspace_id] = ids;
-  }
-  return json({ order: order satisfies DoodOrder });
+export function readAgentOrder(user: SessionUser): Promise<Response> {
+  return answerAgent(list(user.id));
 }
 
-function parse(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
+const member = `(? OR EXISTS (SELECT 1 FROM dc_members WHERE workspace_id = ? AND user_id = ?))`;
+
+const membership = (userId: string, workspaceId: string) => [
+  Number(workspaceId === personalWorkspaceId(userId)),
+  workspaceId,
+  userId,
+];
+
+const save = Effect.fn("AgentOrder.save")(function* (userId: string, workspaceId: string, request: Request) {
+  if (Option.isNone(yield* workspaceRole(userId, workspaceId))) return yield* missing();
+
+  const input: OrderRequest = yield* Effect.tryPromise(() => request.text()).pipe(
+    Effect.flatMap(readOrder),
+    Effect.mapError(malformed),
+  );
+
+  const asked = Option.fromUndefinedOr(readOrderIds(input.ids));
+
+  if (Option.isNone(asked)) return yield* malformed();
+
+  const encoded = yield* writeList(asked.value).pipe(Effect.orDie);
+  const now = yield* Clock.currentTimeMillis;
+  const db = yield* WorkspaceDatabase;
+  const guard = membership(userId, workspaceId);
+
+  const conflict = input.carried
+    ? "NOTHING"
+    : "UPDATE SET agent_ids = excluded.agent_ids, updated_at = excluded.updated_at";
+
+  const saved = yield* Effect.promise(() =>
+    db.get<{ agent_ids: string }>(
+      `INSERT INTO dc_agent_order (user_id,workspace_id,agent_ids,updated_at)
+       SELECT ?,?,(SELECT json_group_array(value) FROM (
+         SELECT j.value FROM json_each(?) j JOIN dc_agents a ON a.id = j.value
+         WHERE a.workspace_id = ? OR (a.workspace_id IS NULL AND a.owner_id = ? AND ?)
+         ORDER BY j.key
+       )),? WHERE ${member}
+       ON CONFLICT (user_id,workspace_id) DO ${conflict} RETURNING agent_ids`,
+      userId,
+      workspaceId,
+      encoded,
+      workspaceId,
+      userId,
+      Number(workspaceId === personalWorkspaceId(userId)),
+      now,
+      ...guard,
+    ),
+  );
+
+  if (saved === undefined) {
+    if (!input.carried) return yield* missing();
+
+    const kept = yield* Effect.promise(() =>
+      db.get<{ agent_ids: string }>(
+        `SELECT agent_ids FROM dc_agent_order WHERE user_id = ? AND workspace_id = ? AND ${member}`,
+        userId,
+        workspaceId,
+        ...guard,
+      ),
+    );
+
+    if (kept === undefined) return yield* missing();
+
+    return { ids: Option.getOrElse(savedIds(kept.agent_ids), () => []) };
   }
-}
+
+  const ids = yield* Schema.decodeEffect(idList)(saved.agent_ids).pipe(Effect.orDie);
+
+  yield* notifyPerson(getPlatform().presence, userId, { type: "order", workspaceId, ids });
+
+  return { ids };
+});
 
 /**
  * Keep the order the user put a workspace's Janets in: `ids`, the top one first. Only the
@@ -43,58 +138,29 @@ function parse(text: string): unknown {
  * stands only where the user has no order for the workspace yet, so that a second browser
  * carrying its own does not undo the first. Either way the answer is what is kept now.
  */
-export async function writeAgentOrder(user: SessionUser, workspaceId: string, request: Request): Promise<Response> {
-  const { db, presence } = getPlatform();
-  if ((await roleIn(db, user.id, workspaceId)) === undefined) {
-    return fail(404, "Workspace not found");
-  }
-  const input = (await request.json().catch(() => null)) as {
-    ids?: unknown;
-    carried?: unknown;
-  } | null;
-  const asked = readOrderIds(input?.ids);
-  if (asked === undefined) return fail(400, "An order is a list of the Janets' ids");
-  const theirs = new Set(
-    (await db.all<{ id: string }>("SELECT id FROM dc_agents WHERE workspace_id = ?", workspaceId)).map((row) => row.id),
-  );
-  const ids = asked.filter((id) => theirs.has(id));
-  const carried = input?.carried === true;
-  const kept = async () => {
-    const row = await db.get<{ agent_ids: string }>(
-      "SELECT agent_ids FROM dc_agent_order WHERE user_id = ? AND workspace_id = ?",
-      user.id,
-      workspaceId,
-    );
-    return row === undefined ? undefined : (readOrderIds(parse(row.agent_ids)) ?? []);
-  };
-  if (carried) {
-    const before = await kept();
-    if (before !== undefined) return json({ ids: before });
-  }
-  await db.run(
-    `INSERT INTO dc_agent_order (user_id, workspace_id, agent_ids, updated_at) VALUES (?, ?, ?, ?)
-       ON CONFLICT (user_id, workspace_id) DO ${
-         // Another browser may have carried its own up in the moment since it was looked for.
-         carried ? "NOTHING" : "UPDATE SET agent_ids = excluded.agent_ids, updated_at = excluded.updated_at"
-       }`,
-    user.id,
-    workspaceId,
-    JSON.stringify(ids),
-    Date.now(),
-  );
-  const now = carried ? ((await kept()) ?? ids) : ids;
-  // Their other tabs and devices put the workspace in the same order.
-  await tellPerson(presence, user.id, { type: "order", workspaceId, ids: now });
-  return json({ ids: now });
+export function writeAgentOrder(user: SessionUser, workspaceId: string, request: Request): Promise<Response> {
+  return answerAgent(save(user.id, workspaceId, request));
 }
 
+const reset = Effect.fn("AgentOrder.reset")(function* (userId: string, workspaceId: string) {
+  const db = yield* WorkspaceDatabase;
+
+  if (Option.isNone(yield* workspaceRole(userId, workspaceId))) return yield* missing();
+
+  yield* Effect.promise(() =>
+    db.run(
+      `DELETE FROM dc_agent_order WHERE user_id = ? AND workspace_id = ? AND ${member}`,
+      userId,
+      workspaceId,
+      ...membership(userId, workspaceId),
+    ),
+  );
+  yield* notifyPerson(getPlatform().presence, userId, { type: "order", workspaceId, ids: null });
+
+  return { ids: null };
+});
+
 /** Give up the order the user put a workspace's Janets in: they are latest-first again. */
-export async function forgetAgentOrder(user: SessionUser, workspaceId: string): Promise<Response> {
-  const { db, presence } = getPlatform();
-  if ((await roleIn(db, user.id, workspaceId)) === undefined) {
-    return fail(404, "Workspace not found");
-  }
-  await db.run("DELETE FROM dc_agent_order WHERE user_id = ? AND workspace_id = ?", user.id, workspaceId);
-  await tellPerson(presence, user.id, { type: "order", workspaceId, ids: null });
-  return json({ ids: null });
+export function forgetAgentOrder(user: SessionUser, workspaceId: string): Promise<Response> {
+  return answerAgent(reset(user.id, workspaceId));
 }

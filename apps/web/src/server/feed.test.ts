@@ -63,6 +63,20 @@ describe("what an agent is up to is told to the people it works for", () => {
     expect(Object.keys(told)).toEqual(["personal:sawyer"]);
   });
 
+  it("isolates a synchronous feed failure from other members", async () => {
+    const partial: ActorNamespace = {
+      get: (name) => {
+        if (name === personalWorkspaceId("maya")) throw new Error("unavailable");
+
+        return feeds.get(name);
+      },
+    };
+
+    const change = { agentId: "shared", working: true, asking: false };
+    await tellPeopleOfAgent(db, partial, change);
+    expect(told).toEqual({ "personal:sawyer": [{ type: "agent", ...change }] });
+  });
+
   it("never fails what caused it", async () => {
     const down: ActorNamespace = {
       get: () => ({ fetch: () => Promise.reject(new Error("unreachable")) }),
@@ -107,6 +121,11 @@ describe("whether someone is typing in an agent's chat", () => {
     expect(await typingIn(db, team.namespace, "mine", "7")).toBe(false);
     expect(await typingIn(db, team.namespace, "deleted", "7")).toBe(false);
     expect(team.asked).toEqual([]);
+  });
+
+  it("requires typing to be a boolean in a presence reply", async () => {
+    const malformed = presence([someone({ typing: "false" })]);
+    expect(await typingIn(db, malformed.namespace, "shared", "7")).toBe(false);
   });
 
   it("is not so where presence cannot be asked", async () => {

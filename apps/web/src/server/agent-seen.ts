@@ -1,7 +1,41 @@
+import * as Clock from "effect/Clock";
+import * as Effect from "effect/Effect";
+import { personalWorkspaceId } from "@do-computer/protocol";
 import { getPlatform } from "#platform";
-import { agentFor, fail, json } from "./agents.ts";
+import { answerAgent } from "./agents.ts";
 import type { SessionUser } from "./auth.ts";
-import { tellPerson } from "./feed.ts";
+import { notifyPerson } from "./feed.ts";
+import { Refusal, WorkspaceDatabase } from "./teams.ts";
+
+const seen = Effect.fn("Agents.seen")(function* (userId: string, agentId: string) {
+  const db = yield* WorkspaceDatabase;
+  const now = yield* Clock.currentTimeMillis;
+
+  const row = yield* Effect.promise(() =>
+    db.get<{ seen_at: number }>(
+      `INSERT INTO dc_agent_seen (user_id,agent_id,seen_at)
+       SELECT ?,id,? FROM dc_agents a WHERE id = ? AND (
+         workspace_id = ? OR (workspace_id IS NULL AND owner_id = ?)
+         OR EXISTS (SELECT 1 FROM dc_members WHERE workspace_id = a.workspace_id AND user_id = ?)
+       )
+       ON CONFLICT (user_id,agent_id) DO UPDATE SET seen_at = MAX(seen_at,excluded.seen_at)
+       RETURNING seen_at`,
+      userId,
+      now,
+      agentId,
+      personalWorkspaceId(userId),
+      userId,
+      userId,
+    ),
+  );
+
+  if (row === undefined) return yield* new Refusal({ status: 404, message: "Janet not found" });
+  const seenAt = row.seen_at;
+
+  yield* notifyPerson(getPlatform().presence, userId, { type: "seen", agentId, seenAt });
+
+  return { seenAt };
+});
 
 /**
  * The user is looking at an agent now. What it says from here on is new to them, and what it
@@ -9,18 +43,6 @@ import { tellPerson } from "./feed.ts";
  * with when the agent said something. It is kept for each person apart: one member of a team
  * looking at an agent leaves it unread for the others.
  */
-export async function markAgentSeen(user: SessionUser, agentId: string): Promise<Response> {
-  const access = await agentFor(user, agentId);
-  if (access === undefined) return fail(404, "Janet not found");
-  const seenAt = Date.now();
-  await getPlatform().db.run(
-    `INSERT INTO dc_agent_seen (user_id, agent_id, seen_at) VALUES (?, ?, ?)
-       ON CONFLICT (user_id, agent_id) DO UPDATE SET seen_at = excluded.seen_at`,
-    user.id,
-    agentId,
-    seenAt,
-  );
-  // Their other tabs, and their other devices, take the mark away too.
-  await tellPerson(getPlatform().presence, user.id, { type: "seen", agentId, seenAt });
-  return json({ seenAt });
+export function markAgentSeen(user: SessionUser, agentId: string): Promise<Response> {
+  return answerAgent(seen(user.id, agentId));
 }

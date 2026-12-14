@@ -120,6 +120,49 @@ describe("the order someone put their Janets in", () => {
     expect(world.told).toEqual([]);
   });
 
+  it("does not replace an existing order when the import flag is malformed", async () => {
+    await put(sawyer, TEAM, { ids: ["pip"] });
+    world.told = [];
+    expect((await put(sawyer, TEAM, { ids: ["scout"], carried: "true" })).status).toBe(400);
+    expect(await order(sawyer)).toEqual({ [TEAM]: ["pip"] });
+    expect(world.told).toEqual([]);
+  });
+
+  it("does not save or announce an order if membership ends while reading the request", async () => {
+    const body = new ReadableStream<Uint8Array>(
+      {
+        async pull(controller) {
+          await db().run("DELETE FROM dc_members WHERE user_id = ?", maya.id);
+          controller.enqueue(new TextEncoder().encode('{"ids":["scout"]}'));
+          controller.close();
+        },
+      },
+      { highWaterMark: 0 },
+    );
+
+    const init = { method: "PUT", body, duplex: "half" } as const;
+    const response = await writeAgentOrder(maya, TEAM, new Request("http://app/", init));
+    expect(response.status).toBe(404);
+    expect(await db().all("SELECT agent_ids FROM dc_agent_order WHERE user_id = ?", maya.id)).toEqual([]);
+    expect(world.told).toEqual([]);
+  });
+
+  it("orders a legacy private Janet only in its maker's personal workspace", async () => {
+    await db().run("UPDATE dc_agents SET workspace_id = NULL WHERE id = 'mine'");
+    const answer = await put(sawyer, MINE, { ids: ["mine", "scout", "also-mine"] });
+    expect(await answer.json()).toEqual({ ids: ["mine", "also-mine"] });
+    expect(await (await put(maya, personalWorkspaceId(maya.id), { ids: ["mine"] })).json()).toEqual({ ids: [] });
+  });
+
+  it("skips a damaged order and lets the next manual write repair it", async () => {
+    await db().run("INSERT INTO dc_agent_order VALUES (?,?,?,1)", sawyer.id, TEAM, "not JSON");
+    await put(sawyer, MINE, { ids: ["mine"] });
+    expect(await order(sawyer)).toEqual({ [MINE]: ["mine"] });
+    expect(await (await put(sawyer, TEAM, { ids: ["pip"], carried: true })).json()).toEqual({ ids: [] });
+    await put(sawyer, TEAM, { ids: ["scout"] });
+    expect(await order(sawyer)).toEqual({ [MINE]: ["mine"], [TEAM]: ["scout"] });
+  });
+
   it("is given up, and they are latest-first again", async () => {
     await put(sawyer, TEAM, { ids: ["pip", "juniper", "scout"] });
     await put(sawyer, MINE, { ids: ["mine", "also-mine"] });
@@ -135,6 +178,19 @@ describe("the order someone put their Janets in", () => {
 });
 
 describe("an order a browser kept before the server did", () => {
+  it("keeps and announces only the first simultaneous browser import", async () => {
+    const replies = await Promise.all([
+      put(sawyer, TEAM, { ids: ["pip"], carried: true }),
+      put(sawyer, TEAM, { ids: ["scout"], carried: true }),
+    ]);
+
+    const saved = (await order(sawyer))[TEAM];
+    expect([["pip"], ["scout"]]).toContainEqual(saved);
+
+    for (const reply of replies) expect(await reply.json()).toEqual({ ids: saved });
+    expect(world.told).toEqual([[MINE, { type: "order", workspaceId: TEAM, ids: saved }]]);
+  });
+
   it("stands where the person has none yet", async () => {
     const response = await put(sawyer, TEAM, { ids: ["juniper", "pip"], carried: true });
     expect(await response.json()).toEqual({ ids: ["juniper", "pip"] });

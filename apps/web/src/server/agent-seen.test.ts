@@ -111,6 +111,16 @@ describe("when someone last looked at an agent", () => {
     expect(await rows()).toEqual([{ user_id: "sawyer", agent_id: "shared", seen_at: 2_000 }]);
   });
 
+  it("does not turn read messages unread when a server clock goes backwards", async () => {
+    at(2000);
+    await markAgentSeen(sawyer, "shared");
+    at(1000);
+    const late = await markAgentSeen(sawyer, "shared");
+    expect(await late.json()).toEqual({ seenAt: 2000 });
+    expect(await listed(sawyer)).toEqual({ shared: 2000, mine: undefined });
+    expect(world.told.at(-1)).toEqual(["personal:sawyer", { type: "seen", agentId: "shared", seenAt: 2000 }]);
+  });
+
   it("is kept for each person apart, in a team they share", async () => {
     at(1_000);
     await markAgentSeen(sawyer, "shared");

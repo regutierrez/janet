@@ -59,6 +59,14 @@ export { MAX_AGENTS_PER_WORKSPACE };
 export const json = (value: unknown, status = 200) => Response.json(value, { status });
 export const fail = (status: number, error: string, code?: string) => json({ error, code } satisfies ApiError, status);
 
+export function answerAgent<A>(work: Effect.Effect<A, Refusal, WorkspaceDatabase>): Promise<Response> {
+  return work.pipe(
+    Effect.provideService(WorkspaceDatabase, getPlatform().db),
+    Effect.match({ onFailure: ({ status, message }) => fail(status, message), onSuccess: (value) => json(value) }),
+    Effect.runPromise,
+  );
+}
+
 /**
  * Run `handle` for the signed-in user, or answer 401; and 403 for someone who is signed in and
  * still on the waiting list, so that the app can tell the two apart.
