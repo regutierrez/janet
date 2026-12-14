@@ -82,6 +82,23 @@ describe("asking twice", () => {
     expect(said).toEqual(["no answer in 5000 ms: asking again of a new instance"]);
   });
 
+  it("still hears a first ask that fails after it was given up on", async () => {
+    vi.useFakeTimers();
+    let asked = 0;
+    let failLate: (error: Error) => void = () => undefined;
+
+    const first = new Promise<string>((_, reject) => {
+      failLate = reject;
+    });
+
+    const answer = askTwice(() => (++asked === 1 ? first : Promise.resolve("new")), { ms: 5_000, renew: vi.fn() });
+
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await answer).toBe("new");
+    failLate(new Error("late"));
+    await vi.advanceTimersByTimeAsync(0);
+  });
+
   it("fails when neither answers, where it would have waited for good", async () => {
     vi.useFakeTimers();
     const renew = vi.fn();

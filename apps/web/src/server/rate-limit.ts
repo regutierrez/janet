@@ -1,3 +1,5 @@
+import * as Effect from "effect/Effect";
+
 /** What counts calls: Cloudflare's rate limiting binding, or a stand-in for it. */
 export type Limiter = { limit(options: { key: string }): Promise<{ success: boolean }> };
 
@@ -32,6 +34,13 @@ export function limitedAs(request: Request): string | undefined {
   return undefined;
 }
 
+const allows = Effect.fn("RateLimit.allows")(function* (limiter: Limiter, key: string) {
+  return yield* Effect.tryPromise(() => limiter.limit({ key })).pipe(
+    Effect.map((outcome) => outcome.success),
+    Effect.orElseSucceed(() => true),
+  );
+});
+
 /**
  * The answer to a request that is over its limit, or undefined to let it through. A limiter
  * that fails lets everything through: it is a guard against abuse, not something sign-in
@@ -41,10 +50,7 @@ export async function overLimit(request: Request, limiter: Limiter | undefined):
   if (limiter === undefined) return undefined;
   const key = limitedAs(request);
   if (key === undefined) return undefined;
-  const allowed = await limiter.limit({ key }).then(
-    (outcome) => outcome.success,
-    () => true,
-  );
+  const allowed = await Effect.runPromise(allows(limiter, key));
   if (allowed) return undefined;
   const message = "Too many tries from this network. Wait a minute and try again.";
   // `error` is what the app's own calls read, and `message` what the sign-in library's do.

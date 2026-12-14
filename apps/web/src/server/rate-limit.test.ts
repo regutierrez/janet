@@ -72,5 +72,13 @@ describe("rate limit", () => {
     expect(await overLimit(request(), undefined)).toBeUndefined();
     const broken: Limiter = { limit: () => Promise.reject(new Error("unavailable")) };
     expect(await overLimit(request(), broken)).toBeUndefined();
+
+    const throwing: Limiter = {
+      limit: () => {
+        throw new Error("unavailable");
+      },
+    };
+
+    expect(await overLimit(request(), throwing)).toBeUndefined();
   });
 });

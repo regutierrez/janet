@@ -1,4 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 
 /** Where Better Auth keeps what every copy of it in a process shares. */
 const SHARED = Symbol.for("better-auth:global");
@@ -47,36 +50,42 @@ export function authStores(): Record<string, unknown> {
   return holder[SHARED]?.context ?? {};
 }
 
-const STUCK = Symbol("stuck");
+export class SignInCheckStuck extends Schema.TaggedError<SignInCheckStuck>()("SignInCheckStuck", {
+  message: Schema.String,
+}) {}
+
+const askRenewing = Effect.fn("AuthGuard.askTwice")(function* <T>(
+  ask: () => Promise<T>,
+  ms: number,
+  renew: () => void,
+  report: (message: string) => void,
+) {
+  const attempt = Effect.promise(ask).pipe(Effect.timeoutOption(ms));
+  const first = yield* attempt;
+
+  if (Option.isSome(first)) return first.value;
+
+  renew();
+  report(`no answer in ${ms} ms: asking again of a new instance`);
+
+  const second = yield* attempt;
+
+  if (Option.isSome(second)) return second.value;
+
+  renew();
+  report(`no answer in ${ms} ms, twice: giving up`);
+
+  return yield* new SignInCheckStuck({ message: "Who is signed in could not be checked. Try again in a moment." });
+});
 
 /**
  * Ask, and if no answer comes in `ms`, ask once more after `renew` has let go of whatever the
  * first was waiting on. If that is not answered either, throw: a request that fails can be
  * made again, and one that waits for good cannot.
  */
-export async function askTwice<T>(
+export function askTwice<T>(
   ask: () => Promise<T>,
   options: { ms: number; renew: () => void; report?: (message: string) => void },
 ): Promise<T> {
-  for (let tries = 1; ; tries++) {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const stuck = new Promise<typeof STUCK>((resolve) => {
-      timer = setTimeout(() => resolve(STUCK), options.ms);
-    });
-    const asked = ask();
-    // Whichever loses is still listened to, so that its failing later is not left unheard.
-    asked.catch(() => {});
-    try {
-      const answer = await Promise.race([asked, stuck]);
-      if (answer !== STUCK) return answer;
-    } finally {
-      clearTimeout(timer);
-    }
-    options.renew();
-    if (tries >= 2) {
-      options.report?.(`no answer in ${options.ms} ms, twice: giving up`);
-      throw new Error("Who is signed in could not be checked. Try again in a moment.");
-    }
-    options.report?.(`no answer in ${options.ms} ms: asking again of a new instance`);
-  }
+  return Effect.runPromise(askRenewing(ask, options.ms, options.renew, options.report ?? (() => undefined)));
 }
