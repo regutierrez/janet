@@ -1,0 +1,29 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": false,
+  "jsxSingleQuote": false,
+  "trailingComma": "all",
+  "arrowParens": "always",
+  "bracketSpacing": true,
+  "endOfLine": "lf",
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    ".agents/skills/effect/**",
+    "tools/oxlint/anti-slop/**",
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/.output/**",
+    "apps/desktop/release/**",
+    "**/test-results/**",
+    "**/playwright-report/**",
+    "**/.data/**",
+    "apps/web/src/routeTree.gen.ts",
+    "apps/web/src/server/daemon-bundle.generated.ts",
+    "apps/web/src/theme-tokens.css",
+    "pnpm-lock.yaml"
+  ]
+}

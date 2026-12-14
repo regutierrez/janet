@@ -30,7 +30,7 @@ test("the settings open on what is one's own and on two lists, each gone inside 
 
   // So is a workspace. One's own has no people to set, so it opens on its computers.
   await dialog.getByRole("button", { name: "Workspaces", exact: true }).click()
-  await dialog.getByRole("button", { name: /: workspace settings$/ }).click()
+  await dialog.getByRole("button", { name: "Personal: workspace settings", exact: true }).click()
   await expect(dialog.getByRole("heading", { name: "Computers", exact: true })).toBeVisible()
   await expect(dialog.getByRole("button", { name: "People", exact: true })).toHaveCount(0)
   await dialog.getByRole("button", { name: "Back to workspaces" }).click()

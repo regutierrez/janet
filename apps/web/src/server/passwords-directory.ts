@@ -6,6 +6,7 @@ import {
 } from "@do-computer/protocol"
 import type { ActorNamespace, ActorStub, AppDatabase } from "@do-computer/runtime"
 import type { Config } from "./platform.ts"
+import { mayManageCredentials } from "./teams.ts"
 
 /**
  * Which workspaces keep logins for their Janets to sign in to websites with, and where an
@@ -121,14 +122,18 @@ export async function withSavedLogins(
 ): Promise<WorkspaceSummary[]> {
   if (settings.secrets === "off") return workspaces
   return Promise.all(
-    workspaces.map(async (workspace) => ({
-      ...workspace,
-      ...((await hasSaved(db, settings, workspace.id, "passwords"))
-        ? { savedLogins: true as const }
-        : {}),
-      ...((await hasSaved(db, settings, workspace.id, "cards"))
-        ? { savedCards: true as const }
-        : {}),
-    })),
+    workspaces.map(async (workspace) =>
+      !mayManageCredentials(workspace.id, workspace.role)
+        ? workspace
+        : {
+            ...workspace,
+            ...((await hasSaved(db, settings, workspace.id, "passwords"))
+              ? { savedLogins: true as const }
+              : {}),
+            ...((await hasSaved(db, settings, workspace.id, "cards"))
+              ? { savedCards: true as const }
+              : {}),
+          },
+    ),
   )
 }

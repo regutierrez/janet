@@ -1,6 +1,7 @@
 import {
   type AgentSummary,
   BOX_EVERY_MS,
+  canConfigureAgent,
   type CreatureState,
   type Outfit,
 } from "@do-computer/protocol"
@@ -11,7 +12,7 @@ import { useEffect } from "react"
 import { client } from "./client.ts"
 import { agentKey, agentsCollection, agentsKey, creatureKey, creatureQuery } from "./collections.ts"
 import { queryClient } from "./query.ts"
-import { useListedAgent } from "./workspaces.ts"
+import { useListedAgent, useWorkspace } from "./workspaces.ts"
 
 /**
  * The creature's windows over the agent's pages: its wardrobe, and a box of its being opened,
@@ -88,6 +89,7 @@ export async function feedCreature(agentId: string): Promise<void> {
  */
 export function useWardrobeDoods(agentId: string): AgentSummary[] {
   const workspaceId = useListedAgent(agentId)?.workspaceId
+  const workspace = useWorkspace(workspaceId)
   const { data } = useLiveQuery(
     (q) =>
       q
@@ -95,7 +97,7 @@ export function useWardrobeDoods(agentId: string): AgentSummary[] {
         .where(({ agent }) => eq(agent.workspaceId, workspaceId ?? "")),
     [workspaceId],
   )
-  return (data ?? []).filter((agent) => agent.hatched)
+  return (data ?? []).filter((agent) => agent.hatched && canConfigureAgent(agent.id, workspace))
 }
 
 /**

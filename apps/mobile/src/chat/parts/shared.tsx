@@ -1,4 +1,4 @@
-import type { Use } from "@do-computer/protocol"
+import type { Use, WorkspaceSummary } from "@do-computer/protocol"
 import { createContext, type ReactNode, useContext, useState } from "react"
 import {
   Pressable,
@@ -19,7 +19,8 @@ export type ChatScope = {
   agentId: string
   chatId: string
   /** The workspace the agent lives in, once the list of agents is in. */
-  workspaceId: string | undefined
+  workspace: WorkspaceSummary | undefined
+  canConfigure: boolean
   /** The agent's own color: `a` for marks, `soft` and `ink` for the reader's messages. */
   accent: Accent
 }

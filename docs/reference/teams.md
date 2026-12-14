@@ -4,6 +4,28 @@ Everyone has a personal workspace, which only they can see. A team is a workspac
 share: start one with New team, at the foot of the sidebar's list of Janets. Once you are in one,
 the sidebar lists every workspace's Janets under its name.
 
+## Household
+
+On a shared server, the first account gets **Household** alongside its personal workspace.
+Invite your partner to Household. They keep their own private workspace. Other accounts do not
+join automatically. The owner can transfer ownership, but Household cannot be renamed or deleted.
+
+- **Private:** Create a Janet in Personal. Only you can use it or read its chats.
+- **Shared:** Create a Janet in Household. Everyone there can read the chat and use that Janet.
+  Name it first. Then type normally to talk to each other, or use `@Pip` to ask a Janet named
+  Pip to answer. An unnamed Janet still answers directly while you set it up.
+- **Janet Prime:** An owner or admin can select **Set up Janet Prime** once. Use `@Janet`,
+  `@JanetPrime`, or `@Janet Prime` to ask it to answer. Only admins can configure it. No one can
+  rename, move, or delete it. Use settings for setup, not a message in chat.
+
+A shared Janet uses the accounts already connected to it, including Executor. A mention does
+not switch accounts. Household admins manage shared model sign-ins and saved credentials.
+Opening a machine to Household does not give Prime access to it. An admin must connect it.
+
+## Other teams
+
+Personal Janets and Janets in other teams still reply directly, without a mention.
+
 A workspace's Janets are the one last heard from first until you drag one to another place among
 them; from then on they stay as you put them, and Sort by latest in the workspace's menu gives
 that up. The order is yours and is kept by the deployment, so it is the same in every browser,

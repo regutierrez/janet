@@ -24,6 +24,7 @@ import { client } from "@/lib/client"
 import { jobsKey, jobsQuery } from "@/lib/collections"
 import { queryClient } from "@/lib/query"
 import { cn } from "@/lib/utils"
+import { useCanConfigureAgent } from "@/lib/workspaces"
 import { AgentIdContext } from "./sent-file.tsx"
 
 /** How often a running command is asked what it has printed since. */
@@ -142,6 +143,7 @@ function CommandMark({ className }: { className?: string }) {
 
 function StopButton({ agentId, job }: { agentId: string; job: JobSummary }) {
   const [stopping, setStopping] = useState(false)
+  if (!useCanConfigureAgent()) return null
   return (
     <Button
       variant="outline"

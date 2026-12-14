@@ -244,7 +244,7 @@ test.describe("the machines of a workspace", () => {
   /** Make another agent and land on it, leaving the first one as it is. */
   async function newAgent(page: Page): Promise<string> {
     const before = agentIn(page)
-    await page.getByRole("button", { name: "New Janet", exact: true }).click()
+    await page.getByRole("button", { name: "New private Janet", exact: true }).click()
     await expect(page).not.toHaveURL(new RegExp(`/a/${before}`))
     await page.waitForURL(/\/a\/[^/]+\/c\/\d+/)
     return agentIn(page)

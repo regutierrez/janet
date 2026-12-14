@@ -2,6 +2,7 @@ import type { AgentSummary } from "@do-computer/protocol"
 import { useAtom } from "jotai"
 import { useEffect } from "react"
 import { creatureBoxAtom, creatureWardrobeAtom, useCreature } from "@/lib/creature"
+import { useCanConfigureAgent } from "@/lib/workspaces"
 import { BoxWindow } from "./box-window.tsx"
 import { WardrobeWindow } from "./wardrobe-window.tsx"
 
@@ -14,14 +15,15 @@ import { WardrobeWindow } from "./wardrobe-window.tsx"
 export function CreatureWindows({ agent }: { agent: AgentSummary }) {
   const [wardrobe, setWardrobe] = useAtom(creatureWardrobeAtom)
   const [box, setBox] = useAtom(creatureBoxAtom)
-  const creature = useCreature(agent.id, agent.hatched && (wardrobe || box))
+  const canConfigure = useCanConfigureAgent()
+  const creature = useCreature(agent.id, canConfigure && agent.hatched && (wardrobe || box))
   // Another agent's pages start with nothing open over them.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the agent is what it is closed for
   useEffect(() => {
     setWardrobe(false)
     setBox(false)
   }, [agent.id, setWardrobe, setBox])
-  if (creature === undefined) return null
+  if (!canConfigure || creature === undefined) return null
   const opening = box ? (
     <BoxWindow agent={agent} creature={creature} onClose={() => setBox(false)} />
   ) : null

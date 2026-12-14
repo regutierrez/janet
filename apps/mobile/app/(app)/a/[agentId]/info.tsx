@@ -1,4 +1,10 @@
-import { type ChatSummary, chatUses, sentFiles, spanOf } from "@do-computer/protocol"
+import {
+  type ChatSummary,
+  chatUses,
+  JANET_PRIME_ID,
+  sentFiles,
+  spanOf,
+} from "@do-computer/protocol"
 import { useQuery } from "@tanstack/react-query"
 import { Stack, useLocalSearchParams, useRouter } from "expo-router"
 import { useMemo, useState } from "react"
@@ -77,7 +83,7 @@ export default function AgentInfo() {
   const main = mainChatOf(state?.chats)
   const oldSideChats = sideChatsOf(state?.chats).length
   // A team's agent is everyone's, so deleting and moving it are for the people who run the team.
-  const mayDelete = workspace?.role !== "member"
+  const mayDelete = move.may
   const startDelete = () => router.push(`${base}/profile?delete=1`)
 
   const menu: MenuItem[] = [
@@ -196,7 +202,9 @@ export default function AgentInfo() {
             <Row
               icon={["person", "#b87a12"]}
               title="Profile"
-              subtitle="Name, look and personality"
+              subtitle={
+                agentId === JANET_PRIME_ID ? "Look and personality" : "Name, look and personality"
+              }
               go
               onPress={() => router.push(`${base}/profile`)}
             />

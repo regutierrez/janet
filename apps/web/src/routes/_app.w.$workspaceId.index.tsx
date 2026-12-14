@@ -1,4 +1,11 @@
-import { PlusIcon, UserPlusIcon } from "@phosphor-icons/react"
+import {
+  HOUSEHOLD_WORKSPACE_ID,
+  isHouseholdAdmin,
+  JANET_PRIME_ID,
+  JANET_PRIME_NAME,
+  newAgentLabel,
+} from "@do-computer/protocol"
+import { PlusIcon, SparkleIcon, UserPlusIcon } from "@phosphor-icons/react"
 import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useState } from "react"
 import { WorkspaceTile } from "@/components/people"
@@ -7,7 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { listedAgents } from "@/lib/collections"
 import { useNewAgent } from "@/lib/new-agent"
-import { useWorkspace } from "@/lib/workspaces"
+import { useListedAgent, useWorkspace } from "@/lib/workspaces"
 
 /**
  * A team has no page of its own: opening one goes to its first agent, where the sidebar lists the
@@ -31,6 +38,8 @@ function EmptyTeam() {
   const { workspaceId } = Route.useParams()
   const workspace = useWorkspace(workspaceId)
   const newAgent = useNewAgent(workspaceId)
+  const prime = useListedAgent(JANET_PRIME_ID)
+  const household = workspaceId === HOUSEHOLD_WORKSPACE_ID
   const [inviting, setInviting] = useState(false)
   if (workspace === undefined) return null
   return (
@@ -43,17 +52,29 @@ function EmptyTeam() {
           Janets
         </p>
         <p className="text-sm text-muted-foreground">
-          This team has no Janets yet. Everyone in it can use the ones made here, and read their
-          chats.
+          {household
+            ? "Everyone in Household can use the Janets you make here and read their chats. Your private Janets stay in Personal."
+            : "This team has no Janets yet. Everyone in it can use the ones made here, and read their chats."}
         </p>
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           <Button
             disabled={newAgent.making}
-            aria-busy={newAgent.making}
+            aria-busy={newAgent.making && !newAgent.makingPrime}
             onClick={() => void newAgent.create()}
           >
-            {newAgent.making ? <Spinner /> : <PlusIcon />} New Janet for the team
+            {newAgent.making && !newAgent.makingPrime ? <Spinner /> : <PlusIcon />}
+            {newAgentLabel(workspace, household) ?? "New Janet for the team"}
           </Button>
+          {isHouseholdAdmin(workspace) && prime === undefined ? (
+            <Button
+              variant="outline"
+              disabled={newAgent.making}
+              aria-busy={newAgent.makingPrime}
+              onClick={() => void newAgent.create(true)}
+            >
+              {newAgent.makingPrime ? <Spinner /> : <SparkleIcon />} Set up {JANET_PRIME_NAME}
+            </Button>
+          ) : null}
           {workspace.role === "member" ? null : (
             <Button variant="outline" onClick={() => setInviting(true)}>
               <UserPlusIcon /> Invite people

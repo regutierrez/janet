@@ -1,18 +1,78 @@
-import type {
-  Invitation,
-  SentInvitation,
-  WorkspaceMember,
-  WorkspaceRole,
-  WorkspaceSummary,
+import {
+  type AgentSummary,
+  type Invitation,
+  isHouseholdAdmin,
+  JANET_PRIME_ID,
+  JANET_PRIME_NAME,
+  type SentInvitation,
+  type WorkspaceMember,
+  type WorkspaceRole,
+  type WorkspaceSummary,
 } from "@do-computer/protocol"
-import { useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useRouter } from "expo-router"
 import { useState } from "react"
 import { View } from "react-native"
 import { keys } from "@/lib/queries"
 import { useTheme } from "@/lib/theme"
 import { useSession } from "@/lib/use-session"
-import { confirm, errorText, Face, haptic, Icon, Menu, type MenuItem, Row, tell, Text } from "@/ui"
+import {
+  Button,
+  confirm,
+  errorText,
+  Face,
+  haptic,
+  Icon,
+  Menu,
+  type MenuItem,
+  Row,
+  tell,
+  Text,
+} from "@/ui"
 import { CopyLink } from "./who"
+
+/** The server reserves Prime's identity and sends it back named and hatched. */
+export function SetUpPrime({
+  workspace,
+  agents,
+  inSettings = false,
+}: {
+  workspace: WorkspaceSummary
+  agents: readonly AgentSummary[] | undefined
+  inSettings?: boolean
+}) {
+  const { client } = useSession()
+  const queryClient = useQueryClient()
+  const router = useRouter()
+  const setup = useMutation({
+    mutationFn: () => client.makeAgent(workspace.id, true),
+    onSuccess: ({ agent, chat }) => {
+      queryClient.setQueryData<AgentSummary[]>(keys.agents, (listed) =>
+        listed?.some((entry) => entry.id === agent.id) ? listed : [...(listed ?? []), agent],
+      )
+      if (chat !== undefined) queryClient.setQueryData(keys.mainChat(agent.id), chat)
+      haptic.done()
+      if (inSettings) router.dismiss()
+      router.push(`/a/${agent.id}`)
+    },
+    onError: (error) => tell(`${JANET_PRIME_NAME} could not be set up`, errorText(error)),
+    // Another admin may have made it first.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.agents, exact: true }),
+  })
+  if (!isHouseholdAdmin(workspace) || agents === undefined) return null
+  if (agents.some((agent) => agent.id === JANET_PRIME_ID)) return null
+  return (
+    <Button
+      title={`Set up ${JANET_PRIME_NAME}`}
+      kind="plain"
+      size="medium"
+      icon="spark"
+      busy={setup.isPending}
+      onPress={() => setup.mutate()}
+      style={{ alignSelf: "flex-start" }}
+    />
+  )
+}
 
 export const ROLE_WORDS: Record<WorkspaceRole, string> = {
   owner: "Owner",

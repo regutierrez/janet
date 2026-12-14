@@ -25,7 +25,7 @@ test("the sidebar is a column of faces until it is opened out, and stays how it 
   const page = await context.newPage()
   await signIn(page)
   // The Janets are beside the chat as faces, each of which still says whose it is.
-  await expect(page.getByRole("heading", { name: "Janets" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "New private Janet", exact: true })).toHaveCount(0)
   await expect(
     page.getByRole("navigation", { name: "Janets" }).getByRole("link"),
   ).toHaveAccessibleName("Juniper")
@@ -51,11 +51,11 @@ test("the sidebar is a column of faces until it is opened out, and stays how it 
   // Opened out by its edge, the sidebar is the list by name, and still is after a reload.
   const edge = page.getByRole("separator", { name: "Resize the sidebar" })
   await edge.dblclick()
-  await expect(page.getByRole("heading", { name: "Janets" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "New private Janet", exact: true })).toBeVisible()
   await page.reload()
-  await expect(page.getByRole("heading", { name: "Janets" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "New private Janet", exact: true })).toBeVisible()
   await edge.press("Home")
-  await expect(page.getByRole("heading", { name: "Janets" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "New private Janet", exact: true })).toHaveCount(0)
   await context.close()
 })
 
@@ -95,10 +95,10 @@ test("the sidebar and the agent's panel are dragged by their edges, and stay as 
   // Pulled in past that it shuts, to a column of faces, and it is pulled open from there.
   await drag(edge, -120)
   await expect.poll(() => width(sidebar)).toBe(60)
-  await expect(page.getByRole("heading", { name: "Janets" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "New private Janet", exact: true })).toHaveCount(0)
   await expect(edge).toHaveAttribute("aria-valuenow", "60")
   await drag(edge, 196)
-  await expect(page.getByRole("heading", { name: "Janets" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "New private Janet", exact: true })).toBeVisible()
   await expect.poll(() => width(sidebar)).toBe(256)
   await drag(edge, -600)
   await expect.poll(() => width(sidebar)).toBe(60)

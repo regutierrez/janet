@@ -1,4 +1,9 @@
-import { AVATAR_COLORS, parseAvatar } from "@do-computer/protocol"
+import {
+  AVATAR_COLORS,
+  isJanetPrimeName,
+  JANET_PRIME_NAME,
+  parseAvatar,
+} from "@do-computer/protocol"
 import type { Context } from "@earendil-works/chord/context"
 import { Type } from "typebox"
 import {
@@ -155,7 +160,10 @@ const setIdentity = defineTool({
     }
     const saved = await api.commit(async (tx) => {
       const doc = await tx.doc(IdentityDoc)
-      if (name !== undefined) doc.name = name
+      if (name !== undefined) {
+        if (doc.household && isJanetPrimeName(name)) return undefined
+        doc.name = name
+      }
       if (args.tagline !== undefined) doc.tagline = args.tagline.trim() || null
       if (args.personality !== undefined) doc.soul = args.personality.trim()
       // Its features grow from its seed, which a change of color leaves alone.
@@ -166,6 +174,9 @@ const setIdentity = defineTool({
       // Copy out of the draft: it cannot be read once the commit settles.
       return { name: doc.name, tagline: doc.tagline, color: doc.avatar?.color ?? null }
     }, context)
+    if (saved === undefined) {
+      return { isError: true, output: [{ type: "text", text: `${JANET_PRIME_NAME} is reserved.` }] }
+    }
     return {
       output: [{ type: "text", text: `Saved. You are now: ${JSON.stringify(saved)}` }],
       details: saved,

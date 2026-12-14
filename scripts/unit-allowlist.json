@@ -1,0 +1,5 @@
+{
+  "allowed": {
+    "packages/protocol/test/workspace.unit.test.ts": "Unknown roles and partial agent summaries are transient client inputs. Test the permission and mention contract without depending on network timing."
+  }
+}

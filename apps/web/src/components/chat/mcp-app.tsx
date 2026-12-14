@@ -15,6 +15,7 @@ import { appStyleVariables } from "@/lib/mcp-app-styles"
 import { pressedIn } from "@/lib/pressed"
 import { cn } from "@/lib/utils"
 import { useAppColors } from "@/lib/visual-theme"
+import { useCanConfigureAgent } from "@/lib/workspaces"
 import { AgentIdContext } from "./sent-file.tsx"
 import { useSay } from "./use-say.ts"
 
@@ -27,7 +28,7 @@ import { useSay } from "./use-say.ts"
 export function McpAppFrame({ part }: { part: ToolPart }) {
   const agentId = useContext(AgentIdContext)
   const details = useMemo(() => readMcpApp(part.details), [part.details])
-  return agentId === undefined || details === undefined ? null : (
+  return !useCanConfigureAgent() || agentId === undefined || details === undefined ? null : (
     <FrameOf agentId={agentId} details={details} />
   )
 }

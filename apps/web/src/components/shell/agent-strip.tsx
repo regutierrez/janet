@@ -1,4 +1,4 @@
-import type { AgentSummary, WorkspaceSummary } from "@do-computer/protocol"
+import { type AgentSummary, canConfigureAgent, type WorkspaceSummary } from "@do-computer/protocol"
 import type { AgentState } from "@do-computer/client"
 import {
   ArrowLeftIcon,
@@ -107,9 +107,10 @@ function AgentPill({
   const { open: openSettings } = useSettings()
   const [shown, setShown] = useState(false)
   const name = agent.name ?? "New Janet"
+  const canConfigure = canConfigureAgent(agent.id, workspace)
   const openWardrobe = useSetAtom(creatureWardrobeAtom)
-  const creature = useCreature(agent.id, agent.hatched)
-  const waiting = (creature?.boxes ?? 0) > 0
+  const creature = useCreature(agent.id, agent.hatched && canConfigure)
+  const waiting = canConfigure && (creature?.boxes ?? 0) > 0
   const call = useCallButton(agent)
   // The panel is only ever beside a page where there is room for both.
   const wide = useWide()
@@ -142,7 +143,7 @@ function AgentPill({
       <DropdownMenu open={shown} onOpenChange={setShown}>
         {/* Its picture is the way to its panel, where it is looked after. A narrow screen has no
             room for the panel, so there it is the way to its wardrobe instead. */}
-        {agent.hatched ? (
+        {agent.hatched && (wide || canConfigure) ? (
           <button
             type="button"
             aria-label={
@@ -170,7 +171,7 @@ function AgentPill({
           </span>
         )}
         <DropdownMenuTrigger
-          aria-label={`${name}: pages and settings`}
+          aria-label={canConfigure ? `${name}: pages and settings` : `${name}: pages`}
           className="flex h-8 min-w-0 items-center gap-1.5 rounded-full pr-2.5 pl-1.5 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 aria-expanded:bg-accent"
         >
           <span className="flex min-w-0 text-[0.875rem]">
@@ -208,25 +209,27 @@ function AgentPill({
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>
-          <DropdownMenuSeparator />
+          {canConfigure ? <DropdownMenuSeparator /> : null}
           <OldSideChats agent={agent} state={state} />
-          {!call.available || callIn === undefined || !agent.hatched ? null : (
+          {!canConfigure || !call.available || callIn === undefined || !agent.hatched ? null : (
             <DropdownMenuItem disabled={call.busy} onClick={() => call.start(callIn)}>
               <PhoneIcon weight={call.on ? "fill" : "regular"} />
               {call.on ? `On a call with ${name}` : `Call ${name}`}
             </DropdownMenuItem>
           )}
-          <DropdownMenuSeparator />
+          {wide || canConfigure ? <DropdownMenuSeparator /> : null}
           {wide ? (
             <DropdownMenuItem onClick={togglePanel}>
               <SidebarSimpleIcon className="-scale-x-100" />
               {panel ? `Hide ${name}'s panel` : `Show ${name}'s panel`}
             </DropdownMenuItem>
           ) : null}
-          <DropdownMenuItem onClick={() => openSettings({ at: "agent", agentId: agent.id })}>
-            <SlidersHorizontalIcon />
-            {name}'s settings
-          </DropdownMenuItem>
+          {canConfigure ? (
+            <DropdownMenuItem onClick={() => openSettings({ at: "agent", agentId: agent.id })}>
+              <SlidersHorizontalIcon />
+              {name}'s settings
+            </DropdownMenuItem>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
       {page === "chat" && present.length > 0 ? (

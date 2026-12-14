@@ -1,0 +1,46 @@
+{
+  "$schema": "https://unpkg.com/knip@6.41.0/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.{ts,mjs}", "tools/oxlint/*/index.ts", "tools/oxlint/**/*.test.ts", "oxlint.config.ts"],
+      "project": ["scripts/**/*.{ts,mjs}", "tools/oxlint/janet/**/*.ts", "tools/oxlint/*.ts", "*.ts"]
+    },
+    "apps/daemon": {
+      "entry": ["src/main.ts", "build.mjs"],
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    },
+    "apps/desktop": {
+      "ignoreDependencies": ["@trycua/cua-driver"],
+      "entry": [
+        "src/{main,preload,overlay-preload}.ts",
+        "src/pages/{welcome,computer,devices,offline,overlay}.ts",
+        "build.mjs"
+      ],
+      "project": ["src/**/*.ts", "test/**/*.ts", "e2e/**/*.ts"]
+    },
+    "apps/mobile": {
+      "entry": ["app/**/*.tsx"],
+      "project": ["{app,src,test}/**/*.{ts,tsx}"]
+    },
+    "apps/web": {
+      "ignoreDependencies": ["cloudflare", "@fontsource-variable/inter", "shadcn", "tw-animate-css", "tailwindcss"],
+      "entry": [
+        "src/{router.tsx,server.node.ts,server.cloudflare.ts}",
+        "src/routes/**/*.{ts,tsx}",
+        "server.node.mjs",
+        "scripts/*.mjs",
+        "e2e/council-shots{,.config}.ts"
+      ],
+      "project": ["src/**/*.{ts,tsx}", "e2e/**/*.ts", "!src/routeTree.gen.ts", "!src/server/daemon-bundle.generated.ts"]
+    },
+    "packages/{agent,runtime,sandbox}": {
+      "ignoreDependencies": ["cloudflare"],
+      "entry": ["test/**/worker.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    },
+    "packages/!(agent|runtime|sandbox)": {
+      "entry": ["test/**/worker.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    }
+  }
+}

@@ -1,4 +1,9 @@
-import { type MessageImage, randomId } from "@do-computer/protocol"
+import {
+  canConfigureAgent,
+  householdMention,
+  type MessageImage,
+  randomId,
+} from "@do-computer/protocol"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { type Href, Stack, useFocusEffect, useRouter } from "expo-router"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -100,6 +105,7 @@ export function ChatScreen({
   const { data: agentState } = useAgentState(agentId)
   const accent = useAgentAccent(agent)
   const name = agent?.name ?? "New Janet"
+  const mention = householdMention(agentId, agent)
 
   const live = useLiveChat(agentId, chatId)
   const earlier = useEarlierMessages(agentId, chatId, live.state)
@@ -131,7 +137,10 @@ export function ChatScreen({
 
   const [sending, setSending] = useState<readonly Sending[]>([])
   const [now, setNow] = useState(() => Date.now())
-  const shown = useMemo(() => withSending(live.state, sending, now), [live.state, sending, now])
+  const shown = useMemo(
+    () => withSending(live.state, sending, now, mention === undefined),
+    [live.state, sending, now, mention],
+  )
   useEffect(() => {
     if (shown.left !== sending) setSending(shown.left)
   }, [shown.left, sending])
@@ -189,13 +198,17 @@ export function ChatScreen({
     [api, chatId],
   )
   // There is no running a reply again as such: asking again is what works.
-  const retry = useCallback(() => void send("Try again"), [send])
+  const retry = useCallback(
+    () => void send(mention === undefined ? "Try again" : `${mention} Try again`),
+    [send, mention],
+  )
   const stop = useCallback(() => void api.abort(chatId).catch(() => {}), [api, chatId])
 
   /* ---------- the team: where this phone is, and who is writing ---------- */
 
   const me = useMe().data?.user.id
   const workspace = useWorkspaces().data?.workspaces.find((each) => each.id === agent?.workspaceId)
+  const canConfigure = canConfigureAgent(agentId, workspace)
   const team = workspace?.kind === "team" ? workspace : undefined
   const teamId = team?.id
   const here = useHere()[teamId ?? ""] ?? []
@@ -336,7 +349,7 @@ export function ChatScreen({
         still={welcoming}
       />
     )
-    const toPage = () => router.push(`/a/${agentId}/info`)
+    const toPage = canConfigure ? () => router.push(`/a/${agentId}/info`) : undefined
     if (aside !== undefined) {
       return (
         <ChatTitle
@@ -378,6 +391,7 @@ export function ChatScreen({
     welcoming,
     peerName,
     isMain,
+    canConfigure,
     router,
     agent?.avatar,
     agent?.outfit,
@@ -445,7 +459,7 @@ export function ChatScreen({
   const callItem: HeaderItem = {
     icon: "phone",
     label: onCall === undefined ? `Call ${name}` : `On a call with ${name}`,
-    hidden: calls?.available !== true || agent?.hatched !== true,
+    hidden: !canConfigure || calls?.available !== true || agent?.hatched !== true,
     // One call at a time: while one is on with another Janet, this one waits.
     disabled: call !== undefined && onCall === undefined,
     onPress: () => {
@@ -502,11 +516,15 @@ export function ChatScreen({
                       onPress: () => router.push(`/a/${agentId}/library`),
                     },
                     ...pinnedMenu,
-                    {
-                      title: "Automations",
-                      icon: "clock",
-                      onPress: () => router.push(`/a/${agentId}/automations`),
-                    },
+                    ...(canConfigure
+                      ? [
+                          {
+                            title: "Automations",
+                            icon: "clock" as const,
+                            onPress: () => router.push(`/a/${agentId}/automations`),
+                          },
+                        ]
+                      : []),
                     fresh,
                   ],
                 },
@@ -619,6 +637,7 @@ export function ChatScreen({
               chatId={chatId}
               accent={accent}
               team={team?.name}
+              canConfigure={canConfigure}
               maxHeight={Math.round(window.height * 0.5)}
             />
           )}
@@ -667,6 +686,8 @@ export function ChatScreen({
                 chatId={chatId}
                 accent={accent}
                 placeholder={agent?.name ? `Message ${agent.name}` : "Say hello"}
+                mention={mention}
+                canConfigure={canConfigure}
                 busy={live.state.busy}
                 onSend={send}
                 error={sendError}

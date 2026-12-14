@@ -21,7 +21,7 @@ export const startsMidway = (first: ChatMessage | undefined) =>
  * One chat as a page of it needs it: the transcript, kept live by its event stream, what came
  * before that where it has been asked for, and the things that can be done in it.
  */
-export function useChat(agentId: string, chatId: string) {
+export function useChat(agentId: string, chatId: string, mention: string | undefined) {
   const live = useLiveChat(agentId, chatId)
   const api = useMemo(() => client.agent(agentId), [agentId])
   const [earlier, setEarlier] = useAtom(earlierAtom(chatKey(agentId, chatId)))
@@ -69,9 +69,9 @@ export function useChat(agentId: string, chatId: string) {
   useEffect(() => {
     if (settled.sending === sending) return
     const last = settled.arrived.at(-1)
-    if (last !== undefined) setUnanswered(last)
+    if (last !== undefined && mention === undefined) setUnanswered(last)
     setSending(settled.sending)
-  }, [settled, sending, setSending])
+  }, [settled, sending, setSending, mention])
   const said = live.state.busy
   useEffect(() => {
     if (unanswered === undefined) return
@@ -81,10 +81,12 @@ export function useChat(agentId: string, chatId: string) {
     const timer = setTimeout(() => setUnanswered(undefined), ANSWER_BEGINS_MS)
     return () => clearTimeout(timer)
   }, [unanswered, said])
+  // In a group chat people also talk to each other. Only the server knows if a reply has started.
   const expecting =
-    settled.messages.length > 0 ||
-    settled.arrived.length > 0 ||
-    (unanswered !== undefined && live.state.messages.at(-1)?.id === unanswered)
+    mention === undefined &&
+    (settled.messages.length > 0 ||
+      settled.arrived.length > 0 ||
+      (unanswered !== undefined && live.state.messages.at(-1)?.id === unanswered))
   // One the server took and the chat never shows is looked at again once it is due to be given
   // up on. Nothing else would bring it back up.
   const accepted = sending.find((send) => send.acceptedAt !== undefined)?.acceptedAt
@@ -101,8 +103,7 @@ export function useChat(agentId: string, chatId: string) {
     return {
       ...live.state,
       messages: [...earlier.messages, ...live.state.messages, ...ahead],
-      // What was just said is about to be answered. The agent is shown at it from now, and not
-      // from when the server says it has begun.
+      // Outside group chats, show that a reply is coming before the server says it has begun.
       busy: live.state.busy || expecting,
     }
   }, [earlier.messages, live.state, settled, expecting])
@@ -161,7 +162,10 @@ export function useChat(agentId: string, chatId: string) {
     [api, chatId, setSending],
   )
   // There is no running a reply again as such: asking again is what works, so the button asks.
-  const retry = useCallback(() => void send("Try again"), [send])
+  const retry = useCallback(
+    () => void send(mention === undefined ? "Try again" : `${mention} Try again`),
+    [send, mention],
+  )
   const stop = useCallback(() => void api.abort(chatId), [api, chatId])
   const attach = useCallback(
     (file: File) =>

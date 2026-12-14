@@ -1,11 +1,12 @@
 import { getPlatform } from "#platform"
-import type { AgentSummary, Outfit } from "@do-computer/protocol"
+import { type AgentSummary, isPersonalWorkspace, type Outfit } from "@do-computer/protocol"
 import {
   agentFor,
   callAgent,
   fail,
   json,
   MAX_AGENTS_PER_WORKSPACE,
+  reauthorize,
   teamName,
   tellAgentItsTeam,
 } from "./agents.ts"
@@ -55,7 +56,7 @@ export async function moveAgent(
   agentId: string,
   workspaceId: unknown,
 ): Promise<Response> {
-  const { db } = getPlatform()
+  const { db, agents } = getPlatform()
   const access = await agentFor(user, agentId)
   if (access === undefined) return fail(404, "Janet not found")
   if (typeof workspaceId !== "string") return fail(400, "Say which workspace to move it to.")
@@ -71,17 +72,19 @@ export async function moveAgent(
   }
   // Told first: an agent that thinks it is in a team it is not yet in does no harm, and one
   // that is shared without knowing it would talk as if to one person.
-  if (!(await tellAgentItsTeam(agentId, await teamName(workspaceId)))) {
-    return fail(502, "The Janet could not be told. Try again.")
-  }
+  const told = await tellAgentItsTeam(agentId, workspaceId, await teamName(workspaceId))
+  if (told.status === 409) return told
+  if (!told.ok) return fail(502, "The Janet could not be told. Try again.")
   await db.run("UPDATE dc_agents SET workspace_id = ? WHERE id = ?", workspaceId, agentId)
-  await keepRunnable(agentId, workspaceId)
-  await moveMachinesOf(agentId, workspaceId)
-  // A computer connected to it served the people it was shared with then. One that belongs to
-  // a team it has left, or to someone who is not among the people it is shared with now, stops.
-  await removeMisfitComputersOf(agentId)
-  await bringWhatItWears(agentId, workspaceId)
-  await announce(access.workspaceId)
-  await announce(workspaceId)
+  try {
+    if (!isPersonalWorkspace(access.workspaceId)) await reauthorize(agents.get(agentId))
+  } finally {
+    await keepRunnable(agentId, workspaceId)
+    await moveMachinesOf(agentId, workspaceId)
+    await removeMisfitComputersOf(agentId)
+    await bringWhatItWears(agentId, workspaceId)
+    await announce(access.workspaceId)
+    await announce(workspaceId)
+  }
   return json({ ok: true })
 }

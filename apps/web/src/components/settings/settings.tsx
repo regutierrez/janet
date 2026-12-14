@@ -1,4 +1,4 @@
-import type { AgentSummary, WorkspaceSummary } from "@do-computer/protocol"
+import { type AgentSummary, canConfigureAgent, type WorkspaceSummary } from "@do-computer/protocol"
 import {
   BellIcon,
   BookOpenIcon,
@@ -21,6 +21,7 @@ import { useLiveQuery } from "@tanstack/react-db"
 import { useSearch } from "@tanstack/react-router"
 import { AgentFace } from "@/components/agent-avatar"
 import { PersonFace } from "@/components/people"
+import { RowsPlaceholder } from "@/components/placeholders"
 import { WorkspaceMark } from "@/components/shell/workspace-menu"
 import { agentsCollection } from "@/lib/collections"
 import {
@@ -121,7 +122,7 @@ function Open({
   workspace: current,
 }: Props & { place: SettingsPlace; search: AppSearch }) {
   const { open, close } = useSettings()
-  const { data: agents } = useLiveQuery((q) => q.from({ agent: agentsCollection }))
+  const { data: agents, isLoading } = useLiveQuery((q) => q.from({ agent: agentsCollection }))
   const state = useWorkspaces()
   const workspaces = state?.workspaces ?? [current]
 
@@ -129,15 +130,9 @@ function Open({
     const agent = agents?.find((entry) => entry.id === (place.agentId ?? shown))
     // Not here yet. One that is gone, or that was never theirs, leaves the list to choose from.
     if (agent === undefined && agents === undefined) return null
-    if (agent !== undefined) {
-      return (
-        <OfAgent
-          agent={agent}
-          workspace={workspaces.find((entry) => entry.id === agent.workspaceId)}
-          section={place.section}
-          search={search}
-        />
-      )
+    const workspace = workspaces.find((entry) => entry.id === agent?.workspaceId)
+    if (agent !== undefined && canConfigureAgent(agent.id, workspace)) {
+      return <OfAgent agent={agent} workspace={workspace} section={place.section} search={search} />
     }
   }
   if (place.at === "workspace") {
@@ -173,7 +168,11 @@ function Open({
       {section === "general" ? <GeneralSettings /> : null}
       {section === "notifications" ? <NotificationsSettings /> : null}
       {section === "agents" ? (
-        <AgentsList agents={agents ?? []} workspaces={workspaces} current={current.id} />
+        isLoading || agents === undefined || state === undefined ? (
+          <RowsPlaceholder />
+        ) : (
+          <AgentsList agents={agents} workspaces={workspaces} current={current.id} />
+        )
       ) : null}
       {section === "workspaces" ? (
         <WorkspacesList

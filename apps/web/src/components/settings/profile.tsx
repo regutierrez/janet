@@ -4,6 +4,7 @@ import {
   type Avatar,
   AVATAR_COLORS,
   defaultAvatar,
+  JANET_PRIME_ID,
   nearestThinking,
   PAIRED_COMPUTER,
   randomId,
@@ -661,6 +662,7 @@ export function ProfileSettings({
     setForm({ ...form, [key]: value })
     setDirty(true)
   }
+  const prime = agentId === JANET_PRIME_ID
   // Which levels there are to choose from depends on the model, so it waits for the list of them.
   const chosen = models?.find((model) => model.id === form.model)
   const over = form.user.length > state.limits.user || form.memory.length > state.limits.memory
@@ -668,7 +670,7 @@ export function ProfileSettings({
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     save.mutate({
-      ...(form.name.trim() ? { name: form.name.trim() } : {}),
+      ...(!prime && form.name.trim() ? { name: form.name.trim() } : {}),
       tagline: form.tagline,
       avatar: form.avatar,
       soul: form.soul,
@@ -687,7 +689,11 @@ export function ProfileSettings({
       <div hidden={section !== "profile"} className="flex flex-col gap-6">
         <div>
           <h2 className="text-lg font-semibold tracking-tight">Profile</h2>
-          <p className="text-sm text-muted-foreground">{`Who ${name} is: how it looks, how it talks, and which workspace it is in.`}</p>
+          <p className="text-sm text-muted-foreground">
+            {prime
+              ? `How ${name} looks and talks. Its name and Household workspace are fixed.`
+              : `Who ${name} is: how it looks, how it talks, and which workspace it is in.`}
+          </p>
         </div>
         <div className="flex items-center gap-5">
           <AgentAvatar
@@ -697,16 +703,18 @@ export function ProfileSettings({
             hatched={state.agent.hatched}
           />
           <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="name">Name</Label>
-              <Input
-                id="name"
-                value={form.name}
-                maxLength={40}
-                placeholder="Not named yet"
-                onChange={(event) => set("name", event.target.value)}
-              />
-            </div>
+            {prime ? null : (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="name">Name</Label>
+                <Input
+                  id="name"
+                  value={form.name}
+                  maxLength={40}
+                  placeholder="Not named yet"
+                  onChange={(event) => set("name", event.target.value)}
+                />
+              </div>
+            )}
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="tagline">Tagline</Label>
               <Input
@@ -778,9 +786,9 @@ export function ProfileSettings({
           />
         </Section>
 
-        <Workspace agentId={agentId} name={state.agent.name ?? "This Janet"} />
+        {prime ? null : <Workspace agentId={agentId} name={state.agent.name ?? "This Janet"} />}
         {/* A team's agent is everyone's, so deleting it is for the people who run the team. */}
-        {workspace?.role === "member" ? null : (
+        {prime || workspace?.role === "member" ? null : (
           <DeleteAgent agentId={agentId} name={state.agent.name} />
         )}
       </div>

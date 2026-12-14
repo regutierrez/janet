@@ -5,7 +5,13 @@ import {
   BodyTooLarge,
   type ChatSummary,
   declaredTooLarge,
+  HOUSEHOLD_HEADER,
+  HOUSEHOLD_WORKSPACE_ID,
+  isJanetPrimeName,
+  isPersonalWorkspace,
+  JANET_PRIME_ID,
   LIBRARY_PAGE_PARAM,
+  personalWorkspaceId,
   readLimited,
 } from "@do-computer/protocol"
 import {
@@ -14,13 +20,20 @@ import {
   encodeCaller,
   LIBRARY_AGENT_HEADER,
 } from "@do-computer/agent"
-import { isPersonalWorkspace, personalWorkspaceId } from "@do-computer/protocol"
+import type { ActorStub } from "@do-computer/runtime"
 import { getAuth, getSignedIn, getUser, type SessionUser } from "./auth.ts"
 import { giveOwnComputers, provideFor } from "./computers.ts"
 import { announce } from "./presence.ts"
 import { defaultModelFor } from "./settings.ts"
 import { shownAs } from "./site-pages.tsx"
-import { type AgentAccess, agentAccess, roleIn, workspaceIdsOf } from "./teams.ts"
+import {
+  type AgentAccess,
+  agentAccess,
+  mayConfigureAgent,
+  PRIME_ADMIN_REQUIRED,
+  roleIn,
+  workspaceIdsOf,
+} from "./teams.ts"
 import { creatureRoute } from "./wardrobe.ts"
 
 /** How many agents one workspace can hold: a person's own, or a team's. */
@@ -73,6 +86,12 @@ export function agentFor(user: SessionUser, agentId: string): Promise<AgentAcces
   return agentAccess(getPlatform().db, user.id, agentId)
 }
 
+/** End existing subscriptions, which were admitted under the old membership. */
+export async function reauthorize(actor: ActorStub): Promise<void> {
+  const response = await actor.fetch(new Request("http://actor/reauthorize", { method: "POST" }))
+  if (!response.ok) throw new Error("Could not reset workspace subscriptions: " + response.status)
+}
+
 /** The name of the team a workspace is, or null for someone's own. Agents are told this. */
 export async function teamName(workspaceId: string): Promise<string | null> {
   if (isPersonalWorkspace(workspaceId)) return null
@@ -83,14 +102,23 @@ export async function teamName(workspaceId: string): Promise<string | null> {
   return row?.name ?? null
 }
 
+function agentHeaders(workspaceId: string): Record<string, string> {
+  const headers: Record<string, string> = { "content-type": "application/json" }
+  if (workspaceId === HOUSEHOLD_WORKSPACE_ID) headers[HOUSEHOLD_HEADER] = "1"
+  return headers
+}
+
 /** Tell an agent which team it is in, or that it is one person's. */
-export async function tellAgentItsTeam(agentId: string, team: string | null): Promise<boolean> {
-  const response = await callAgent(agentId, "/team", {
+export async function tellAgentItsTeam(
+  agentId: string,
+  workspaceId: string,
+  team: string | null,
+): Promise<Response> {
+  return callAgent(agentId, "/team", {
     method: "PUT",
-    headers: { "content-type": "application/json" },
+    headers: agentHeaders(workspaceId),
     body: JSON.stringify({ team }),
   })
-  return response.ok
 }
 
 /**
@@ -100,7 +128,7 @@ export async function tellAgentItsTeam(agentId: string, team: string | null): Pr
  * where what was said in Slack arrives, which must only ever be what Slack signed. `gifts` is
  * what its creature is given from outside the app, which must only ever be what was counted here.
  */
-const INTERNAL = ["init", "destroy", "computers", "team", "peers", "slack", "gifts"]
+const INTERNAL = ["init", "destroy", "computers", "team", "peers", "slack", "gifts", "reauthorize"]
 
 /** The largest body forwarded to an agent: a library upload, and everything else. */
 const MAX_UPLOAD_BYTES = 26 * 1024 * 1024
@@ -145,11 +173,21 @@ export async function listAgents(user: SessionUser): Promise<Response> {
 /** Make an agent in one of the user's workspaces: their own unless the request names a team. */
 export async function createAgent(user: SessionUser, request: Request): Promise<Response> {
   const { db } = getPlatform()
-  const input = (await request.json().catch(() => ({}))) as { workspaceId?: unknown } | null
+  const input: unknown = await request.json().catch(() => null)
+  const options = typeof input === "object" && input !== null ? input : {}
   const workspaceId =
-    typeof input?.workspaceId === "string" ? input.workspaceId : personalWorkspaceId(user.id)
-  if ((await roleIn(db, user.id, workspaceId)) === undefined) return fail(404, "Team not found")
-  const made = await makeAgent(user.id, workspaceId)
+    "workspaceId" in options && typeof options.workspaceId === "string"
+      ? options.workspaceId
+      : personalWorkspaceId(user.id)
+  const role = await roleIn(db, user.id, workspaceId)
+  if (role === undefined) return fail(404, "Team not found")
+  const prime = "prime" in options ? options.prime : false
+  if (typeof prime !== "boolean") return fail(400, "Invalid Prime option.")
+  if (prime && workspaceId !== HOUSEHOLD_WORKSPACE_ID)
+    return fail(400, "Janet Prime belongs in Household.")
+  if (prime && !mayConfigureAgent({ id: JANET_PRIME_ID, workspaceId, role }))
+    return fail(403, PRIME_ADMIN_REQUIRED)
+  const made = await makeAgent(user.id, workspaceId, prime)
   if ("error" in made) return fail(made.status, made.error)
   // Whoever made it is about to talk to it. It is given its main chat now and that is sent with
   // it, so that the app opens the chat without first asking the agent which one it is.
@@ -186,6 +224,7 @@ async function mainChatFor(agentId: string, user: SessionUser): Promise<ChatSumm
 export async function makeAgent(
   ownerId: string,
   workspaceId: string,
+  prime = false,
 ): Promise<{ agent: AgentSummary } | { status: number; error: string }> {
   const { db } = getPlatform()
   const count = await db.get<{ n: number }>(
@@ -200,25 +239,25 @@ export async function makeAgent(
         : `A team can have at most ${MAX_AGENTS_PER_WORKSPACE} Janets`,
     }
   }
-  const id = crypto.randomUUID()
-  await db.run(
-    "INSERT INTO dc_agents (id, owner_id, workspace_id, created_at) VALUES (?, ?, ?, ?)",
+  const id = prime ? JANET_PRIME_ID : crypto.randomUUID()
+  const model = await defaultModelFor(ownerId, workspaceId)
+  const team = await teamName(workspaceId)
+  // Only the winning insert may initialize the actor or remove the reservation on failure.
+  const inserted = await db.get<{ id: string }>(
+    `INSERT INTO dc_agents (id, owner_id, workspace_id, created_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT (id) DO NOTHING RETURNING id`,
     id,
     ownerId,
     workspaceId,
     Date.now(),
   )
+  if (!inserted) return { status: 409, error: "Janet Prime is already set up." }
   const response = await callAgent(id, "/init", {
     method: "POST",
-    headers: { "content-type": "application/json" },
-    // A new agent starts on the model its maker chose as their default.
-    body: JSON.stringify({
-      ownerId,
-      team: await teamName(workspaceId),
-      model: await defaultModelFor(ownerId, workspaceId),
-    }),
-  })
-  if (!response.ok) {
+    headers: agentHeaders(workspaceId),
+    body: JSON.stringify({ ownerId, team, model }),
+  }).catch(() => undefined)
+  if (!response?.ok) {
     await db.run("DELETE FROM dc_agents WHERE id = ?", id)
     return { status: 502, error: "The Janet could not be started" }
   }
@@ -247,6 +286,9 @@ export async function createAgentBeside(
   )
   if (row === undefined) return { error: "This Janet is not in a workspace any more." }
   const workspaceId = row.workspace_id ?? personalWorkspaceId(row.owner_id)
+  if (workspaceId === HOUSEHOLD_WORKSPACE_ID && isJanetPrimeName(input.name)) {
+    return { error: "Janet Prime is reserved for Household." }
+  }
   const ownerId =
     input.by !== undefined && (await roleIn(db, input.by, workspaceId)) !== undefined
       ? input.by
@@ -265,7 +307,7 @@ export async function createAgentBeside(
   }
   const named = await callAgent(made.agent.id, "/", {
     method: "PATCH",
-    headers: { "content-type": "application/json" },
+    headers: agentHeaders(workspaceId),
     body: JSON.stringify({
       name: input.name,
       ...(input.tagline === undefined ? {} : { tagline: input.tagline }),
@@ -280,6 +322,28 @@ export async function createAgentBeside(
   }
   await announce(workspaceId)
   return { id: made.agent.id, name: input.name }
+}
+
+/** A member can chat with Prime and answer a prompt once, but cannot change its settings. */
+function memberAction(method: string, route: string[], body: ArrayBuffer): boolean {
+  if (route[0] === "library") return true
+  if (method !== "POST") return false
+  if (route[0] === "chats") {
+    return (
+      (route.length === 2 && route[1] === "main") ||
+      (route.length === 3 && ["messages", "abort", "reset"].includes(route[2] ?? ""))
+    )
+  }
+  if (route[0] === "approvals" && route.length === 2) {
+    const input: unknown = JSON.parse(new TextDecoder().decode(body))
+    return (
+      typeof input === "object" &&
+      input !== null &&
+      "decision" in input &&
+      (input.decision === "once" || input.decision === "deny")
+    )
+  }
+  return false
 }
 
 /** Forward a request to one of the user's agents. `path` is what follows the agent id. */
@@ -319,10 +383,19 @@ export async function proxyToAgent(
       return fail(400, "The request was cut off before it was complete.")
     }
   }
+  if (body !== undefined && !mayConfigureAgent(access)) {
+    try {
+      if (!memberAction(request.method, route, body)) return fail(403, PRIME_ADMIN_REQUIRED)
+    } catch (error) {
+      if (error instanceof SyntaxError) return fail(400, "Invalid JSON.")
+      throw error
+    }
+  }
   // Its creature is its own and its workspace's wardrobe's, which is kept here.
   if (route[0] === "creature") return creatureRoute(access, route, request.method, body)
   // Built from nothing, so that who is asking is only ever what this gateway says.
   const headers: Record<string, string> = {
+    ...agentHeaders(access.workspaceId),
     "content-type": request.headers.get("content-type") ?? "application/json",
     [CALLER_HEADER]: encodeCaller({ id: user.id, name: user.name }),
     // Where the app is, for a link the agent hands someone.

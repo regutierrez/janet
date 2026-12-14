@@ -1,5 +1,10 @@
 import type { Me } from "@do-computer/client"
-import type { AgentSummary, WorkspaceSummary } from "@do-computer/protocol"
+import {
+  type AgentSummary,
+  canConfigureAgent,
+  HOUSEHOLD_WORKSPACE_ID,
+  type WorkspaceSummary,
+} from "@do-computer/protocol"
 import { CheckCircleIcon } from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
 import { useAtom, useAtomValue } from "jotai"
@@ -73,7 +78,9 @@ function Asking({
   if (shared || agents === undefined || workspaces === undefined || agents.length === 0) return null
 
   const doodsOf = (workspace: WorkspaceSummary) =>
-    agents.filter((agent) => agent.workspaceId === workspace.id)
+    agents.filter(
+      (agent) => agent.workspaceId === workspace.id && canConfigureAgent(agent.id, workspace),
+    )
   // A workspace with no Janet in it has nobody to give the computer to.
   const offered = workspaces.filter((workspace) => doodsOf(workspace).length > 0)
   const left = agents.find((agent) => agent.id === lastAgent())?.workspaceId
@@ -169,7 +176,9 @@ function Asking({
         <p className="text-xs text-muted-foreground">
           {workspace.kind === "personal"
             ? "It stays yours: only you decide which Janets use it."
-            : `It becomes ${workspace.name}’s: anyone in the team can connect its Janets to it.`}{" "}
+            : workspace.id === HOUSEHOLD_WORKSPACE_ID
+              ? "It becomes Household’s. Only admins can connect Janet Prime."
+              : `It becomes ${workspace.name}’s: anyone in the team can connect its Janets to it.`}{" "}
           A Janet hatched later can ask for it.
         </p>
         {problem === undefined ? null : (

@@ -25,6 +25,7 @@ import { creatureWardrobeAtom } from "@/lib/creature"
 import { formatBytes, isViewable } from "@/lib/library"
 import { type MascotMood, mascotMoodAtom } from "@/lib/mascot"
 import { cn } from "@/lib/utils"
+import { useCanConfigureAgent } from "@/lib/workspaces"
 
 import { ThreadRows } from "./agent-threads.tsx"
 import { JobRows, waitingWords } from "./commands.tsx"
@@ -200,6 +201,7 @@ export function AgentPanel({
   )
   const width = useAtomValue(agentPanelColumn.width)
   const openWardrobe = useSetAtom(creatureWardrobeAtom)
+  const canConfigure = useCanConfigureAgent()
   // A call with the agent happens here, where its face is. A sub-agent is not who is on it.
   const onCall = useAtomValue(callAtom)
   const call = subagent === undefined && onCall?.agentId === agent.id ? onCall : undefined
@@ -270,7 +272,10 @@ export function AgentPanel({
       <div ref={scroller} onScroll={follow} className="min-h-0 flex-1 overflow-y-auto">
         <div className="relative flex flex-col items-center gap-1 px-6 pt-7 pb-5 text-center">
           {/* Its wardrobe is in the corner, so that its name is in the middle under it. */}
-          {subagent !== undefined || !agent.hatched || call !== undefined ? null : (
+          {!canConfigure ||
+          subagent !== undefined ||
+          !agent.hatched ||
+          call !== undefined ? null : (
             <Button
               variant="ghost"
               size="icon-sm"
@@ -288,7 +293,7 @@ export function AgentPanel({
             </div>
           )}
           {/* Its treats and its box are beside the agent's own creature, not a sub-agent's. */}
-          {call !== undefined ? null : subagent === undefined ? (
+          {call !== undefined ? null : subagent === undefined && canConfigure ? (
             <CreatureCare agent={agent}>{face}</CreatureCare>
           ) : (
             face

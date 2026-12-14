@@ -53,6 +53,7 @@ import { queryClient } from "@/lib/query"
 import { siteOfFile, useSites } from "@/lib/sites"
 import { useThemedFrame } from "@/lib/visual-theme"
 import { cn } from "@/lib/utils"
+import { useCanConfigureAgent } from "@/lib/workspaces"
 import { SharePopover } from "@/components/sites/share"
 import { LibraryEmbed, LibraryTable } from "@/components/embed/library-embed"
 import { DocMarkdown } from "./doc-markdown.tsx"
@@ -542,6 +543,7 @@ export function Viewer({
   const stamp = useMemo(() => shownAt(files, file), [files, file])
   // Pinned to the Janet, it stays beside its chat, under its face.
   const pin = usePin(agentId, file)
+  const canConfigure = useCanConfigureAgent()
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: libraryKey(agentId) })
   const move = useMutation({
@@ -660,22 +662,24 @@ export function Viewer({
         {kind === "markdown" || kind === "page" || kind === "table" ? (
           <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-border" />
         ) : null}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-pressed={pin.pinned}
-          aria-label={pin.pinned ? `Unpin from ${agentName}` : `Pin to ${agentName}`}
-          title={
-            pin.pinned
-              ? `Pinned to ${agentName}. Press to unpin`
-              : `Pin to ${agentName}: it stays beside the chat`
-          }
-          disabled={pin.pending}
-          onClick={pin.toggle}
-          className={cn(pin.pinned && "bg-primary/12 text-primary hover:bg-primary/18")}
-        >
-          <PushPinIcon weight={pin.pinned ? "fill" : "regular"} />
-        </Button>
+        {canConfigure ? (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-pressed={pin.pinned}
+            aria-label={pin.pinned ? `Unpin from ${agentName}` : `Pin to ${agentName}`}
+            title={
+              pin.pinned
+                ? `Pinned to ${agentName}. Press to unpin`
+                : `Pin to ${agentName}: it stays beside the chat`
+            }
+            disabled={pin.pending}
+            onClick={pin.toggle}
+            className={cn(pin.pinned && "bg-primary/12 text-primary hover:bg-primary/18")}
+          >
+            <PushPinIcon weight={pin.pinned ? "fill" : "regular"} />
+          </Button>
+        ) : null}
         {/* Anything can be shared: a page as the page, and the rest as what each is. */}
         <SharePopover agentId={agentId} site={site} path={file.path}>
           <Button

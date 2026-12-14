@@ -1,4 +1,5 @@
 import {
+  canManageCredentials,
   chatActivity,
   type ChatMessage,
   type ChatState,
@@ -58,7 +59,7 @@ import { chatKey } from "@/lib/atoms"
 import { keptLine } from "@/lib/passwords"
 import { useSettings } from "@/lib/settings"
 import { cn } from "@/lib/utils"
-import { TeamContext, useListedAgent } from "@/lib/workspaces"
+import { TeamContext, useCanConfigureAgent, useListedAgent, useWorkspace } from "@/lib/workspaces"
 import { Markdown } from "./markdown.tsx"
 import { McpAppFrame } from "./mcp-app.tsx"
 
@@ -132,9 +133,21 @@ function ReplyError({
   onRetry?: (() => void) | undefined
 }) {
   const view = describeChatError(error)
+  const agent = useListedAgent(useContext(AgentIdContext))
+  const workspace = useWorkspace(agent?.workspaceId)
+  const canConfigure = useCanConfigureAgent()
+  const signIn =
+    view.kind === "signIn" && workspace !== undefined && canManageCredentials(workspace)
+  const pickModel = view.kind === "signIn" && canConfigure
   const { open: openSettings } = useSettings()
   const [open, setOpen] = useState(false)
-  const hint = [failures > 1 ? `Tried ${failures} times.` : undefined, view.hint]
+  const advice =
+    view.kind === "signIn" && workspace !== undefined && !signIn
+      ? pickModel
+        ? "Ask a Household admin to sign in again, or pick another model."
+        : "Ask a Household admin to sign in again or change the model."
+      : view.hint
+  const hint = [failures > 1 ? `Tried ${failures} times.` : undefined, advice]
     .filter((text) => text !== undefined)
     .join(" ")
   const hasDetails = view.detail !== undefined || view.facts.length > 0
@@ -145,26 +158,25 @@ function ReplyError({
         <div className="font-medium">{view.title}</div>
         {hint === "" ? null : <div className="text-muted-foreground">{hint}</div>}
         <Collapsible open={open} onOpenChange={setOpen}>
-          {(onRetry !== undefined && view.retryable) || hasDetails || view.kind === "signIn" ? (
+          {(onRetry !== undefined && view.retryable) || hasDetails || signIn || pickModel ? (
             <div className="mt-2 -ml-0.5 flex items-center gap-1.5">
-              {/* The two ways out of a sign-in that is gone, each a click away. */}
-              {view.kind === "signIn" ? (
-                <>
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    onClick={() => openSettings({ at: "workspace", section: "models" })}
-                  >
-                    Sign in again
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    onClick={() => openSettings({ at: "agent", section: "model" })}
-                  >
-                    Pick another model
-                  </Button>
-                </>
+              {signIn ? (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  onClick={() => openSettings({ at: "workspace", section: "models" })}
+                >
+                  Sign in again
+                </Button>
+              ) : null}
+              {pickModel ? (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  onClick={() => openSettings({ at: "agent", section: "model" })}
+                >
+                  Pick another model
+                </Button>
               ) : null}
               {onRetry !== undefined && view.retryable ? (
                 <Button variant="outline" size="xs" onClick={onRetry}>

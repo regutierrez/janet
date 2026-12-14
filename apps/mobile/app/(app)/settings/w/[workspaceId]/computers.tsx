@@ -1,3 +1,4 @@
+import { canConfigureAgent, HOUSEHOLD_WORKSPACE_ID } from "@do-computer/protocol"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Stack, useLocalSearchParams, useRouter } from "expo-router"
 import { ActivityIndicator, View } from "react-native"
@@ -37,6 +38,7 @@ export default function Computers() {
   const asked = useComputerRequests(EVERY)
   const kinds = useComputerKinds()
   const workspaces = useWorkspaces().data?.workspaces ?? []
+  const household = workspaces.find((entry) => entry.id === HOUSEHOLD_WORKSPACE_ID)
   const agents = useAgentsById()
 
   const optionsKey = keys.workspace(workspaceId, "options")
@@ -82,6 +84,7 @@ export default function Computers() {
             <RequestCard
               key={request.id}
               request={request}
+              canApprove={canConfigureAgent(request.agentId, household)}
               agent={agents.get(request.agentId)}
               team={workspaces.find(
                 (workspace) =>

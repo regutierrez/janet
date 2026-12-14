@@ -455,10 +455,11 @@ export function createClient(options: ClientOptions) {
       (await post<{ agent: AgentSummary }>("/api/agents", { workspaceId })).agent,
     /**
      * The same, answering with the main chat the agent was given as well, which is where it is
-     * first talked to. A server from before it gave one sends none.
+     * first talked to. A server from before it gave one sends none. Pass prime only for the
+     * explicit setup of Janet Prime in Household.
      */
-    makeAgent: (workspaceId?: string) =>
-      post<{ agent: AgentSummary; chat?: ChatSummary }>("/api/agents", { workspaceId }),
+    makeAgent: (workspaceId?: string, prime?: boolean) =>
+      post<{ agent: AgentSummary; chat?: ChatSummary }>("/api/agents", { workspaceId, prime }),
     /** Move an agent, with everything it has, to another workspace the user is in. */
     moveAgent: (agentId: string, workspaceId: string) =>
       post<{ ok: true }>(`/api/agents/${encodeURIComponent(agentId)}/move`, { workspaceId }),

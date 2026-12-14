@@ -73,6 +73,8 @@ export function Composer({
   agentId,
   chatId,
   placeholder,
+  mention,
+  canConfigure,
   accent,
   busy,
   onSend,
@@ -86,6 +88,8 @@ export function Composer({
   agentId: string
   chatId: string
   placeholder: string
+  mention: string | undefined
+  canConfigure: boolean
   accent: Accent
   busy: boolean
   /** Resolves false when the message did not go, so it stays in the box. */
@@ -237,7 +241,11 @@ export function Composer({
 
   return (
     <View style={{ gap: 6 }}>
-      {busy && ready ? (
+      {mention !== undefined ? (
+        <Text variant="caption" tone="ink2" style={{ paddingHorizontal: 6 }}>
+          Everyone in Household can read this chat. Mention {mention} for a reply.
+        </Text>
+      ) : busy && ready ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 6 }}>
           <Icon name="clock" size={12} color={theme.ink2} />
           <Text variant="caption" tone="ink2">
@@ -253,7 +261,7 @@ export function Composer({
           uploading={uploading}
           note={
             !sees && attached.some((file) => file.image !== undefined)
-              ? `${agentName}’s model cannot look at pictures, so it gets these as files. Pick a model that can on its page.`
+              ? `${agentName}’s model cannot look at pictures, so it gets these as files.${canConfigure ? " Pick a model that can on its page." : ""}`
               : undefined
           }
           onRemove={(id) =>
@@ -280,7 +288,7 @@ export function Composer({
                 accessibilityLabel="Message"
                 multiline
                 value={draft}
-                placeholder={placeholder}
+                placeholder={mention === undefined ? placeholder : `Talk to people or ${mention}`}
                 placeholderTextColor={theme.ink3}
                 selectionColor={accent.a}
                 onFocus={() => setFocused(true)}
@@ -341,7 +349,7 @@ export function Composer({
                   <Icon name="plus" size={21} color={theme.ink2} weight="medium" />
                 </View>
               </Menu>
-              {open ? <ThinksWith agentId={agentId} /> : null}
+              {open && canConfigure ? <ThinksWith agentId={agentId} /> : null}
               <View pointerEvents="none" style={{ flex: 1 }} />
               {ready ? (
                 <Pressable

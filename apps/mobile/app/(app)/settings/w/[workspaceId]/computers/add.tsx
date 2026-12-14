@@ -1,17 +1,22 @@
-import { isPersonalWorkspace } from "@do-computer/protocol"
+import { HOUSEHOLD_WORKSPACE_ID, isPersonalWorkspace } from "@do-computer/protocol"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Stack, useLocalSearchParams, useRouter } from "expo-router"
 import { useState } from "react"
 import { ActivityIndicator, View } from "react-native"
-import { canBeAdded, Problem, RadioRow, useComputerKinds } from "@/computers/shared"
+import {
+  canBeAdded,
+  HOUSEHOLD_MACHINE_NOTE,
+  Problem,
+  RadioRow,
+  useComputerKinds,
+} from "@/computers/shared"
 import { keys, useWorkspaces } from "@/lib/queries"
 import { mono } from "@/lib/theme"
 import { useSession } from "@/lib/use-session"
 import { Button, Empty, Field, haptic, Row, Screen, Section } from "@/ui"
 
 /**
- * Adding a machine to the workspace: the app makes it at a provider, and every agent of the
- * workspace can work on it until someone says otherwise.
+ * Adding a machine to the workspace: the app makes it at a provider.
  */
 export default function AddComputer() {
   const { workspaceId } = useLocalSearchParams<{ workspaceId: string }>()
@@ -55,7 +60,11 @@ export default function AddComputer() {
         <>
           <Section
             title="Kind of computer"
-            footer="A machine made here for the workspace. Every Janet in it can work there, each in a folder of its own, until you choose which ones may."
+            footer={
+              workspaceId === HOUSEHOLD_WORKSPACE_ID
+                ? HOUSEHOLD_MACHINE_NOTE
+                : "A machine made here for the workspace. Every Janet in it can work there, each in a folder of its own, until you choose which ones may."
+            }
           >
             {addable.length > 1 ? (
               addable.map((entry) => (

@@ -1,3 +1,4 @@
+import { canConfigureAgent, HOUSEHOLD_WORKSPACE_ID } from "@do-computer/protocol"
 import { useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "expo-router"
 import { useState } from "react"
@@ -56,14 +57,15 @@ export default function Settings() {
   const user = me.data?.user
   const list = workspaces.data?.workspaces ?? []
   const invitations = workspaces.data?.invitations ?? []
-  // Every agent, under the workspace it is in, in the order the workspaces are listed.
+  const household = list.find((workspace) => workspace.id === HOUSEHOLD_WORKSPACE_ID)
+  // Only agents whose settings this person can open.
   const place = (workspaceId: string | undefined) => {
     const at = list.findIndex((workspace) => workspace.id === workspaceId)
     return at === -1 ? list.length : at
   }
-  const inOrder = [...(agents.data ?? [])].sort(
-    (a, b) => place(a.workspaceId) - place(b.workspaceId),
-  )
+  const inOrder = (agents.data ?? [])
+    .filter((agent) => canConfigureAgent(agent.id, household))
+    .sort((a, b) => place(a.workspaceId) - place(b.workspaceId))
 
   return (
     <Screen>

@@ -4,7 +4,7 @@ import { useEffect } from "react"
 import { ActivityIndicator, View } from "react-native"
 import { MAIN_CHATS_KEY, mainChatOf, mainChatsFrom } from "@/chat/chats"
 import { ChatScreen } from "@/chat/screen"
-import { useAgentState, useAgentSummary } from "@/lib/queries"
+import { keys, useAgentState, useAgentSummary } from "@/lib/queries"
 import { storage } from "@/lib/storage"
 import { useTheme } from "@/lib/theme"
 import { useSession } from "@/lib/use-session"
@@ -26,7 +26,7 @@ export default function MainChat() {
   const listed = mainChatOf(useAgentState(agentId).data?.chats)?.id
   const kept = known()[agentId]
   const asked = useQuery({
-    queryKey: ["agents", agentId, "main-chat"],
+    queryKey: keys.mainChat(agentId),
     queryFn: () => client.agent(agentId).mainChat(),
     staleTime: Number.POSITIVE_INFINITY,
     enabled: listed === undefined && kept === undefined,

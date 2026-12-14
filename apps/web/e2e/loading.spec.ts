@@ -69,7 +69,7 @@ test("choosing an agent moves the page before the server has answered", async ({
   await page.keyboard.press("Enter")
   await expect(page.getByRole("main").getByText("You said: Said to Juniper")).toBeVisible()
   const juniper = page.url()
-  await page.getByRole("button", { name: "New Janet", exact: true }).click()
+  await page.getByRole("button", { name: "New private Janet", exact: true }).click()
   await page.waitForURL((url) => /\/c\/\d+$/.test(url.pathname) && url.href !== juniper)
   await expect(composer(page)).toBeVisible()
 
@@ -261,7 +261,7 @@ test("a new agent has its row while it is made, and opens at its chat without th
   await page.route("**/api/agents", (route) =>
     route.request().method() === "GET" ? undefined : route.fallback(),
   )
-  const add = page.getByRole("button", { name: "New Janet", exact: true })
+  const add = page.getByRole("button", { name: "New private Janet", exact: true })
   await add.click()
   // Nothing has come back. The button is at work, and the agent's row is where it will be.
   await expect(add).toBeDisabled()
@@ -289,7 +289,7 @@ test("an agent that could not be made says why, where it was asked for", async (
       : route.fallback(),
   )
   const agents = page.getByRole("navigation", { name: "Janets" })
-  const add = page.getByRole("button", { name: "New Janet", exact: true })
+  const add = page.getByRole("button", { name: "New private Janet", exact: true })
   await add.click()
   await expect(agents.getByRole("alert")).toHaveText("An account can have at most 20 Janets")
   await expect(agents.getByLabel("Making a new Janet")).toHaveCount(0)

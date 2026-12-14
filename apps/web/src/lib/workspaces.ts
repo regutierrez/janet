@@ -1,7 +1,9 @@
 import type { PresenceLink } from "@do-computer/client"
 import {
   type AgentSummary,
+  isHouseholdAdmin,
   isPersonalWorkspace,
+  JANET_PRIME_ID,
   type Person,
   type Presence,
   type WorkspacesState,
@@ -10,10 +12,21 @@ import {
 import { queryOptions, useQuery } from "@tanstack/react-query"
 import { eq, useLiveQuery } from "@tanstack/react-db"
 import { atom, getDefaultStore, useAtomValue } from "jotai"
-import { createContext, useEffect, useMemo } from "react"
+import { createContext, useContext, useEffect, useMemo } from "react"
 import { client } from "./client.ts"
 import { agentsCollection, agentsKey } from "./collections.ts"
 import { queryClient } from "./query.ts"
+
+/** The agent on screen, for actions inside its pages. Lists check each agent separately. */
+export const AgentSetupContext = createContext(false)
+export const useCanConfigureAgent = () => useContext(AgentSetupContext)
+
+export function canSetUpPrime(
+  workspace: WorkspaceSummary,
+  agents: readonly AgentSummary[],
+): boolean {
+  return isHouseholdAdmin(workspace) && !agents.some((agent) => agent.id === JANET_PRIME_ID)
+}
 
 export const workspacesKey = ["workspaces"] as const
 export const invitationsKey = (workspaceId: string) =>

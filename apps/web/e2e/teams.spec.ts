@@ -1,6 +1,6 @@
 import type { Browser, Page } from "@playwright/test"
 import { expect, test } from "./fixtures.ts"
-import { card, composer, introduce, owner, signUp, workspaceMenu } from "./helpers.ts"
+import { card, composer, introduce, observeChat, owner, signUp, workspaceMenu } from "./helpers.ts"
 
 // The first account on the server is the owner's. Sign-up there is by invitation, so the second
 // person here can only get in by being asked to a team.
@@ -38,8 +38,8 @@ test.afterAll(async () => {
 })
 
 test("a team is started from the foot of the sidebar, with someone asked to join", async () => {
-  // With only his own agents there is nothing to tell apart: they are under no workspace's name.
-  await expect(sawyer.getByRole("heading", { name: "Janets" })).toBeVisible()
+  // The built-in Household does not replace ordinary teams.
+  await expect(sawyer.getByRole("button", { name: "New shared Janet", exact: true })).toBeVisible()
   await sawyer.getByRole("button", { name: "New team" }).click()
   await sawyer.getByLabel("Team name").fill("Tidewater")
   await sawyer.getByLabel("Who to invite").fill(maya.email)
@@ -106,7 +106,8 @@ test("an agent made in the team is everyone's, and an agent of one's own is not"
   agentId = chatPath.split("/")[2]!
   // The sidebar has it under its team, and his own agent under his own workspace.
   const sections = sawyer.getByRole("navigation", { name: "Janets" }).getByRole("region")
-  await expect(sections).toHaveCount(2)
+  await expect(sections).toHaveCount(3)
+  await expect(sections.getByRole("button", { name: "Household", exact: true })).toBeVisible()
   await expect(
     sawyer.getByRole("region", { name: "Tidewater" }).locator('a[aria-current="page"]'),
   ).toBeVisible()
@@ -120,10 +121,12 @@ test("an agent made in the team is everyone's, and an agent of one's own is not"
   expect((await her.request.get(`/api/agents/${personal.id}`)).status()).toBe(404)
   expect((await her.request.get(`/api/agents/${personal.id}/chats/1`)).status()).toBe(404)
 
+  const expectDisconnected = await observeChat(her, chatPath)
   // Moved to his own workspace the team's agent is his alone; moved back, it is everyone's again.
   const move = (page: Page, workspaceId: string) =>
     page.request.post(`/api/agents/${agentId}/move`, { data: { workspaceId } })
   expect((await move(sawyer, personal.workspaceId)).status()).toBe(200)
+  await expectDisconnected()
   expect((await her.request.get(`/api/agents/${agentId}`)).status()).toBe(404)
   expect((await move(sawyer, team)).status()).toBe(200)
   expect((await her.request.get(`/api/agents/${agentId}`)).status()).toBe(200)
@@ -267,12 +270,14 @@ test("a member cannot run the team, and loses its agents when removed", async ()
   ).toBe(403)
   expect((await her.request.delete(`/api/agents/${agentId}`)).status()).toBe(403)
 
+  const expectDisconnected = await observeChat(her, chatPath, true)
   await sawyer.goto(`/w/${team}/people`)
   await sawyer.getByRole("button", { name: "Remove" }).click()
   await sawyer.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click()
   await expect(sawyer.getByRole("heading", { name: "Members · 1" })).toBeVisible()
   expect((await her.request.get(`/api/agents/${agentId}`)).status()).toBe(404)
   expect((await her.request.get(`/api/agents/${agentId}/chats/1`)).status()).toBe(404)
+  await expectDisconnected()
   // Her own computer is still hers, and no longer serves the team's agent. The team's computer
   // stays with the team, out of her sight.
   expect(

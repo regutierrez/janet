@@ -130,6 +130,22 @@ async function machine(
 }
 
 describe("a machine of a workspace", () => {
+  it("keeps open machines off Prime until an admin grants access", async () => {
+    const db = await database()
+    const box = await machine(db, maya, "household")
+    const other = await agent(db, maya, "household")
+    await db.run(
+      "INSERT INTO dc_agents (id, owner_id, created_at, workspace_id) VALUES ('janet-prime', 'sawyer', 1, 'household')",
+    )
+    expect(await mayUse(db, "janet-prime", box.id)).toBe(false)
+    expect(await machinesOf(db, "janet-prime")).toEqual([])
+    expect((await agentsUsing(db, [box])).get(box.id)).toEqual([other])
+    await grant(db, box.id, "janet-prime", sawyer.id)
+    expect(await mayUse(db, "janet-prime", box.id)).toBe(true)
+    expect((await machinesOf(db, "janet-prime")).map((row) => row.id)).toEqual([box.id])
+    expect((await agentsUsing(db, [box])).get(box.id)).toEqual([other, "janet-prime"])
+  })
+
   it("serves every agent of its workspace while it is open, and nobody else's", async () => {
     const db = await database()
     const teamId = await team(db)

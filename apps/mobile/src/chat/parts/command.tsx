@@ -138,6 +138,7 @@ function Printing({ agentId, job }: { agentId: string; job: JobSummary }) {
   const theme = useTheme()
   const { client } = useSession()
   const queryClient = useQueryClient()
+  const { canConfigure } = useChatScope()
   const [stopping, setStopping] = useState(false)
   const text = usePrinted(agentId, job, true)
   const shown = useMemo(() => text.trimEnd().split("\n").slice(-SHOWN_LINES).join("\n"), [text])
@@ -173,16 +174,18 @@ function Printing({ agentId, job }: { agentId: string; job: JobSummary }) {
         Running on {job.computer} for <Elapsed since={job.startedAt} /> · the last lines it printed
       </Text>
       <Tail text={shown} label={`What ${command} is printing`} />
-      <Button
-        title="Stop"
-        kind="grey"
-        size="small"
-        destructive
-        busy={stopping}
-        accessibilityLabel={`Stop ${command}`}
-        onPress={() => void stop()}
-        style={{ alignSelf: "flex-end" }}
-      />
+      {canConfigure ? (
+        <Button
+          title="Stop"
+          kind="grey"
+          size="small"
+          destructive
+          busy={stopping}
+          accessibilityLabel={`Stop ${command}`}
+          onPress={() => void stop()}
+          style={{ alignSelf: "flex-end" }}
+        />
+      ) : null}
     </View>
   )
 }

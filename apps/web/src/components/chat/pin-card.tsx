@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router"
 import { useContext } from "react"
 import { Button } from "@/components/ui/button"
 import { usePinning, usePins } from "@/lib/pins"
-import { useListedAgent } from "@/lib/workspaces"
+import { useCanConfigureAgent, useListedAgent } from "@/lib/workspaces"
 import { AgentIdContext, OpenFileContext } from "./sent-file.tsx"
 
 /**
@@ -21,6 +21,7 @@ function CardOf({ agentId, part }: { agentId: string; part: ToolPart }) {
   const open = useContext(OpenFileContext)
   const name = useListedAgent(agentId)?.name ?? "Your Janet"
   const pins = usePins(agentId)
+  const canConfigure = useCanConfigureAgent()
   const { pin, unpin, pending, error } = usePinning(agentId)
   const now = pinStanding(then, pins)
   const title = pinTitle(now ?? then.pin, then.file)
@@ -45,15 +46,17 @@ function CardOf({ agentId, part }: { agentId: string; part: ToolPart }) {
       </span>
       <span className="flex shrink-0 items-center gap-1.5">
         {now === undefined ? (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={pending}
-            // Back as the agent pinned it, under the title it gave.
-            onClick={() => pin.mutate({ fileId: then.file.id, title: then.pin.title })}
-          >
-            Pin it again
-          </Button>
+          !canConfigure ? null : (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pending}
+              // Back as the agent pinned it, under the title it gave.
+              onClick={() => pin.mutate({ fileId: then.file.id, title: then.pin.title })}
+            >
+              Pin it again
+            </Button>
+          )
         ) : (
           <>
             {open === undefined ? (
@@ -75,14 +78,16 @@ function CardOf({ agentId, part }: { agentId: string; part: ToolPart }) {
                 Open
               </Button>
             )}
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={pending}
-              onClick={() => unpin.mutate(now.fileId)}
-            >
-              Unpin
-            </Button>
+            {canConfigure ? (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={pending}
+                onClick={() => unpin.mutate(now.fileId)}
+              >
+                Unpin
+              </Button>
+            ) : null}
           </>
         )}
       </span>

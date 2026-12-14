@@ -56,7 +56,7 @@ test("identity edits are saved and show up across the app", async ({ page }) => 
 test("a new agent is met as an egg, and hatches once", async ({ page }) => {
   await signIn(page)
   const first = page.url().match(/\/a\/([^/]+)/)![1]!
-  await page.getByRole("button", { name: "New Janet", exact: true }).click()
+  await page.getByRole("button", { name: "New private Janet", exact: true }).click()
   await expect(page).not.toHaveURL(new RegExp(`/a/${first}`))
   await page.waitForURL(/\/a\/[^/]+\/c\/\d+/)
   const agentId = page.url().match(/\/a\/([^/]+)/)![1]!
@@ -116,7 +116,7 @@ test("the creature in the agent's panel can be petted", async ({ page }) => {
 test("the app opens on the agent that was open last", async ({ page }) => {
   await signIn(page)
   const first = page.url()
-  await page.getByRole("button", { name: "New Janet", exact: true }).click()
+  await page.getByRole("button", { name: "New private Janet", exact: true }).click()
   await page.waitForURL((url) => /\/c\/\d+$/.test(url.pathname) && url.href !== first)
   const second = page.url()
   const id = second.match(/\/a\/([^/]+)/)![1]!
@@ -175,7 +175,7 @@ test("a creature that could not be drawn as the page opened is drawn once it can
 test("a second agent can be made, and deleted without touching the first", async ({ page }) => {
   await signIn(page)
   const first = page.url().match(/\/a\/([^/]+)/)![1]!
-  await page.getByRole("button", { name: "New Janet", exact: true }).click()
+  await page.getByRole("button", { name: "New private Janet", exact: true }).click()
   await expect(page).not.toHaveURL(new RegExp(`/a/${first}`))
   const second = page.url().match(/\/a\/([^/]+)/)![1]!
   await expect(page.getByText("It has no name yet")).toBeVisible()

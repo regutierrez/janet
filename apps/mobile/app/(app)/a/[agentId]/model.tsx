@@ -1,4 +1,9 @@
-import { nearestThinking, PAIRED_COMPUTER, type ThinkingLevel } from "@do-computer/protocol"
+import {
+  canManageCredentials,
+  nearestThinking,
+  PAIRED_COMPUTER,
+  type ThinkingLevel,
+} from "@do-computer/protocol"
 import { useQuery } from "@tanstack/react-query"
 import { Stack, useLocalSearchParams, useRouter } from "expo-router"
 import { useState } from "react"
@@ -95,7 +100,7 @@ export default function AgentModel() {
         )}
       </Section>
 
-      {workspace === undefined ? null : (
+      {workspace === undefined || !canManageCredentials(workspace) ? null : (
         <Section
           footer={`The models to choose from are those ${workspace.name} is signed in to, under Models in the workspace's settings.`}
         >

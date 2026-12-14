@@ -55,7 +55,8 @@ export function appStyleVariables(theme: Theme): Record<string, string> {
  */
 export const McpAppFrame = memo(function McpAppFrame({ part }: { part: ToolPart }) {
   const details = useMemo(() => readMcpApp(part.details), [part.details])
-  return details === undefined ? null : <FrameOf details={details} />
+  const { canConfigure } = useChatScope()
+  return !canConfigure || details === undefined ? null : <FrameOf details={details} />
 })
 
 function FrameOf({ details }: { details: McpAppDetails }) {

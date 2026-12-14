@@ -33,6 +33,28 @@ describe("client", () => {
     expect(error).toMatchObject({ status: 401, code: "unauthenticated", message: "Sign in first" })
   })
 
+  it("only asks to set up Prime on explicit creation in Household", async () => {
+    const bodies: unknown[] = []
+    const client = createClient({
+      baseUrl: "http://app",
+      fetch: async (input, init) => {
+        const request = new Request(input, init)
+        expect(request.method).toBe("POST")
+        expect(request.url).toBe("http://app/api/agents")
+        bodies.push(await request.json())
+        return Response.json({ agent: { id: "created" } }, { status: 201 })
+      },
+    })
+    await client.makeAgent()
+    await client.makeAgent("household")
+    await client.makeAgent("household", true)
+    expect(bodies).toEqual([
+      {},
+      { workspaceId: "household" },
+      { workspaceId: "household", prime: true },
+    ])
+  })
+
   it("sends JSON with credentials and any extra headers", async () => {
     let seen: Request | undefined
     const client = createClient({

@@ -2,6 +2,7 @@ import {
   type ApprovalDecision,
   type ApprovalRequest,
   type ApprovalsState,
+  canConfigureAgent,
   CARD_CODE,
 } from "@do-computer/protocol"
 import { ShieldCheckIcon } from "@phosphor-icons/react"
@@ -13,8 +14,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { client } from "@/lib/client"
 import { approvalsKey } from "@/lib/collections"
-import { useWorkspaceOfAgent } from "@/lib/workspaces"
 import { queryClient } from "@/lib/query"
+import { useWorkspaceOfAgent } from "@/lib/workspaces"
 
 function RequestCard({
   agentId,
@@ -124,7 +125,7 @@ function RequestCard({
           Allow once
         </Button>
         {/* Asked about every time, "always" changes nothing. */}
-        {request.onceOnly ? null : (
+        {request.onceOnly || !canConfigureAgent(agentId, team) ? null : (
           <Button
             size="sm"
             variant="outline"

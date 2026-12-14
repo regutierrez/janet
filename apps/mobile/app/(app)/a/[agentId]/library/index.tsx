@@ -77,7 +77,7 @@ export default function Library() {
   const fileMenu = (file: LibraryFile): MenuItem[] => [
     { title: "Open", icon: "doc", onPress: () => open(file) },
     // Pinned to the Janet this library was opened from, as the web pins from a file's own bar.
-    ...pinOf(file).menu,
+    ...(library.canConfigure ? pinOf(file).menu : []),
     { title: "Share…", icon: "share", onPress: () => actions.shareFile(file) },
     { title: "Rename", icon: "pencil", onPress: () => void actions.rename(file) },
     {
@@ -101,7 +101,7 @@ export default function Library() {
     { title: "Delete", icon: "trash", destructive: true, onPress: () => void actions.remove(file) },
   ]
   const fileSwipe = (file: LibraryFile): SwipeAction[] => [
-    ...pinOf(file).swipe,
+    ...(library.canConfigure ? pinOf(file).swipe : []),
     { title: "Share", icon: "share", color: "tint", onPress: () => actions.shareFile(file) },
     { title: "Rename", icon: "pencil", color: "grey", onPress: () => void actions.rename(file) },
     { title: "Delete", icon: "trash", color: "red", onPress: () => void actions.remove(file) },

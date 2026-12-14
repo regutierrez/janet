@@ -1,9 +1,11 @@
-import type {
-  Invitation,
-  SentInvitation,
-  WorkspaceMember,
-  WorkspaceRole,
-  WorkspaceSummary,
+import {
+  HOUSEHOLD_WORKSPACE_ID,
+  type Invitation,
+  JANET_PRIME_NAME,
+  type SentInvitation,
+  type WorkspaceMember,
+  type WorkspaceRole,
+  type WorkspaceSummary,
 } from "@do-computer/protocol"
 import { EnvelopeSimpleIcon, GithubLogoIcon, PlusIcon } from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
@@ -89,7 +91,7 @@ function Name({ workspace, editable }: { workspace: WorkspaceSummary; editable: 
   const [name, setName] = useState<string>()
   const [error, change] = useChange()
   const [doing, run] = useDoing<"save">()
-  if (name === undefined) {
+  if (!editable || name === undefined) {
     return (
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <h1 className="truncate text-2xl font-semibold tracking-tight">{workspace.name}</h1>
@@ -384,6 +386,7 @@ export function TeamSettings({ workspace }: { workspace: WorkspaceSummary }) {
   const navigate = useNavigate()
   const { me } = useRouteContext({ from: "/_app" })
   const admin = workspace.role !== "member"
+  const household = workspace.id === HOUSEHOLD_WORKSPACE_ID
   const [inviting, setInviting] = useState(false)
   const [error, change] = useChange()
   const [doing, run] = useDoing<"delete">()
@@ -399,7 +402,7 @@ export function TeamSettings({ workspace }: { workspace: WorkspaceSummary }) {
       <div>
         <header className="flex items-center gap-4">
           <WorkspaceTile workspace={workspace} className="size-12" />
-          <Name workspace={workspace} editable={admin} />
+          <Name workspace={workspace} editable={admin && !household} />
           {admin ? (
             <Button onClick={() => setInviting(true)}>
               <PlusIcon /> Invite people
@@ -451,12 +454,14 @@ export function TeamSettings({ workspace }: { workspace: WorkspaceSummary }) {
           <b className="font-medium text-foreground">Members</b> use every Janet here, start chats,
           read each other's, and make new Janets.{" "}
           <b className="font-medium text-foreground">Admins</b> also invite and remove people,
-          rename the team, and move or delete its Janets. The{" "}
-          <b className="font-medium text-foreground">owner</b> also decides who is an admin, and can
-          hand the team on or delete it.
+          {household
+            ? ` set up ${JANET_PRIME_NAME}, and move or delete other Janets.`
+            : " rename the team, and move or delete its Janets."}{" "}
+          The <b className="font-medium text-foreground">owner</b> also decides who is an admin, and
+          can {household ? "transfer ownership." : "hand the team on or delete it."}
         </p>
 
-        {workspace.role === "owner" ? (
+        {!household && workspace.role === "owner" ? (
           <>
             <h2 className={heading}>Delete</h2>
             <p className="mb-3 text-sm text-muted-foreground">

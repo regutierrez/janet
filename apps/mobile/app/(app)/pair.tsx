@@ -1,4 +1,9 @@
-import { personalWorkspaceId } from "@do-computer/protocol"
+import {
+  canConfigureAgent,
+  HOUSEHOLD_WORKSPACE_ID,
+  JANET_PRIME_ID,
+  personalWorkspaceId,
+} from "@do-computer/protocol"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Stack, useLocalSearchParams, useRouter } from "expo-router"
 import { type ReactNode, useEffect, useState } from "react"
@@ -66,6 +71,7 @@ export default function Pair() {
   })
   const agents = useAgents()
   const workspaces = useWorkspaces().data?.workspaces ?? []
+  const household = workspaces.find((workspace) => workspace.id === HOUSEHOLD_WORKSPACE_ID)
   const teams = workspaces.filter((workspace) => workspace.kind === "team")
   const own = workspaces.find((workspace) => workspace.kind === "personal")
   /** Whose it is to be. Undefined: the person's own. */
@@ -73,13 +79,15 @@ export default function Pair() {
   const [chosen, setChosen] = useState<readonly string[]>()
   // One's own computer can serve any agent one can use; a team's serves the team's agents.
   const offered = (agents.data ?? []).filter(
-    (agent) => teamId === undefined || agent.workspaceId === teamId,
+    (agent) =>
+      canConfigureAgent(agent.id, household) &&
+      (teamId === undefined || agent.workspaceId === teamId),
   )
   useEffect(() => {
-    // With one agent there is nothing to choose between, so it is chosen.
+    // Prime always needs an explicit choice, even if it is the only Janet.
     const only = agents.data?.[0]
     if (chosen === undefined && agents.data !== undefined) {
-      setChosen(agents.data.length === 1 && only !== undefined ? [only.id] : [])
+      setChosen(agents.data.length === 1 && only && only.id !== JANET_PRIME_ID ? [only.id] : [])
     }
   }, [agents.data, chosen])
   const agentIds = (chosen ?? []).filter((id) => offered.some((agent) => agent.id === id))

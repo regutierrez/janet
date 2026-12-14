@@ -3,7 +3,7 @@ import { CALLER_HEADER, DEPLOYMENT_MODEL_ACCESS, encodeCaller } from "@do-comput
 import type { ModelOption, ModelProvidersState } from "@do-computer/protocol"
 import { fail } from "./agents.ts"
 import type { SessionUser } from "./auth.ts"
-import { roleIn } from "./teams.ts"
+import { mayManageCredentials, roleIn } from "./teams.ts"
 import { vouchedFor } from "./waitlist.ts"
 
 /** Call the actor that keeps a workspace's sign-ins. The path is relative to it. */
@@ -61,23 +61,26 @@ async function inWorkspace(
   user: SessionUser,
   workspaceId: string,
   handle: (role: NonNullable<Awaited<ReturnType<typeof roleIn>>>) => Promise<Response>,
+  readOnly = false,
 ): Promise<Response> {
   if (workspaceId === DEPLOYMENT_MODEL_ACCESS) {
     return isDeploymentAdmin(user) ? handle("owner") : fail(404, "Team not found")
   }
   const role = await roleIn(getPlatform().db, user.id, workspaceId)
   if (role === undefined) return fail(404, "Team not found")
+  if (!readOnly && !mayManageCredentials(workspaceId, role)) {
+    return fail(403, "Only a Household admin can manage shared model sign-ins.")
+  }
   return handle(role)
 }
 
 /** The model providers there are, and which of them the workspace is signed in to. */
 export function listModelProviders(user: SessionUser, workspaceId: string): Promise<Response> {
-  return inWorkspace(user, workspaceId, () => callModelAccess(workspaceId, "/providers"))
+  return inWorkspace(user, workspaceId, () => callModelAccess(workspaceId, "/providers"), true)
 }
 
 /**
- * Start signing a workspace in to a model provider. Anyone in it can: what they sign in with is
- * theirs to share, and from then on every agent of the workspace can run on it.
+ * Sign a workspace in to a model provider. Every agent of the workspace can run on it.
  */
 export function startModelLogin(
   user: SessionUser,

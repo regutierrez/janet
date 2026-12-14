@@ -1,5 +1,8 @@
 import {
   type AgentSummary,
+  canConfigureAgent,
+  HOUSEHOLD_WORKSPACE_ID,
+  newAgentLabel,
   type Person,
   personalWorkspaceId,
   type WorkspaceSummary,
@@ -15,6 +18,7 @@ import { keys, useAgents, useMe, useSeenHere, useWorkspaces } from "@/lib/querie
 import { storage } from "@/lib/storage"
 import { useTheme } from "@/lib/theme"
 import { useSession } from "@/lib/use-session"
+import { SetUpPrime } from "@/settings/team"
 import {
   Button,
   Empty,
@@ -103,6 +107,7 @@ export default function Agents() {
   const meId = me.data?.user.id ?? ""
   const all = workspaces.data?.workspaces ?? []
   const teams = all.some((workspace) => workspace.kind === "team")
+  const household = all.find((workspace) => workspace.id === HOUSEHOLD_WORKSPACE_ID)
   const people = useMemo(() => {
     const map = new Map<string, Person>()
     for (const workspace of all) for (const member of workspace.members) map.set(member.id, member)
@@ -159,10 +164,10 @@ export default function Agents() {
   const create: MenuItem[] = [
     teams
       ? {
-          title: "New Janet in",
+          title: household ? "New Janet" : "New Janet in",
           inline: true,
           children: all.map((workspace) => ({
-            title: workspace.kind === "team" ? workspace.name : "Personal",
+            title: newAgentLabel(workspace, household !== undefined) ?? workspace.name,
             icon: workspace.kind === "team" ? "people" : "person",
             onPress: () => void newAgent(workspace),
           })),
@@ -182,6 +187,7 @@ export default function Agents() {
     <AgentRow
       key={agent.id}
       agent={agent}
+      canConfigure={canConfigureAgent(agent.id, household)}
       handle={handle}
       meId={meId}
       people={people}
@@ -212,7 +218,8 @@ export default function Agents() {
     )
   }
 
-  const empty = agents.data !== undefined && agents.data.length === 0
+  // Even before the first Janet, show the private and shared creation choices.
+  const empty = agents.data?.length === 0 && household === undefined
   return (
     <Screen
       page
@@ -309,6 +316,7 @@ export default function Agents() {
       ) : (
         all.map((workspace) => {
           const mine = agentsIn(workspace.id)
+          const creationLabel = newAgentLabel(workspace, household !== undefined)
           if (wanted !== "" && mine.length === 0) return null
           const shut = folded.includes(workspace.id) && wanted === ""
           const present = (here[workspace.id] ?? [])
@@ -328,7 +336,7 @@ export default function Agents() {
                 present={present}
                 news={shut && mine.some((agent) => isUnread(agent, meId, seenHere[agent.id]))}
                 faces={shut ? mine.slice(0, 3) : []}
-                onNew={() => void newAgent(workspace)}
+                onNew={creationLabel ? undefined : () => void newAgent(workspace)}
                 making={making === workspace.id}
                 editing={arranging}
                 onLatest={
@@ -340,7 +348,22 @@ export default function Agents() {
                       }
                 }
               />
-              {shut ? null : mine.length === 0 ? (
+              {shut || arranging || wanted !== "" || !creationLabel ? null : (
+                <View style={{ alignItems: "flex-start" }}>
+                  <Button
+                    title={creationLabel}
+                    kind="plain"
+                    size="medium"
+                    icon="plus"
+                    busy={making === workspace.id}
+                    onPress={() => void newAgent(workspace)}
+                  />
+                  {workspace.id === HOUSEHOLD_WORKSPACE_ID ? (
+                    <SetUpPrime workspace={workspace} agents={agents.data} />
+                  ) : null}
+                </View>
+              )}
+              {shut ? null : mine.length === 0 && !creationLabel ? (
                 <Text
                   variant="subhead"
                   tone="ink2"
@@ -428,7 +451,7 @@ function WorkspaceHeader({
   present: Person[]
   news: boolean
   faces: AgentSummary[]
-  onNew: () => void
+  onNew: (() => void) | undefined
   making: boolean
   /** The list is in edit mode: what the heading offers is what can be done to its order. */
   editing: boolean
@@ -512,19 +535,21 @@ function WorkspaceHeader({
           >
             <Icon name="more" size={20} color={theme.ink2} weight="medium" />
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={team ? `New Janet in ${name}` : "New Janet"}
-            hitSlop={8}
-            onPress={onNew}
-            disabled={making}
-          >
-            {making ? (
-              <ActivityIndicator />
-            ) : (
-              <Icon name="plus" size={20} color={theme.ink2} weight="medium" />
-            )}
-          </Pressable>
+          {onNew !== undefined ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={team ? `New Janet in ${name}` : "New Janet"}
+              hitSlop={8}
+              onPress={onNew}
+              disabled={making}
+            >
+              {making ? (
+                <ActivityIndicator />
+              ) : (
+                <Icon name="plus" size={20} color={theme.ink2} weight="medium" />
+              )}
+            </Pressable>
+          ) : null}
         </>
       )}
     </View>
@@ -555,6 +580,7 @@ function SortByLatest({ onPress, name }: { onPress: (() => void) | undefined; na
 
 function AgentRow({
   agent,
+  canConfigure,
   handle,
   meId,
   people,
@@ -563,6 +589,7 @@ function AgentRow({
   with: together,
 }: {
   agent: AgentSummary
+  canConfigure: boolean
   /** In edit mode, what the row is dragged by. A row in edit mode is not opened. */
   handle: ReactNode
   meId: string
@@ -682,37 +709,31 @@ function AgentRow({
   // A hold on the row is the system's context menu, with everything of the agent in it.
   const items: MenuItem[] = [
     { title: "Library", icon: "folder", onPress: () => router.push(`${base}/library`) },
-    { title: "Automations", icon: "clock", onPress: () => router.push(`${base}/automations`) },
-    ...(agent.hatched
-      ? [
-          {
-            title: "Wardrobe",
-            icon: "hanger",
-            onPress: () => router.push(`${base}/wardrobe`),
-          } as const,
-        ]
-      : []),
-    {
-      title: "More",
-      inline: true,
-      children: [
-        ...(unread
-          ? [
-              {
-                title: "Mark as read",
-                icon: "mail",
-                onPress: () =>
-                  void client
-                    .agent(agent.id)
-                    .seen()
-                    .catch(() => {}),
-              } as const,
-            ]
-          : []),
-        { title: "Settings", icon: "slider", onPress: () => router.push(`${base}/info`) },
-      ],
-    },
   ]
+  if (canConfigure) {
+    items.push({
+      title: "Automations",
+      icon: "clock",
+      onPress: () => router.push(`${base}/automations`),
+    })
+    if (agent.hatched) {
+      items.push({
+        title: "Wardrobe",
+        icon: "hanger",
+        onPress: () => router.push(`${base}/wardrobe`),
+      })
+    }
+  }
+  if (unread) {
+    items.push({
+      title: "Mark as read",
+      icon: "mail",
+      onPress: () => void client.agent(agent.id).seen().catch(() => {}),
+    })
+  }
+  if (canConfigure) {
+    items.push({ title: "Settings", icon: "slider", onPress: () => router.push(`${base}/info`) })
+  }
   return (
     // The handle is beside the row and not in it, so that a finger on it is never a press of
     // the row. The row is laid out the same way in and out of edit mode, so that going into it

@@ -4,7 +4,13 @@ import type {
   ComputerRequest,
   ComputerSummary,
 } from "@do-computer/protocol"
-import { isPersonalWorkspace, PAIRED_COMPUTER } from "@do-computer/protocol"
+import {
+  HOUSEHOLD_WORKSPACE_ID,
+  isPersonalWorkspace,
+  JANET_PRIME_ID,
+  JANET_PRIME_NAME,
+  PAIRED_COMPUTER,
+} from "@do-computer/protocol"
 import { useQuery } from "@tanstack/react-query"
 import * as Clipboard from "expo-clipboard"
 import { useMemo, useState } from "react"
@@ -37,6 +43,13 @@ export const isMachine = (computer: ComputerSummary) => computer.kind !== PAIRED
  */
 export const isChosen = (computer: ComputerSummary) =>
   isMachine(computer) ? computer.shareable && computer.access === "chosen" : true
+
+/** Even an open Household machine needs an explicit grant for Prime. */
+export const householdMachine = (computer: ComputerSummary) =>
+  isMachine(computer) && computer.shareable && computer.workspaceId === HOUSEHOLD_WORKSPACE_ID
+
+export const HOUSEHOLD_MACHINE_NOTE =
+  `Household Janets can use this machine. An admin must connect ${JANET_PRIME_NAME} separately.`
 
 /**
  * The computers the person can see. `every` asks again that often: the computers page does, as
@@ -84,11 +97,14 @@ export function useAgentsById(): ReadonlyMap<string, AgentSummary> {
 export function connectable(
   computer: ComputerSummary,
   agents: ReadonlyMap<string, AgentSummary>,
+  managesPrime: boolean,
 ): AgentSummary[] {
-  if (!isChosen(computer)) return []
+  const chosen = isChosen(computer)
+  if (!chosen && !householdMachine(computer)) return []
   const personal = isPersonalWorkspace(computer.workspaceId)
   return [...agents.values()].filter(
     (agent) =>
+      (agent.id === JANET_PRIME_ID ? managesPrime : chosen) &&
       !computer.agentIds.includes(agent.id) &&
       ((personal && !isMachine(computer)) || agent.workspaceId === computer.workspaceId),
   )

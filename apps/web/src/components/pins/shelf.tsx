@@ -18,6 +18,7 @@ import { formatWhen, kindOf, shownAt } from "@/lib/library"
 import { usePinning, usePins } from "@/lib/pins"
 import { cn } from "@/lib/utils"
 import { useThemedFrame } from "@/lib/visual-theme"
+import { useCanConfigureAgent } from "@/lib/workspaces"
 
 /** How long a pin says that it has just changed. */
 const FRESH_MS = 4_000
@@ -156,6 +157,7 @@ function Unpin({
   onUnpin: () => void
   className?: string
 }) {
+  if (!useCanConfigureAgent()) return null
   return (
     <button
       type="button"

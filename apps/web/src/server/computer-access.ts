@@ -1,6 +1,7 @@
 import type { AgentComputer } from "@do-computer/agent"
 import {
   isPersonalWorkspace,
+  JANET_PRIME_ID,
   PAIRED_COMPUTER,
   type Person,
   personalWorkspaceId,
@@ -191,7 +192,12 @@ export async function agentsUsing(
         rows.map((row) => row.id),
       )
     }
-    chosen.set(computer.id, inWorkspace.get(computer.workspace_id)!)
+    const available = inWorkspace.get(computer.workspace_id)
+    if (!available) throw new Error("Missing workspace for " + computer.id)
+    // Prime needs an explicit grant even when a member opens a machine to everyone else.
+    const agents = available.filter((id) => id !== JANET_PRIME_ID)
+    if (chosen.get(computer.id)?.includes(JANET_PRIME_ID)) agents.push(JANET_PRIME_ID)
+    chosen.set(computer.id, agents)
   }
   return chosen
 }
@@ -203,11 +209,13 @@ export async function computersOfAgent(db: AppDatabase, agentId: string): Promis
   const rows = await db.all<ComputerRow>(
     `SELECT * FROM dc_computers
       WHERE id IN (SELECT computer_id FROM dc_computer_grants WHERE agent_id = ?)
-         OR (workspace_id = ? AND access = 'open' AND kind != ?)
+         OR (workspace_id = ? AND access = 'open' AND kind != ? AND ? != ?)
       ORDER BY created_at`,
     agentId,
     workspaceId,
     PAIRED_COMPUTER,
+    agentId,
+    JANET_PRIME_ID,
   )
   const usable: ComputerRow[] = []
   for (const row of rows) {
@@ -393,7 +401,7 @@ export async function mayUse(
   const computer = await db.get<ComputerRow>("SELECT * FROM dc_computers WHERE id = ?", computerId)
   const workspaceId = await workspaceOfAgent(db, agentId)
   if (computer === undefined || workspaceId === undefined) return false
-  if (openTo(computer, workspaceId)) return true
+  if (agentId !== JANET_PRIME_ID && openTo(computer, workspaceId)) return true
   const granted = await db.get<{ agent_id: string }>(
     "SELECT agent_id FROM dc_computer_grants WHERE computer_id = ? AND agent_id = ?",
     computerId,

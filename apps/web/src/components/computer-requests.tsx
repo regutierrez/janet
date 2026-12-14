@@ -1,6 +1,8 @@
 import {
   type AgentSummary,
+  canConfigureAgent,
   type ComputerRequest,
+  HOUSEHOLD_WORKSPACE_ID,
   isPersonalWorkspace,
 } from "@do-computer/protocol"
 import { DesktopIcon } from "@phosphor-icons/react"
@@ -40,6 +42,7 @@ export function ComputerRequestCard({
   const team = useWorkspace(
     isPersonalWorkspace(request.computer.workspaceId) ? undefined : request.computer.workspaceId,
   )
+  const canApprove = canConfigureAgent(request.agentId, useWorkspace(HOUSEHOLD_WORKSPACE_ID))
   const answer = useMutation({
     mutationFn: (approve: boolean) => client.answerComputerRequest(request.id, approve),
     // Prefix of the list of computers too, which gains an agent when the answer is yes.
@@ -66,9 +69,11 @@ export function ComputerRequestCard({
       ) : null}
       {request.canAnswer ? (
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" disabled={answer.isPending} onClick={() => answer.mutate(true)}>
-            Allow
-          </Button>
+          {canApprove ? (
+            <Button size="sm" disabled={answer.isPending} onClick={() => answer.mutate(true)}>
+              Allow
+            </Button>
+          ) : null}
           <Button
             size="sm"
             variant="ghost"
@@ -78,11 +83,13 @@ export function ComputerRequestCard({
             Don’t allow
           </Button>
           <span className="ml-auto self-center text-xs text-muted-foreground">
-            {team !== undefined
-              ? `Anyone in ${team.name} can answer`
-              : request.computer.readOnly
-                ? "It will be able to read files there"
-                : "It will be able to run commands and change files there"}
+            {!canApprove
+              ? "Only Household admins can connect Janet Prime"
+              : team !== undefined
+                ? `Anyone in ${team.name} can answer`
+                : request.computer.readOnly
+                  ? "It will be able to read files there"
+                  : "It will be able to run commands and change files there"}
           </span>
         </div>
       ) : (

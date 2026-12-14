@@ -344,6 +344,10 @@ export function createLibraryActor(host: ActorHost): Actor {
           const response = await store.site(root, segments.slice(1).join("/"), request)
           return response ?? json({ error: "Not found" }, 404)
         }
+        if (segments[0] === "reauthorize" && request.method === "POST") {
+          for (const socket of host.sockets()) socket.close(4001, "Workspace access changed")
+          return json({ ok: true })
+        }
         if (segments[0] === "events" && request.method === "GET") return events()
         if (segments[0] === "rpc") return await rpc(request, segments.slice(1))
         if (segments[0] === "destroy" && request.method === "POST") {

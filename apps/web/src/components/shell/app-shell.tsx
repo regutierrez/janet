@@ -1,6 +1,7 @@
 import {
   type AgentSummary,
   avatarLook,
+  canConfigureAgent,
   personalWorkspaceId,
   type WorkspaceSummary,
 } from "@do-computer/protocol"
@@ -24,7 +25,7 @@ import { useMedia } from "@/lib/use-wide"
 import { accentChanged } from "@/lib/visual-theme"
 import { useAgentOrder } from "@/lib/agent-order"
 import { useFeed, useMarkSeen } from "@/lib/latest"
-import { useListedAgent, usePresence, useWorkspaces } from "@/lib/workspaces"
+import { AgentSetupContext, useListedAgent, usePresence, useWorkspaces } from "@/lib/workspaces"
 import { DoodsButton } from "./agent-list.tsx"
 import { AgentStrip, type AgentTab } from "./agent-strip.tsx"
 import { ResizeHandle } from "./resize-handle.tsx"
@@ -291,7 +292,11 @@ export function AppShell({
             onShowSidebar={beside ? undefined : () => pulled.settle(true)}
           />
         )}
-        <div className="relative min-h-0 flex-1">{children}</div>
+        <div className="relative min-h-0 flex-1">
+          <AgentSetupContext value={agentId !== undefined && canConfigureAgent(agentId, workspace)}>
+            {children}
+          </AgentSetupContext>
+        </div>
         {/*
           Under the open sidebar the page is set back, and a touch on it shuts the sidebar.
         */}

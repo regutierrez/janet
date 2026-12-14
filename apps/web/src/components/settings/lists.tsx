@@ -1,5 +1,13 @@
-import type { AgentSummary, InvitationPreview, WorkspaceSummary } from "@do-computer/protocol"
-import { CaretRightIcon, PlusIcon } from "@phosphor-icons/react"
+import {
+  type AgentSummary,
+  canConfigureAgent,
+  HOUSEHOLD_WORKSPACE_ID,
+  type InvitationPreview,
+  JANET_PRIME_NAME,
+  newAgentLabel,
+  type WorkspaceSummary,
+} from "@do-computer/protocol"
+import { CaretRightIcon, PlusIcon, SparkleIcon } from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { type ReactNode, useState } from "react"
@@ -13,6 +21,7 @@ import { client } from "@/lib/client"
 import { computersKey, modelsKey } from "@/lib/collections"
 import { useNewAgent } from "@/lib/new-agent"
 import { useSettings } from "@/lib/settings"
+import { canSetUpPrime } from "@/lib/workspaces"
 
 const count = (many: number, one: string, more: string) => `${many} ${many === 1 ? one : more}`
 
@@ -54,19 +63,22 @@ const groupHeading = "text-[0.8125rem] font-medium text-muted-foreground"
 /** A workspace's agents, and the way to make another there. */
 function AgentsOf({
   workspace,
+  creationLabel,
   agents,
   about,
 }: {
   workspace: WorkspaceSummary
+  creationLabel: string | undefined
   agents: readonly AgentSummary[]
   about: (agent: AgentSummary) => string
 }) {
   const { open } = useSettings()
-  const { create, making, error } = useNewAgent(workspace.id)
+  const { create, making, makingPrime, error } = useNewAgent(workspace.id)
   const heading = `agents-of-${workspace.id}`
+  const configurable = agents.filter((agent) => canConfigureAgent(agent.id, workspace))
   return (
     <section aria-labelledby={heading} className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-3 px-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1.5">
         <h3 id={heading} className={groupHeading}>
           {workspace.name}
         </h3>
@@ -74,24 +86,40 @@ function AgentsOf({
           variant="ghost"
           size="xs"
           disabled={making}
-          aria-busy={making}
-          aria-label={`New Janet in ${workspace.name}`}
+          aria-busy={making && !makingPrime}
+          aria-label={creationLabel ?? `New Janet in ${workspace.name}`}
           className="text-muted-foreground"
           onClick={() => void create()}
         >
-          {making ? <Spinner /> : <PlusIcon />} New Janet
+          {making && !makingPrime ? <Spinner /> : <PlusIcon />} {creationLabel ?? "New Janet"}
         </Button>
       </div>
+      {canSetUpPrime(workspace, agents) ? (
+        <Button
+          variant="ghost"
+          size="xs"
+          className="self-start text-muted-foreground"
+          disabled={making}
+          aria-busy={makingPrime}
+          onClick={() => void create(true)}
+        >
+          {makingPrime ? <Spinner /> : <SparkleIcon />} Set up {JANET_PRIME_NAME}
+        </Button>
+      ) : null}
       {error === undefined ? null : (
         <p role="alert" className="px-1.5 text-sm text-destructive">
           {error}
         </p>
       )}
-      {agents.length === 0 ? (
-        <p className="px-1.5 text-sm text-muted-foreground">No Janets here yet.</p>
+      {configurable.length === 0 ? (
+        <p className="px-1.5 text-sm text-muted-foreground">
+          {agents.length === 0
+            ? "No Janets here yet."
+            : `Only Household admins can change ${JANET_PRIME_NAME}’s settings.`}
+        </p>
       ) : (
         <ul>
-          {agents.map((agent) => (
+          {configurable.map((agent) => (
             <Row
               key={agent.id}
               mark={<AgentFace agent={agent} className="size-8" still />}
@@ -140,6 +168,7 @@ export function AgentsList({
       " · ",
     )
   }
+  const hasHousehold = workspaces.some((entry) => entry.id === HOUSEHOLD_WORKSPACE_ID)
   const inOrder = [...workspaces].sort(
     (a, b) => Number(b.id === current) - Number(a.id === current),
   )
@@ -156,6 +185,7 @@ export function AgentsList({
         <AgentsOf
           key={workspace.id}
           workspace={workspace}
+          creationLabel={newAgentLabel(workspace, hasHousehold)}
           agents={agents.filter((agent) => agent.workspaceId === workspace.id)}
           about={about}
         />

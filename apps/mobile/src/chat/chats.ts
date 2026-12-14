@@ -156,6 +156,7 @@ export function withSending(
   state: ChatState,
   sending: readonly Sending[],
   now: number,
+  expectReply = true,
 ): { state: ChatState; left: readonly Sending[]; undelivered: readonly string[] } {
   // What the server itself has lined up for the agent's next turn was written by nobody here.
   const waiting: ChatMessage[] = state.queued
@@ -200,8 +201,8 @@ export function withSending(
   }))
   const ahead = [...waiting, ...sent]
   return {
-    // What was just said is about to be answered: the agent is shown at it from now.
-    state: { ...state, messages: [...state.messages, ...ahead], busy: true },
+    // A message to the household may be for the people alone. Wait for the server there.
+    state: { ...state, messages: [...state.messages, ...ahead], busy: state.busy || expectReply },
     left: kept,
     undelivered: ahead.map((message) => message.id),
   }

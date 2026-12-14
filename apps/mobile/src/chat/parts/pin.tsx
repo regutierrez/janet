@@ -14,7 +14,7 @@ import { Card, ChipIcon, useChatScope } from "./shared"
  */
 export const PinCard = memo(function PinCard({ part }: { part: ToolPart }) {
   const then = pinned(part)
-  const { agentId } = useChatScope()
+  const { agentId, canConfigure } = useChatScope()
   const router = useRouter()
   const theme = useTheme()
   const { name, pins, pending, pin, unpin } = usePinning(agentId)
@@ -41,7 +41,7 @@ export const PinCard = memo(function PinCard({ part }: { part: ToolPart }) {
           </Text>
         </View>
       </View>
-      {now === undefined ? (
+      {now === undefined && !canConfigure ? null : now === undefined ? (
         <Button
           title="Pin it again"
           icon="pin"
@@ -65,15 +65,17 @@ export const PinCard = memo(function PinCard({ part }: { part: ToolPart }) {
               router.push(`/a/${agentId}/library/${now.fileId}`)
             }}
           />
-          <Button
-            title="Unpin"
-            icon="pinSlash"
-            kind="line"
-            size="small"
-            disabled={pending}
-            accessibilityLabel={`Unpin ${title}`}
-            onPress={() => unpin(now.fileId)}
-          />
+          {canConfigure ? (
+            <Button
+              title="Unpin"
+              icon="pinSlash"
+              kind="line"
+              size="small"
+              disabled={pending}
+              accessibilityLabel={`Unpin ${title}`}
+              onPress={() => unpin(now.fileId)}
+            />
+          ) : null}
         </View>
       )}
     </Card>

@@ -4,7 +4,7 @@ import { fail } from "./agents.ts"
 import type { SessionUser } from "./auth.ts"
 import type { SecretKind } from "@do-computer/protocol"
 import { hasSaved } from "./passwords-directory.ts"
-import { roleIn } from "./teams.ts"
+import { mayManageCredentials, roleIn } from "./teams.ts"
 
 /**
  * Saved logins: what a workspace keeps for its Janets to sign in to websites with. They are
@@ -49,7 +49,11 @@ async function inVault(
 ): Promise<Response> {
   const { db, config } = getPlatform()
   const role = await roleIn(db, user.id, workspaceId)
-  if (role === undefined || !(await hasSaved(db, config, workspaceId, kind))) {
+  if (
+    role === undefined ||
+    !mayManageCredentials(workspaceId, role) ||
+    !(await hasSaved(db, config, workspaceId, kind))
+  ) {
     return fail(404, "Not found")
   }
   return handle()
@@ -60,7 +64,7 @@ export function listSavedLogins(user: SessionUser, workspaceId: string): Promise
   return inVault(user, workspaceId, () => callVault(workspaceId, "/passwords"))
 }
 
-/** Save a login. Anyone in the workspace can: it is then the workspace's, for all its Janets. */
+/** Save a login for all the workspace's Janets. */
 export function saveLogin(
   user: SessionUser,
   request: Request,

@@ -12,6 +12,7 @@ import {
   type ComputerRequest,
   type ComputerSummary,
   type ConfirmPairingRequest,
+  JANET_PRIME_ID,
   PAIRED_COMPUTER,
   personalWorkspaceId,
 } from "@do-computer/protocol"
@@ -48,7 +49,7 @@ import {
 } from "./computer-access.ts"
 import { unsharedKinds } from "./sandbox.ts"
 import { defaultComputerFor, deploymentComputers } from "./settings.ts"
-import { agentAccess, roleIn } from "./teams.ts"
+import { agentAccess, mayConfigureAgent, PRIME_ADMIN_REQUIRED, roleIn } from "./teams.ts"
 
 const PAIRING_TTL_MS = 10 * 60_000
 /**
@@ -512,7 +513,16 @@ export async function provideFor(agentId: string, workspaceId: string, by: strin
       PAIRED_COMPUTER,
     )
     if ((count?.n ?? 0) < MAX_MACHINES_PER_WORKSPACE) {
-      await insertMachine({ workspaceId, by, kind, name: "computer", access: "open" })
+      // An admin setting up Prime grants its default machine only to Prime.
+      const prime = agentId === JANET_PRIME_ID
+      const machine = await insertMachine({
+        workspaceId,
+        by,
+        kind,
+        name: "computer",
+        access: prime ? "chosen" : "open",
+      })
+      if (prime) await grant(db, machine.id, agentId, by)
     }
   }
   await tellMachines(agentId)
@@ -594,9 +604,13 @@ async function setAccess(row: ComputerRow, access: unknown, by: string): Promise
     for (const agentId of using) await grant(db, row.id, agentId, by)
   }
   await db.run("UPDATE dc_computers SET access = ? WHERE id = ?", access, row.id)
-  // Open to all, nobody is on it for having been chosen.
+  // Prime is the only agent that still needs an explicit grant when a machine is open.
   if (access === "open") {
-    await db.run("DELETE FROM dc_computer_grants WHERE computer_id = ?", row.id)
+    await db.run(
+      "DELETE FROM dc_computer_grants WHERE computer_id = ? AND agent_id != ?",
+      row.id,
+      JANET_PRIME_ID,
+    )
   }
   await tellWorkspace(row.workspace_id)
   return json({ ok: true })
@@ -673,6 +687,7 @@ export async function confirmPairing(user: SessionUser, request: Request): Promi
   for (const agentId of agentIds) {
     const agent = await agentAccess(db, user.id, agentId)
     if (agent === undefined) return fail(404, "Janet not found")
+    if (!mayConfigureAgent(agent)) return fail(403, PRIME_ADMIN_REQUIRED)
     if (!(await fits(db, computer, agent.workspaceId))) {
       return fail(409, "A team's computer can only be connected to that team's Janets.")
     }
@@ -886,7 +901,13 @@ export async function patchComputer(
     workspaceId?: unknown
     access?: unknown
   }
-  if (input.access !== undefined) return setAccess(row, input.access, user.id)
+  if (input.access !== undefined) {
+    if (await isGranted(db, computerId, JANET_PRIME_ID)) {
+      const prime = await agentAccess(db, user.id, JANET_PRIME_ID)
+      if (!prime || !mayConfigureAgent(prime)) return fail(403, PRIME_ADMIN_REQUIRED)
+    }
+    return setAccess(row, input.access, user.id)
+  }
   // Whose a computer is: its pairer's own, or a team of theirs. Only whoever paired it can say,
   // since it is their account there that the agents act as. Agents it can no longer serve lose it.
   if (typeof input.workspaceId !== "string") return fail(400, "Say whose it should be.")
@@ -911,6 +932,7 @@ export async function connectAgent(
   if (row === undefined) return fail(404, "Computer not found")
   const agent = await agentAccess(db, user.id, agentId)
   if (agent === undefined) return fail(404, "Janet not found")
+  if (!mayConfigureAgent(agent)) return fail(403, PRIME_ADMIN_REQUIRED)
   if (!(await fits(db, row, agent.workspaceId))) {
     return fail(409, "A team's computer can only be connected to that team's Janets.")
   }
@@ -929,6 +951,11 @@ export async function disconnectAgent(
 ): Promise<Response> {
   const row = await computerOf(user, computerId)
   if (row === undefined) return fail(404, "Computer not found")
+  // A computer's owner can always withdraw their own computer.
+  if (agentId === JANET_PRIME_ID && row.owner_id !== user.id) {
+    const agent = await agentAccess(getPlatform().db, user.id, agentId)
+    if (!agent || !mayConfigureAgent(agent)) return fail(403, PRIME_ADMIN_REQUIRED)
+  }
   // Only an agent that has it: this must not reach an agent that has nothing to do with it.
   if (!(await isGranted(getPlatform().db, row.id, agentId))) return json({ ok: true })
   if (isMachine(row)) {
@@ -995,6 +1022,10 @@ export async function answerComputerRequest(
   )
   let name = row.name
   if (input.approve) {
+    if (asked.agent_id === JANET_PRIME_ID) {
+      const access = await agentAccess(db, user.id, asked.agent_id)
+      if (!access || !mayConfigureAgent(access)) return fail(403, PRIME_ADMIN_REQUIRED)
+    }
     if (
       agent === undefined ||
       !(await fits(db, row, agent.workspace_id ?? personalWorkspaceId(agent.owner_id)))

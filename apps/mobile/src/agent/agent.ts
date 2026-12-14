@@ -7,6 +7,7 @@ import {
   AVATAR_COLORS,
   type ChatMessage,
   continuesMain,
+  JANET_PRIME_ID,
   type JobSummary,
   type ModelOption,
   type ThinkingLevel,
@@ -69,7 +70,7 @@ export function useSaveAgent(agentId: string) {
 }
 
 /**
- * Moving an agent to another workspace. `may` is false for a member of a team, who cannot;
+ * Moving an agent to another workspace. `may` is false for Prime and for team members;
  * `elsewhere` is where it could go; `moveTo` says what will follow and, if they go ahead, moves it.
  */
 export function useMoveAgent(agentId: string, name: string) {
@@ -78,8 +79,10 @@ export function useMoveAgent(agentId: string, name: string) {
   const workspace = useWorkspaceOf(agentId)
   const all = useWorkspaces().data?.workspaces ?? []
   const [moving, setMoving] = useState(false)
-  const elsewhere = workspace === undefined ? [] : all.filter((entry) => entry.id !== workspace.id)
+  const may = agentId !== JANET_PRIME_ID && workspace !== undefined && workspace.role !== "member"
+  const elsewhere = may ? all.filter((entry) => entry.id !== workspace.id) : []
   const moveTo = async (to: WorkspaceSummary): Promise<boolean> => {
+    if (!may) return false
     const went = await confirm({
       title: `Move ${name} to ${to.name}?`,
       message:
@@ -107,13 +110,7 @@ export function useMoveAgent(agentId: string, name: string) {
       setMoving(false)
     }
   }
-  return {
-    workspace,
-    may: workspace !== undefined && workspace.role !== "member",
-    elsewhere,
-    moveTo,
-    moving,
-  }
+  return { workspace, may, elsewhere, moveTo, moving }
 }
 
 /** The models an agent of this workspace can be set to. They do not change while the app is open. */

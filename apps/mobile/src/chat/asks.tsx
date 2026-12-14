@@ -104,6 +104,7 @@ type Shared = {
   chatId: string
   accent: Accent
   team?: string | undefined
+  canConfigure: boolean
 }
 
 function ApprovalCard({
@@ -113,6 +114,7 @@ function ApprovalCard({
   chatId,
   accent,
   team,
+  canConfigure,
 }: Shared & { request: ApprovalRequest }) {
   const theme = useTheme()
   const router = useRouter()
@@ -170,7 +172,7 @@ function ApprovalCard({
             onPress={() => decide("deny")}
           />
           {/* Asked about every time, "always" changes nothing. */}
-          {request.onceOnly ? null : (
+          {request.onceOnly || !canConfigure ? null : (
             <Button
               title="Always allow"
               kind="grey"
@@ -239,10 +241,12 @@ function ApprovalCard({
 
 function ComputerCard({
   request,
+  canApprove,
   agentName,
   accent,
 }: {
   request: ComputerRequest
+  canApprove: boolean
   agentName: string
   accent: Accent
 }) {
@@ -264,11 +268,13 @@ function ComputerCard({
       note={
         !request.canAnswer
           ? `Waiting for ${team?.name ?? request.computer.pairedBy.name} to answer.`
-          : team !== undefined
-            ? `Anyone in ${team.name} can answer`
-            : request.computer.readOnly
-              ? "It will be able to read files there"
-              : "It will be able to run commands and change files there"
+          : !canApprove
+            ? `Only Household admins can connect ${agentName}`
+            : team !== undefined
+              ? `Anyone in ${team.name} can answer`
+              : request.computer.readOnly
+                ? "It will be able to read files there"
+                : "It will be able to run commands and change files there"
       }
       buttons={
         request.canAnswer ? (
@@ -281,15 +287,17 @@ function ComputerCard({
               disabled={answer.busy}
               onPress={() => decide(false)}
             />
-            <Button
-              title="Allow"
-              size="medium"
-              color={accent.a}
-              onColor={accent.onA}
-              style={{ flex: 1 }}
-              disabled={answer.busy}
-              onPress={() => decide(true)}
-            />
+            {canApprove ? (
+              <Button
+                title="Allow"
+                size="medium"
+                color={accent.a}
+                onColor={accent.onA}
+                style={{ flex: 1 }}
+                disabled={answer.busy}
+                onPress={() => decide(true)}
+              />
+            ) : null}
           </>
         ) : undefined
       }
@@ -847,7 +855,7 @@ function SecretCard({
 export function Asks(
   props: Shared & { /** How tall the stack may be before it scrolls. */ maxHeight: number },
 ) {
-  const { agentId, agentName, accent } = props
+  const { agentId, agentName, accent, canConfigure } = props
   const { client } = useSession()
   const [all, setAll] = useState(false)
   const workspaceId = useAgentSummary(agentId)?.workspaceId
@@ -866,10 +874,12 @@ export function Asks(
   const connectors = useQuery<ConnectorSummary[]>({
     queryKey: keys.connectors(agentId),
     queryFn: () => client.agent(agentId).connectors(),
+    enabled: canConfigure,
   })
   const secrets = useQuery<SecretRequest[]>({
     queryKey: keys.secrets(agentId),
     queryFn: () => client.agent(agentId).secretRequests(),
+    enabled: canConfigure,
   })
   const cards: ReactNode[] = [
     ...(approvals.data?.pending ?? []).map((request) => (
@@ -881,16 +891,17 @@ export function Asks(
         <ComputerCard
           key={`c${request.id}`}
           request={request}
+          canApprove={canConfigure}
           agentName={agentName}
           accent={accent}
         />
       )),
-    ...(connectors.data ?? [])
+    ...(canConfigure ? connectors.data ?? [] : [])
       .filter((connector) => connector.status === "needs_auth" && connector.askedIn !== undefined)
       .map((connector) => <SignInCard key={`s${connector.id}`} {...props} connector={connector} />),
     // A login is asked for only where the workspace keeps logins and this person may give one,
     // as on the web.
-    ...(secrets.data ?? [])
+    ...(canConfigure ? secrets.data ?? [] : [])
       .filter((request) => request.destination.kind !== "login" || workspace?.savedLogins === true)
       .map((request) => {
         const { destination } = request

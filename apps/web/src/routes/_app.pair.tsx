@@ -1,3 +1,4 @@
+import { canConfigureAgent, HOUSEHOLD_WORKSPACE_ID } from "@do-computer/protocol"
 import { DesktopIcon, WarningIcon } from "@phosphor-icons/react"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
@@ -43,9 +44,12 @@ function PairPage() {
   /** Whose it is to be. Undefined: the user's own. */
   const [teamId, setTeamId] = useState<string>()
   const [chosen, setChosen] = useState<readonly string[]>()
-  // One's own computer can serve any agent one can use; a team's serves the team's agents.
+  // A personal computer can serve agents in any workspace, a team's only its own.
+  const household = workspaces.find((workspace) => workspace.id === HOUSEHOLD_WORKSPACE_ID)
   const offered = (agents.data ?? []).filter(
-    (agent) => teamId === undefined || agent.workspaceId === teamId,
+    (agent) =>
+      (teamId === undefined || agent.workspaceId === teamId) &&
+      canConfigureAgent(agent.id, household),
   )
   useEffect(() => {
     // With one agent there is nothing to choose between, so it is chosen.
@@ -158,7 +162,9 @@ function PairPage() {
                           <span className="block text-muted-foreground">
                             {workspace.kind === "personal"
                               ? "Only you decide which Janets use it, in any of your workspaces."
-                              : `Anyone in ${workspace.name} can connect its Janets to it.`}
+                              : workspace.id === HOUSEHOLD_WORKSPACE_ID
+                                ? "People in Household can connect shared Janets. Only admins can connect Janet Prime."
+                                : `Anyone in ${workspace.name} can connect its Janets to it.`}
                           </span>
                         </span>
                       </label>

@@ -6,7 +6,7 @@ import type {
   WorkspaceRole,
   WorkspaceSummary,
 } from "@do-computer/protocol"
-import { personalWorkspaceId } from "@do-computer/protocol"
+import { canManageCredentials, personalWorkspaceId } from "@do-computer/protocol"
 import {
   ArrowSquareOutIcon,
   CaretDownIcon,
@@ -734,18 +734,22 @@ function Section({ workspace, meId }: { workspace: Scope; meId: string }) {
  * the workspace is signed in to, with a subscription someone in it has or with a key.
  */
 export function ModelsSettings({ workspace, meId }: { workspace: WorkspaceSummary; meId: string }) {
+  const manage = canManageCredentials(workspace)
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h2 className="text-lg font-semibold tracking-tight">Models</h2>
         <p className="text-sm text-muted-foreground">
-          What {whose(workspace)} Janets can run on. Sign in with a subscription or a key, and every
-          Janet of the workspace can be set to its models.
+          {manage
+            ? `What ${whose(workspace)} Janets can run on. Sign in with a subscription or a key, and every Janet of the workspace can be set to its models.`
+            : "Only Household admins can sign in to model providers. You can choose a model in the settings of any Janet except Janet Prime."}
         </p>
       </div>
-      <Loads key={workspace.id} fallback={<CardsPlaceholder cards={3} />}>
-        <Section workspace={workspace} meId={meId} />
-      </Loads>
+      {manage ? (
+        <Loads key={workspace.id} fallback={<CardsPlaceholder cards={3} />}>
+          <Section workspace={workspace} meId={meId} />
+        </Loads>
+      ) : null}
     </div>
   )
 }

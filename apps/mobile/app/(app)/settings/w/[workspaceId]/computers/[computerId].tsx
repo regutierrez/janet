@@ -1,10 +1,17 @@
-import type { AgentSummary } from "@do-computer/protocol"
-import { isPersonalWorkspace } from "@do-computer/protocol"
+import {
+  type AgentSummary,
+  HOUSEHOLD_WORKSPACE_ID,
+  isHouseholdAdmin,
+  isPersonalWorkspace,
+  JANET_PRIME_ID,
+} from "@do-computer/protocol"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Stack, useLocalSearchParams } from "expo-router"
 import { ActivityIndicator, View } from "react-native"
 import {
   connectable,
+  HOUSEHOLD_MACHINE_NOTE,
+  householdMachine,
   isChosen,
   isMachine,
   Problem,
@@ -12,7 +19,7 @@ import {
   useComputers,
   useRefresh,
 } from "@/computers/shared"
-import { keys, useWorkspaces } from "@/lib/queries"
+import { keys, useMe, useWorkspaces } from "@/lib/queries"
 import { mono } from "@/lib/theme"
 import { useSession } from "@/lib/use-session"
 import { Button, Empty, haptic, Row, Screen, Section, Text } from "@/ui"
@@ -28,6 +35,7 @@ export default function ComputerAgents() {
   const queryClient = useQueryClient()
   const computers = useComputers()
   const agents = useAgentsById()
+  const me = useMe()
   const workspaces = useWorkspaces().data?.workspaces ?? []
   const computer = computers.data?.find((each) => each.id === computerId)
   const refresh = useRefresh(() => computers.refetch())
@@ -60,7 +68,10 @@ export default function ComputerAgents() {
   const teams = workspaces.filter((workspace) => workspace.kind === "team")
   const team = workspaces.find((workspace) => workspace.id === computer.workspaceId)
   const everyone = `Every Janet in ${personal ? "your workspace" : (team?.name ?? "the team")}`
-  const offered = connectable(computer, agents)
+  const household = workspaces.find((entry) => entry.id === HOUSEHOLD_WORKSPACE_ID)
+  const managesPrime = isHouseholdAdmin(household)
+  const mine = computer.pairedBy.id === me.data?.user.id
+  const offered = connectable(computer, agents, managesPrime)
   const busy = connect.isPending || disconnect.isPending
   const face = (agent: AgentSummary | undefined) =>
     agent === undefined ? undefined : (
@@ -86,7 +97,9 @@ export default function ComputerAgents() {
                 ? "It keeps its files with its Janet, so no other Janet can work on it."
                 : chosen
                   ? "A Janet that is not connected can ask for it, and is answered under Computers or in its chat."
-                  : `${everyone} can work on it, each in a folder of its own.`}
+                  : householdMachine(computer)
+                    ? HOUSEHOLD_MACHINE_NOTE
+                    : `${everyone} can work on it, each in a folder of its own.`}
             </Text>
             <Problem error={disconnect.error ?? connect.error} />
           </View>
@@ -97,6 +110,11 @@ export default function ComputerAgents() {
           const agent = agents.get(id)
           const name = agent?.name ?? "New Janet"
           const folder = computer.folders.find((entry) => entry.agentId === id)?.path
+          // Whoever paired a computer can always withdraw it.
+          const removable =
+            id === JANET_PRIME_ID
+              ? (chosen || householdMachine(computer)) && (managesPrime || mine)
+              : chosen
           return (
             <Row
               key={id}
@@ -117,7 +135,7 @@ export default function ComputerAgents() {
                 )
               }
               tail={
-                chosen ? (
+                removable ? (
                   <Button
                     kind="plain"
                     size="small"

@@ -18,7 +18,15 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
-import type { AgentSummary, Person, WorkspaceSummary } from "@do-computer/protocol"
+import {
+  type AgentSummary,
+  canConfigureAgent,
+  HOUSEHOLD_WORKSPACE_ID,
+  JANET_PRIME_NAME,
+  newAgentLabel,
+  type Person,
+  type WorkspaceSummary,
+} from "@do-computer/protocol"
 import {
   ArrowsLeftRightIcon,
   CaretDownIcon,
@@ -29,6 +37,7 @@ import {
   PlusIcon,
   SidebarSimpleIcon,
   SlidersHorizontalIcon,
+  SparkleIcon,
 } from "@phosphor-icons/react"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useLiveQuery } from "@tanstack/react-db"
@@ -48,14 +57,14 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { agentOrderAtom } from "@/lib/agent-order"
-import { foldedWorkspacesAtom } from "@/lib/atoms"
+import { foldedWorkspacesAtom, sidebarOpenAtom } from "@/lib/atoms"
 import { callAtom } from "@/lib/call"
 import { agentsCollection } from "@/lib/collections"
 import { inOrder, isUnread, latestWords, useSeenHere, useVisible, when } from "@/lib/latest"
 import { useNewAgent } from "@/lib/new-agent"
 import { settingsAddress, useSettings } from "@/lib/settings"
 import { cn } from "@/lib/utils"
-import { useHere, usePeople, useWorkspaces, whoIs } from "@/lib/workspaces"
+import { canSetUpPrime, useHere, usePeople, useWorkspaces, whoIs } from "@/lib/workspaces"
 import { MoreWorkspaces, WorkspaceMark, WorkspaceMenu } from "./workspace-menu.tsx"
 
 const day = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" })
@@ -125,6 +134,8 @@ export function AgentList({
   // Until the workspaces are here, only the one on screen is known of.
   const workspaces = useWorkspaces()?.workspaces ?? [workspace]
   const sectioned = workspaces.some((entry) => entry.kind === "team")
+  const hasHousehold = workspaces.some((entry) => entry.id === HOUSEHOLD_WORKSPACE_ID)
+  const openSidebar = useSetAtom(sidebarOpenAtom)
   // What is said of a row as it is moved, for whoever does not see it move.
   const [told, tell] = useState("")
   const howToMove = useId()
@@ -161,11 +172,24 @@ export function AgentList({
         </>
       ) : (
         <>
+          {narrow === "rail" && hasHousehold ? (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Show your Janets"
+              title="Show your Janets"
+              onClick={() => openSidebar(true)}
+              className="self-center text-muted-foreground"
+            >
+              <SidebarSimpleIcon />
+            </Button>
+          ) : null}
           {(sectioned ? workspaces : [workspace]).map((entry) => (
             <Section
               key={entry.id}
               workspace={entry}
               agents={agents.filter((agent) => agent.workspaceId === entry.id)}
+              creationLabel={newAgentLabel(entry, hasHousehold)}
               named={sectioned}
               current={entry.id === workspace.id}
               folded={sectioned && folded.includes(entry.id)}
@@ -234,6 +258,7 @@ function swallowClick() {
 function Section({
   workspace,
   agents,
+  creationLabel,
   named,
   current,
   folded,
@@ -249,6 +274,7 @@ function Section({
 }: {
   workspace: WorkspaceSummary
   agents: readonly AgentSummary[]
+  creationLabel: string | undefined
   /** There are several workspaces, so this one is under its name. */
   named: boolean
   /** The page that is open is in this workspace. */
@@ -277,6 +303,7 @@ function Section({
     (id) => people.get(id) ?? [],
   )
   const newAgent = useNewAgent(workspace.id, onNavigate)
+  const setup = canSetUpPrime(workspace, agents)
   // Folded away, there is nowhere to show one that is on its way.
   const making = newAgent.making && !folded
   const seenHere = useSeenHere()
@@ -435,21 +462,49 @@ function Section({
                 </button>
               ) : null}
               <WorkspaceMenu workspace={workspace} onNavigate={onNavigate} />
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                disabled={newAgent.making}
-                aria-busy={newAgent.making}
-                onClick={() => void newAgent.create()}
-                aria-label={named ? `New Janet in ${workspace.name}` : "New Janet"}
-                title={named ? `New Janet in ${workspace.name}` : "New Janet"}
-                className="-mr-1 size-7 text-muted-foreground [&_svg]:size-4"
-              >
-                {newAgent.making ? <Spinner /> : <PlusIcon />}
-              </Button>
+              {creationLabel === undefined ? (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  disabled={newAgent.making}
+                  aria-busy={newAgent.making}
+                  onClick={() => void newAgent.create()}
+                  aria-label={named ? `New Janet in ${workspace.name}` : "New Janet"}
+                  title={named ? `New Janet in ${workspace.name}` : "New Janet"}
+                  className="-mr-1 size-7 text-muted-foreground [&_svg]:size-4"
+                >
+                  {newAgent.making ? <Spinner /> : <PlusIcon />}
+                </Button>
+              ) : null}
             </>
           )}
         </div>
+      )}
+      {folded || rail || creationLabel === undefined ? null : (
+        <>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={newAgent.making}
+            aria-busy={newAgent.making && !newAgent.makingPrime}
+            onClick={() => void newAgent.create()}
+            className="justify-start gap-2 px-2.5 text-[0.8125rem] font-normal text-muted-foreground"
+          >
+            {newAgent.making && !newAgent.makingPrime ? <Spinner /> : <PlusIcon />} {creationLabel}
+          </Button>
+          {setup ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={newAgent.making}
+              aria-busy={newAgent.makingPrime}
+              onClick={() => void newAgent.create(true)}
+              className="justify-start gap-2 px-2.5 text-[0.8125rem] font-normal text-muted-foreground"
+            >
+              {newAgent.makingPrime ? <Spinner /> : <SparkleIcon />} Set up {JANET_PRIME_NAME}
+            </Button>
+          ) : null}
+        </>
       )}
       {newAgent.error === undefined || folded || rail ? null : (
         <p role="alert" className="px-2.5 py-1 text-xs text-destructive">
@@ -487,6 +542,7 @@ function Section({
                 <AgentRow
                   key={agent.id}
                   agent={agent}
+                  canConfigure={canConfigureAgent(agent.id, workspace)}
                   active={agent.id === activeAgentId}
                   unread={unread(agent)}
                   waiting={agent.id === activeAgentId ? waiting : undefined}
@@ -507,7 +563,7 @@ function Section({
           </SortableContext>
         </DndContext>
       )}
-      {!folded && !making && !rail && list.length === 0 ? (
+      {!folded && !making && !rail && list.length === 0 && creationLabel === undefined ? (
         <p className="px-2.5 py-1.5 text-sm text-muted-foreground">
           {team ? "This team has no Janets yet." : "You have no Janets yet."}
         </p>
@@ -553,6 +609,7 @@ function MakingAgentRow({ narrow }: { narrow: "rail" | "open" | undefined }) {
  */
 function AgentRow({
   agent,
+  canConfigure,
   active,
   unread,
   waiting,
@@ -565,6 +622,7 @@ function AgentRow({
   onNavigate,
 }: {
   agent: AgentSummary
+  canConfigure: boolean
   active: boolean
   unread: boolean
   /** What it is waiting on that it left running, in words. */
@@ -736,7 +794,9 @@ function AgentRow({
           </span>
         )}
       </Link>
-      {rail ? null : <AgentMenu agent={agent} onNavigate={onNavigate} />}
+      {rail ? null : (
+        <AgentMenu agent={agent} canConfigure={canConfigure} onNavigate={onNavigate} />
+      )}
     </div>
   )
 }
@@ -747,9 +807,11 @@ function AgentRow({
  */
 function AgentMenu({
   agent,
+  canConfigure,
   onNavigate,
 }: {
   agent: AgentSummary
+  canConfigure: boolean
   onNavigate?: (() => void) | undefined
 }) {
   const navigate = useNavigate()
@@ -781,18 +843,20 @@ function AgentMenu({
         <DropdownMenuItem onClick={go("/a/$agentId/automations")}>
           <ClockIcon /> Automations
         </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => {
-            onNavigate?.()
-            void navigate({
-              to: "/a/$agentId",
-              params: { agentId: agent.id },
-              search: { settings: settingsAddress({ at: "agent", agentId: agent.id }) },
-            })
-          }}
-        >
-          <SlidersHorizontalIcon /> Settings
-        </DropdownMenuItem>
+        {canConfigure ? (
+          <DropdownMenuItem
+            onClick={() => {
+              onNavigate?.()
+              void navigate({
+                to: "/a/$agentId",
+                params: { agentId: agent.id },
+                search: { settings: settingsAddress({ at: "agent", agentId: agent.id }) },
+              })
+            }}
+          >
+            <SlidersHorizontalIcon /> Settings
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )

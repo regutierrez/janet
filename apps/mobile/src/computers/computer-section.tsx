@@ -5,7 +5,13 @@ import type {
   ComputerSummary,
   WorkspaceSummary,
 } from "@do-computer/protocol"
-import { isPersonalWorkspace } from "@do-computer/protocol"
+import {
+  HOUSEHOLD_WORKSPACE_ID,
+  isHouseholdAdmin,
+  isPersonalWorkspace,
+  JANET_PRIME_ID,
+  JANET_PRIME_NAME,
+} from "@do-computer/protocol"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "expo-router"
 import { View } from "react-native"
@@ -14,7 +20,15 @@ import { radius, useTheme } from "@/lib/theme"
 import { useSession } from "@/lib/use-session"
 import { Button, Choice, confirm, haptic, Pill, Row, Section, Text } from "@/ui"
 import { Avatar } from "@/ui/avatar"
-import { ago, describe, isMachine, PLATFORMS, Problem } from "./shared"
+import {
+  ago,
+  describe,
+  HOUSEHOLD_MACHINE_NOTE,
+  householdMachine,
+  isMachine,
+  PLATFORMS,
+  Problem,
+} from "./shared"
 
 /** What a computer's state means for whoever looks at it, in the web app's words. */
 function standing(
@@ -27,6 +41,7 @@ function standing(
     return "It keeps its files with its Janet, so no other Janet can work on it."
   }
   if (machine && computer.access === "open") {
+    if (householdMachine(computer)) return HOUSEHOLD_MACHINE_NOTE
     return `${everyone} can work on it, each in a folder of its own.`
   }
   if (!computer.online) {
@@ -94,7 +109,11 @@ export function ComputerSection({
   const mine = computer.pairedBy.id === meId
   const team = workspaces.find((workspace) => workspace.id === computer.workspaceId)
   const teams = workspaces.filter((workspace) => workspace.kind === "team")
-  const everyone = `Every Janet in ${personal ? "your workspace" : (team?.name ?? "the team")}`
+  const household = workspaces.find((entry) => entry.id === HOUSEHOLD_WORKSPACE_ID)
+  const primeLocked = computer.agentIds.includes(JANET_PRIME_ID) && !isHouseholdAdmin(household)
+  const everyone = householdMachine(computer)
+    ? `Every Janet except ${JANET_PRIME_NAME}`
+    : `Every Janet in ${personal ? "your workspace" : (team?.name ?? "the team")}`
   const busy = move.isPending || remove.isPending || share.isPending || update.isPending
   const problem = [remove, move, share, update].find((mutation) => mutation.isError)?.error
   // A daemon from before daemons kept themselves up to date. It can be replaced from here by
@@ -220,7 +239,7 @@ export function ComputerSection({
               label={`Who can use ${computer.name}`}
               value={computer.access}
               options={open}
-              disabled={busy}
+              disabled={busy || primeLocked}
               onChange={(next) => {
                 haptic.tap()
                 share.mutate(next)
@@ -268,10 +287,12 @@ export function ComputerSection({
 /** An agent asking to use a computer, with the answer for whoever the computer belongs to. */
 export function RequestCard({
   request,
+  canApprove,
   agent,
   team,
 }: {
   request: ComputerRequest
+  canApprove: boolean
   agent: AgentSummary | undefined
   /** The team the computer belongs to, if it is a team's. */
   team: WorkspaceSummary | undefined
@@ -319,11 +340,13 @@ export function RequestCard({
             </Text>
           )}
           <Text variant="subhead" tone="ink2">
-            {team !== undefined
-              ? `Anyone in ${team.name} can answer`
-              : request.computer.readOnly
-                ? "It will be able to read files there"
-                : "It will be able to run commands and change files there"}
+            {!canApprove
+              ? `Only Household admins can connect ${JANET_PRIME_NAME}`
+              : team !== undefined
+                ? `Anyone in ${team.name} can answer`
+                : request.computer.readOnly
+                  ? "It will be able to read files there"
+                  : "It will be able to run commands and change files there"}
           </Text>
         </View>
       </View>
@@ -337,14 +360,16 @@ export function RequestCard({
           disabled={answer.isPending}
           onPress={() => answer.mutate(false)}
         />
-        <Button
-          size="medium"
-          title="Allow"
-          style={{ flex: 1 }}
-          busy={answer.isPending && answer.variables === true}
-          disabled={answer.isPending}
-          onPress={() => answer.mutate(true)}
-        />
+        {canApprove ? (
+          <Button
+            size="medium"
+            title="Allow"
+            style={{ flex: 1 }}
+            busy={answer.isPending && answer.variables === true}
+            disabled={answer.isPending}
+            onPress={() => answer.mutate(true)}
+          />
+        ) : null}
       </View>
     </View>
   )

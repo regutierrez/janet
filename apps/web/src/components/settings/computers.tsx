@@ -3,7 +3,11 @@ import {
   boundedAdapterStatus,
   type ComputerKind,
   type ComputerSummary,
+  HOUSEHOLD_WORKSPACE_ID,
+  isHouseholdAdmin,
   isPersonalWorkspace,
+  JANET_PRIME_ID,
+  JANET_PRIME_NAME,
   PAIRED_COMPUTER,
   type WorkspaceSummary,
 } from "@do-computer/protocol"
@@ -115,18 +119,29 @@ function ComputerCard({
   const mine = computer.pairedBy.id === meId
   const team = workspaces.find((workspace) => workspace.id === computer.workspaceId)
   const teams = workspaces.filter((workspace) => workspace.kind === "team")
-  const everyone = `Every Janet in ${personal ? "your workspace" : (team?.name ?? "the team")}`
+  const household = workspaces.find((workspace) => workspace.id === HOUSEHOLD_WORKSPACE_ID)
+  const managesPrime = isHouseholdAdmin(household)
+  // Even an open Household machine needs an explicit grant for Prime.
+  const householdMachine =
+    machine && computer.shareable && computer.workspaceId === HOUSEHOLD_WORKSPACE_ID
+  const connectedPrime = computer.agentIds.includes(JANET_PRIME_ID)
+  const everyone =
+    householdMachine && !connectedPrime
+      ? `Every Janet except ${JANET_PRIME_NAME}`
+      : `Every Janet in ${personal ? "your workspace" : (team?.name ?? "the team")}`
   // One's own computer serves any agent one can use; a team's, and any machine, serves the
   // agents of its workspace.
-  const connectable = chosen
-    ? [...agents.values()]
-        .filter(
-          (agent) =>
-            !computer.agentIds.includes(agent.id) &&
-            ((personal && !machine) || agent.workspaceId === computer.workspaceId),
-        )
-        .sort((a, b) => Number(b.id === agentId) - Number(a.id === agentId))
-    : []
+  const connectable =
+    chosen || householdMachine
+      ? [...agents.values()]
+          .filter(
+            (agent) =>
+              (agent.id === JANET_PRIME_ID ? managesPrime : chosen) &&
+              !computer.agentIds.includes(agent.id) &&
+              ((personal && !machine) || agent.workspaceId === computer.workspaceId),
+          )
+          .sort((a, b) => Number(b.id === agentId) - Number(a.id === agentId))
+      : []
   const problem = [remove, move, connect, disconnect, share, update].find(
     (mutation) => mutation.isError,
   )?.error
@@ -305,7 +320,7 @@ function ComputerCard({
                   <Select
                     items={open}
                     value={computer.access}
-                    disabled={busy}
+                    disabled={busy || (!managesPrime && connectedPrime)}
                     onValueChange={(next) => share.mutate(next === "open" ? "open" : "chosen")}
                   >
                     <SelectTrigger
@@ -333,13 +348,18 @@ function ComputerCard({
               {computer.agentIds.map((id) => {
                 const agent = agents.get(id)
                 const name = agent?.name ?? "New Janet"
+                // The person who paired a computer may always withdraw it.
+                const removable =
+                  id === JANET_PRIME_ID
+                    ? (chosen || householdMachine) && (mine || managesPrime)
+                    : chosen
                 const folder = computer.folders.find((entry) => entry.agentId === id)?.path
                 return (
                   <span
                     key={id}
                     className={cn(
                       "flex items-center gap-1.5 rounded-lg border bg-background py-0.5 pl-1.5",
-                      chosen ? "pr-0.5" : "min-h-7 pr-2",
+                      removable ? "pr-0.5" : "min-h-7 pr-2",
                     )}
                   >
                     {agent === undefined ? null : (
@@ -354,7 +374,7 @@ function ComputerCard({
                         {folder}
                       </span>
                     )}
-                    {chosen ? (
+                    {removable ? (
                       <Button
                         size="icon-sm"
                         variant="ghost"
@@ -413,7 +433,9 @@ function ComputerCard({
             {machine && !computer.shareable
               ? "It keeps its files with its Janet, so no other Janet can work on it."
               : machine && computer.access === "open"
-                ? `${everyone} can work on it, each in a folder of its own.`
+                ? householdMachine
+                  ? `Household Janets can use this machine. Only admins can connect ${JANET_PRIME_NAME}.`
+                  : `${everyone} can work on it, each in a folder of its own.`
                 : computer.online
                   ? stale
                     ? update.isSuccess
@@ -594,8 +616,9 @@ function AddComputer({
           Add a computer
         </h2>
         <p className="text-sm text-muted-foreground">
-          A machine made here for the workspace. Every Janet in it can work there, each in a folder
-          of its own, until you choose which ones may.
+          {to === HOUSEHOLD_WORKSPACE_ID
+            ? `Household Janets can use this machine. An admin must connect ${JANET_PRIME_NAME} separately.`
+            : "A machine made here for the workspace. Every Janet in it can work there, each in a folder of its own, until you choose which ones may."}
         </p>
       </div>
       {kinds.length > 1 ? (

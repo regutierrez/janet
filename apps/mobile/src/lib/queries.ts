@@ -23,6 +23,7 @@ export const keys = {
   workspace: (workspaceId: string, what: string) => ["workspaces", workspaceId, what] as const,
   of: (agentId: string) => ["agents", agentId] as const,
   agent: (agentId: string) => ["agents", agentId, "state"] as const,
+  mainChat: (agentId: string) => ["agents", agentId, "main-chat"] as const,
   schedules: (agentId: string) => ["agents", agentId, "schedules"] as const,
   skills: (agentId: string) => ["agents", agentId, "skills"] as const,
   library: (agentId: string) => ["agents", agentId, "library"] as const,

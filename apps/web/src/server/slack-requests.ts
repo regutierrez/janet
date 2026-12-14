@@ -1,6 +1,7 @@
 import { getPlatform } from "#platform"
 import type { AgentSummary, ConnectSlackRequest } from "@do-computer/protocol"
 import { agentFor, callAgent, fail, json } from "./agents.ts"
+import { mayConfigureAgent, PRIME_ADMIN_REQUIRED } from "./teams.ts"
 import type { SessionUser } from "./auth.ts"
 import {
   connectSlack,
@@ -36,7 +37,9 @@ export async function addToSlack(
   request: Request,
   agentId: string,
 ): Promise<Response> {
-  if ((await agentFor(user, agentId)) === undefined) return fail(404, "Janet not found")
+  const access = await agentFor(user, agentId)
+  if (access === undefined) return fail(404, "Janet not found")
+  if (!mayConfigureAgent(access)) return fail(403, PRIME_ADMIN_REQUIRED)
   const { db } = getPlatform()
   const input = (await request.json().catch(() => null)) as Partial<ConnectSlackRequest> | null
   try {
@@ -49,7 +52,9 @@ export async function addToSlack(
 }
 
 export async function removeFromSlack(user: SessionUser, agentId: string): Promise<Response> {
-  if ((await agentFor(user, agentId)) === undefined) return fail(404, "Janet not found")
+  const access = await agentFor(user, agentId)
+  if (access === undefined) return fail(404, "Janet not found")
+  if (!mayConfigureAgent(access)) return fail(403, PRIME_ADMIN_REQUIRED)
   await disconnectSlack(getPlatform().db, agentId)
   return json({ ok: true })
 }

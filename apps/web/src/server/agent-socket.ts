@@ -1,4 +1,5 @@
 import { CALLER_HEADER, encodeCaller } from "@do-computer/agent"
+import { HOUSEHOLD_HEADER, HOUSEHOLD_WORKSPACE_ID } from "@do-computer/protocol"
 import { agentFor } from "./agents.ts"
 import { socketUser } from "./auth.ts"
 
@@ -38,6 +39,8 @@ export async function admitToAgent(
   if (access === undefined) return undefined
   const headers = new Headers(request.headers)
   // Who is asking is only ever what this gateway says.
+  if (access.workspaceId === HOUSEHOLD_WORKSPACE_ID) headers.set(HOUSEHOLD_HEADER, "1")
+  else headers.delete(HOUSEHOLD_HEADER)
   headers.set(CALLER_HEADER, encodeCaller({ id: user.id, name: user.name }))
   return { request: new Request(request, { headers }), workspaceId: access.workspaceId }
 }

@@ -12,6 +12,7 @@ import {
   createWorkspace,
   declineInvitation,
   deleteWorkspace,
+  ensureHousehold,
   invitationsFor,
   invite,
   type InviteDeps,
@@ -100,6 +101,34 @@ const refused = async (work: Promise<unknown>) => {
   expect(error).toBeInstanceOf(Refusal)
   return (error as Refusal).status
 }
+
+describe("Household", () => {
+  it("creates one shared workspace for the first account, never for an unrelated account", async () => {
+    const db = await database()
+    await db.run("ALTER TABLE user ADD COLUMN createdAt INTEGER NOT NULL DEFAULT 100")
+    await db.run("UPDATE user SET createdAt = 1 WHERE id = ?", sawyer.id)
+    await Promise.all([ensureHousehold(db), ensureHousehold(db)])
+    expect(await listWorkspaces(db, sawyer)).toMatchObject([
+      { id: "personal:sawyer", kind: "personal" },
+      { id: "household", name: "Household", kind: "team", role: "owner" },
+    ])
+    expect(await listWorkspaces(db, jon)).toMatchObject([{ id: "personal:jon" }])
+    const sent = await invite(db, sawyer, "household", { who: [maya.email] }, deps())
+    const invitation = sent.invitations.at(0)
+    if (!invitation) throw new Error("Expected an invitation")
+    await acceptInvitation(db, maya, tokenOf(invitation.link), 1_000)
+    await setRole(db, sawyer, "household", maya.id, "owner")
+    await removeMember(db, maya, "household", sawyer.id)
+    await ensureHousehold(db)
+    expect(await listWorkspaces(db, sawyer)).toMatchObject([{ id: "personal:sawyer" }])
+    expect(await listWorkspaces(db, maya)).toMatchObject([
+      { id: "personal:maya" },
+      { id: "household", role: "owner" },
+    ])
+    expect(await refused(deleteWorkspace(db, maya, "household"))).toBe(409)
+    expect(await refused(updateWorkspace(db, maya, "household", { name: "Other" }))).toBe(409)
+  })
+})
 
 describe("teams", () => {
   it("gives everyone a personal workspace, and lists the teams they are in", async () => {

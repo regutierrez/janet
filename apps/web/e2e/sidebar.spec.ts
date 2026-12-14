@@ -60,9 +60,9 @@ test("an agent's row says the latest from it, and marks what has not been looked
   page,
 }) => {
   await signIn(page)
-  // With only one's own agents there is nothing to tell apart: they are under no name.
-  await expect(agents(page).getByRole("heading", { name: "Janets" })).toBeVisible()
-  await expect(agents(page).getByRole("region")).toHaveCount(1)
+  await expect(agents(page).getByRole("region", { name: "Personal" })).toBeVisible()
+  await expect(agents(page).getByRole("region", { name: "Household" })).toBeVisible()
+  await expect(agents(page).getByRole("region")).toHaveCount(2)
 
   await composer(page).fill("Where is the invoice?")
   await composer(page).press("Enter")

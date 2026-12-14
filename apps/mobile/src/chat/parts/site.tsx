@@ -4,7 +4,7 @@ import * as Clipboard from "expo-clipboard"
 import { useRouter } from "expo-router"
 import { memo, useEffect, useRef, useState } from "react"
 import { Linking, View } from "react-native"
-import { keys, useWorkspaces } from "@/lib/queries"
+import { keys } from "@/lib/queries"
 import { mono, useTheme } from "@/lib/theme"
 import { useSession } from "@/lib/use-session"
 import { Button, errorText, haptic, Icon, tell, Text } from "@/ui"
@@ -14,8 +14,7 @@ import { Card, ChipIcon, RoundButton, useChatScope } from "./shared"
 
 /** Who a site that is not public is open to, in a few words, as the web says it. */
 function useAudience(): string {
-  const { workspaceId } = useChatScope()
-  const workspace = useWorkspaces().data?.workspaces.find((entry) => entry.id === workspaceId)
+  const { workspace } = useChatScope()
   return workspace === undefined || workspace.kind === "personal"
     ? "Only you"
     : `${workspace.name} only`

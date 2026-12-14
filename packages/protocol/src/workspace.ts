@@ -1,10 +1,17 @@
-import type { AgentActivity, Avatar } from "./agent.ts"
+import type { AgentActivity, AgentSummary, Avatar } from "./agent.ts"
 
 /**
  * Where agents live. Everyone has a `personal` workspace, which only they can see. A `team` is
  * shared: every member can use every agent in it and read its chats.
  */
 export type WorkspaceKind = "personal" | "team"
+
+export const HOUSEHOLD_WORKSPACE_ID = "household"
+export const JANET_PRIME_ID = "janet-prime"
+export const JANET_PRIME_NAME = "Janet Prime"
+export const HOUSEHOLD_HEADER = "x-janet-household"
+export const isJanetPrimeName = (name: string): boolean =>
+  name.replace(/\s+/gu, "").toLowerCase() === "janetprime"
 
 /**
  * What a member of a team may do. Every member uses the team's agents and makes new ones. An
@@ -62,6 +69,36 @@ export type WorkspaceSummary = {
   savedLogins?: true
   /** The same, for cards a Janet can pay with. */
   savedCards?: true
+}
+
+export const isHouseholdAdmin = (
+  workspace: Pick<WorkspaceSummary, "id" | "role"> | undefined,
+): boolean =>
+  workspace?.id === HOUSEHOLD_WORKSPACE_ID &&
+  (workspace.role === "owner" || workspace.role === "admin")
+
+export const canConfigureAgent = (
+  agentId: string,
+  workspace: Pick<WorkspaceSummary, "id" | "role"> | undefined,
+): boolean => agentId !== JANET_PRIME_ID || isHouseholdAdmin(workspace)
+
+export const canManageCredentials = (workspace: Pick<WorkspaceSummary, "id" | "role">): boolean =>
+  workspace.id !== HOUSEHOLD_WORKSPACE_ID || isHouseholdAdmin(workspace)
+
+export function householdMention(
+  agentId: string,
+  agent: Pick<AgentSummary, "workspaceId" | "name"> | undefined,
+) {
+  if (agentId === JANET_PRIME_ID) return "@Janet"
+  return agent?.workspaceId === HOUSEHOLD_WORKSPACE_ID && agent.name ? `@${agent.name}` : undefined
+}
+
+export function newAgentLabel(
+  workspace: Pick<WorkspaceSummary, "id" | "kind">,
+  hasHousehold: boolean,
+) {
+  if (workspace.id === HOUSEHOLD_WORKSPACE_ID) return "New shared Janet"
+  if (hasHousehold && workspace.kind === "personal") return "New private Janet"
 }
 
 /** Someone asked to join a team who has not answered yet. Addressed by email or GitHub username. */

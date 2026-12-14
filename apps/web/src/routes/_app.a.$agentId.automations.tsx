@@ -20,7 +20,7 @@ import {
 import { client } from "@/lib/client"
 import { agentQuery, schedulesKey, schedulesQuery } from "@/lib/collections"
 import { queryClient } from "@/lib/query"
-import { useListedAgent } from "@/lib/workspaces"
+import { useCanConfigureAgent, useListedAgent } from "@/lib/workspaces"
 
 export const Route = createFileRoute("/_app/a/$agentId/automations")({
   // Started and not waited for: the page is drawn at once, and its list when it is here.
@@ -68,6 +68,7 @@ function status(schedule: ScheduleSummary): { label: string; tone: string } {
 
 function ScheduleCard({ agentId, schedule }: { agentId: string; schedule: ScheduleSummary }) {
   const api = client.agent(agentId)
+  const canConfigure = useCanConfigureAgent()
   const refresh = () => queryClient.invalidateQueries({ queryKey: schedulesKey(agentId) })
   const toggle = useMutation({
     mutationFn: () => api.updateSchedule(schedule.id, { enabled: !schedule.enabled }),
@@ -136,43 +137,45 @@ function ScheduleCard({ agentId, schedule }: { agentId: string; schedule: Schedu
             </p>
           ) : null}
         </CardContent>
-        <CardFooter className="flex-wrap gap-2">
-          {label === "Done" ? null : (
-            // A one-off that has run has nothing to pause or resume.
+        {canConfigure ? (
+          <CardFooter className="flex-wrap gap-2">
+            {label === "Done" ? null : (
+              // A one-off that has run has nothing to pause or resume.
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={toggle.isPending}
+                aria-busy={toggle.isPending}
+                onClick={() => toggle.mutate()}
+              >
+                {toggle.isPending ? <Spinner /> : schedule.enabled ? <PauseIcon /> : <PlayIcon />}
+                {schedule.enabled ? "Pause" : "Resume"}
+              </Button>
+            )}
             <Button
               size="sm"
               variant="outline"
-              disabled={toggle.isPending}
-              aria-busy={toggle.isPending}
-              onClick={() => toggle.mutate()}
+              disabled={schedule.running || run.isPending}
+              aria-busy={schedule.running || run.isPending}
+              onClick={() => run.mutate()}
             >
-              {toggle.isPending ? <Spinner /> : schedule.enabled ? <PauseIcon /> : <PlayIcon />}
-              {schedule.enabled ? "Pause" : "Resume"}
+              {schedule.running || run.isPending ? <Spinner /> : <ClockIcon />}
+              {schedule.running ? "Running…" : "Run now"}
             </Button>
-          )}
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={schedule.running || run.isPending}
-            aria-busy={schedule.running || run.isPending}
-            onClick={() => run.mutate()}
-          >
-            {schedule.running || run.isPending ? <Spinner /> : <ClockIcon />}
-            {schedule.running ? "Running…" : "Run now"}
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="ml-auto text-muted-foreground"
-            disabled={remove.isPending}
-            aria-busy={remove.isPending}
-            aria-label={`Delete ${schedule.title}`}
-            onClick={() => remove.mutate()}
-          >
-            {remove.isPending ? <Spinner /> : <TrashIcon />}
-            {remove.isPending ? "Deleting…" : "Delete"}
-          </Button>
-        </CardFooter>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="ml-auto text-muted-foreground"
+              disabled={remove.isPending}
+              aria-busy={remove.isPending}
+              aria-label={`Delete ${schedule.title}`}
+              onClick={() => remove.mutate()}
+            >
+              {remove.isPending ? <Spinner /> : <TrashIcon />}
+              {remove.isPending ? "Deleting…" : "Delete"}
+            </Button>
+          </CardFooter>
+        ) : null}
         {error ? (
           <CardContent>
             <p role="alert" className="text-destructive">

@@ -14,6 +14,8 @@ import {
 import { agentFor, fail, json } from "./agents.ts"
 import { getUser, type SessionUser } from "./auth.ts"
 
+import { mayConfigureAgent, PRIME_ADMIN_REQUIRED } from "./teams.ts"
+
 /** How long a user has to finish signing in to a service. */
 const STATE_TTL_MS = 15 * 60_000
 const CALLBACK_PATH = CONNECTOR_CALLBACK_PATH
@@ -54,7 +56,9 @@ export async function connectConnector(
   /** The connector to add, where it is not what the request itself asks for. */
   adding?: AddConnectorRequest,
 ): Promise<Response> {
-  if ((await agentFor(user, agentId)) === undefined) return fail(404, "Janet not found")
+  const access = await agentFor(user, agentId)
+  if (access === undefined) return fail(404, "Janet not found")
+  if (!mayConfigureAgent(access)) return fail(403, PRIME_ADMIN_REQUIRED)
   const clientReturn = connectorClientReturn(request)
   if (new URL(request.url).searchParams.has("client_return") && clientReturn === undefined) {
     return fail(400, "The client return address is not allowed")
@@ -184,6 +188,11 @@ export async function connectorCallback(request: Request): Promise<Response> {
   // One use: whatever happens next, this state is spent.
   await db.run("DELETE FROM dc_oauth_states WHERE state = ?", state)
 
+  // Membership or admin status may have changed while the user was away signing in.
+  const access = await agentFor(user, row.agent_id)
+  if (access === undefined || !mayConfigureAgent(access)) {
+    return back(undefined, { connector_error: "You can no longer connect this Janet." })
+  }
   const denied = url.searchParams.get("error")
   const code = url.searchParams.get("code")
   // Who the service says it is (RFC 9207), for the agent to check before it uses the code.

@@ -1,5 +1,6 @@
 import {
   type AgentSummary,
+  canConfigureAgent,
   chatActivity,
   type ChatMessage,
   type ChatState,
@@ -732,15 +733,20 @@ export function Transcript({
 }: TranscriptProps): ReactNode {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
-  const scope = useMemo(
-    (): ChatScope => ({ agentId, chatId, workspaceId: agent?.workspaceId, accent }),
-    [agentId, chatId, agent?.workspaceId, accent],
-  )
-
   // Who is who, where the agent is a team's.
   const meId = useMe().data?.user.id
   const workspace = useWorkspaces().data?.workspaces.find(
     (entry) => entry.id === agent?.workspaceId,
+  )
+  const scope = useMemo(
+    (): ChatScope => ({
+      agentId,
+      chatId,
+      workspace,
+      canConfigure: canConfigureAgent(agentId, workspace),
+      accent,
+    }),
+    [agentId, chatId, workspace, accent],
   )
   const team = useMemo(
     (): Team | undefined =>

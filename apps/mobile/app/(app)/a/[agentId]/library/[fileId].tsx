@@ -465,7 +465,7 @@ function Opened({
             paddingHorizontal: 4,
           }}
         >
-          {pin.menu.length === 0 ? null : (
+          {!library.canConfigure || pin.menu.length === 0 ? null : (
             // Pinned to the Janet this file was opened from, as the web's document bar pins it.
             // Filled in its color while it is pinned, so the bar says how it stands.
             <Pressable

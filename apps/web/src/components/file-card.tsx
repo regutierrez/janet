@@ -20,6 +20,7 @@ import { formatBytes, isViewable } from "@/lib/library"
 import { usePin } from "@/lib/pins"
 import { cn } from "@/lib/utils"
 import { siteOfFile, useSites } from "@/lib/sites"
+import { useCanConfigureAgent } from "@/lib/workspaces"
 
 export { formatBytes }
 
@@ -103,6 +104,7 @@ export function FileCard({
   const kept = embeds ? listing?.files.find((entry) => entry.id === file.id) : undefined
   // Shared with a link, or the way to share it. One from before files had a place has none.
   const site = siteOfFile(useSites(agentId), file.path ?? "")
+  const canConfigure = useCanConfigureAgent()
   const share =
     file.path === undefined ? null : (
       <SharePopover agentId={agentId} site={site} path={file.path}>
@@ -127,7 +129,7 @@ export function FileCard({
   // Pinned, it stays beside the chat, under the agent's face.
   const pin = usePin(agentId, file)
   const pinning =
-    file.path === undefined ? null : (
+    !canConfigure || file.path === undefined ? null : (
       <button
         type="button"
         aria-pressed={pin.pinned}

@@ -9,7 +9,7 @@ import {
   type WorkspacesState,
 } from "@do-computer/protocol"
 import { moveAgent } from "./agent-move.ts"
-import { callAgent, fail, json, tellAgentItsTeam } from "./agents.ts"
+import { callAgent, fail, json, reauthorize, tellAgentItsTeam } from "./agents.ts"
 import type { SessionUser } from "./auth.ts"
 import { removeComputersOfMember, removeComputersOfWorkspace } from "./computers.ts"
 import { sendEmail } from "./email.ts"
@@ -21,6 +21,7 @@ import {
   createWorkspace,
   declineInvitation,
   deleteWorkspace,
+  ensureHousehold,
   invitationsFor,
   invite,
   type InviteDeps,
@@ -80,6 +81,7 @@ async function withAgents(preview: InvitationPreview): Promise<InvitationPreview
 export function getWorkspaces(user: SessionUser): Promise<Response> {
   return answer(async (): Promise<WorkspacesState> => {
     const { db, config } = getPlatform()
+    if (config.ownerKey === undefined) await ensureHousehold(db)
     const invitations = await invitationsFor(db, user)
     return {
       workspaces: await withSavedLogins(db, config, await listWorkspaces(db, user)),
@@ -125,7 +127,8 @@ export async function patchWorkspace(
         "SELECT id FROM dc_agents WHERE workspace_id = ?",
         workspaceId,
       )
-      for (const agent of agents) await tellAgentItsTeam(agent.id, name).catch(() => false)
+      for (const agent of agents)
+        await tellAgentItsTeam(agent.id, workspaceId, name).catch(() => undefined)
     }
     await announce(workspaceId)
   })
@@ -230,12 +233,25 @@ export function deleteMember(
   userId: string,
 ): Promise<Response> {
   return answer(async () => {
-    await removeMember(getPlatform().db, user, workspaceId, userId)
-    await removeComputersOfMember(userId, workspaceId)
-    // A subscription or key they signed the team in with was theirs, and goes with them.
-    await removeModelSignInsOf(userId, workspaceId)
-    await dismiss(workspaceId, userId)
-    await announce(workspaceId)
+    const { db, agents, libraries } = getPlatform()
+    await removeMember(db, user, workspaceId, userId)
+    try {
+      const rows = await db.all<{ id: string }>(
+        "SELECT id FROM dc_agents WHERE workspace_id = ?",
+        workspaceId,
+      )
+      await Promise.all([
+        reauthorize(libraries.get(workspaceId)),
+        ...rows.map(({ id }) => reauthorize(agents.get(id))),
+      ])
+    } finally {
+      await Promise.all([
+        removeComputersOfMember(userId, workspaceId),
+        removeModelSignInsOf(userId, workspaceId),
+        dismiss(workspaceId, userId),
+      ])
+      await announce(workspaceId)
+    }
   })
 }
 

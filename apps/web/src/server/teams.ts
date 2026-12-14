@@ -1,9 +1,13 @@
 import {
+  canConfigureAgent,
+  canManageCredentials,
+  HOUSEHOLD_WORKSPACE_ID,
   type Invitation,
   type InvitationPreview,
   type InviteRequest,
   type InviteResult,
   isPersonalWorkspace,
+  JANET_PRIME_ID,
   type Person,
   personalWorkspaceId,
   type SentInvitation,
@@ -129,7 +133,16 @@ export async function agentAccess(
 }
 
 /** Whether the user may delete the agent or move it elsewhere: its team's admins, or its owner. */
-export const mayRemoveAgent = (access: AgentAccess) => atLeast(access.role, "admin")
+export const mayRemoveAgent = (access: AgentAccess) =>
+  access.id !== JANET_PRIME_ID && atLeast(access.role, "admin")
+
+export const mayConfigureAgent = (access: Pick<AgentAccess, "id" | "workspaceId" | "role">) =>
+  canConfigureAgent(access.id, { id: access.workspaceId, role: access.role })
+
+export const mayManageCredentials = (workspaceId: string, role: WorkspaceRole) =>
+  canManageCredentials({ id: workspaceId, role })
+
+export const PRIME_ADMIN_REQUIRED = "Only a Household admin can set up Janet Prime."
 
 /** The ids of every workspace the user is in, their own first. */
 export async function workspaceIdsOf(db: AppDatabase, userId: string): Promise<string[]> {
@@ -262,6 +275,30 @@ function cleanColor(value: unknown): string {
   return value as string
 }
 
+/** Bootstrap on first use, including for an existing installation. Never re-add a former owner. */
+export async function ensureHousehold(db: AppDatabase): Promise<void> {
+  const owner = await db.get<{ id: string }>(
+    `SELECT id FROM user WHERE NOT EXISTS (SELECT 1 FROM dc_workspaces WHERE id = ?)
+      ORDER BY createdAt, id LIMIT 1`,
+    HOUSEHOLD_WORKSPACE_ID,
+  )
+  if (owner === undefined) return
+  const now = Date.now()
+  // The batch is atomic. Another request may have created the workspace since the read.
+  await db.batch([
+    {
+      sql: `INSERT INTO dc_members (workspace_id, user_id, role, created_at)
+            SELECT ?, ?, 'owner', ? WHERE NOT EXISTS (SELECT 1 FROM dc_workspaces WHERE id = ?)`,
+      params: [HOUSEHOLD_WORKSPACE_ID, owner.id, now, HOUSEHOLD_WORKSPACE_ID],
+    },
+    {
+      sql: `INSERT INTO dc_workspaces (id, name, color, created_by, created_at)
+            VALUES (?, 'Household', 'moss', ?, ?) ON CONFLICT (id) DO NOTHING`,
+      params: [HOUSEHOLD_WORKSPACE_ID, owner.id, now],
+    },
+  ])
+}
+
 /** Start a team, with the user as its owner. */
 export async function createWorkspace(
   db: AppDatabase,
@@ -272,8 +309,9 @@ export async function createWorkspace(
   const name = cleanName(input.name)
   const color = cleanColor(input.color)
   const count = await db.get<{ n: number }>(
-    "SELECT COUNT(*) AS n FROM dc_members WHERE user_id = ?",
+    "SELECT COUNT(*) AS n FROM dc_members WHERE user_id = ? AND workspace_id != ?",
     who.id,
+    HOUSEHOLD_WORKSPACE_ID,
   )
   if ((count?.n ?? 0) >= MAX_TEAMS_PER_USER) {
     throw new Refusal(409, `An account can be in at most ${MAX_TEAMS_PER_USER} teams.`)
@@ -320,6 +358,13 @@ export async function updateWorkspace(
   input: { name?: unknown; color?: unknown },
 ): Promise<{ name: string }> {
   await require(db, who.id, workspaceId, "admin")
+  if (
+    input.name !== undefined &&
+    workspaceId === HOUSEHOLD_WORKSPACE_ID &&
+    input.name !== "Household"
+  ) {
+    throw new Refusal(409, "Household cannot be renamed.")
+  }
   if (input.name !== undefined) {
     await db.run(
       "UPDATE dc_workspaces SET name = ? WHERE id = ?",
@@ -397,6 +442,7 @@ export async function deleteWorkspace(
   workspaceId: string,
 ): Promise<void> {
   await require(db, who.id, workspaceId, "owner")
+  if (workspaceId === HOUSEHOLD_WORKSPACE_ID) throw new Refusal(409, "Household cannot be deleted.")
   const agents = await db.get<{ n: number }>(
     "SELECT COUNT(*) AS n FROM dc_agents WHERE workspace_id = ?",
     workspaceId,

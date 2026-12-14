@@ -1575,7 +1575,7 @@ test("a second agent hatches and names itself, settings show who and what there 
 }) => {
   await signIn(page)
   await page.getByRole("button", { name: "New", exact: true }).click()
-  await item(page, "New Janet").click()
+  await item(page, "New private Janet").click()
   // It is met in its own chat as an egg with no name, which hatches there, once.
   await expect(page).toHaveURL(/\/a\/[^/]+$/)
   await expect(page.getByRole("heading", { name: "Say hello" })).toBeVisible()
@@ -1747,4 +1747,45 @@ test("shows what was sent and what a chat draws anywhere, and no row of working"
   // The turn the report started ends without a word, and leaves no line saying it is at work.
   await expect(words(page, /^Thinking/)).toHaveCount(0)
   await page.screenshot({ path: "test-results/phone-bus.png" })
+})
+
+test("the phone offers private and shared Janets and sets up Prime once", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await signIn(page)
+  await expect(page.getByRole("button", { name: "New private Janet", exact: true })).toBeVisible()
+  await expect(page.getByRole("button", { name: "New shared Janet", exact: true })).toBeVisible()
+  const setup = page.getByRole("button", { name: "Set up Janet Prime", exact: true })
+  await setup.click()
+  await expect(composer(page)).toHaveAttribute("placeholder", "Talk to people or @Janet")
+  await send(page, "Back in ten minutes.")
+  await expect(words(page, "Back in ten minutes.", { exact: true })).toBeVisible()
+  await send(page, "@Janet are you there?")
+  await expect(words(page, /You said:.*are you there/)).toBeVisible()
+  await back(page).click()
+  await expect(agent(page, "Janet Prime")).toBeVisible()
+  await expect(setup).toHaveCount(0)
+
+  const partner = await browser.newPage({ baseURL, viewport: { width: 400, height: 860 } })
+  const data = { ...account, name: "Maya", email: "mobile-partner@example.com" }
+  const invite = await page.request.post("/api/workspaces/household/invitations", {
+    data: { who: [data.email] },
+  })
+  expect(invite.status()).toBe(201)
+  const { invitations } = await invite.json()
+  const token = invitations[0].link.split("/").at(-1)
+  expect((await partner.request.post("/api/auth/sign-up/email", { data })).status()).toBe(200)
+  expect((await partner.request.post("/api/invitations/" + token + "/accept")).status()).toBe(200)
+  await open(partner)
+  await expect(agent(partner, "Janet Prime")).toBeVisible()
+  await expect(agent(partner, "Pip")).toHaveCount(0)
+  await expect(partner.getByRole("button", { name: "Set up Janet Prime" })).toHaveCount(0)
+  await agent(partner, "Janet Prime").click()
+  await expect(words(partner, "Back in ten minutes.", { exact: true })).toBeVisible()
+  await expect(partner.getByRole("button", { name: "Janet Prime's page" })).toHaveCount(0)
+  await partner.goto("/__mobile/a/janet-prime/profile")
+  await expect(composer(partner)).toHaveAttribute("placeholder", "Talk to people or @Janet")
+  await partner.close()
 })

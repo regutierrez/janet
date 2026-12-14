@@ -1,8 +1,9 @@
 import { ApiError } from "@do-computer/client"
+import { HOUSEHOLD_WORKSPACE_ID, isHouseholdAdmin, JANET_PRIME_ID } from "@do-computer/protocol"
 import * as Notifications from "expo-notifications"
-import { Redirect, Stack, useRouter } from "expo-router"
+import { Redirect, Stack, usePathname, useRouter } from "expo-router"
 import { useEffect } from "react"
-import { Platform } from "react-native"
+import { ActivityIndicator, Platform } from "react-native"
 import { notificationTarget } from "@/lib/push"
 import { useFeed, useMe, useWorkspaces } from "@/lib/queries"
 import { usePresence } from "@/lib/presence"
@@ -28,6 +29,7 @@ const sheet = (detents: number[]) =>
 export default function AppLayout() {
   const theme = useTheme()
   const router = useRouter()
+  const path = usePathname()
   const { client } = useSession()
   const me = useMe()
   const workspaces = useWorkspaces()
@@ -64,6 +66,24 @@ export default function AppLayout() {
   if (me.error instanceof ApiError && me.error.status === 401) return <Redirect href="/connect" />
   // Someone on the waiting list has an account and a creature, and nothing else yet.
   if (me.data?.waiting === true) return <Redirect href="/welcome" />
+
+  // Direct links must not mount a settings screen (some start a sign-in on mount).
+  const prime = `/a/${JANET_PRIME_ID}`
+  const householdSettings = `/settings/w/${HOUSEHOLD_WORKSPACE_ID}`
+  const [, , , page, section] = path.split("/")
+  const primeSettings =
+    path.startsWith(`${prime}/`) &&
+    page !== undefined &&
+    !["c", "library", "subagents", "old-side-chats", "shared", "threads"].includes(page)
+  const credentials =
+    path.startsWith(`${householdSettings}/`) && (section === "models" || section === "passwords")
+  if (primeSettings || credentials) {
+    if (workspaces.isPending) return <ActivityIndicator />
+    const household = workspaces.data?.workspaces.find((each) => each.id === HOUSEHOLD_WORKSPACE_ID)
+    if (!isHouseholdAdmin(household)) {
+      return <Redirect href={primeSettings ? prime : householdSettings} />
+    }
+  }
 
   return (
     <Stack

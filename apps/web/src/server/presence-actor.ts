@@ -112,6 +112,8 @@ export function createPresenceActor(host: ActorHost): Actor {
         socket.id,
         caller.id,
       )
+      // A role change between the initial workspace read and this connection was not broadcast to it.
+      socket.send(JSON.stringify({ type: "changed" } satisfies PresenceEvent))
       send({ type: "presence", here: await here() })
     },
 

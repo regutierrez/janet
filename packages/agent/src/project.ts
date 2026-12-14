@@ -9,6 +9,7 @@ import {
   type JobStatus,
   type Json,
   type LibraryFile,
+  type MessageImage,
   type MessagePart,
   type QueuedInput,
   type ToolPart,
@@ -29,6 +30,7 @@ import type {
   LiveState,
   UsageState,
 } from "@earendil-works/pi-durable"
+import { defineEntry } from "@earendil-works/pi-durable"
 import type { Context } from "@earendil-works/chord/context"
 import {
   APPROVAL_ENTRY,
@@ -47,6 +49,14 @@ import { CUT_OFF_ENTRY, type CutOffEntry } from "./limits.ts"
 import { agentSenderOf, type Caller, senderOf, type SlackSender, slackSenderOf } from "./caller.ts"
 
 type UserContent = UserMessage["content"]
+
+/** A human message in Household. It goes straight into the transcript, even during a run. */
+export const HouseholdMessage = defineEntry<{
+  text: string
+  images: MessageImage[]
+  meta: string
+  timestamp: number
+}>("dc.household-message")
 
 /** A text block the server adds for the model, such as the send time; never shown. */
 const isMeta = (text: string) => text.startsWith("<meta ")
@@ -224,6 +234,21 @@ export function addUsage(total: ChatUsage, usage: Usage): void {
 
 function entryMessage(entry: EntryRecord, bus = false): ChatMessage | undefined {
   const id = String(entry.id)
+  if (HouseholdMessage.is(entry)) {
+    const { text, images, meta, timestamp } = entry.data
+    const author = senderOf(meta)
+    return {
+      id,
+      role: "user",
+      status: "done",
+      parts: [
+        { type: "text", text },
+        ...images.map((image) => ({ type: "image" as const, ...image })),
+      ],
+      createdAt: timestamp,
+      ...(author === undefined ? {} : { author }),
+    }
+  }
   const first = entry.model?.[0]
   switch (entry.kind) {
     case "pi.user": {
@@ -828,6 +853,9 @@ function sendText(block: { name: string; arguments?: unknown }): string | undefi
 export function entryText(
   entry: EntryRecord,
 ): { role: "user" | "assistant"; text: string; at: number | undefined } | undefined {
+  if (HouseholdMessage.is(entry)) {
+    return { role: "user", text: entry.data.text, at: entry.data.timestamp }
+  }
   const first = entry.model?.[0]
   switch (entry.kind) {
     case "pi.user":

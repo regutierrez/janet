@@ -1,4 +1,4 @@
-import type { AgentSummary, ChatSummary } from "@do-computer/protocol"
+import { type AgentSummary, type ChatSummary, householdMention } from "@do-computer/protocol"
 import { useQuery } from "@tanstack/react-query"
 import { Link, useRouteContext } from "@tanstack/react-router"
 import { ArrowLeftIcon, StopIcon } from "@phosphor-icons/react"
@@ -29,6 +29,7 @@ import { useWide } from "@/lib/use-wide"
 import {
   noteTyping,
   TeamContext,
+  useCanConfigureAgent,
   useHere,
   usePeople,
   useWorkspaceOfAgent,
@@ -133,10 +134,12 @@ function Hatchling({
 
 function Welcome({
   agent,
+  mention,
   face,
   onSay,
 }: {
   agent: AgentSummary
+  mention: string | undefined
   face: React.ReactNode
   /** Say this to it, as if it had been typed. */
   onSay: (text: string) => void
@@ -145,7 +148,7 @@ function Welcome({
   const [asking, setAsking] = useState(false)
   const [held, setHeld] = useState("")
   // Fresh from the first run, it says hello first, and offers what it was given there lets it do.
-  const met = agent.name === null ? undefined : meetingWith(agent.id)
+  const met = agent.name === null || mention !== undefined ? undefined : meetingWith(agent.id)
   if (met !== undefined) {
     const given = met.computer
     const start = async (starter: Starter) => {
@@ -196,9 +199,11 @@ function Welcome({
       {face}
       <h1 className="text-xl font-medium">{agent.name ?? "Say hello"}</h1>
       <p className="max-w-sm text-sm text-muted-foreground">
-        {agent.name
-          ? (agent.tagline ?? "What would you like to do?")
-          : "Your Janet is brand new. It has no name yet. Start talking and work out together who it is."}
+        {mention !== undefined
+          ? `Everyone in Household can read this chat. Mention ${mention} for a reply.`
+          : agent.name
+            ? (agent.tagline ?? "What would you like to do?")
+            : "Your Janet is brand new. It has no name yet. Start talking and work out together who it is."}
       </p>
     </div>
   )
@@ -210,9 +215,17 @@ function Welcome({
  * read here: a sub-agent's, a thread in Slack, a conversation with another agent, an old side chat.
  */
 export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: string }) {
+  const workspace = useWorkspaceOfAgent(agent.id)
+  const canConfigure = useCanConfigureAgent()
+  // The list knows the workspace even when the agent’s own state has no workspace ID.
+  const mention = householdMention(
+    agent.id,
+    workspace ? { name: agent.name, workspaceId: workspace.id } : agent,
+  )
   const { live, state, undelivered, earlier, send, sendError, retry, stop, attach } = useChat(
     agent.id,
     chatId,
+    mention,
   )
 
   // What kind of chat this is. A sub-agent's is read here and not written in.
@@ -243,7 +256,6 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
 
   // In a team: who else has this chat open, and who is writing in it.
   const { me } = useRouteContext({ from: "/_app" })
-  const workspace = useWorkspaceOfAgent(agent.id)
   const team = workspace?.kind === "team" ? workspace : undefined
   const people = usePeople(team)
   const here = useHere(team?.id)
@@ -436,6 +448,7 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
                       ) : !own ? null : (
                         <Welcome
                           agent={agent}
+                          mention={mention}
                           onSay={(text) => void send(text)}
                           face={
                             // Where the panel is beside the chat, the creature is in it and not here too.
@@ -477,12 +490,16 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
             chatId={chatId}
           />
           <PendingComputerRequests agentId={agent.id} agentName={agent.name ?? "Your Janet"} />
-          <PendingSignIns agentId={agent.id} agentName={agent.name ?? "Your Janet"} />
-          <PendingSecrets
-            agentId={agent.id}
-            agentName={agent.name ?? "Your Janet"}
-            chatId={chatId}
-          />
+          {canConfigure ? (
+            <>
+              <PendingSignIns agentId={agent.id} agentName={agent.name ?? "Your Janet"} />
+              <PendingSecrets
+                agentId={agent.id}
+                agentName={agent.name ?? "Your Janet"}
+                chatId={chatId}
+              />
+            </>
+          ) : null}
           {sub !== undefined ? (
             // Where the message box would be. Its agent is the one who talks to it.
             <div className="mx-auto flex w-full max-w-[45rem] items-center gap-3 px-4 pt-1 pb-5 text-sm text-muted-foreground">
@@ -541,7 +558,13 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
               <Composer
                 onTyping={team === undefined ? undefined : noteTyping}
                 draftKey={chatKey(agent.id, chatId)}
-                placeholder={agent.name ? `Message ${agent.name}` : "Say hello"}
+                placeholder={
+                  mention !== undefined
+                    ? `Talk to people or ${mention}`
+                    : agent.name
+                      ? `Message ${agent.name}`
+                      : "Say hello"
+                }
                 busy={live.state.busy}
                 onSend={send}
                 error={sendError}
@@ -549,9 +572,9 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
                 sees={models?.find((model) => model.id === agent.model)?.images === true}
                 agentName={name}
                 onAttach={attach}
-                extras={<ThinksWith agent={agent} models={models} />}
+                extras={canConfigure ? <ThinksWith agent={agent} models={models} /> : null}
                 call={
-                  calls.available && agent.hatched ? (
+                  canConfigure && calls.available && agent.hatched ? (
                     <CallComposerButton agent={agent} chatId={chatId} />
                   ) : undefined
                 }
@@ -592,7 +615,7 @@ export function ChatView({ agent, chatId }: { agent: AgentSummary; chatId: strin
           slack={slackThreads}
           chatId={chatId}
           // A call is held in a chat that is the person's to talk in.
-          callIn={own ? chatId : undefined}
+          callIn={own && canConfigure ? chatId : undefined}
           presence={
             team === undefined ? undefined : (
               <PanelSection

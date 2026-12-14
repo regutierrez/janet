@@ -1,4 +1,10 @@
-import { keepsSecrets, type WorkspaceSummary } from "@do-computer/protocol"
+import {
+  canManageCredentials,
+  HOUSEHOLD_WORKSPACE_ID,
+  JANET_PRIME_NAME,
+  keepsSecrets,
+  type WorkspaceSummary,
+} from "@do-computer/protocol"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Stack, useLocalSearchParams, useRouter } from "expo-router"
 import { useEffect, useState } from "react"
@@ -6,7 +12,14 @@ import { ActivityIndicator } from "react-native"
 import { keys, useAgents, useMe, useWorkspaces } from "@/lib/queries"
 import { useTheme } from "@/lib/theme"
 import { useSession } from "@/lib/use-session"
-import { type Change, InvitationRow, invitationsKey, MemberRow, useChange } from "@/settings/team"
+import {
+  type Change,
+  InvitationRow,
+  invitationsKey,
+  MemberRow,
+  SetUpPrime,
+  useChange,
+} from "@/settings/team"
 import { count } from "@/settings/who"
 import { confirm, Empty, Field, Row, Screen, Section, Text } from "@/ui"
 
@@ -54,6 +67,8 @@ export default function Workspace() {
   const [leaving, setLeaving] = useState(false)
   const workspace = workspaces.data?.workspaces.find((each) => each.id === workspaceId)
   const team = workspace?.kind === "team"
+  const household = workspaceId === HOUSEHOLD_WORKSPACE_ID
+  const signIns = workspace !== undefined && canManageCredentials(workspace)
 
   const invitations = useQuery({
     queryKey: invitationsKey(workspaceId),
@@ -64,7 +79,7 @@ export default function Workspace() {
   const providers = useQuery({
     queryKey: keys.workspace(workspaceId, "model-providers"),
     queryFn: () => client.workspace(workspaceId).modelProviders(),
-    enabled: workspace !== undefined,
+    enabled: signIns,
   })
 
   if (workspace === undefined || me.data === undefined) {
@@ -117,12 +132,17 @@ export default function Workspace() {
           : `Only you · ${has}`}
       </Text>
 
-      {team && admin ? <Name workspace={workspace} change={change} /> : null}
+      {household ? <SetUpPrime workspace={workspace} agents={agents.data} inSettings /> : null}
+      {team && admin && !household ? <Name workspace={workspace} change={change} /> : null}
 
       {team ? (
         <Section
           title="People"
-          footer="Members use every Janet here, start chats, read each other’s, and make new Janets. Admins also invite and remove people, rename the team, and move or delete its Janets. The owner also decides who is an admin, and can hand the team on or delete it."
+          footer={
+            household
+              ? `Admins can invite and remove people, set up ${JANET_PRIME_NAME}, and move or delete other Janets. The owner can also choose admins and transfer ownership.`
+              : "Members use every Janet here, start chats, read each other’s, and make new Janets. Admins also invite and remove people, rename the team, and move or delete its Janets. The owner also decides who is an admin, and can hand the team on or delete it."
+          }
         >
           {workspace.members.map((member) => (
             <MemberRow
@@ -170,21 +190,23 @@ export default function Workspace() {
           go
           onPress={() => router.push(`${base}/computers` as never)}
         />
-        <Row
-          icon={["spark", "#7d5a9a"]}
-          title="Models"
-          subtitle={
-            signedIn.length === 0
-              ? undefined
-              : `Signed in to ${
-                  signedIn.length <= 2
-                    ? signedIn.join(" and ")
-                    : `${signedIn.slice(0, -1).join(", ")} and ${signedIn.at(-1)}`
-                }`
-          }
-          go
-          onPress={() => router.push(`${base}/models` as never)}
-        />
+        {signIns ? (
+          <Row
+            icon={["spark", "#7d5a9a"]}
+            title="Models"
+            subtitle={
+              signedIn.length === 0
+                ? undefined
+                : `Signed in to ${
+                    signedIn.length <= 2
+                      ? signedIn.join(" and ")
+                      : `${signedIn.slice(0, -1).join(", ")} and ${signedIn.at(-1)}`
+                  }`
+            }
+            go
+            onPress={() => router.push(`${base}/models` as never)}
+          />
+        ) : null}
         {/* Only where the workspace keeps logins or cards and this person may see them. */}
         {keepsSecrets(workspace) ? (
           <Row
@@ -203,7 +225,7 @@ export default function Workspace() {
         ) : null}
       </Section>
 
-      {!team ? null : workspace.role === "owner" ? (
+      {!team || (household && workspace.role === "owner") ? null : workspace.role === "owner" ? (
         <Section footer="A team can be deleted once it has no Janets: move or delete those first.">
           <Row
             title="Delete team"

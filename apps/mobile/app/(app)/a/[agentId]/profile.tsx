@@ -2,6 +2,7 @@ import {
   type Avatar as AvatarSpec,
   AVATAR_COLORS,
   defaultAvatar,
+  JANET_PRIME_ID,
   PAIRED_COMPUTER,
   randomId,
 } from "@do-computer/protocol"
@@ -46,7 +47,8 @@ const same = (a: Form, b: Form) =>
 export default function AgentProfile() {
   const { agentId, delete: deleting } = useLocalSearchParams<{ agentId: string; delete?: string }>()
   const theme = useTheme()
-  const { state, query, workspace, name } = useAgentPage(agentId)
+  const { state, query, workspace } = useAgentPage(agentId)
+  const prime = agentId === JANET_PRIME_ID
   const { save, saving } = useSaveAgent(agentId)
   const move = useMoveAgent(agentId, state?.agent.name ?? "This Janet")
   const [form, setForm] = useState<Form>()
@@ -83,7 +85,7 @@ export default function AgentProfile() {
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm({ ...shown, [key]: value })
   const submit = async () => {
     const next = await save({
-      ...(shown.name.trim() ? { name: shown.name.trim() } : {}),
+      ...(!prime && shown.name.trim() ? { name: shown.name.trim() } : {}),
       tagline: shown.tagline,
       avatar: shown.avatar,
       soul: shown.soul,
@@ -110,13 +112,15 @@ export default function AgentProfile() {
       <Section
         footer={`Who ${state.agent.name ?? "this Janet"} is: how it looks, how it talks, and which workspace it is in.`}
       >
-        <Field
-          label="Name"
-          value={shown.name}
-          maxLength={40}
-          placeholder="Not named yet"
-          onChangeText={(value) => set("name", value)}
-        />
+        {prime ? null : (
+          <Field
+            label="Name"
+            value={shown.name}
+            maxLength={40}
+            placeholder="Not named yet"
+            onChangeText={(value) => set("name", value)}
+          />
+        )}
         <Field
           label="Tagline"
           value={shown.tagline}
@@ -214,7 +218,7 @@ export default function AgentProfile() {
         />
       </Section>
 
-      {workspace === undefined ? null : (
+      {prime || workspace === undefined ? null : (
         <Section
           title="Workspace"
           footer={
@@ -262,9 +266,9 @@ export default function AgentProfile() {
       )}
 
       {/* A team's agent is everyone's, so deleting it is for the people who run the team. */}
-      {workspace?.role === "member" ? null : (
+      {move.may ? (
         <DeleteAgent agentId={agentId} name={state.agent.name} open={deleting === "1"} />
-      )}
+      ) : null}
     </Screen>
   )
 }

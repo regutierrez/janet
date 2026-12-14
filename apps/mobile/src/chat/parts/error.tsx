@@ -1,4 +1,4 @@
-import { describeChatError } from "@do-computer/protocol"
+import { canManageCredentials, describeChatError } from "@do-computer/protocol"
 import { useRouter } from "expo-router"
 import { memo, useState } from "react"
 import { Pressable, View } from "react-native"
@@ -21,7 +21,10 @@ export const ReplyError = memo(function ReplyError({
   onRetry?: (() => void) | undefined
 }) {
   const view = describeChatError(error)
-  const { agentId, workspaceId } = useChatScope()
+  const { agentId, workspace, canConfigure } = useChatScope()
+  const signIn =
+    view.kind === "signIn" && workspace !== undefined && canManageCredentials(workspace)
+  const pickModel = view.kind === "signIn" && canConfigure
   const router = useRouter()
   const theme = useTheme()
   const [open, setOpen] = useState(false)
@@ -44,7 +47,7 @@ export const ReplyError = memo(function ReplyError({
             {hint}
           </Text>
         )}
-        {canRetry || hasDetails || view.kind === "signIn" ? (
+        {canRetry || hasDetails || signIn || pickModel ? (
           <View
             style={{
               flexDirection: "row",
@@ -54,28 +57,23 @@ export const ReplyError = memo(function ReplyError({
               marginTop: 8,
             }}
           >
-            {/* The two ways out of a sign-in that is gone, each a tap away. */}
-            {view.kind === "signIn" ? (
-              <>
-                <Button
-                  title="Sign in again"
-                  kind="line"
-                  size="small"
-                  onPress={() =>
-                    router.push(
-                      workspaceId === undefined
-                        ? "/settings/models"
-                        : `/settings/w/${workspaceId}/models`,
-                    )
-                  }
-                />
-                <Button
-                  title="Pick another model"
-                  kind="line"
-                  size="small"
-                  onPress={() => router.push(`/a/${agentId}/model`)}
-                />
-              </>
+            {signIn ? (
+              <Button
+                title="Sign in again"
+                kind="line"
+                size="small"
+                onPress={() =>
+                  router.push(`/settings/w/${encodeURIComponent(workspace.id)}/models`)
+                }
+              />
+            ) : null}
+            {pickModel ? (
+              <Button
+                title="Pick another model"
+                kind="line"
+                size="small"
+                onPress={() => router.push(`/a/${agentId}/model`)}
+              />
             ) : null}
             {canRetry ? (
               <Button

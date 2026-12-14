@@ -15,6 +15,8 @@ const world = vi.hoisted(() => ({
   bodies: [] as { agentId: string; path: string; body: unknown }[],
   destroyed: [] as string[],
   failDestroy: false,
+  failInit: false,
+  household: null as string | null,
 }))
 
 vi.mock("#platform", () => ({
@@ -30,6 +32,8 @@ vi.mock("#platform", () => ({
       get: (agentId: string) => ({
         fetch: async (request: Request) => {
           const path = new URL(request.url).pathname
+          world.household = request.headers.get("x-janet-household")
+          if (path === "/init" && world.failInit) return new Response(null, { status: 502 })
           world.calls.push(`${request.method} ${agentId} ${path}`)
           if (request.method !== "GET") {
             world.bodies.push({ agentId, path, body: await request.json().catch(() => undefined) })
@@ -59,7 +63,8 @@ vi.mock("#platform", () => ({
 }))
 
 const { addableKinds, addMachineFor, removeMachineFor } = await import("./computers.ts")
-const { createAgentBeside, MAX_AGENTS_PER_WORKSPACE } = await import("./agents.ts")
+const { createAgent, createAgentBeside, proxyToAgent, MAX_AGENTS_PER_WORKSPACE } =
+  await import("./agents.ts")
 const { computerDirectory } = await import("./computer-directory.ts")
 type Row = import("./computer-access.ts").ComputerRow
 type Db = import("@do-computer/runtime").AppDatabase
@@ -85,6 +90,7 @@ beforeEach(async () => {
   world.calls.length = 0
   world.bodies.length = 0
   world.destroyed.length = 0
+  world.failInit = false
   world.failDestroy = false
   await migrateAppDatabase(db())
   // The accounts table is the sign-in library's, which these tests do without.
@@ -92,6 +98,80 @@ beforeEach(async () => {
   await db().run("INSERT INTO user (id, name, email) VALUES ('sawyer', 'Sawyer', 's@example.com')")
   await agent("a1")
   await agent("a2")
+})
+
+describe("Janet Prime", () => {
+  const user = (id: string) => ({ id, email: id + "@example.com", name: id })
+  const create = (id: string, workspaceId = "household") =>
+    createAgent(
+      user(id),
+      new Request("http://app/api/agents", {
+        method: "POST",
+        body: JSON.stringify({ workspaceId, prime: true }),
+      }),
+    )
+  beforeEach(async () => {
+    await db().run(
+      "INSERT INTO dc_workspaces VALUES ('household', 'Household', 'teal', 'sawyer', 1)",
+    )
+    await db().run(
+      "INSERT INTO dc_members VALUES ('household', 'sawyer', 'owner', 1), ('household', 'maya', 'member', 2), ('household', 'jon', 'admin', 3)",
+    )
+  })
+
+  it("reserves a single shared identity even when two admins set it up at once", async () => {
+    expect((await create("maya")).status).toBe(403)
+    expect((await create("nobody")).status).toBe(404)
+    expect((await create("sawyer", WORKSPACE)).status).toBe(400)
+    const answers = await Promise.all([create("sawyer"), create("jon")])
+    expect(answers.map((response) => response.status).sort()).toEqual([201, 409])
+    expect(await db().all("SELECT id FROM dc_agents WHERE workspace_id = 'household'")).toEqual([
+      { id: "janet-prime" },
+    ])
+  })
+
+  it("releases a failed reservation for an admin to retry", async () => {
+    world.failInit = true
+    expect((await create("sawyer")).status).toBe(502)
+    world.failInit = false
+    expect((await create("jon")).status).toBe(201)
+  })
+
+  it("uses the actual workspace, never a caller-supplied household header", async () => {
+    await agent("shared", "sawyer", "household")
+    for (const [id, flag] of [
+      ["shared", "1"],
+      ["a1", null],
+    ] as const) {
+      const request = new Request("http://app/", {
+        headers: { "x-janet-household": flag ? "0" : "1" },
+      })
+      expect((await proxyToAgent(request, user("sawyer"), id, "")).status).toBe(200)
+      expect(world.household).toBe(flag)
+    }
+  })
+
+  it("lets members talk but not change Prime or create a copy through another agent", async () => {
+    await agent("janet-prime", "sawyer", "household")
+    const ask = (id: string, path: string, method: string, body: object) =>
+      proxyToAgent(
+        new Request("http://app/", { method, body: JSON.stringify(body) }),
+        user(id),
+        "janet-prime",
+        path,
+      )
+    expect((await ask("maya", "chats/1/messages", "POST", { text: "Hello" })).status).toBe(200)
+    expect((await ask("maya", "", "PATCH", { model: "other" })).status).toBe(403)
+    expect((await ask("maya", "skills/install", "POST", {})).status).toBe(403)
+    expect((await ask("maya", "approvals/rules", "PATCH", {})).status).toBe(403)
+    expect((await ask("maya", "approvals/1", "POST", { decision: "always" })).status).toBe(403)
+    expect((await ask("maya", "approvals/1", "POST", { decision: "once" })).status).toBe(200)
+    expect((await ask("jon", "", "PATCH", { soul: "Hello" })).status).toBe(200)
+    expect((await ask("nobody", "chats/1/messages", "POST", {})).status).toBe(404)
+    expect(
+      await createAgentBeside("janet-prime", { name: "JANET   Prime", by: "maya" }),
+    ).toHaveProperty("error")
+  })
 })
 
 describe("an agent adding a machine", () => {

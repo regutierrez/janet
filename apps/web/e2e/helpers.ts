@@ -1,6 +1,45 @@
 import { expect, type Locator, type Page } from "@playwright/test"
 import { test } from "./fixtures.ts"
 
+/** A separate tab that does not cooperate with the app's sign-out or navigation. */
+export async function observeChat(page: Page, chatPath: string, library = false) {
+  const observer = await page.context().newPage()
+  await observer.goto("/api/health")
+  await observer.evaluate(
+    async ({ chatPath, library }) => {
+      const base = "/api/agents/" + chatPath.split("/")[2]
+      const websocket = location.origin.replace(/^http/, "ws") + base
+      const follow = (path: string) =>
+        new Promise<void>((resolve) => {
+          const socket = new WebSocket(websocket + path)
+          socket.onmessage = () => resolve()
+          socket.onclose = () => {
+            document.title += path === "/socket" ? " agent closed" : " library closed"
+          }
+        })
+      const stream = new EventSource(base + "/chats/" + chatPath.split("/").at(-1) + "/events")
+      stream.onerror = () => {
+        stream.close()
+        document.title += " stream closed"
+      }
+      await Promise.all([
+        follow("/socket"),
+        library && follow("/library/socket"),
+        new Promise<void>((resolve) => {
+          stream.onmessage = () => resolve()
+        }),
+      ])
+    },
+    { chatPath, library },
+  )
+  return async () => {
+    await expect(observer).toHaveTitle(/agent closed/)
+    await expect(observer).toHaveTitle(/stream closed/)
+    if (library) await expect(observer).toHaveTitle(/library closed/)
+    await observer.close()
+  }
+}
+
 export const owner = {
   name: "Sawyer",
   email: "owner@example.com",

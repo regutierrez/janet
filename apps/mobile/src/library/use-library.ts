@@ -1,4 +1,9 @@
-import type { LibraryFile, LibraryListing, SiteSummary } from "@do-computer/protocol"
+import {
+  canConfigureAgent,
+  type LibraryFile,
+  type LibraryListing,
+  type SiteSummary,
+} from "@do-computer/protocol"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "expo-router"
 import { useMemo, useState } from "react"
@@ -50,6 +55,7 @@ export function useLibrary(agentId: string) {
     deleted: listing.data?.deleted ?? [],
     view: listing.data?.view,
     agentName,
+    canConfigure: canConfigureAgent(agentId, workspace),
     workspaceName: team ? workspace.name : "Personal",
     sharers,
     by,
