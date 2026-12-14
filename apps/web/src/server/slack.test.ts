@@ -1,9 +1,10 @@
+import * as Schema from "effect/Schema";
 import { createHmac } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SlackMessage } from "@do-computer/agent";
-import { personalWorkspaceId } from "@do-computer/protocol";
+import { type ConnectSlackRequest, personalWorkspaceId } from "@do-computer/protocol";
 import type { ActorNamespace } from "@do-computer/runtime";
 import { openNodeAppDatabase } from "@do-computer/runtime/node";
 import { describe, expect, it } from "vitest";
@@ -328,11 +329,19 @@ describe("putting an agent in Slack", () => {
     const db = await fresh();
     const slack = fakeSlack();
     const deps = { fetch: slack.fetch, now: () => NOW };
-    const refused = (input: object) =>
-      connectSlack(db, deps, AGENT, "sawyer", input).then(
-        () => undefined,
-        (error) => (error instanceof SlackRefusal ? error.status : error),
-      );
+
+    const refused = async (input: Partial<ConnectSlackRequest>) => {
+      try {
+        await connectSlack(db, deps, AGENT, "sawyer", input);
+      } catch (error) {
+        if (Schema.is(SlackRefusal)(error)) return error.status;
+
+        throw error;
+      }
+
+      throw new Error("Expected Slack to refuse the credentials");
+    };
+
     expect(await refused({ botToken: "xoxp-a-user-token", signingSecret: SECRET })).toBe(400);
     expect(await refused({ botToken: TOKEN })).toBe(400);
     expect(await refused({ botToken: "xoxb-wrong", signingSecret: SECRET })).toBe(400);

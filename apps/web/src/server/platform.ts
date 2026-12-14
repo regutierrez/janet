@@ -1,3 +1,4 @@
+import * as Schema from "effect/Schema";
 import type { ComputerChoices, EchoReply } from "@do-computer/agent";
 import { SECRET_KINDS, type SecretKind, type SecretsMode } from "@do-computer/protocol";
 import type { ActorNamespace, AppDatabase } from "@do-computer/runtime";
@@ -195,7 +196,7 @@ export const SANDBOX_KINDS = ["just-bash", "none", "daytona", "modal", "cloudfla
 export type SandboxKind = (typeof SANDBOX_KINDS)[number];
 
 /** A setting that is wrong in a way the deployment's owner has to fix. */
-export class ConfigError extends Error {}
+export class ConfigError extends Schema.TaggedError<ConfigError>()("ConfigError", { message: Schema.String }) {}
 
 /** Everything the server code needs from its runtime. One implementation per target. */
 export type Platform = {
@@ -226,7 +227,7 @@ function sandboxKind(value: string | undefined, saying = "DC_SANDBOX is"): Sandb
   if (value === undefined) return "just-bash";
   // A typo here must not quietly give agents a different computer than the one asked for.
   if (!(SANDBOX_KINDS as readonly string[]).includes(value)) {
-    throw new ConfigError(`${saying} "${value}". It must be one of: ${SANDBOX_KINDS.join(", ")}.`);
+    throw new ConfigError({ message: `${saying} "${value}". It must be one of: ${SANDBOX_KINDS.join(", ")}.` });
   }
   return value as SandboxKind;
 }
@@ -238,7 +239,7 @@ function sandboxKind(value: string | undefined, saying = "DC_SANDBOX is"): Sandb
 function testOnly(env: Record<string, string | undefined>, name: string): boolean {
   if (env[name] !== "1") return false;
   if (env.NODE_ENV === "production") {
-    throw new ConfigError(`${name} is for tests, and this server is run with NODE_ENV=production.`);
+    throw new ConfigError({ message: `${name} is for tests, and this server is run with NODE_ENV=production.` });
   }
   return true;
 }
@@ -249,7 +250,7 @@ function secretsMode(value: string | undefined, name = "DC_SECRETS"): SecretsMod
   if (["on", "1", "true", "everyone"].includes(said)) return "on";
   if (["off", "0", "false", "none"].includes(said)) return "off";
   // A typo here must not quietly open saved passwords, or calls, to more people than was meant.
-  throw new ConfigError(`${name} is "${value}". It must be one of: admins, on, off.`);
+  throw new ConfigError({ message: `${name} is "${value}". It must be one of: admins, on, off.` });
 }
 
 function secretKinds(value: string | undefined): readonly SecretKind[] {
@@ -260,7 +261,9 @@ function secretKinds(value: string | undefined): readonly SecretKind[] {
   for (const name of names) {
     // A kind that is misspelt must not be taken for one that was not asked for.
     if (!(SECRET_KINDS as readonly string[]).includes(name)) {
-      throw new ConfigError(`DC_SECRET_KINDS includes "${name}". It is a list of: ${SECRET_KINDS.join(", ")}.`);
+      throw new ConfigError({
+        message: `DC_SECRET_KINDS includes "${name}". It is a list of: ${SECRET_KINDS.join(", ")}.`,
+      });
     }
   }
   return names as SecretKind[];

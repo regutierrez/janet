@@ -1,3 +1,5 @@
+import * as Schema from "effect/Schema";
+
 /** Bounded, versioned screen IPC with the desktop app. Environment flags alone are not proof of a parent. */
 import type { ScreenIO } from "@do-computer/computers/daemon";
 import { UseRefused } from "@do-computer/computers/use";
@@ -8,7 +10,9 @@ import { type AppAnswer, type AppCall, formatCall, parseAnswer } from "./events.
 let counter = 0;
 
 /** The app answered a request with an error it did not mark as a refusal. */
-export class AppAnswerError extends Error {}
+export class AppAnswerError extends Schema.TaggedError<AppAnswerError>()("AppAnswerError", {
+  message: Schema.String,
+}) {}
 
 export function appScreen(
   print: (line: string) => void,
@@ -78,7 +82,9 @@ export function appScreen(
           finish();
           if (answer.error)
             reject(
-              answer.error.refused ? new UseRefused(answer.error.message) : new AppAnswerError(answer.error.message),
+              answer.error.refused
+                ? new UseRefused(answer.error.message)
+                : new AppAnswerError({ message: answer.error.message }),
             );
           else resolve(answer.value as T);
         },
@@ -108,7 +114,8 @@ export function appScreen(
       hello = await ask({ op: "hello", protocolVersion: 1 }, options.probeTimeoutMs ?? 5000);
     } catch (error) {
       if (error instanceof UseRefused) return { available: true, enabled: false, reason: error.message };
-      if (error instanceof AppAnswerError) return { available: true, enabled: true, legacy: true };
+
+      if (Schema.is(AppAnswerError)(error)) return { available: true, enabled: true, legacy: true };
       throw error;
     }
     if (

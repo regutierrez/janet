@@ -1,3 +1,4 @@
+import * as Schema from "effect/Schema";
 import { type ChatState, DEFAULT_THINKING, type SubagentStatus } from "@do-computer/protocol";
 import type { Context } from "@earendil-works/chord/context";
 import { Type } from "typebox";
@@ -88,7 +89,7 @@ export type AgentDirectory = {
 };
 
 /** A problem the caller should be told about, as opposed to a bug. */
-export class PeerError extends Error {}
+export class PeerError extends Schema.TaggedError<PeerError>()("PeerError", { message: Schema.String }) {}
 
 const UNNAMED = "an agent that has no name yet";
 
@@ -235,12 +236,13 @@ export class Peers {
       typeof message.chatId !== "string" ||
       !/^\d+$/.test(message.chatId)
     ) {
-      throw new PeerError("That message cannot be read.");
+      throw new PeerError({ message: "That message cannot be read." });
     }
     const said = typeof message.text === "string" ? message.text.trim() : "";
-    if (said === "") throw new PeerError("A message needs something to say.");
+
+    if (said === "") throw new PeerError({ message: "A message needs something to say." });
     if (said.length > MAX_MESSAGE_CHARS) {
-      throw new PeerError(`A message can be at most ${MAX_MESSAGE_CHARS} characters.`);
+      throw new PeerError({ message: `A message can be at most ${MAX_MESSAGE_CHARS} characters.` });
     }
     const name = nameOf(message.from);
     const chats = (await harness.snapshot(ChatsDoc, context))?.chats ?? {};
@@ -251,7 +253,8 @@ export class Peers {
     const fresh = threadId === undefined || own(chats, threadId)?.peer?.woken === undefined;
     if (threadId === undefined) {
       const identity = await harness.snapshot(IdentityDoc, context);
-      if (identity === undefined) throw new PeerError("The agent is not set up yet.");
+
+      if (identity === undefined) throw new PeerError({ message: "The agent is not set up yet." });
       const created = await harness.createConversation(
         {
           ownership: { kind: "ownerless" },
@@ -283,7 +286,8 @@ export class Peers {
       threadId = String(created.id);
     }
     const conversation = await harness.conversation(Number(threadId) as ConversationId, context);
-    if (conversation === undefined) throw new PeerError("That conversation is gone.");
+
+    if (conversation === undefined) throw new PeerError({ message: "That conversation is gone." });
     // Sent before it is marked as working: marked first, it could be seen at rest and answered
     // for before this reached it.
     await conversation.submit(
@@ -330,7 +334,7 @@ export class Peers {
       typeof reply.text !== "string" ||
       !["reported", "failed", "stopped"].includes(reply.outcome)
     ) {
-      throw new PeerError("That answer cannot be read.");
+      throw new PeerError({ message: "That answer cannot be read." });
     }
     const chatId = reply.chatId;
     const chat = own((await harness.snapshot(ChatsDoc, context))?.chats ?? {}, chatId);
@@ -388,8 +392,10 @@ export class Peers {
   async stop(id: string, context: Context): Promise<void> {
     const harness = this.#require();
     const peer = own((await harness.snapshot(ChatsDoc, context))?.chats ?? {}, id)?.peer;
-    if (peer === undefined) throw new PeerError(`There is no conversation "${id}".`);
-    if (!live(peer.status)) throw new PeerError("That conversation is not at work.");
+
+    if (peer === undefined) throw new PeerError({ message: `There is no conversation "${id}".` });
+
+    if (!live(peer.status)) throw new PeerError({ message: "That conversation is not at work." });
     await this.#change(id, context, (stored) => {
       stored.stopping = true;
     });

@@ -1,3 +1,7 @@
+import { WorkspaceRole } from "@do-computer/protocol/requests";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import { letInByInvitation } from "./waitlist.ts";
 import { getPlatform } from "#platform";
 import {
@@ -35,6 +39,7 @@ import {
   updateWorkspace,
   updateWorkspaceOptions,
   withdrawInvitation,
+  WorkspaceDatabase,
   workspaceOptions,
 } from "./teams.ts";
 import { withSavedLogins } from "./passwords-directory.ts";
@@ -44,7 +49,7 @@ async function answer(work: () => Promise<unknown>, status = 200): Promise<Respo
   try {
     return json((await work()) ?? { ok: true }, status);
   } catch (error) {
-    if (error instanceof Refusal) return fail(error.status, error.message);
+    if (Schema.is(Refusal)(error)) return fail(error.status, error.message);
     throw error;
   }
 }
@@ -77,16 +82,28 @@ async function withAgents(preview: InvitationPreview): Promise<InvitationPreview
   return { ...preview, agents: agents.filter((agent) => agent !== undefined) };
 }
 
-export function getWorkspaces(user: SessionUser): Promise<Response> {
-  return answer(async (): Promise<WorkspacesState> => {
-    const { db, config } = getPlatform();
-    if (config.ownerKey === undefined) await ensureHousehold(db);
-    const invitations = await invitationsFor(db, user);
-    return {
-      workspaces: await withSavedLogins(db, config, await listWorkspaces(db, user)),
-      invitations: await Promise.all(invitations.map(withAgents)),
-    };
+const workspaceState = Effect.fn("Workspaces.state")(function* (user: SessionUser) {
+  const db = yield* WorkspaceDatabase;
+  const { config } = getPlatform();
+
+  if (config.ownerKey === undefined) yield* ensureHousehold();
+  const invitations = yield* Effect.promise(() => invitationsFor(db, user));
+  const entries = yield* Effect.promise(() => listWorkspaces(db, user));
+  const workspaces = yield* Effect.promise(() => withSavedLogins(db, config, entries));
+
+  const previews = yield* Effect.forEach(invitations, (invitation) => Effect.promise(() => withAgents(invitation)), {
+    concurrency: "unbounded",
   });
+
+  return { workspaces, invitations: previews } satisfies WorkspacesState;
+});
+
+export function getWorkspaces(user: SessionUser): Promise<Response> {
+  return workspaceState(user).pipe(
+    Effect.provideService(WorkspaceDatabase, getPlatform().db),
+    Effect.map((state) => json(state)),
+    Effect.runPromise,
+  );
 }
 
 /** Start a team, optionally bringing agents of the user's own and asking people to join. */
@@ -187,42 +204,69 @@ export function withdrawInvite(user: SessionUser, workspaceId: string, invitatio
   });
 }
 
+function membershipResponse(work: Effect.Effect<void, Refusal, WorkspaceDatabase>) {
+  return work.pipe(
+    Effect.provideService(WorkspaceDatabase, getPlatform().db),
+    Effect.match({ onFailure: (error) => fail(error.status, error.message), onSuccess: () => json({ ok: true }) }),
+    Effect.runPromise,
+  );
+}
+
+const readRoleChange = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Struct({ role: WorkspaceRole })));
+
 export async function patchMember(
   user: SessionUser,
   request: Request,
   workspaceId: string,
   userId: string,
 ): Promise<Response> {
-  const input = await read<{ role?: unknown }>(request);
-  return answer(async () => {
-    await setRole(getPlatform().db, user, workspaceId, userId, input.role);
-    await announce(workspaceId);
-  });
+  const input = readRoleChange(await request.text());
+
+  return membershipResponse(
+    setRole(
+      user,
+      workspaceId,
+      userId,
+      Option.map(input, (change) => change.role),
+    ).pipe(Effect.andThen(() => Effect.promise(() => announce(workspaceId)))),
+  );
 }
 
-/**
- * Remove someone from a team, or leave it. Computers of theirs stop serving its agents, and the
- * ones they paired for the team are removed.
- */
-export function deleteMember(user: SessionUser, workspaceId: string, userId: string): Promise<Response> {
-  return answer(async () => {
-    const { db, agents, libraries } = getPlatform();
-    await removeMember(db, user, workspaceId, userId);
-    try {
-      const rows = await db.all<{ id: string }>("SELECT id FROM dc_agents WHERE workspace_id = ?", workspaceId);
-      await Promise.all([
-        reauthorize(libraries.get(workspaceId)),
-        ...rows.map(({ id }) => reauthorize(agents.get(id))),
-      ]);
-    } finally {
-      await Promise.all([
-        removeComputersOfMember(userId, workspaceId),
-        removeModelSignInsOf(userId, workspaceId),
-        dismiss(workspaceId, userId),
-      ]);
-      await announce(workspaceId);
-    }
+const resetSubscriptions = Effect.fn("Workspaces.resetSubscriptions")(function* (workspaceId: string) {
+  const db = yield* WorkspaceDatabase;
+  const { agents, libraries } = getPlatform();
+
+  const rows = yield* Effect.promise(() =>
+    db.all<{ id: string }>("SELECT id FROM dc_agents WHERE workspace_id = ?", workspaceId),
+  );
+
+  const subscriptions = [libraries.get(workspaceId), ...rows.map(({ id }) => agents.get(id))];
+
+  yield* Effect.forEach(subscriptions, (actor) => Effect.promise(() => reauthorize(actor)), {
+    concurrency: "unbounded",
+    discard: true,
   });
+});
+
+const revokeAccess = Effect.fn("Workspaces.revokeAccess")(function* (workspaceId: string, userId: string) {
+  yield* Effect.all(
+    [
+      Effect.promise(() => removeComputersOfMember(userId, workspaceId)),
+      Effect.promise(() => removeModelSignInsOf(userId, workspaceId)),
+      Effect.promise(() => dismiss(workspaceId, userId)),
+    ],
+    { concurrency: "unbounded", discard: true },
+  );
+
+  yield* Effect.promise(() => announce(workspaceId));
+});
+
+export function deleteMember(user: SessionUser, workspaceId: string, userId: string): Promise<Response> {
+  return membershipResponse(
+    removeMember(user, workspaceId, userId).pipe(
+      Effect.andThen(() => resetSubscriptions(workspaceId).pipe(Effect.ensuring(revokeAccess(workspaceId, userId)))),
+    ),
+  );
 }
 
 /** What an invitation is to. Whoever holds its link may look, signed in or not. */

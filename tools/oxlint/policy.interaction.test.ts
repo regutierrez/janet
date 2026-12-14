@@ -20,6 +20,7 @@ const cases: ReadonlyArray<readonly [string, string, string?]> = [
   ["apps/web/src/server/workspaces.ts", optional],
   ["packages/agent/src/library-routes.ts", optional],
   ["packages/protocol/src/workspace.ts", optional],
+  ["packages/protocol/src/requests.ts", fetchCall, globalsRule],
   ["apps/web/src/server/github.ts", fetchCall, globalsRule],
   ["apps/web/src/routes/api/agents.ts", fetchCall, globalsRule],
   ["apps/web/src/server.node.ts", fetchCall, globalsRule],

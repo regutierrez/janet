@@ -214,8 +214,10 @@ export function d1Database(database: D1Database): AppDatabase {
       (await prepare(sql, params).first<T>()) ?? undefined,
     all: async <T extends object>(sql: string, ...params: SqlValue[]) => (await prepare(sql, params).all<T>()).results,
     batch: async (statements) => {
-      if (statements.length === 0) return;
-      await database.batch(statements.map(({ sql, params }) => prepare(sql, params ?? [])));
+      if (statements.length === 0) return [];
+      const results = await database.batch(statements.map(({ sql, params }) => prepare(sql, params ?? [])));
+
+      return results.map(({ meta }) => meta.changes);
     },
   };
 }

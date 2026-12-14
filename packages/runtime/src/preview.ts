@@ -1,3 +1,5 @@
+import * as Data from "effect/Data";
+
 /**
  * A page as a browser draws it, for an agent to look at: a picture of it, how tall it is at
  * the widths it will be read at, and what it wrote to its console. The page is one the agent
@@ -57,7 +59,11 @@ export interface PagePreviewer {
 }
 
 /** A preview that could not be made, with why, in words for whoever asked. */
-export class PreviewError extends Error {}
+export class PreviewError extends Data.TaggedError("PreviewError")<{ message: string }> {
+  constructor(message: string) {
+    super({ message });
+  }
+}
 
 /**
  * How good the JPEG of a page is. The agent keeps every picture it was shown for as long as its

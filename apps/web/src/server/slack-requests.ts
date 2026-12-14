@@ -1,3 +1,4 @@
+import * as Schema from "effect/Schema";
 import { getPlatform } from "#platform";
 import type { AgentSummary, ConnectSlackRequest } from "@do-computer/protocol";
 import { agentFor, callAgent, fail, json } from "./agents.ts";
@@ -30,7 +31,7 @@ export async function addToSlack(user: SessionUser, request: Request, agentId: s
   try {
     await connectSlack(db, deps(), agentId, user.id, input);
   } catch (error) {
-    if (error instanceof SlackRefusal) return fail(error.status, error.message);
+    if (Schema.is(SlackRefusal)(error)) return fail(error.status, error.message);
     throw error;
   }
   return json(await slackState(db, agentId, await nameOf(agentId), origin(request)));

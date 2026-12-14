@@ -1,3 +1,4 @@
+import * as Schema from "effect/Schema";
 import type {
   AnswerModelLoginRequest,
   ModelLogin,
@@ -56,15 +57,11 @@ const CHOSEN: Record<string, string> = { anthropic: "copy_code" };
 const json = (value: unknown, status = 200) => Response.json(value, { status });
 
 /** A sign-in that cannot go on, with the reason, as opposed to a bug. */
-class Refusal extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-    readonly code?: string,
-  ) {
-    super(message);
-  }
-}
+class Refusal extends Schema.TaggedError<Refusal>()("ModelAccessRefusal", {
+  message: Schema.String,
+  status: Schema.Int,
+  code: Schema.optional(Schema.String),
+}) {}
 
 type Row = {
   provider: string;
@@ -258,7 +255,8 @@ export function createModelAccessActor(host: ActorHost, options: ModelAccessOpti
 
   const provider = (id: string): Provider => {
     const found = isInherited(id) ? undefined : models.getProvider(id);
-    if (found === undefined) throw new Refusal(404, "There is no such model provider.");
+
+    if (found === undefined) throw new Refusal({ status: 404, message: "There is no such model provider." });
     return found;
   };
 
@@ -347,11 +345,11 @@ export function createModelAccessActor(host: ActorHost, options: ModelAccessOpti
       const current = await credentials.read(providerId);
       // The exchange was early. While the token it failed to replace still works, it is used.
       if (current?.type === "oauth" && host.now() < current.expires) return current;
-      throw new Refusal(
-        409,
-        `The sign-in to ${named(from).name} has run out and could not be renewed (${reason(error)}). Someone in the workspace needs to sign in to ${named(from).name} again.`,
-        "sign_in_expired",
-      );
+      throw new Refusal({
+        status: 409,
+        message: `The sign-in to ${named(from).name} has run out and could not be renewed (${reason(error)}). Someone in the workspace needs to sign in to ${named(from).name} again.`,
+        code: "sign_in_expired",
+      });
     }
   };
 
@@ -459,7 +457,7 @@ export function createModelAccessActor(host: ActorHost, options: ModelAccessOpti
     const from = provider(typeof input.providerId === "string" ? input.providerId : "");
     const type: ModelLoginType = input.type === "oauth" ? "oauth" : "api_key";
     if (!loginMethods(from).some((method) => method.type === type)) {
-      throw new Refusal(400, `${from.name} cannot be signed in to that way.`);
+      throw new Refusal({ status: 400, message: `${from.name} cannot be signed in to that way.` });
     }
     // Starting again leaves the sign-in that was under way behind.
     for (const other of logins.values()) {
@@ -467,7 +465,7 @@ export function createModelAccessActor(host: ActorHost, options: ModelAccessOpti
     }
     const live = [...logins.values()].filter((other) => other.endedAt === undefined);
     if (live.length >= MAX_LOGINS) {
-      throw new Refusal(409, "Too many sign-ins are under way. Finish or cancel one first.");
+      throw new Refusal({ status: 409, message: "Too many sign-ins are under way. Finish or cancel one first." });
     }
     const running: Running = {
       view: {
@@ -560,7 +558,7 @@ export function createModelAccessActor(host: ActorHost, options: ModelAccessOpti
   const login = (id: string): Running => {
     const running = isInherited(id) ? undefined : logins.get(id);
     if (running === undefined) {
-      throw new Refusal(404, "That sign-in is no longer under way. Start it again.", "gone");
+      throw new Refusal({ status: 404, message: "That sign-in is no longer under way. Start it again.", code: "gone" });
     }
     return running;
   };
@@ -569,13 +567,15 @@ export function createModelAccessActor(host: ActorHost, options: ModelAccessOpti
     const asked = running.answer;
     const prompt = running.view.prompt;
     if (asked === undefined || prompt === null || asked.id !== input.promptId) {
-      throw new Refusal(409, "That question has already been answered.");
+      throw new Refusal({ status: 409, message: "That question has already been answered." });
     }
     const value = typeof input.value === "string" ? input.value : "";
-    if (value.trim() === "") throw new Refusal(400, "Give an answer.");
-    if (value.length > MAX_ANSWER_CHARS) throw new Refusal(400, "That is too long.");
+
+    if (value.trim() === "") throw new Refusal({ status: 400, message: "Give an answer." });
+
+    if (value.length > MAX_ANSWER_CHARS) throw new Refusal({ status: 400, message: "That is too long." });
     if (prompt.type === "select" && !prompt.options?.some((option) => option.id === value)) {
-      throw new Refusal(400, "Choose one of the options.");
+      throw new Refusal({ status: 400, message: "Choose one of the options." });
     }
     running.answer = undefined;
     running.view.prompt = null;
@@ -619,7 +619,11 @@ export function createModelAccessActor(host: ActorHost, options: ModelAccessOpti
         const running = login(id);
         // A sign-in is its starter's: what is typed into it is theirs, and so is what it shows.
         if (running.by?.id !== readCaller(request)?.id) {
-          throw new Refusal(404, "That sign-in is no longer under way. Start it again.", "gone");
+          throw new Refusal({
+            status: 404,
+            message: "That sign-in is no longer under way. Start it again.",
+            code: "gone",
+          });
         }
         if (method === "GET" && action === undefined) {
           const query = new URL(request.url).searchParams;
@@ -668,7 +672,7 @@ export function createModelAccessActor(host: ActorHost, options: ModelAccessOpti
       try {
         return await route(request, segments);
       } catch (error) {
-        if (error instanceof Refusal) {
+        if (Schema.is(Refusal)(error)) {
           return json({ error: error.message, code: error.code }, error.status);
         }
         throw error;

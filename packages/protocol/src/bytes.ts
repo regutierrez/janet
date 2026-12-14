@@ -1,7 +1,9 @@
+import * as Data from "effect/Data";
+
 /** A body was larger than the caller allows. */
-export class BodyTooLarge extends Error {
+export class BodyTooLarge extends Data.TaggedError("BodyTooLarge")<{ message: string }> {
   constructor(readonly limit: number) {
-    super(`The body is larger than ${limit} bytes`);
+    super({ message: `The body is larger than ${limit} bytes` });
   }
 }
 

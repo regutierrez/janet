@@ -1,23 +1,16 @@
 import type { ChatUsage } from "./chat.ts";
 import type { MessageOrigin } from "./origin.ts";
-import type { Outfit } from "./wardrobe.ts";
+import type {
+  AgentActivity,
+  AgentIdentity,
+  AgentLatest,
+  AgentSummary,
+  Avatar,
+  ChatSummary,
+  SlackPlace,
+} from "./requests.ts";
 
-/**
- * How an agent looks: a small creature whose features are grown from a seed, in a color that
- * the user or the agent picked.
- */
-export type Avatar = {
-  color: string;
-  /** What its features grow from. Absent: the agent's id. */
-  seed?: string;
-};
-
-export type AgentIdentity = {
-  /** Null until the agent has settled on a name in its first conversation. */
-  name: string | null;
-  avatar: Avatar | null;
-  tagline: string | null;
-};
+export type { AgentActivity, AgentIdentity, AgentLatest, AgentSummary, Avatar, ChatSummary, SlackPlace };
 
 /** How hard an agent thinks before it answers, from not at all to a lot. */
 export const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
@@ -40,115 +33,19 @@ export function nearestThinking(offered: readonly ThinkingLevel[], wanted: Think
   );
 }
 
-export type AgentSummary = AgentIdentity & {
-  id: string;
-  createdAt: number;
-  /** `provider/model` the agent runs on. */
-  model: string;
-  /** How hard it thinks before it answers. A model that cannot reason ignores it. */
-  thinking: ThinkingLevel;
-  /** Whether its owner has watched it hatch. Until then it is shown as an egg. */
-  hatched: boolean;
-  /** What its creature has on. Absent from an agent of before there were things to wear. */
-  outfit?: Outfit;
-  /** The workspace it lives in. Filled in by the gateway, which is what knows. */
-  workspaceId?: string;
-  /** The latest thing said to it or by it, for a line beside its name. Absent: nothing yet. */
-  latest?: AgentLatest;
-  /** Whether it is at work right now, in any of its chats. */
-  working?: boolean;
-  /** Whether it has stopped to wait for someone's OK, or for something only they can give. */
-  asking?: boolean;
-  /**
-   * When whoever is asking last looked at it. Filled in by the gateway, for each person apart.
-   * Absent: they have not looked since this was first kept.
-   */
-  seenAt?: number;
-};
-
-/**
- * The part of an agent's summary that changes as it works: what a list of agents says of it
- * besides who it is. An agent says so each time it changes, for whoever has such a list open.
- */
-export type AgentActivity = {
-  latest?: AgentLatest;
-  working: boolean;
-  asking: boolean;
-};
-
-/**
- * The latest thing said to an agent or by it, as one line for a list of agents. `said` is a
- * person writing to it. `reply` is its answer to a person. `scheduled` is what a scheduled run
- * came to. `asked` is it asking for someone's OK, or for something only they can give. `agent`
- * is another agent writing to it. `slack` is its answer in a thread in Slack.
- */
-export type AgentLatest = {
-  kind: "said" | "reply" | "scheduled" | "asked" | "agent" | "slack";
-  at: number;
-  /** One line of plain text, cut short. */
-  text: string;
-  /** For `said`: the id of the user who wrote it, where that is known. */
-  by?: string;
-  /**
-   * For `scheduled`: the task's title. For `agent`: the other agent's name. For `slack`: the
-   * channel's name without its `#`, where there is one.
-   */
-  from?: string;
-  /** The chat it is in, where that is one a person can open. */
-  chatId?: string;
-};
-
 /**
  * `chat` is one the user talks in. A scheduled run and a sub-agent each have a chat of their own,
  * and so does each conversation another agent has with this one (`agent`) and each thread in
  * Slack the agent was spoken to in (`slack`). Those can be read and not written in.
  */
-export type ChatKind = "chat" | "schedule" | "subagent" | "agent" | "slack";
+export type ChatKind = ChatSummary["kind"];
 
 /**
  * How a sub-agent is getting on. `waiting` is for the user's OK; `done` is once it has reported
  * back, until it is given more to do. A conversation with another agent is told of the same way,
  * where `done` is once it has replied.
  */
-export type SubagentStatus = "working" | "waiting" | "done" | "stopped" | "failed";
-
-export type ChatSummary = {
-  id: string;
-  title: string;
-  kind: ChatKind;
-  createdAt: number;
-  updatedAt: number;
-  archived: boolean;
-  /**
-   * The agent's main chat: the one conversation people have with it, which opens when the agent
-   * is chosen and carries on from day to day. At most one of an agent's chats is. Any other of
-   * kind `chat` is a side chat from before there were none, archived, to read.
-   */
-  main?: boolean;
-  /** The id of the user who started it, where that is known. */
-  createdBy?: string;
-  /** For a sub-agent: the chat it was started in, where its reports go. */
-  parentId?: string;
-  /** For a sub-agent, for a conversation with another agent, and for a thread in Slack. */
-  status?: SubagentStatus;
-  /**
-   * For a conversation with another agent: the agent whose messages these are, and the chat of
-   * its own that it writes them from.
-   */
-  peer?: { agentId: string; name: string; chatId: string };
-  /** For a thread in Slack: where it is. */
-  slack?: SlackPlace;
-};
-
-/** Where in Slack a conversation is held. */
-export type SlackPlace = {
-  /** The channel's name without its `#`, or null for a direct message or a name not learned. */
-  channel: string | null;
-  /** Whether it is a direct message to the agent. */
-  direct: boolean;
-  /** The address of the thread in Slack, where that could be learned. */
-  url: string | null;
-};
+export type SubagentStatus = NonNullable<ChatSummary["status"]>;
 
 /**
  * What changed on an agent, sent on its event stream so clients know what to refetch. `ready` is

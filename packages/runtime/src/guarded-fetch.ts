@@ -1,3 +1,5 @@
+import * as Data from "effect/Data";
+
 const MAX_REDIRECTS = 5;
 
 /** `fetch`, as far as the guard needs it. */
@@ -14,7 +16,11 @@ export type GuardOptions = {
 };
 
 /** Thrown for an address the server refuses to call on a user's or an agent's word. */
-export class BlockedAddressError extends Error {}
+export class BlockedAddressError extends Data.TaggedError("BlockedAddressError")<{ message: string }> {
+  constructor(message: string) {
+    super({ message });
+  }
+}
 
 function privateIpv4(host: string): boolean {
   const parts = host.split(".").map(Number);

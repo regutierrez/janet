@@ -1,12 +1,14 @@
 import {
   type ChatEvent,
   type ChatState,
+  type Json,
   EMPTY_CHAT,
   encodeSse,
   SSE_HEARTBEAT,
   SSE_HEARTBEAT_MS,
 } from "@do-computer/protocol";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "@effect/vitest";
+import { Deferred, Effect, Schema } from "effect";
 import { ApiError, createClient } from "../src/index.ts";
 
 function sse(events: ChatEvent[]): Response {
@@ -29,7 +31,162 @@ describe("client", () => {
     });
     const error = await client.me().catch((caught) => caught);
     expect(error).toBeInstanceOf(ApiError);
+    expect(error).toBeInstanceOf(Error);
+    expect(error).toHaveProperty("_tag", "ApiError");
     expect(error).toMatchObject({ status: 401, code: "unauthenticated", message: "Sign in first" });
+  });
+
+  it.each([
+    [429, '{"message":"Too many requests"}', "Too many requests"],
+    [502, "Bad gateway", "Request failed (502)"],
+    [500, "null", "Request failed (500)"],
+    [400, '{"error":{"detail":"private"},"code":123}', "Request failed (400)"],
+  ])("keeps HTTP %i and only exposes valid error fields", async (status, body, message) => {
+    const client = createClient({ baseUrl: "", fetch: async () => new Response(body, { status }) });
+    const result = client.me();
+    await expect(result).rejects.toBeInstanceOf(ApiError);
+    await expect(result).rejects.toMatchObject({ status, message, code: undefined });
+  });
+
+  it("preserves the original network failure", async () => {
+    const offline = new TypeError("offline");
+    const client = createClient({ baseUrl: "", fetch: () => Promise.reject(offline) });
+    await expect(client.me()).rejects.toBe(offline);
+  });
+
+  it("rejects an empty success body as invalid JSON", async () => {
+    const empty = createClient({ baseUrl: "", fetch: async () => new Response(null, { status: 204 }) });
+    await expect(empty.me()).rejects.toBeInstanceOf(SyntaxError);
+  });
+
+  it("does not send a cancelled request when session headers arrive late", async () => {
+    const controller = new AbortController();
+    const headers = Promise.withResolvers<Record<string, string>>();
+    const fetch = vi.fn(async () => Response.json({}));
+    const client = createClient({ baseUrl: "", headers: () => headers.promise, fetch });
+    const pending = client.me({ signal: controller.signal });
+    controller.abort();
+    headers.resolve({});
+    await expect(pending).rejects.toBe(controller.signal.reason);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.effect("cancels an in-flight fetch with the caller's reason", () => {
+    const controller = new AbortController();
+
+    return Effect.gen(function* () {
+      const started = yield* Deferred.make<AbortSignal>();
+
+      const client = createClient({
+        baseUrl: "",
+        fetch: (_input, init) => {
+          const signal = init?.signal;
+
+          if (!signal) throw new Error("Missing request signal");
+
+          return new Promise<Response>((_resolve, reject) => {
+            signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+            Deferred.doneUnsafe(started, Effect.succeed(signal));
+          });
+        },
+      });
+
+      const pending = client.me({ signal: controller.signal });
+      const signal = yield* Deferred.await(started);
+      const reason = new Error("The server took too long to answer.");
+      controller.abort(reason);
+      yield* Effect.promise(() => expect(pending).rejects.toBe(reason));
+      expect(signal.reason).toBe(reason);
+    });
+  });
+
+  it("passes native upload bytes, async session headers and credentials to the injected fetch", async () => {
+    const body = new Blob(["recording"]);
+
+    const client = createClient({
+      baseUrl: "https://app",
+      credentials: "omit",
+      headers: async () => ({ cookie: "session=abc" }),
+      fetch: async (input, init) => {
+        expect(input).toBe("https://app/api/transcribe");
+        expect(init?.method).toBe("POST");
+        expect(init?.body).toBe(body);
+        expect(init?.credentials).toBe("omit");
+        const headers = new Headers(init?.headers);
+        expect(headers.get("cookie")).toBe("session=abc");
+        expect(headers.get("content-type")).toBe("audio/mp4");
+
+        return Response.json({ text: "hello" });
+      },
+    });
+
+    await expect(client.transcribe({ type: "audio/mp4", body })).resolves.toBe("hello");
+  });
+
+  const created = {
+    id: "created",
+    model: "echo",
+    name: null,
+    avatar: null,
+    tagline: null,
+    thinking: "medium",
+    createdAt: 1,
+    hatched: false,
+    outfit: { hat: "cap" },
+  };
+
+  it("checks all three agent entry points before returning server data", async () => {
+    const broken = createClient({
+      baseUrl: "",
+      fetch: async () => Response.json({ agent: { id: "incomplete" }, agents: [created, null] }),
+    });
+
+    await expect(broken.createAgent()).rejects.toSatisfy(Schema.isSchemaError);
+    await expect(broken.makeAgent("household", true)).rejects.toSatisfy(Schema.isSchemaError);
+    await expect(broken.listAgents()).rejects.toSatisfy(Schema.isSchemaError);
+
+    const client = createClient({
+      baseUrl: "",
+      fetch: async () => Response.json({ agent: created, agents: [created] }),
+    });
+
+    expect(await client.listAgents()).toEqual([created]);
+    expect(await client.createAgent()).toEqual(created);
+    expect(await client.makeAgent()).toEqual({ agent: created });
+  });
+
+  it("validates workspace roles, member details and invitation permissions on the wire", async () => {
+    const person = { id: "person", name: "Owner", image: null };
+    const member = { ...person, email: "owner@example.test", role: "owner", joinedAt: 1 };
+    const summary = { id: "household", name: "Household", color: "teal" };
+    const workspace = { ...summary, kind: "team", role: "owner", members: [member], createdAt: 1, savedCards: true };
+
+    const invite = {
+      id: "invite",
+      workspace: summary,
+      invitedBy: person,
+      note: null,
+      role: "member",
+      members: [person],
+      agents: [{ id: "janet-prime", name: "Janet Prime", avatar: null, hatched: true }],
+      expiresAt: 2,
+    };
+
+    const payload = { workspaces: [workspace], invitations: [invite] };
+    const clientFor = (data: Json) => createClient({ baseUrl: "", fetch: async () => Response.json(data) });
+
+    await expect(clientFor(payload).workspaces()).resolves.toEqual(payload);
+    await expect(clientFor(invite).invitation("invite")).resolves.toEqual(invite);
+
+    for (const broken of [
+      { ...payload, workspaces: [{ ...workspace, role: "superuser" }] },
+      { ...payload, workspaces: [{ ...workspace, members: [{ ...member, role: null }] }] },
+      { ...payload, invitations: [{ ...invite, role: "owner" }] },
+    ]) {
+      await expect(clientFor(broken).workspaces()).rejects.toSatisfy(Schema.isSchemaError);
+    }
+
+    await expect(clientFor({ ...invite, agents: [null] }).invitation("invite")).rejects.toSatisfy(Schema.isSchemaError);
   });
 
   it("only asks to set up Prime on explicit creation in Household", async () => {
@@ -41,7 +198,8 @@ describe("client", () => {
         expect(request.method).toBe("POST");
         expect(request.url).toBe("http://app/api/agents");
         bodies.push(await request.json());
-        return Response.json({ agent: { id: "created" } }, { status: 201 });
+
+        return Response.json({ agent: created }, { status: 201 });
       },
     });
     await client.makeAgent();
@@ -62,6 +220,7 @@ describe("client", () => {
     });
     await client.agent("a 1").send("3", { text: "hi", requestId: "r" });
     expect(seen?.url).toBe("http://app/api/agents/a%201/chats/3/messages");
+    expect(seen?.credentials).toBe("include");
     expect(seen?.headers.get("content-type")).toBe("application/json");
     expect(seen?.headers.get("cookie")).toBe("session=abc");
     expect(await seen?.json()).toEqual({ text: "hi", requestId: "r" });
@@ -112,6 +271,69 @@ describe("client", () => {
     expect(states.at(-1)).toEqual(second);
     expect(connections).toBe(2);
     expect(statuses.slice(0, 4)).toEqual(["connecting", "open", "reconnecting", "open"]);
+  });
+
+  it("closes immediately during backoff and cancels the next attempt", async () => {
+    vi.useFakeTimers();
+
+    try {
+      const statuses: string[] = [];
+      let attempts = 0;
+
+      const client = createClient({
+        baseUrl: "",
+        fetch: async () => {
+          attempts++;
+
+          return new Response(null, { status: 503 });
+        },
+      });
+
+      const subscription = client.agent("a").watchChat(
+        "1",
+        () => {},
+        (status) => statuses.push(status),
+      );
+
+      await vi.advanceTimersByTimeAsync(0);
+      expect(statuses).toEqual(["connecting", "reconnecting"]);
+      subscription.close();
+      subscription.close();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(statuses).toEqual(["connecting", "reconnecting", "closed"]);
+      await vi.advanceTimersByTimeAsync(1_100);
+      expect(attempts).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops delivering buffered events if the subscriber closes at the first snapshot", async () => {
+    const client = createClient({
+      baseUrl: "",
+      fetch: async () =>
+        sse([
+          { type: "snapshot", state: EMPTY_CHAT },
+          { type: "busy", busy: true },
+        ]),
+    });
+
+    const closed = Promise.withResolvers<void>();
+    const updates: boolean[] = [];
+
+    const subscription = client.agent("a").watchChat(
+      "1",
+      (state) => {
+        updates.push(state.busy);
+        subscription.close();
+      },
+      (status) => {
+        if (status === "closed") closed.resolve();
+      },
+    );
+
+    await closed.promise;
+    expect(updates).toEqual([false]);
   });
 
   it("asks again for a stream that has gone quiet without ending", async () => {

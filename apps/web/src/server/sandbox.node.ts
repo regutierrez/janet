@@ -8,7 +8,7 @@ export const nodeProviders: RuntimeProviders = {
   modal: (config) => {
     const { tokenId, tokenSecret, app, image, environment } = config.modal;
     if (tokenId === undefined || tokenSecret === undefined) {
-      throw new ConfigError("Modal needs MODAL_TOKEN_ID and MODAL_TOKEN_SECRET.");
+      throw new ConfigError({ message: "Modal needs MODAL_TOKEN_ID and MODAL_TOKEN_SECRET." });
     }
     return (key) =>
       modalSandbox({

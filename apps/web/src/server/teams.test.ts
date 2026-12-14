@@ -1,3 +1,5 @@
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -30,6 +32,7 @@ import {
   updateWorkspace,
   updateWorkspaceOptions,
   type Who,
+  WorkspaceDatabase,
   withdrawInvitation,
   workspaceOptions,
 } from "./teams.ts";
@@ -73,6 +76,11 @@ function deps(over: Partial<InviteDeps> = {}): InviteDeps & { sent: { to: string
   };
 }
 
+const runMembership = (
+  db: Awaited<ReturnType<typeof database>>,
+  work: Effect.Effect<void, Refusal, WorkspaceDatabase>,
+) => Effect.runPromise(Effect.provideService(work, WorkspaceDatabase, db));
+
 const tokenOf = (link: string) => link.slice(link.lastIndexOf("/") + 1);
 
 /** A team of Sawyer's with Maya in it as an admin and Jon as a member. */
@@ -82,7 +90,8 @@ async function team(db: Awaited<ReturnType<typeof database>>) {
   for (const [index, who] of [maya, jon].entries()) {
     await acceptInvitation(db, who, tokenOf(sent.invitations[index]!.link), 1_000);
   }
-  await setRole(db, sawyer, id, maya.id, "admin");
+
+  await runMembership(db, setRole(sawyer, id, maya.id, Option.some("admin")));
   return id;
 }
 
@@ -100,7 +109,8 @@ describe("Household", () => {
     const db = await database();
     await db.run("ALTER TABLE user ADD COLUMN createdAt INTEGER NOT NULL DEFAULT 100");
     await db.run("UPDATE user SET createdAt = 1 WHERE id = ?", sawyer.id);
-    await Promise.all([ensureHousehold(db), ensureHousehold(db)]);
+    const bootstrap = ensureHousehold().pipe(Effect.provideService(WorkspaceDatabase, db));
+    await Effect.runPromise(Effect.all([bootstrap, bootstrap], { concurrency: 2 }));
     expect(await listWorkspaces(db, sawyer)).toMatchObject([
       { id: "personal:sawyer", kind: "personal" },
       { id: "household", name: "Household", kind: "team", role: "owner" },
@@ -110,9 +120,9 @@ describe("Household", () => {
     const invitation = sent.invitations.at(0);
     if (!invitation) throw new Error("Expected an invitation");
     await acceptInvitation(db, maya, tokenOf(invitation.link), 1_000);
-    await setRole(db, sawyer, "household", maya.id, "owner");
-    await removeMember(db, maya, "household", sawyer.id);
-    await ensureHousehold(db);
+    await runMembership(db, setRole(sawyer, "household", maya.id, Option.some("owner")));
+    await runMembership(db, removeMember(maya, "household", sawyer.id));
+    await Effect.runPromise(bootstrap);
     expect(await listWorkspaces(db, sawyer)).toMatchObject([{ id: "personal:sawyer" }]);
     expect(await listWorkspaces(db, maya)).toMatchObject([{ id: "personal:maya" }, { id: "household", role: "owner" }]);
     expect(await refused(deleteWorkspace(db, maya, "household"))).toBe(409);
@@ -169,7 +179,7 @@ describe("teams", () => {
     expect(await peopleOfAgent(db, "old")).toEqual(["sawyer"]);
 
     // Out of the team, out of its agents.
-    await removeMember(db, maya, id, "jon");
+    await runMembership(db, removeMember(maya, id, "jon"));
     expect(await agentAccess(db, "jon", "shared")).toBeUndefined();
   });
 
@@ -228,15 +238,15 @@ describe("teams", () => {
     expect(await refused(updateWorkspace(db, sawyer, personalWorkspaceId("sawyer"), { name: "x" }))).toBe(404);
 
     // Only the owner makes admins, and an admin cannot remove another admin or the owner.
-    expect(await refused(setRole(db, maya, id, jon.id, "admin"))).toBe(403);
-    expect(await refused(removeMember(db, maya, id, sawyer.id))).toBe(409);
-    expect(await refused(removeMember(db, jon, id, maya.id))).toBe(403);
+    expect(await refused(runMembership(db, setRole(maya, id, jon.id, Option.some("admin"))))).toBe(403);
+    expect(await refused(runMembership(db, removeMember(maya, id, sawyer.id)))).toBe(409);
+    expect(await refused(runMembership(db, removeMember(jon, id, maya.id)))).toBe(403);
     // The owner cannot walk away from the team, but can hand it on and then leave.
-    expect(await refused(removeMember(db, sawyer, id, sawyer.id))).toBe(409);
-    await setRole(db, sawyer, id, maya.id, "owner");
+    expect(await refused(runMembership(db, removeMember(sawyer, id, sawyer.id)))).toBe(409);
+    await runMembership(db, setRole(sawyer, id, maya.id, Option.some("owner")));
     expect((await listWorkspaces(db, sawyer))[1]).toMatchObject({ role: "admin" });
     expect((await listWorkspaces(db, maya))[1]).toMatchObject({ role: "owner" });
-    await removeMember(db, sawyer, id, sawyer.id);
+    await runMembership(db, removeMember(sawyer, id, sawyer.id));
     expect(await listWorkspaces(db, sawyer)).toHaveLength(1);
 
     // A team with agents in it is not deleted from under them.
@@ -285,6 +295,59 @@ describe("teams", () => {
     expect((await listWorkspaces(db, priya))[1]).toMatchObject({ role: "member" });
     expect(await refused(acceptInvitation(db, jon, token, 2_000))).toBe(404);
     expect(await listInvitations(db, sawyer, id, 2_000)).toEqual([]);
+  });
+
+  it("admits just one person when the same invitation is accepted concurrently", async () => {
+    const db = await database();
+    const id = await createWorkspace(db, sawyer, { name: "Tidewater" });
+    const sent = await invite(db, sawyer, id, { who: [maya.email] }, deps());
+    const invitation = sent.invitations.at(0);
+
+    if (!invitation) throw new Error("Expected an invitation");
+
+    const pending = Promise.withResolvers<void>();
+    const firstWrite = Promise.withResolvers<void>();
+
+    const delayed: typeof db = {
+      ...db,
+      batch: async (statements) => {
+        firstWrite.resolve();
+        await pending.promise;
+
+        return db.batch(statements);
+      },
+    };
+
+    const token = tokenOf(invitation.link);
+    const first = acceptInvitation(delayed, maya, token, 2_000);
+    await firstWrite.promise;
+    const second = acceptInvitation(db, jon, token, 2_000).finally(pending.resolve);
+    const results = await Promise.allSettled([first, second]);
+
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.find((result) => result.status === "rejected")).toMatchObject({ reason: { status: 404 } });
+    expect((await listWorkspaces(db, sawyer)).find((workspace) => workspace.id === id)?.members).toHaveLength(2);
+  });
+
+  it("keeps a full team's invitation usable after a space opens", async () => {
+    const db = await database();
+    const id = await createWorkspace(db, sawyer, { name: "Tidewater" });
+    const sent = await invite(db, sawyer, id, { who: [maya.email] }, deps());
+    const invitation = sent.invitations.at(0);
+
+    if (!invitation) throw new Error("Expected an invitation");
+
+    await db.batch(
+      Array.from({ length: 49 }, (_, i) => ({
+        sql: "INSERT INTO dc_members (workspace_id, user_id, role, created_at) VALUES (?, ?, 'member', 1000)",
+        params: [id, "person-" + i],
+      })),
+    );
+
+    const token = tokenOf(invitation.link);
+    expect(await refused(acceptInvitation(db, maya, token, 2_000))).toBe(409);
+    await runMembership(db, removeMember(sawyer, id, "person-0"));
+    expect(await acceptInvitation(db, maya, token, 2_001)).toEqual({ workspaceId: id });
   });
 
   it("shows someone the invitations addressed to them, once the address is known to be theirs", async () => {

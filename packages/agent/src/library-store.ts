@@ -1,3 +1,4 @@
+import * as Data from "effect/Data";
 import {
   contentTypeOf,
   type DeletedLibraryFile,
@@ -86,7 +87,11 @@ export const LibraryPrivateDoc = defineDoc<PrivateState>({
   initial: () => ({ secret: "", synced: {} }),
 });
 
-export class LibraryError extends Error {}
+export class LibraryError extends Data.TaggedError("LibraryError")<{ message: string }> {
+  constructor(message: string) {
+    super({ message });
+  }
+}
 /** The file changed since the caller last saw it. */
 export class LibraryConflict extends LibraryError {}
 

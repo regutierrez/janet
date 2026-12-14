@@ -1,3 +1,4 @@
+import * as Schema from "effect/Schema";
 import { type Sandbox, SandboxError } from "@do-computer/sandbox";
 import { isLibraryPath, type LibraryBackend, LibraryError, MAX_LIBRARY_FILE_BYTES, sha256 } from "./library-store.ts";
 
@@ -35,7 +36,7 @@ const PUSH_WIDTH = 6;
 
 const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 
-class TooManyFiles extends Error {}
+class TooManyFiles extends Schema.TaggedError<TooManyFiles>()("TooManyFiles", {}) {}
 
 /**
  * Every file under `folder`, by its path inside it. Hidden files, dependency folders and links
@@ -159,7 +160,7 @@ export async function syncFolder(input: {
     try {
       listed = await listFolder(sandbox, folder);
     } catch (error) {
-      if (!(error instanceof TooManyFiles)) throw error;
+      if (!Schema.is(TooManyFiles)(error)) throw error;
       return {
         base,
         changed,

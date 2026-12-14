@@ -1,5 +1,9 @@
+import assert from "node:assert/strict";
 import type { Page } from "@playwright/test";
-import type { ChatMessage, InviteResult, WorkspacesState } from "@do-computer/protocol";
+import { CreatedAgent, WorkspacesState } from "@do-computer/protocol/requests";
+import * as Deferred from "effect/Deferred";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 import { expect, test } from "./fixtures.ts";
 import { composer, observeChat, owner, signUp } from "./helpers.ts";
 
@@ -10,10 +14,35 @@ const prime = "/api/agents/janet-prime";
 const setup = { data: { workspaceId: "household", prime: true } };
 const maya = { ...owner, name: "Maya", email: "maya@example.com" };
 
+const readWorkspaces = Schema.decodeUnknownPromise(WorkspacesState);
+const readAgent = Schema.decodeUnknownPromise(CreatedAgent);
+
+const readChat = Schema.decodeUnknownPromise(
+  Schema.Struct({
+    messages: Schema.Array(
+      Schema.Struct({
+        role: Schema.Literals(["notice", "user", "assistant"]),
+        author: Schema.optionalKey(Schema.Struct({ name: Schema.String })),
+      }),
+    ),
+  }),
+);
+
+const readInvitation = Schema.decodeUnknownPromise(
+  Schema.Struct({ invitations: Schema.Array(Schema.Struct({ link: Schema.String })) }),
+);
+
+const readComputers = Schema.decodeUnknownPromise(
+  Schema.Struct({ computers: Schema.Array(Schema.Struct({ id: Schema.String, workspaceId: Schema.String })) }),
+);
+
+const readAccount = Schema.decodeUnknownPromise(Schema.Struct({ user: Schema.Struct({ id: Schema.String }) }));
+
 async function workspaces(page: Page) {
   const response = await page.request.get("/api/workspaces");
   expect(response.status()).toBe(200);
-  const state: WorkspacesState = await response.json();
+  const state = await readWorkspaces(await response.json());
+
   return state.workspaces;
 }
 
@@ -45,11 +74,14 @@ test("Household is invitation-only, and a member can use but not configure Prime
   await page.waitForURL(/\/a\/janet-prime\/c\/\d+$/);
   const path = new URL(page.url()).pathname;
   const chat = prime + "/chats/" + path.split("/").at(-1);
+
   const messages = async () => {
-    const state: { messages: ChatMessage[] } = await (await page.request.get(chat)).json();
+    const state = await readChat(await (await page.request.get(chat)).json());
+
     return state.messages.filter((entry) => entry.role !== "notice");
   };
-  const state = await (await page.request.get(prime)).json();
+
+  const state = await readAgent(await (await page.request.get(prime)).json());
   expect(state.agent).toMatchObject({ name: "Janet Prime", hatched: true, id: "janet-prime" });
   expect((await page.request.post("/api/agents", setup)).status()).toBe(409);
   expect((await page.request.patch(prime, { data: { name: "Other" } })).status()).toBe(409);
@@ -63,11 +95,13 @@ test("Household is invitation-only, and a member can use but not configure Prime
   ).toBe(403);
   const context = await browser.newContext({ baseURL });
   const partner = await context.newPage();
+
   const invite = await page.request.post(household + "/invitations", {
     data: { who: [maya.email] },
   });
+
   expect(invite.status()).toBe(201);
-  const sent: InviteResult = await invite.json();
+  const sent = await readInvitation(await invite.json());
   const token = sent.invitations.at(0)?.link.split("/").at(-1);
   expect(token).toBeTruthy();
   expect((await partner.request.post("/api/auth/sign-up/email", { data: maya })).status()).toBe(200);
@@ -80,18 +114,22 @@ test("Household is invitation-only, and a member can use but not configure Prime
   expect((await partner.request.patch(prime, { data: { soul: "Changed" } })).status()).toBe(403);
   expect((await partner.request.put(prime + "/slack", { data: {} })).status()).toBe(403);
   expect((await partner.request.delete(prime + "/slack")).status()).toBe(403);
+
   for (const endpoint of ["/connectors", "/skills/install", "/secrets/1"]) {
     expect((await partner.request.post(prime + endpoint, { data: {} })).status(), endpoint).toBe(403);
   }
+
   expect((await partner.request.post(household + "/model-logins", { data: {} })).status()).toBe(403);
-  for (const path of ["/passwords", "/cards"]) {
-    expect((await page.request.get(household + path)).status()).toBe(200);
-    expect((await partner.request.get(household + path)).status()).toBe(404);
-    expect((await partner.request.post(household + path, { data: {} })).status()).toBe(404);
+
+  for (const endpoint of ["/passwords", "/cards"]) {
+    expect((await page.request.get(household + endpoint)).status()).toBe(200);
+    expect((await partner.request.get(household + endpoint)).status()).toBe(404);
+    expect((await partner.request.post(household + endpoint, { data: {} })).status()).toBe(404);
   }
-  const computers = await (await partner.request.get("/api/computers")).json();
-  const computer = computers.computers.find((entry: { workspaceId: string }) => entry.workspaceId === "household");
-  expect(computer).toBeDefined();
+
+  const computers = await readComputers(await (await partner.request.get("/api/computers")).json());
+  const computer = computers.computers.find((entry) => entry.workspaceId === "household");
+  assert.ok(computer, "Household should have a computer");
   const grant = "/api/computers/" + computer.id + "/agents/janet-prime";
   expect((await partner.request.put(grant)).status()).toBe(403);
   expect((await partner.request.delete(grant)).status()).toBe(403);
@@ -122,7 +160,7 @@ test("Household is invitation-only, and a member can use but not configure Prime
   await expect(partner.getByRole("log").getByText(first, { exact: true })).toBeVisible();
   const shared = await partner.request.post("/api/agents", { data: { workspaceId: "household" } });
   expect(shared.status()).toBe(201);
-  const { agent } = await shared.json();
+  const { agent } = await readAgent(await shared.json());
   expect((await page.request.get("/api/agents/" + agent.id)).status()).toBe(200);
   expect((await partner.request.patch("/api/agents/" + agent.id, { data: { name: "JanetPrime" } })).status()).toBe(409);
   const sharedAgent = "/api/agents/" + agent.id;
@@ -133,21 +171,23 @@ test("Household is invitation-only, and a member can use but not configure Prime
   await expect(partner.getByRole("log").getByText(/You said:.*remind us/)).toBeVisible();
   await partner.goto(path);
   await expect(composer(partner)).toHaveAttribute("placeholder", "Talk to people or @Janet");
-  const { user } = await (await partner.request.get("/api/me")).json();
+  const { user } = await readAccount(await (await partner.request.get("/api/me")).json());
   const member = household + "/members/" + user.id;
+  expect((await partner.request.patch(member, { data: { role: "superuser" } })).status()).toBe(403);
+  expect((await page.request.patch(member, { data: { role: "superuser" } })).status()).toBe(400);
   expect((await page.request.patch(member, { data: { role: "admin" } })).status()).toBe(200);
   expect((await partner.request.patch(prime, { data: { tagline: "Family assistant" } })).status()).toBe(200);
   expect((await partner.request.get(household + "/passwords")).status()).toBe(200);
-  const ready = Promise.withResolvers<void>();
+  const ready = await Effect.runPromise(Deferred.make<void>());
   await partner.routeWebSocket("**/api/presence/household", async (socket) => {
-    await ready.promise;
+    await Effect.runPromise(Deferred.await(ready));
     socket.connectToServer();
   });
   await partner.reload();
   await expect(partner.getByRole("button", { name: "Janet Prime: pages and settings", exact: true })).toBeVisible();
   expect((await page.request.patch(member, { data: { role: "member" } })).status()).toBe(200);
   expect((await partner.request.patch(prime, { data: { tagline: "Changed" } })).status()).toBe(403);
-  ready.resolve();
+  await Effect.runPromise(Deferred.succeed(ready, undefined));
   await expect(memberMenu).toBeVisible();
   const expectDisconnected = await observeChat(partner, path, true);
   expect((await page.request.delete(member)).status()).toBe(200);

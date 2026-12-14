@@ -1,3 +1,5 @@
+import * as Predicate from "effect/Predicate";
+import * as Schema from "effect/Schema";
 import {
   type BrowserRan,
   DEFAULT_BROWSER_TIMEOUT_MS,
@@ -59,7 +61,7 @@ export type UsesOptions = {
 };
 
 /** A failure the agent is told of, as opposed to a bug. */
-export class UseError extends Error {}
+export class UseError extends Schema.TaggedError<UseError>()("UseError", { message: Schema.String }) {}
 
 const fail = (text: string): ToolExecutionResult => ({
   isError: true,
@@ -353,12 +355,14 @@ export class Uses {
   /** Pause the agent on a computer's screen or browser, or let it carry on. */
   async hold(computer: string, what: UseWhat, held: boolean, context: Context): Promise<void> {
     const target = await this.#options.computer(computer, context);
-    if (typeof target === "string") throw new UseError(target);
-    if (target.sandbox.use === undefined) throw new UseError("That computer has nothing to pause.");
+
+    if (Predicate.isString(target)) throw new UseError({ message: target });
+
+    if (target.sandbox.use === undefined) throw new UseError({ message: "That computer has nothing to pause." });
     try {
       await target.sandbox.use(what, { op: "hold", held });
     } catch (error) {
-      throw new UseError(error instanceof Error ? error.message : String(error));
+      throw new UseError({ message: error instanceof Error ? error.message : String(error) });
     }
   }
 

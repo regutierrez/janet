@@ -531,10 +531,16 @@ export function registerAppDatabaseConformance(
       const db = await open();
       await db.run("DROP TABLE IF EXISTS things");
       await db.run("CREATE TABLE things (id TEXT PRIMARY KEY)");
-      await db.batch([
+      expect(await db.batch([])).toEqual([]);
+
+      const changes = await db.batch([
         { sql: "INSERT INTO things (id) VALUES (?)", params: ["a"] },
+        { sql: "DELETE FROM things WHERE id = ?", params: ["missing"] },
         { sql: "INSERT INTO things (id) VALUES (?)", params: ["b"] },
       ]);
+
+      expect(changes).toEqual([1, 0, 1]);
+
       let failed = false;
       try {
         await db.batch([

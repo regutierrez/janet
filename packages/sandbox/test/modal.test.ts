@@ -12,12 +12,7 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-class NamedError extends Error {
-  constructor(name: string, message: string) {
-    super(message);
-    this.name = name;
-  }
-}
+const namedError = (name: string, message: string) => Object.assign(new Error(message), { name });
 
 type FakeSandbox = ModalSandboxLike & { ended: number | null; commands: string[][] };
 
@@ -41,7 +36,7 @@ function fakeModal() {
         sandbox.ended = 137;
       },
       exec: async (command, params) => {
-        if (sandbox.ended !== null) throw new NamedError("ClientClosedError", "Sandbox has ended");
+        if (sandbox.ended !== null) throw namedError("ClientClosedError", "Sandbox has ended");
         sandbox.commands.push(command);
         const child = spawn(command[0]!, command.slice(1), {
           cwd: params?.workdir,
@@ -63,11 +58,11 @@ function fakeModal() {
       },
       filesystem: {
         readBytes: async (path) => {
-          if (sandbox.ended !== null) throw new NamedError("ClientClosedError", "ended");
+          if (sandbox.ended !== null) throw namedError("ClientClosedError", "ended");
           return new Uint8Array(await readFile(path));
         },
         writeBytes: async (data, path) => {
-          if (sandbox.ended !== null) throw new NamedError("ClientClosedError", "ended");
+          if (sandbox.ended !== null) throw namedError("ClientClosedError", "ended");
           await writeFile(path, data);
         },
       },
@@ -80,7 +75,7 @@ function fakeModal() {
       log.push(`find ${name}`);
       const sandbox = running.get(name);
       if (sandbox === undefined || sandbox.ended !== null) {
-        throw new NamedError("NotFoundError", `Sandbox with name '${name}' not found`);
+        throw namedError("NotFoundError", `Sandbox with name '${name}' not found`);
       }
       return sandbox;
     },
@@ -89,7 +84,7 @@ function fakeModal() {
       if (faults.raceOnCreate) {
         faults.raceOnCreate = false;
         running.set(name, make());
-        throw new NamedError("AlreadyExistsError", "Sandbox with this name already exists");
+        throw namedError("AlreadyExistsError", "Sandbox with this name already exists");
       }
       const sandbox = make();
       running.set(name, sandbox);

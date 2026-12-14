@@ -1,3 +1,5 @@
+import * as Data from "effect/Data";
+
 /** The parts of a Daytona sandbox the lifecycle needs. The SDK's `Sandbox` satisfies it. */
 export interface DaytonaMachineLike {
   state?: string;
@@ -22,9 +24,12 @@ export interface DaytonaClientLike<S extends DaytonaMachineLike> {
  * The agent's computer exists, or might, but cannot be used right now. Never a reason to make a
  * replacement: that would leave the real workspace stranded behind an empty one.
  */
-export class SandboxUnavailableError extends Error {
+export class SandboxUnavailableError extends Data.TaggedError("SandboxUnavailableError")<{
+  message: string;
+  cause?: unknown;
+}> {
   constructor(message: string, options?: { cause?: unknown }) {
-    super(message, options);
+    super({ message, cause: options?.cause });
     this.name = "SandboxUnavailableError";
   }
 }

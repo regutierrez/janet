@@ -1,3 +1,8 @@
+import * as Clock from "effect/Clock";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import {
   canConfigureAgent,
   canManageCredentials,
@@ -34,14 +39,14 @@ const MAX_INVITED_AT_ONCE = 20;
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60_000;
 
 /** Something the caller may not do, or asked for wrongly. Answered with its status and words. */
-export class Refusal extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export class Refusal extends Schema.TaggedError<Refusal>()("Refusal", {
+  status: Schema.Int,
+  message: Schema.String,
+}) {}
+
+export class WorkspaceDatabase extends Context.Service<WorkspaceDatabase, AppDatabase>()(
+  "@do-computer/web/WorkspaceDatabase",
+) {}
 
 /** The signed-in user, as far as teams need to know them. */
 export type Who = {
@@ -67,8 +72,7 @@ export type InviteDeps = {
 };
 
 const RANK: Record<WorkspaceRole, number> = { member: 1, admin: 2, owner: 3 };
-const atLeast = (role: WorkspaceRole | undefined, wanted: WorkspaceRole) =>
-  role !== undefined && RANK[role] >= RANK[wanted];
+const atLeast = (role: WorkspaceRole, wanted: WorkspaceRole) => RANK[role] >= RANK[wanted];
 
 export async function sha256(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
@@ -83,17 +87,32 @@ function randomToken(bytes = 32): string {
     .replaceAll("=", "");
 }
 
-/** What the user is in a workspace, or undefined when they are not in it. */
-export async function roleIn(db: AppDatabase, userId: string, workspaceId: string): Promise<WorkspaceRole | undefined> {
+export const workspaceRole = Effect.fn("Workspaces.role")(function* (userId: string, workspaceId: string) {
   if (isPersonalWorkspace(workspaceId)) {
-    return workspaceId === personalWorkspaceId(userId) ? "owner" : undefined;
+    return workspaceId === personalWorkspaceId(userId)
+      ? Option.some<WorkspaceRole>("owner")
+      : Option.none<WorkspaceRole>();
   }
-  const row = await db.get<{ role: WorkspaceRole }>(
-    "SELECT role FROM dc_members WHERE workspace_id = ? AND user_id = ?",
-    workspaceId,
-    userId,
+
+  const db = yield* WorkspaceDatabase;
+
+  const row = yield* Effect.promise(() =>
+    db.get<{ role: WorkspaceRole }>(
+      "SELECT role FROM dc_members WHERE workspace_id = ? AND user_id = ?",
+      workspaceId,
+      userId,
+    ),
   );
-  return row?.role;
+
+  return Option.fromUndefinedOr(row?.role);
+});
+
+function lookup<A>(db: AppDatabase, work: Effect.Effect<Option.Option<A>, never, WorkspaceDatabase>) {
+  return work.pipe(Effect.map(Option.getOrUndefined), Effect.provideService(WorkspaceDatabase, db), Effect.runPromise);
+}
+
+export function roleIn(db: AppDatabase, userId: string, workspaceId: string) {
+  return lookup(db, workspaceRole(userId, workspaceId));
 }
 
 export type AgentAccess = {
@@ -106,22 +125,40 @@ export type AgentAccess = {
   role: WorkspaceRole;
 };
 
-/**
- * An agent the user may use, or undefined. This is the one place that decides it: an agent is
- * reachable by the members of its workspace and by nobody else.
- */
-export async function agentAccess(db: AppDatabase, userId: string, agentId: string): Promise<AgentAccess | undefined> {
-  const row = await db.get<{
-    id: string;
-    owner_id: string;
-    workspace_id: string | null;
-    created_at: number;
-  }>("SELECT id, owner_id, workspace_id, created_at FROM dc_agents WHERE id = ?", agentId);
-  if (row === undefined) return undefined;
-  const workspaceId = row.workspace_id ?? personalWorkspaceId(row.owner_id);
-  const role = await roleIn(db, userId, workspaceId);
-  if (role === undefined) return undefined;
-  return { id: row.id, ownerId: row.owner_id, workspaceId, createdAt: row.created_at, role };
+const StoredAgent = Schema.Struct({
+  id: Schema.String,
+  owner_id: Schema.String,
+  workspace_id: Schema.OptionFromNullOr(Schema.String),
+  created_at: Schema.Finite,
+});
+
+interface StoredAgent extends Schema.Schema.Type<typeof StoredAgent> {}
+
+const readStoredAgent = Schema.decodeUnknownEffect(StoredAgent);
+
+const accessFor = Effect.fn("Workspaces.agentAccess")(function* (userId: string, agentId: string) {
+  const db = yield* WorkspaceDatabase;
+
+  const record = yield* Effect.promise(() =>
+    db.get("SELECT id, owner_id, workspace_id, created_at FROM dc_agents WHERE id = ?", agentId),
+  );
+
+  if (record === undefined) return Option.none<AgentAccess>();
+  const row: StoredAgent = yield* readStoredAgent(record).pipe(Effect.orDie);
+  const workspaceId = Option.getOrElse(row.workspace_id, () => personalWorkspaceId(row.owner_id));
+  const membership = yield* workspaceRole(userId, workspaceId);
+
+  return Option.map(membership, (role) => ({
+    id: row.id,
+    ownerId: row.owner_id,
+    workspaceId,
+    createdAt: row.created_at,
+    role,
+  }));
+});
+
+export function agentAccess(db: AppDatabase, userId: string, agentId: string) {
+  return lookup(db, accessFor(userId, agentId));
 }
 
 /** Whether the user may delete the agent or move it elsewhere: its team's admins, or its owner. */
@@ -247,7 +284,7 @@ export async function listWorkspaces(db: AppDatabase, who: Who): Promise<Workspa
 
 function cleanName(value: unknown): string {
   if (typeof value !== "string" || value.trim() === "") {
-    throw new Refusal(400, "A team needs a name.");
+    throw new Refusal({ status: 400, message: "A team needs a name." });
   }
   return value.trim().slice(0, MAX_NAME_CHARS);
 }
@@ -255,34 +292,41 @@ function cleanName(value: unknown): string {
 function cleanColor(value: unknown): string {
   if (value === undefined) return WORKSPACE_COLORS[0].id;
   if (!WORKSPACE_COLORS.some((color) => color.id === value)) {
-    throw new Refusal(400, `A team's color is one of: ${WORKSPACE_COLORS.map((c) => c.id).join(", ")}.`);
+    throw new Refusal({
+      status: 400,
+      message: `A team's color is one of: ${WORKSPACE_COLORS.map((c) => c.id).join(", ")}.`,
+    });
   }
   return value as string;
 }
 
-/** Bootstrap on first use, including for an existing installation. Never re-add a former owner. */
-export async function ensureHousehold(db: AppDatabase): Promise<void> {
-  const owner = await db.get<{ id: string }>(
-    `SELECT id FROM user WHERE NOT EXISTS (SELECT 1 FROM dc_workspaces WHERE id = ?)
+export const ensureHousehold = Effect.fn("Workspaces.ensureHousehold")(function* () {
+  const db = yield* WorkspaceDatabase;
+
+  const owner = yield* Effect.promise(() =>
+    db.get<{ id: string }>(
+      `SELECT id FROM user WHERE NOT EXISTS (SELECT 1 FROM dc_workspaces WHERE id = ?)
       ORDER BY createdAt, id LIMIT 1`,
-    HOUSEHOLD_WORKSPACE_ID,
+      HOUSEHOLD_WORKSPACE_ID,
+    ),
   );
   if (owner === undefined) return;
-  const now = Date.now();
-  // The batch is atomic. Another request may have created the workspace since the read.
-  await db.batch([
-    {
-      sql: `INSERT INTO dc_members (workspace_id, user_id, role, created_at)
+  const now = yield* Clock.currentTimeMillis;
+  yield* Effect.promise(() =>
+    db.batch([
+      {
+        sql: `INSERT INTO dc_members (workspace_id, user_id, role, created_at)
             SELECT ?, ?, 'owner', ? WHERE NOT EXISTS (SELECT 1 FROM dc_workspaces WHERE id = ?)`,
-      params: [HOUSEHOLD_WORKSPACE_ID, owner.id, now, HOUSEHOLD_WORKSPACE_ID],
-    },
-    {
-      sql: `INSERT INTO dc_workspaces (id, name, color, created_by, created_at)
+        params: [HOUSEHOLD_WORKSPACE_ID, owner.id, now, HOUSEHOLD_WORKSPACE_ID],
+      },
+      {
+        sql: `INSERT INTO dc_workspaces (id, name, color, created_by, created_at)
             VALUES (?, 'Household', 'moss', ?, ?) ON CONFLICT (id) DO NOTHING`,
-      params: [HOUSEHOLD_WORKSPACE_ID, owner.id, now],
-    },
-  ]);
-}
+        params: [HOUSEHOLD_WORKSPACE_ID, owner.id, now],
+      },
+    ]),
+  );
+});
 
 /** Start a team, with the user as its owner. */
 export async function createWorkspace(
@@ -299,7 +343,7 @@ export async function createWorkspace(
     HOUSEHOLD_WORKSPACE_ID,
   );
   if ((count?.n ?? 0) >= MAX_TEAMS_PER_USER) {
-    throw new Refusal(409, `An account can be in at most ${MAX_TEAMS_PER_USER} teams.`);
+    throw new Refusal({ status: 409, message: `An account can be in at most ${MAX_TEAMS_PER_USER} teams.` });
   }
   const id = crypto.randomUUID();
   await db.batch([
@@ -315,21 +359,29 @@ export async function createWorkspace(
   return id;
 }
 
-async function require(
-  db: AppDatabase,
+const requireRole = Effect.fn("Workspaces.requireRole")(function* (
   userId: string,
   workspaceId: string,
   wanted: WorkspaceRole,
-): Promise<WorkspaceRole> {
-  // A personal workspace has no people to manage and nothing to rename.
-  if (isPersonalWorkspace(workspaceId)) throw new Refusal(404, "Team not found");
-  const role = await roleIn(db, userId, workspaceId);
-  // Someone outside a team is not told that it exists.
-  if (role === undefined) throw new Refusal(404, "Team not found");
-  if (!atLeast(role, wanted)) {
-    throw new Refusal(403, wanted === "owner" ? "Only the team's owner can do that." : "Only an admin can do that.");
+) {
+  if (isPersonalWorkspace(workspaceId)) return yield* new Refusal({ status: 404, message: "Team not found" });
+
+  const role = yield* workspaceRole(userId, workspaceId);
+
+  if (Option.isNone(role)) return yield* new Refusal({ status: 404, message: "Team not found" });
+
+  if (!atLeast(role.value, wanted)) {
+    return yield* new Refusal({
+      status: 403,
+      message: wanted === "owner" ? "Only the team's owner can do that." : "Only an admin can do that.",
+    });
   }
-  return role;
+
+  return role.value;
+});
+
+function requireTeam(db: AppDatabase, userId: string, workspaceId: string, wanted: WorkspaceRole) {
+  return requireRole(userId, workspaceId, wanted).pipe(Effect.provideService(WorkspaceDatabase, db), Effect.runPromise);
 }
 
 /** Rename a team or change its color. Resolves with its new name. */
@@ -339,9 +391,9 @@ export async function updateWorkspace(
   workspaceId: string,
   input: { name?: unknown; color?: unknown },
 ): Promise<{ name: string }> {
-  await require(db, who.id, workspaceId, "admin");
+  await requireTeam(db, who.id, workspaceId, "admin");
   if (input.name !== undefined && workspaceId === HOUSEHOLD_WORKSPACE_ID && input.name !== "Household") {
-    throw new Refusal(409, "Household cannot be renamed.");
+    throw new Refusal({ status: 409, message: "Household cannot be renamed." });
   }
   if (input.name !== undefined) {
     await db.run("UPDATE dc_workspaces SET name = ? WHERE id = ?", cleanName(input.name), workspaceId);
@@ -369,7 +421,8 @@ export async function showsBrowser(db: AppDatabase, workspaceId: string): Promis
 export async function workspaceOptions(db: AppDatabase, who: Who, workspaceId: string): Promise<WorkspaceOptions> {
   const role = await roleIn(db, who.id, workspaceId);
   // Someone outside a workspace is not told that it exists.
-  if (role === undefined) throw new Refusal(404, "Workspace not found");
+
+  if (role === undefined) throw new Refusal({ status: 404, message: "Workspace not found" });
   return { showBrowser: await showsBrowser(db, workspaceId), canChange: atLeast(role, "admin") };
 }
 
@@ -384,11 +437,13 @@ export async function updateWorkspaceOptions(
   input: { showBrowser?: unknown },
 ): Promise<void> {
   const role = await roleIn(db, who.id, workspaceId);
-  if (role === undefined) throw new Refusal(404, "Workspace not found");
-  if (!atLeast(role, "admin")) throw new Refusal(403, "Only an admin can do that.");
+
+  if (role === undefined) throw new Refusal({ status: 404, message: "Workspace not found" });
+
+  if (!atLeast(role, "admin")) throw new Refusal({ status: 403, message: "Only an admin can do that." });
   if (input.showBrowser === undefined) return;
   if (typeof input.showBrowser !== "boolean") {
-    throw new Refusal(400, "Whether the browser is shown is true or false.");
+    throw new Refusal({ status: 400, message: "Whether the browser is shown is true or false." });
   }
   await db.run(
     `INSERT INTO dc_workspace_settings (workspace_id, show_browser) VALUES (?, ?)
@@ -400,11 +455,13 @@ export async function updateWorkspaceOptions(
 
 /** Delete a team. It has to be empty of agents first: deleting those is a decision of its own. */
 export async function deleteWorkspace(db: AppDatabase, who: Who, workspaceId: string): Promise<void> {
-  await require(db, who.id, workspaceId, "owner");
-  if (workspaceId === HOUSEHOLD_WORKSPACE_ID) throw new Refusal(409, "Household cannot be deleted.");
+  await requireTeam(db, who.id, workspaceId, "owner");
+
+  if (workspaceId === HOUSEHOLD_WORKSPACE_ID)
+    throw new Refusal({ status: 409, message: "Household cannot be deleted." });
   const agents = await db.get<{ n: number }>("SELECT COUNT(*) AS n FROM dc_agents WHERE workspace_id = ?", workspaceId);
   if ((agents?.n ?? 0) > 0) {
-    throw new Refusal(409, "Move or delete the team's Janets first.");
+    throw new Refusal({ status: 409, message: "Move or delete the team's Janets first." });
   }
   await db.batch([
     { sql: "DELETE FROM dc_invitations WHERE workspace_id = ?", params: [workspaceId] },
@@ -415,64 +472,82 @@ export async function deleteWorkspace(db: AppDatabase, who: Who, workspaceId: st
   ]);
 }
 
-/**
- * Change what someone is in a team. Admins are made and unmade by the owner. Making someone else
- * the owner hands the team on: the one who was becomes an admin.
- */
-export async function setRole(
-  db: AppDatabase,
+export const setRole = Effect.fn("Workspaces.setRole")(function* (
   who: Who,
   workspaceId: string,
   userId: string,
-  role: unknown,
-): Promise<void> {
-  await require(db, who.id, workspaceId, "owner");
-  if (role !== "owner" && role !== "admin" && role !== "member") {
-    throw new Refusal(400, "A role is owner, admin or member.");
+  input: Option.Option<WorkspaceRole>,
+) {
+  yield* requireRole(who.id, workspaceId, "owner");
+
+  if (Option.isNone(input)) return yield* new Refusal({ status: 400, message: "A role is owner, admin or member." });
+  const role = input.value;
+
+  if (userId === who.id)
+    return yield* new Refusal({ status: 409, message: "Hand the team to someone else to change your own role." });
+
+  if (Option.isNone(yield* workspaceRole(userId, workspaceId))) {
+    return yield* new Refusal({ status: 404, message: "They are not in this team." });
   }
-  if (userId === who.id) throw new Refusal(409, "Hand the team to someone else to change your own role.");
-  if ((await roleIn(db, userId, workspaceId)) === undefined) {
-    throw new Refusal(404, "They are not in this team.");
-  }
+
+  const db = yield* WorkspaceDatabase;
   const change = {
     sql: "UPDATE dc_members SET role = ? WHERE workspace_id = ? AND user_id = ?",
     params: [role, workspaceId, userId],
   };
-  await db.batch(
-    role === "owner"
-      ? [
-          {
-            sql: "UPDATE dc_members SET role = 'admin' WHERE workspace_id = ? AND user_id = ?",
-            params: [workspaceId, who.id],
-          },
-          change,
-        ]
-      : [change],
-  );
-}
 
-/**
- * Take someone out of a team, or leave it. An admin removes members, the owner removes anyone, and
- * anyone but the owner can leave: a team always has its owner.
- */
-export async function removeMember(db: AppDatabase, who: Who, workspaceId: string, userId: string): Promise<void> {
-  const mine = await require(db, who.id, workspaceId, "member");
-  const theirs = await roleIn(db, userId, workspaceId);
-  if (theirs === undefined) throw new Refusal(404, "They are not in this team.");
-  if (theirs === "owner") {
-    throw new Refusal(
-      409,
-      userId === who.id ? "Hand the team to someone else before you leave it." : "The team's owner cannot be removed.",
-    );
+  return yield* Effect.promise(() =>
+    db.batch(
+      role === "owner"
+        ? [
+            {
+              sql: "UPDATE dc_members SET role = 'admin' WHERE workspace_id = ? AND user_id = ?",
+              params: [workspaceId, who.id],
+            },
+            change,
+          ]
+        : [change],
+    ),
+  ).pipe(Effect.asVoid);
+});
+
+export const removeMember = Effect.fn("Workspaces.removeMember")(function* (
+  who: Who,
+  workspaceId: string,
+  userId: string,
+) {
+  const mine = yield* requireRole(who.id, workspaceId, "member");
+  const theirs = yield* workspaceRole(userId, workspaceId);
+
+  if (Option.isNone(theirs)) return yield* new Refusal({ status: 404, message: "They are not in this team." });
+
+  if (theirs.value === "owner") {
+    return yield* new Refusal({
+      status: 409,
+      message:
+        userId === who.id
+          ? "Hand the team to someone else before you leave it."
+          : "The team's owner cannot be removed.",
+    });
   }
-  if (userId !== who.id && !(atLeast(mine, "admin") && RANK[mine] > RANK[theirs])) {
-    throw new Refusal(403, "Only an admin can remove someone, and only the owner an admin.");
+
+  if (userId !== who.id && !(atLeast(mine, "admin") && RANK[mine] > RANK[theirs.value])) {
+    return yield* new Refusal({
+      status: 403,
+      message: "Only an admin can remove someone, and only the owner an admin.",
+    });
   }
-  await db.run("DELETE FROM dc_members WHERE workspace_id = ? AND user_id = ?", workspaceId, userId);
-}
+
+  const db = yield* WorkspaceDatabase;
+
+  return yield* Effect.promise(() =>
+    db.run("DELETE FROM dc_members WHERE workspace_id = ? AND user_id = ?", workspaceId, userId),
+  );
+});
 
 type InvitationRow = {
   id: string;
+  token_hash: string;
   workspace_id: string;
   email: string | null;
   github_id: string | null;
@@ -486,7 +561,7 @@ type InvitationRow = {
   inviter_image: string | null;
 };
 
-const INVITATION_COLUMNS = `i.id, i.workspace_id, i.email, i.github_id, i.github_login, i.role, i.note,
+const INVITATION_COLUMNS = `i.id, i.token_hash, i.workspace_id, i.email, i.github_id, i.github_login, i.role, i.note,
   i.invited_by, i.created_at, i.expires_at, u.name AS inviter_name, u.image AS inviter_image`;
 const INVITATIONS = `SELECT ${INVITATION_COLUMNS} FROM dc_invitations i LEFT JOIN user u ON u.id = i.invited_by`;
 
@@ -515,7 +590,7 @@ export async function listInvitations(
   workspaceId: string,
   now = Date.now(),
 ): Promise<Invitation[]> {
-  await require(db, who.id, workspaceId, "member");
+  await requireTeam(db, who.id, workspaceId, "member");
   const rows = await db.all<InvitationRow>(
     `${INVITATIONS} WHERE i.workspace_id = ? AND i.expires_at >= ? ORDER BY i.created_at`,
     workspaceId,
@@ -559,12 +634,14 @@ export async function invite(
   input: InviteRequest,
   deps: InviteDeps,
 ): Promise<InviteResult> {
-  await require(db, who.id, workspaceId, "admin");
+  await requireTeam(db, who.id, workspaceId, "admin");
   const now = deps.now?.() ?? Date.now();
   const role = input.role ?? "member";
-  if (role !== "admin" && role !== "member") throw new Refusal(400, "Invite as a member or an admin.");
+
+  if (role !== "admin" && role !== "member")
+    throw new Refusal({ status: 400, message: "Invite as a member or an admin." });
   if (!Array.isArray(input.who) || input.who.some((entry) => typeof entry !== "string")) {
-    throw new Refusal(400, "Say who to invite: email addresses or GitHub usernames.");
+    throw new Refusal({ status: 400, message: "Say who to invite: email addresses or GitHub usernames." });
   }
   const note =
     typeof input.note === "string" && input.note.trim() !== "" ? input.note.trim().slice(0, MAX_NOTE_CHARS) : null;
@@ -573,7 +650,7 @@ export async function invite(
   const result: InviteResult = { invitations: [], problems: [] };
   const entries = [...new Set(input.who.map((entry) => entry.trim()).filter(Boolean))];
   if (entries.length > MAX_INVITED_AT_ONCE) {
-    throw new Refusal(400, `Invite at most ${MAX_INVITED_AT_ONCE} people at a time.`);
+    throw new Refusal({ status: 400, message: `Invite at most ${MAX_INVITED_AT_ONCE} people at a time.` });
   }
 
   for (const entry of entries) {
@@ -691,14 +768,15 @@ export async function renewInvitation(
   invitationId: string,
   deps: InviteDeps,
 ): Promise<SentInvitation> {
-  await require(db, who.id, workspaceId, "admin");
+  await requireTeam(db, who.id, workspaceId, "admin");
   const now = deps.now?.() ?? Date.now();
   const row = await db.get<InvitationRow>(
     `${INVITATIONS} WHERE i.id = ? AND i.workspace_id = ?`,
     invitationId,
     workspaceId,
   );
-  if (row === undefined) throw new Refusal(404, "That invitation is gone.");
+
+  if (row === undefined) throw new Refusal({ status: 404, message: "That invitation is gone." });
   const token = randomToken();
   await db.run(
     "UPDATE dc_invitations SET token_hash = ?, expires_at = ? WHERE id = ?",
@@ -726,7 +804,7 @@ export async function withdrawInvitation(
   workspaceId: string,
   invitationId: string,
 ): Promise<void> {
-  await require(db, who.id, workspaceId, "admin");
+  await requireTeam(db, who.id, workspaceId, "admin");
   await db.run("DELETE FROM dc_invitations WHERE id = ? AND workspace_id = ?", invitationId, workspaceId);
 }
 
@@ -823,33 +901,46 @@ export async function invitationsFor(db: AppDatabase, who: Who, now = Date.now()
   return previews;
 }
 
-/** Join the team an invitation is to. It is used up, whoever it was addressed to. */
-export async function acceptInvitation(
-  db: AppDatabase,
-  who: Who,
-  key: string,
-  now = Date.now(),
-): Promise<{ workspaceId: string }> {
-  const row = await findInvitation(db, key, who, now);
-  if (row === undefined) throw new Refusal(404, "That invitation is no longer good. Ask for a new one.");
-  if ((await roleIn(db, who.id, row.workspace_id)) === undefined) {
-    const members = await db.get<{ n: number }>(
-      "SELECT COUNT(*) AS n FROM dc_members WHERE workspace_id = ?",
-      row.workspace_id,
-    );
-    if ((members?.n ?? 0) >= MAX_MEMBERS) {
-      throw new Refusal(409, `That team is full: it can have at most ${MAX_MEMBERS} people.`);
-    }
-  }
-  await db.batch([
-    {
-      sql: `INSERT INTO dc_members (workspace_id, user_id, role, created_at) VALUES (?, ?, ?, ?)
+const redeem = Effect.fn("Workspaces.redeemInvitation")(function* (who: Who, key: string, now: number) {
+  const db = yield* WorkspaceDatabase;
+  const row = yield* Effect.promise(() => findInvitation(db, key, who, now));
+  const expired = () => new Refusal({ status: 404, message: "That invitation is no longer good. Ask for a new one." });
+
+  if (row === undefined) return yield* expired();
+
+  const claim = [row.id, row.token_hash, now] as const;
+
+  const [, consumed] = yield* Effect.promise(() =>
+    db.batch([
+      {
+        sql: `INSERT INTO dc_members (workspace_id, user_id, role, created_at)
+            SELECT workspace_id, ?, role, ? FROM dc_invitations
+            WHERE id = ? AND token_hash = ? AND expires_at >= ?
+              AND (SELECT COUNT(*) FROM dc_members WHERE workspace_id = ?) < ?
             ON CONFLICT (workspace_id, user_id) DO NOTHING`,
-      params: [row.workspace_id, who.id, row.role, now],
-    },
-    { sql: "DELETE FROM dc_invitations WHERE id = ?", params: [row.id] },
-  ]);
-  return { workspaceId: row.workspace_id };
+        params: [who.id, now, ...claim, row.workspace_id, MAX_MEMBERS],
+      },
+      {
+        sql: `DELETE FROM dc_invitations WHERE id = ? AND token_hash = ? AND expires_at >= ?
+            AND EXISTS (SELECT 1 FROM dc_members WHERE workspace_id = ? AND user_id = ?)`,
+        params: [...claim, row.workspace_id, who.id],
+      },
+    ]),
+  );
+
+  if (consumed === 1) return { workspaceId: row.workspace_id };
+
+  const stillValid = yield* Effect.promise(() =>
+    db.get("SELECT id FROM dc_invitations WHERE id = ? AND token_hash = ? AND expires_at >= ?", ...claim),
+  );
+
+  if (stillValid === undefined) return yield* expired();
+
+  return yield* new Refusal({ status: 409, message: `That team is full: it can have at most ${MAX_MEMBERS} people.` });
+});
+
+export function acceptInvitation(db: AppDatabase, who: Who, key: string, now = Date.now()) {
+  return redeem(who, key, now).pipe(Effect.provideService(WorkspaceDatabase, db), Effect.runPromise);
 }
 
 /** Turn an invitation down. Only one that was addressed to the user: a link is not theirs to spend. */
@@ -861,7 +952,7 @@ export async function declineInvitation(
 ): Promise<void> {
   const row = await db.get<InvitationRow>(`${INVITATIONS} WHERE i.id = ? AND i.expires_at >= ?`, invitationId, now);
   if (row === undefined || !addressedTo(row, who, await githubIdsOf(db, who.id))) {
-    throw new Refusal(404, "That invitation is gone.");
+    throw new Refusal({ status: 404, message: "That invitation is gone." });
   }
   await db.run("DELETE FROM dc_invitations WHERE id = ?", row.id);
 }

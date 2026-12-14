@@ -1,3 +1,4 @@
+import * as Data from "effect/Data";
 import {
   type LibraryFile,
   MAX_PIN_TITLE,
@@ -13,7 +14,11 @@ import { defineDoc, defineExtension, defineTool, type Extension } from "@earendi
 import { LIBRARY_FOLDER, type LibraryBackend } from "./library-store.ts";
 
 /** Something about a pin that whoever asked is told in words: there are too many, or no such file. */
-export class PinError extends Error {}
+export class PinError extends Data.TaggedError("PinError")<{ message: string }> {
+  constructor(message: string) {
+    super({ message });
+  }
+}
 
 export type PinsState = { pins: Pin[] };
 

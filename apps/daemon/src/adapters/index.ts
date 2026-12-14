@@ -1,3 +1,4 @@
+import * as Schema from "effect/Schema";
 import type { BrowserIO, ScreenIO } from "@do-computer/computers/daemon";
 import { boundedAdapterStatus, type ComputerAdapterStatus } from "@do-computer/protocol";
 import { nodeBrowserIO } from "@do-computer/computers/browser";
@@ -89,7 +90,8 @@ export function screenRefusal(report: AdapterReport): string {
   if (status.state === "ready") return "The screen adapter is starting. Retry shortly.";
   return `Screen sharing is ${status.state === "blocked" ? "available but currently blocked" : "unsupported here"} (${status.name}). ${status.reason ?? "Run --doctor on this computer for diagnostics."}`;
 }
-class ProbeTimeout extends Error {}
+
+class ProbeTimeout extends Schema.TaggedError<ProbeTimeout>()("ProbeTimeout", { message: Schema.String }) {}
 
 /** Includes filesystem and metadata discovery; a bad probe must not prevent the daemon connecting. */
 async function probe<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
@@ -100,7 +102,7 @@ async function probe<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
       work(controller.signal),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
-          const error = new ProbeTimeout("Screen adapter probe timed out");
+          const error = new ProbeTimeout({ message: "Screen adapter probe timed out" });
           controller.abort(error);
           reject(error);
         }, 10_000);
@@ -242,7 +244,7 @@ export async function selectScreen(options: {
           report.ready = true;
           report.reason = undefined;
         } catch (error) {
-          report.available = error instanceof ScreenNotReady || error instanceof ProbeTimeout;
+          report.available = error instanceof ScreenNotReady || Schema.is(ProbeTimeout)(error);
           report.ready = false;
           report.reason = error instanceof Error ? error.message : String(error);
         }

@@ -1,3 +1,4 @@
+import * as Effect from "effect/Effect";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -32,7 +33,7 @@ import {
   requestsFor,
 } from "./computer-access.ts";
 import { migrateAppDatabase } from "./schema.ts";
-import { acceptInvitation, createWorkspace, invite, removeMember, type Who } from "./teams.ts";
+import { acceptInvitation, createWorkspace, invite, removeMember, WorkspaceDatabase, type Who } from "./teams.ts";
 
 const person = (id: string): Who => ({
   id,
@@ -225,7 +226,7 @@ describe("a machine of a workspace", () => {
     const teamId = await team(db);
     const box = await machine(db, maya, teamId);
     const laptop = await computer(db, maya, teamId);
-    await removeMember(db, sawyer, teamId, maya.id);
+    await Effect.runPromise(removeMember(sawyer, teamId, maya.id).pipe(Effect.provideService(WorkspaceDatabase, db)));
     expect((await leftBehind(db, maya.id, teamId)).computers.map((row) => row.id)).toEqual([laptop.id]);
     expect((await computersOf(db, sawyer.id)).map((row) => row.id)).toContain(box.id);
   });
@@ -438,7 +439,7 @@ describe("what ends", () => {
     await grant(db, forTeam.id, shared, maya.id);
     await grant(db, sawyers.id, shared, sawyer.id);
 
-    await removeMember(db, sawyer, teamId, maya.id);
+    await Effect.runPromise(removeMember(sawyer, teamId, maya.id).pipe(Effect.provideService(WorkspaceDatabase, db)));
     const left = await leftBehind(db, maya.id, teamId);
     expect(left.computers.map((row) => row.id)).toEqual([forTeam.id]);
     // Her own computer keeps serving her own agent.

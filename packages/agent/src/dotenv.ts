@@ -1,10 +1,16 @@
+import * as Data from "effect/Data";
+
 /**
  * Putting values into a dotenv file without disturbing the rest of it: an assignment that is
  * there is changed where it stands, a new one goes at the end, and every other line is left as
  * it was. What cannot be done safely is refused, never guessed at.
  */
 
-export class DotenvError extends Error {}
+export class DotenvError extends Data.TaggedError("DotenvError")<{ message: string }> {
+  constructor(message: string) {
+    super({ message });
+  }
+}
 
 const assignment = (name: string) => new RegExp(`^(\\s*(?:export\\s+)?${name}\\s*=\\s*)(.*)$`, "u");
 

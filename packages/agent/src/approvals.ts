@@ -1,3 +1,4 @@
+import * as Schema from "effect/Schema";
 import type {
   ApprovalDecision,
   ApprovalRequest,
@@ -71,7 +72,7 @@ export const ApprovalsDoc = defineDoc<State>({
   initial: () => ({ rules: {}, requests: {}, grants: {} }),
 });
 
-export class ApprovalError extends Error {}
+export class ApprovalError extends Schema.TaggedError<ApprovalError>()("ApprovalError", { message: Schema.String }) {}
 
 type Ability = {
   id: string;
@@ -737,13 +738,13 @@ export class Approvals {
   async setRules(change: Record<string, unknown>, context: Context): Promise<ApprovalsState> {
     for (const [subject, rule] of Object.entries(change)) {
       if (!/^(tool|connector|computer):[\w.-]{1,80}$/.test(subject)) {
-        throw new ApprovalError(`"${subject}" is not something a rule can be set for.`);
+        throw new ApprovalError({ message: `"${subject}" is not something a rule can be set for.` });
       }
       if (!RULES.includes(rule as ApprovalRule)) {
-        throw new ApprovalError(`A rule is one of: ${RULES.join(", ")}.`);
+        throw new ApprovalError({ message: `A rule is one of: ${RULES.join(", ")}.` });
       }
       if (abilityOf(subject)?.locked === true) {
-        throw new ApprovalError("That is asked about every time, and no rule can be set for it.");
+        throw new ApprovalError({ message: "That is asked about every time, and no rule can be set for it." });
       }
     }
     await this.#require().commit(async (tx) => {
@@ -771,7 +772,7 @@ export class Approvals {
     typed?: unknown,
   ): Promise<{ chatId: string; turn: Awaited<ReturnType<Conversation["submit"]>> } | undefined> {
     if (decision !== "once" && decision !== "always" && decision !== "deny") {
-      throw new ApprovalError("The answer is one of: once, always, deny.");
+      throw new ApprovalError({ message: "The answer is one of: once, always, deny." });
     }
     const harness = this.#require();
     const now = this.#options.now();
@@ -783,7 +784,8 @@ export class Approvals {
         asked.binding === undefined || this.#options.onTyped === undefined
           ? "That cannot be answered here."
           : this.#options.onTyped(asked.binding, typeof typed === "string" ? typed : "");
-      if (problem !== undefined) throw new ApprovalError(problem);
+
+      if (problem !== undefined) throw new ApprovalError({ message: problem });
     }
     const request = await harness.commit(async (tx) => {
       const doc = await tx.doc(ApprovalsDoc);
@@ -818,7 +820,8 @@ export class Approvals {
         onceOnly: found.onceOnly === true,
       };
     }, context);
-    if (request === undefined) throw new ApprovalError("That request has already been answered.");
+
+    if (request === undefined) throw new ApprovalError({ message: "That request has already been answered." });
     this.#options.onSettled?.();
 
     const conversation = await harness.conversation(Number(request.chatId) as ConversationId, context);

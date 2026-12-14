@@ -152,8 +152,7 @@ export interface AppDatabase {
   run(sql: string, ...params: SqlValue[]): Promise<void>;
   get<T extends object>(sql: string, ...params: SqlValue[]): Promise<T | undefined>;
   all<T extends object>(sql: string, ...params: SqlValue[]): Promise<T[]>;
-  /** Run every statement, or none. */
-  batch(statements: readonly { sql: string; params?: readonly SqlValue[] }[]): Promise<void>;
+  batch(statements: readonly { sql: string; params?: readonly SqlValue[] }[]): Promise<readonly number[]>;
 }
 
 /** Header a gateway sets so an actor that cannot read its own name learns it. */

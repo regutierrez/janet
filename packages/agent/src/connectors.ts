@@ -1,3 +1,5 @@
+import * as Schema from "effect/Schema";
+import * as Data from "effect/Data";
 import {
   type AddConnectorRequest,
   type ConnectorResult,
@@ -150,12 +152,12 @@ const APP_FRESH_MS = 60_000;
 const MAX_APP_READ_CHARS = 2 * 1024 * 1024;
 
 /** What an app's page asked for that is not done without the person saying so. */
-export class AppNeedsConsent extends Error {
-  constructor(
-    readonly tool: string,
-    readonly description: string,
-  ) {
-    super(`${tool} is not run for a page without the person saying so.`);
+export class AppNeedsConsent extends Schema.TaggedError<AppNeedsConsent>()("AppNeedsConsent", {
+  tool: Schema.String,
+  description: Schema.String,
+}) {
+  get message() {
+    return this.tool + " is not run for a page without the person saying so.";
   }
 }
 
@@ -204,7 +206,11 @@ type Secrets = {
   tools?: McpTool[];
 };
 
-export class ConnectorError extends Error {}
+export class ConnectorError extends Data.TaggedError("ConnectorError")<{ message: string }> {
+  constructor(message: string) {
+    super({ message });
+  }
+}
 
 const slug = (value: string) =>
   value
@@ -1008,7 +1014,7 @@ export class Connectors {
       throw new ConnectorError(`${connector.name} has no tool of that name for a page to use.`);
     }
     if (!call.confirmed && (call.ask || tool.annotations?.readOnlyHint !== true)) {
-      throw new AppNeedsConsent(tool.name, (tool.description ?? tool.title ?? "").slice(0, 300));
+      throw new AppNeedsConsent({ tool: tool.name, description: (tool.description ?? tool.title ?? "").slice(0, 300) });
     }
     const client = await this.#client(connector.id, connector.url);
     return appResult(await client.callTool(tool.name, call.arguments, { signal: context.abortSignal }));

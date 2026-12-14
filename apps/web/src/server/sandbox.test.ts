@@ -1,3 +1,4 @@
+import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vitest";
 import { ConfigError, readConfig } from "./platform.ts";
 import { computerChoices, offeredKinds, unsharedKinds } from "./sandbox.ts";
@@ -40,7 +41,7 @@ describe("the kinds of computer a deployment offers", () => {
       try {
         offeredKinds(readConfig(env), target);
       } catch (error) {
-        if (error instanceof ConfigError) return error.message;
+        if (Schema.is(ConfigError)(error)) return error.message;
         throw error;
       }
       return undefined;

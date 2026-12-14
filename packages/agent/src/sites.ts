@@ -1,10 +1,15 @@
+import * as Data from "effect/Data";
 import { MAX_SITE_TITLE, SHARE_TOOL, sitePath, siteRoot, type SiteSummary, siteTitleFor } from "@do-computer/protocol";
 import { Type } from "typebox";
 import { defineExtension, defineTool, type Extension, section } from "@earendil-works/pi-durable";
 import { LIBRARY_FOLDER, type LibraryBackend } from "./library-store.ts";
 
 /** Something about a site that the agent is told in words: there are too many, or it is gone. */
-export class SiteError extends Error {}
+export class SiteError extends Data.TaggedError("SiteError")<{ message: string }> {
+  constructor(message: string) {
+    super({ message });
+  }
+}
 
 /**
  * The sites of an agent's workspace, and how one is shared. The host keeps them, since it is

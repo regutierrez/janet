@@ -1,8 +1,8 @@
-# Staged Janet policy
+# Janet quality checks
 
-This ports the lint and format configuration from Janet `dda56b3f6c4b6265831dc24c727f8cc93b300882`.
-No root script runs it yet. Existing code does not pass it. Do not enable a merge gate or replace
-Prettier until the findings and the formatting migration have separate approval.
+The fork uses the lint and formatting rules from Janet `dda56b3f6c4b6265831dc24c727f8cc93b300882`.
+The formatter is Oxfmt. `pnpm check` runs the existing workspace type checks. The separate strict
+checks also inspect code that predates the migration. They report violations until those are fixed.
 
 ## Scope
 
@@ -15,8 +15,8 @@ these domains still get the other rules. The browser exception does not cover th
 server entry points or API routes. Only `adapters/` gets the server fetch exemption, not timers.
 An Option exemption does not grant a fetch exemption. JSX style checks do not validate CSS files.
 
-Oxfmt uses 120 columns and semicolons. It also reads the fork's existing `.prettierignore` and
-`.gitignore`. A clean format check does not imply a clean spacing lint check.
+Oxfmt uses 120 columns and semicolons. See [the exclusions](../../.oxfmtrc.json) for generated
+files and vendored sources. A clean format check does not imply a clean spacing lint check.
 
 ## Independent reports
 
@@ -38,35 +38,25 @@ Both return a failure while there are findings. No product code is rewritten.
 - The old view-only Remote Framebuffer check imports a server filter absent from this fork.
   It does not test the fork's computer protocol.
 
-## Activation after approval
+## Commands
 
-Use the workspace's Node and pnpm versions. Add these exact root development dependencies only
-when approved: `oxlint@1.87.0`, `@oxlint/plugins@1.87.0`, `oxlint-tsgolint@7.0.2003`,
-`@effect/tsgo@0.74.1`, `oxfmt@0.72.0`, `knip@6.41.0` and `@types/node` from the workspace catalog.
-The existing `@typescript/native` alias supplies TypeScript 7.0.2. No compiler patch, separate
-language-service package, Vitest at the root or application dependency is needed for these checks.
-For actual Effect code, approve `effect` in each consuming package separately (legacy: 4.1.7).
+Use the Node and pnpm versions in [the root manifest](../../package.json). Use the pinned
+versions of Effect and its Vitest integration in [the catalog](../../pnpm-workspace.yaml).
 
-Proposed root scripts (POSIX shell):
+- `pnpm format:check` checks formatting. `pnpm format` writes changes across the repository.
+- `pnpm lint` runs Oxlint. For a small change, pass the affected paths after the command.
+- `pnpm lint:tools` checks the policy code. `pnpm test:lint` exercises the rules and their scope.
+- `pnpm lint:effect` runs Effect diagnostics with [the legacy options](effect.json) on each
+  TypeScript project, including both server targets. The project determines the types and path
+  aliases. Without `--lspconfig` the plugin can report zero files checked.
+- `pnpm lint:dead`, `pnpm check:test-kinds` and `pnpm check:css-tokens` run the independent reports.
+- `pnpm check:fast` stops at the first failed static check. `pnpm check:strict` also runs policy and
+  workspace tests after static checks pass. Neither command publishes or deploys the application.
 
-```json
-{
-  "lint": "oxlint",
-  "lint:dead": "knip",
-  "check:css-tokens": "node scripts/check-css-tokens.ts",
-  "check:test-kinds": "node scripts/check-test-kinds.ts",
-  "lint:tools": "tsc --noEmit -p tools/oxlint/tsconfig.json",
-  "test:lint": "node --test \"tools/oxlint/**/*.test.ts\"",
-  "lint:effect": "policy=$(cat tools/oxlint/effect.json) || exit 1; status=0; for project in apps/*/tsconfig.json apps/web/tsconfig.cloudflare.json packages/*/tsconfig.json tools/oxlint/tsconfig.json; do effect-tsgo diagnostics --strict --project \"$project\" --lspconfig \"$policy\" || status=1; done; exit $status",
-  "format:check": "oxfmt --check ."
-}
-```
-
-Keep the existing recursive type checks. The Effect command applies the legacy plugin options
-(64 errors, three off) to each project's own types and path aliases. Without `--lspconfig` the
-unmodified projects can report zero files checked. Diagnostics do not replace type checking.
-Only after the formatter migration is approved, change `format` to `oxfmt .`. Once clean, a
-separate aggregate check can run `pnpm check && pnpm lint:tools && pnpm test:lint && pnpm lint && pnpm lint:effect && pnpm lint:dead && pnpm check:test-kinds && pnpm check:css-tokens && pnpm format:check`.
+Use `Schema.TaggedError` for new typed failures. For existing exported errors whose callers rely
+on positional arguments and `instanceof`, use `Data.TaggedError`. Do not override a schema
+constructor: decoding also constructs the class. Keep protocol validation in the shared
+`@do-computer/protocol/requests` entry point so Exact can import wire types without loading it.
 
 ## Source and redistribution
 

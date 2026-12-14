@@ -442,6 +442,7 @@ describe("Household chat", () => {
     const mention = () => call(world, path + "/messages", "POST", { text: "@Fern what now?", requestId: "ask" }, jon);
     try {
       await send(world, chat.id, "We have oats.", maya);
+      await expect(send(world, chat.id, " ", jon)).rejects.toThrow("400: text is required");
       const [first, second] = await Promise.all([mention(), mention()]);
       expect(second).toEqual(first);
       expect(await call(world, path)).toMatchObject({

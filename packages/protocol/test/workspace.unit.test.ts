@@ -11,6 +11,7 @@ describe("Household", () => {
   it("distinguishes an unknown role, a regular member and a Household admin", () => {
     expect(canConfigureAgent("janet-prime", undefined)).toBe(false);
     expect(canConfigureAgent("janet-prime", { id: "elsewhere", role: "owner" })).toBe(false);
+
     for (const role of ["member", "admin", "owner"] as const) {
       const workspace = { id: "household", role };
       expect(canConfigureAgent("janet-prime", workspace)).toBe(role !== "member");

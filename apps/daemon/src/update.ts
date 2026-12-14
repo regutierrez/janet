@@ -1,104 +1,132 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
+import { promisify } from "node:util";
+import * as Option from "effect/Option";
+import * as Effect from "effect/Effect";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as Schema from "effect/Schema";
 
-/** What a worker exits with to say "the daemon on disk is a new one: start it". */
 export const RESTART_EXIT_CODE = 75;
 
-/** What the server says the daemon it serves is. */
-export type Offered = {
-  /** Changes exactly when the daemon's code does. */
-  version: string;
-  /** Of the file at `/daemon.js`, in hex, so that a download cut short is not installed. */
-  sha256: string;
-};
+const Offered = Schema.Struct({
+  version: Schema.NonEmptyString,
+  sha256: Schema.String,
+});
+
+interface Offered extends Schema.Schema.Type<typeof Offered> {}
+
+class UpdateError extends Schema.TaggedError<UpdateError>()("UpdateError", {
+  message: Schema.String,
+}) {}
 
 export type UpdateOptions = {
-  /** The deployment this computer is paired with, which is where its daemon comes from. */
   readonly server: string;
-  /** The version that is running. */
   readonly current: string;
-  /** The file the daemon runs from, which a new one replaces. */
   readonly script: string;
-  /** The Node that runs it. */
   readonly node: string;
-  /** The environment to run it in, where that Node needs more than the daemon's own to be one. */
-  readonly env?: NodeJS.ProcessEnv | undefined;
-  /** A version that was installed and would not start. It is not installed again. */
-  readonly bad?: string | undefined;
-  readonly fetch?: typeof fetch;
+  readonly env: Option.Option<NodeJS.ProcessEnv>;
+  readonly bad: Option.Option<string>;
+  readonly fetch: typeof globalThis.fetch;
 };
 
 export type UpdateOutcome =
   | { readonly outcome: "current" }
-  /** The server offers the version that would not start. */
   | { readonly outcome: "skipped"; readonly version: string }
   | { readonly outcome: "installed"; readonly from: string; readonly version: string };
 
-/** The file a new daemon is written to before it takes the place of the one that is running. */
 export const incomingPath = (script: string) => `${script}.new`;
-/** Where the daemon that was replaced is kept, in case the new one will not start. */
 export const previousPath = (script: string) => `${script}.previous`;
 
-const run = (file: string, args: string[], env: NodeJS.ProcessEnv | undefined) =>
-  new Promise<string>((resolve, reject) => {
-    execFile(file, args, { timeout: 20_000, env, windowsHide: true }, (error, stdout) =>
-      error === null ? resolve(String(stdout)) : reject(error),
-    );
-  });
+const run = promisify(execFile);
 
-/**
- * See whether the server serves a newer daemon than the one running, and if so put it in the
- * running one's place. The caller restarts.
- *
- * A new daemon is checked twice before it replaces anything: that what arrived is what the
- * server said it would send, and that it runs here and is the version it was said to be. The
- * old one is kept beside it, so that a daemon which then will not start can be put back.
- */
-export async function update(options: UpdateOptions): Promise<UpdateOutcome> {
-  const get = options.fetch ?? fetch;
-  const answered = await get(`${options.server}/api/daemon-version`);
-  if (!answered.ok) throw new Error(`The server answered ${answered.status} for its version.`);
-  const offered = (await answered.json()) as Partial<Offered>;
-  if (typeof offered.version !== "string" || offered.version === "") {
-    throw new Error("The server did not say which version it serves.");
-  }
-  if (offered.version === options.current) return { outcome: "current" };
-  if (offered.version === options.bad) return { outcome: "skipped", version: offered.version };
-  // A server from before daemons updated themselves says no more than the version.
-  if (typeof offered.sha256 !== "string") {
-    throw new Error("The server does not say what its daemon should add up to.");
+const decodeVersion = HttpClientResponse.schemaBodyJson(
+  Schema.Struct({
+    version: Offered.fields.version,
+    sha256: Schema.optionalKey(Schema.Unknown),
+  }),
+);
+
+const decodeOffer = Schema.decodeUnknownEffect(Offered);
+
+const download = Effect.fn("Updates.download")(function* (server: string, offered: Offered) {
+  const response = yield* HttpClient.get(`${server}/daemon.js`);
+
+  if (response.status < 200 || response.status >= 300) {
+    return yield* new UpdateError({ message: `The server answered ${response.status} for the daemon.` });
   }
 
-  const downloaded = await get(`${options.server}/daemon.js`);
-  if (!downloaded.ok) throw new Error(`The server answered ${downloaded.status} for the daemon.`);
-  const bundle = new Uint8Array(await downloaded.arrayBuffer());
-  const sum = createHash("sha256").update(bundle).digest("hex");
-  if (sum !== offered.sha256) {
-    throw new Error("What was downloaded is not what the server said it would send.");
+  const bundle = new Uint8Array(yield* response.arrayBuffer);
+
+  if (createHash("sha256").update(bundle).digest("hex") !== offered.sha256) {
+    return yield* new UpdateError({ message: "What was downloaded is not what the server said it would send." });
   }
 
+  return bundle;
+});
+
+const install = Effect.fn("Updates.install")(function* (options: UpdateOptions, offered: Offered, bundle: Uint8Array) {
   const incoming = incomingPath(options.script);
-  await fs.writeFile(incoming, bundle, { mode: 0o755 });
-  try {
-    const says = (await run(options.node, [incoming, "--version"], options.env)).trim();
-    if (says !== offered.version) {
-      throw new Error(`The new daemon says it is "${says}", not ${offered.version}.`);
-    }
-    await fs.copyFile(options.script, previousPath(options.script));
-    // In one step, so that there is never half a daemon where the service looks for one.
-    await fs.rename(incoming, options.script);
-  } catch (error) {
-    await fs.rm(incoming, { force: true });
-    throw error;
+  yield* Effect.tryPromise(() => fs.writeFile(incoming, bundle, { mode: 0o755 }));
+
+  const { stdout } = yield* Effect.tryPromise(() =>
+    run(options.node, [incoming, "--version"], {
+      env: Option.getOrUndefined(options.env),
+      timeout: 20_000,
+      windowsHide: true,
+    }),
+  );
+
+  if (stdout.trim() !== offered.version) {
+    return yield* new UpdateError({ message: `The new daemon says it is "${stdout.trim()}", not ${offered.version}.` });
   }
-  return { outcome: "installed", from: options.current, version: offered.version };
+
+  yield* Effect.tryPromise(() => fs.copyFile(options.script, previousPath(options.script)));
+
+  return yield* Effect.tryPromise(() => fs.rename(incoming, options.script));
+});
+
+const checkForUpdate = Effect.fn("Updates.check")(function* (options: UpdateOptions) {
+  const response = yield* HttpClient.get(`${options.server}/api/daemon-version`);
+
+  if (response.status < 200 || response.status >= 300) {
+    return yield* new UpdateError({ message: `The server answered ${response.status} for its version.` });
+  }
+
+  const version = yield* decodeVersion(response).pipe(
+    Effect.mapError(() => new UpdateError({ message: "The server did not say which version it serves." })),
+  );
+
+  if (version.version === options.current) return { outcome: "current" } as const;
+
+  if (Option.contains(options.bad, version.version)) return { outcome: "skipped", version: version.version } as const;
+
+  const offered = yield* decodeOffer(version).pipe(
+    Effect.mapError(() => new UpdateError({ message: "The server does not say what its daemon should add up to." })),
+  );
+
+  const bundle = yield* download(options.server, offered);
+  yield* install(options, offered, bundle).pipe(
+    Effect.onError(() => Effect.promise(() => fs.rm(incomingPath(options.script), { force: true }))),
+  );
+
+  return { outcome: "installed", from: options.current, version: offered.version } as const;
+});
+
+export function update(options: UpdateOptions): Promise<UpdateOutcome> {
+  return checkForUpdate(options).pipe(
+    Effect.provide(FetchHttpClient.layer),
+    Effect.provideService(FetchHttpClient.Fetch, options.fetch),
+    Effect.runPromise,
+  );
 }
 
-/** Put back the daemon that the running one replaced. Resolves with whether there was one. */
 export async function restorePrevious(script: string): Promise<boolean> {
   try {
     await fs.rename(previousPath(script), script);
+
     return true;
   } catch {
     return false;

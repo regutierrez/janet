@@ -1,3 +1,4 @@
+import * as Schema from "effect/Schema";
 import {
   MAX_MESSAGE_IMAGE_CHARS,
   MAX_MESSAGE_IMAGES,
@@ -34,7 +35,7 @@ export type Chosen = {
 const nameOf = (uri: string, fallback: string) => uri.split(/[\\/]/).pop()?.split("?")[0] || fallback;
 
 /** Why a permission was not given, as the system's settings would have it put right. */
-export class Refused extends Error {}
+export class Refused extends Schema.TaggedError<Refused>()("Refused", { message: Schema.String }) {}
 
 /**
  * Choose pictures from the phone's photos, or take one. Permission is asked for at the tap. The
@@ -44,10 +45,12 @@ export async function choosePictures(from: "library" | "camera"): Promise<Chosen
   const ImagePicker = await import("expo-image-picker");
   if (from === "camera") {
     const { granted } = await ImagePicker.requestCameraPermissionsAsync();
-    if (!granted) throw new Refused("Allow the camera for Janet in Settings to take a photo.");
+
+    if (!granted) throw new Refused({ message: "Allow the camera for Janet in Settings to take a photo." });
   } else if (Platform.OS !== "web") {
     const { granted } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!granted) throw new Refused("Allow photos for Janet in Settings to attach one.");
+
+    if (!granted) throw new Refused({ message: "Allow photos for Janet in Settings to attach one." });
   }
   const options = { mediaTypes: ["images" as const], quality: 0.6, base64: Platform.OS !== "web" };
   const result =

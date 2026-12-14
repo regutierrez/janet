@@ -164,6 +164,7 @@ test("attached pictures are shown small beside the names of other files, and ope
   const large = page.getByRole("dialog", { name: "harbour.png" });
   await expect(large.getByRole("img", { name: "harbour.png" })).toBeVisible();
   await expect(large.getByText("1 of 2")).toBeVisible();
+  await expect(large.and(page.locator(":focus-within"))).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("dialog", { name: "meadow.png" }).getByRole("img", { name: "meadow.png" })).toBeVisible();
   await page.keyboard.press("ArrowRight");

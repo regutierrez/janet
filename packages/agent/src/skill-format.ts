@@ -1,3 +1,4 @@
+import * as Data from "effect/Data";
 import { isInherited } from "./own.ts";
 /**
  * The AgentSkills file format: a directory with a `SKILL.md` whose YAML frontmatter carries at
@@ -11,7 +12,11 @@ const MAX_DESCRIPTION_CHARS = 1024;
 
 const NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
-export class SkillError extends Error {}
+export class SkillError extends Data.TaggedError("SkillError")<{ message: string }> {
+  constructor(message: string) {
+    super({ message });
+  }
+}
 
 export function validateSkillName(name: string): void {
   if (!NAME_PATTERN.test(name)) {

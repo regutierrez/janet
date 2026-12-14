@@ -1,9 +1,19 @@
+import * as Clock from "effect/Clock";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import {
+  type AgentList,
+  AgentSummary,
+  ChatSummary,
+  CreateAgentRequest,
+  type CreatedAgent,
+} from "@do-computer/protocol/requests";
 import { getPlatform } from "#platform";
 import {
-  type AgentSummary,
   type ApiError,
   BodyTooLarge,
-  type ChatSummary,
   declaredTooLarge,
   HOUSEHOLD_HEADER,
   HOUSEHOLD_WORKSPACE_ID,
@@ -26,6 +36,9 @@ import {
   agentAccess,
   mayConfigureAgent,
   PRIME_ADMIN_REQUIRED,
+  Refusal,
+  WorkspaceDatabase,
+  workspaceRole,
   roleIn,
   workspaceIdsOf,
 } from "./teams.ts";
@@ -120,129 +133,190 @@ const MAX_BODY_BYTES = 1024 * 1024;
 /** A message can carry a few scaled-down pictures with its words. */
 const MAX_MESSAGE_BYTES = 3 * 1024 * 1024;
 
-/** Every agent the user can use: their own and their teams', each marked with its workspace. */
-export async function listAgents(user: SessionUser): Promise<Response> {
-  const { db } = getPlatform();
-  const workspaceIds = await workspaceIdsOf(db, user.id);
-  const rows = await db.all<AgentRow>(
-    `SELECT id, owner_id, workspace_id, created_at FROM dc_agents
-      WHERE workspace_id IN (${workspaceIds.map(() => "?").join(", ")}) ORDER BY created_at`,
-    ...workspaceIds,
-  );
-  // When this person last looked at each. Another member of a team has their own.
-  const seen = new Map(
-    (
-      await db.all<{ agent_id: string; seen_at: number }>(
-        "SELECT agent_id, seen_at FROM dc_agent_seen WHERE user_id = ?",
-        user.id,
-      )
-    ).map((row) => [row.agent_id, row.seen_at]),
-  );
-  const agents = await Promise.all(
-    rows.map(async (row): Promise<AgentSummary | undefined> => {
-      const response = await callAgent(row.id, "/");
-      if (!response.ok) return undefined;
-      const { agent } = (await response.json()) as { agent: AgentSummary };
-      const seenAt = seen.get(row.id);
-      return {
-        ...agent,
-        workspaceId: row.workspace_id ?? personalWorkspaceId(row.owner_id),
-        ...(seenAt === undefined ? {} : { seenAt }),
-      };
+const readAgent = Schema.decodeUnknownEffect(Schema.Struct({ agent: AgentSummary }));
+
+const writeInit = Schema.encodeEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      ownerId: Schema.String,
+      model: Schema.String,
+      team: Schema.NullOr(Schema.String),
     }),
+  ),
+);
+
+const readChat = Schema.decodeUnknownEffect(ChatSummary);
+const readCreation = Schema.decodeUnknownEffect(Schema.fromJsonString(CreateAgentRequest));
+
+const loadAgent = Effect.fn("Agents.load")(function* (row: AgentRow, seen: ReadonlyMap<string, number>) {
+  const response = yield* Effect.promise(() => callAgent(row.id, "/"));
+
+  if (!response.ok) return Option.none<AgentSummary>();
+  const { agent } = yield* Effect.promise(() => response.json()).pipe(Effect.flatMap(readAgent));
+  const seenAt = seen.get(row.id);
+  const summary: AgentSummary = { ...agent, workspaceId: row.workspace_id ?? personalWorkspaceId(row.owner_id) };
+
+  if (seenAt !== undefined) summary.seenAt = seenAt;
+
+  return Option.some(summary);
+});
+
+const list = Effect.fn("Agents.list")(function* (userId: string) {
+  const db = yield* WorkspaceDatabase;
+  const workspaceIds = yield* Effect.promise(() => workspaceIdsOf(db, userId));
+
+  const rows = yield* Effect.promise(() =>
+    db.all<AgentRow>(
+      `SELECT id, owner_id, workspace_id, created_at FROM dc_agents
+      WHERE workspace_id IN (${workspaceIds.map(() => "?").join(", ")}) ORDER BY created_at`,
+      ...workspaceIds,
+    ),
   );
-  return json({ agents: agents.filter((agent) => agent !== undefined) });
+
+  const activity = yield* Effect.promise(() =>
+    db.all<{ agent_id: string; seen_at: number }>(
+      "SELECT agent_id, seen_at FROM dc_agent_seen WHERE user_id = ?",
+      userId,
+    ),
+  );
+
+  const seen = new Map(activity.map((row) => [row.agent_id, row.seen_at]));
+  const agents = yield* Effect.forEach(rows, (row) => loadAgent(row, seen), { concurrency: "unbounded" });
+
+  return json({ agents: agents.flatMap(Option.toArray) } satisfies AgentList);
+});
+
+export function listAgents(user: SessionUser): Promise<Response> {
+  return list(user.id).pipe(Effect.provideService(WorkspaceDatabase, getPlatform().db), Effect.runPromise);
 }
 
-/** Make an agent in one of the user's workspaces: their own unless the request names a team. */
-export async function createAgent(user: SessionUser, request: Request): Promise<Response> {
-  const { db } = getPlatform();
-  const input: unknown = await request.json().catch(() => null);
-  const options = typeof input === "object" && input !== null ? input : {};
-  const workspaceId =
-    "workspaceId" in options && typeof options.workspaceId === "string"
-      ? options.workspaceId
-      : personalWorkspaceId(user.id);
-  const role = await roleIn(db, user.id, workspaceId);
-  if (role === undefined) return fail(404, "Team not found");
-  const prime = "prime" in options ? options.prime : false;
-  if (typeof prime !== "boolean") return fail(400, "Invalid Prime option.");
-  if (prime && workspaceId !== HOUSEHOLD_WORKSPACE_ID) return fail(400, "Janet Prime belongs in Household.");
-  if (prime && !mayConfigureAgent({ id: JANET_PRIME_ID, workspaceId, role })) return fail(403, PRIME_ADMIN_REQUIRED);
-  const made = await makeAgent(user.id, workspaceId, prime);
-  if ("error" in made) return fail(made.status, made.error);
-  // Whoever made it is about to talk to it. It is given its main chat now and that is sent with
-  // it, so that the app opens the chat without first asking the agent which one it is.
-  const chat = await mainChatFor(made.agent.id, user);
-  return json({ agent: { ...made.agent, workspaceId }, ...(chat === undefined ? {} : { chat }) }, 201);
-}
+const mainChatFor = Effect.fn("Agents.openMainChat")(
+  function* (agentId: string, user: SessionUser) {
+    const response = yield* Effect.tryPromise(() =>
+      callAgent(agentId, "/chats/main", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          [CALLER_HEADER]: encodeCaller({ id: user.id, name: user.name }),
+        },
+      }),
+    );
 
-/**
- * An agent's main chat, settled on as `user`. Undefined where it would not say: the app then
- * asks for it when the agent is opened.
- */
-async function mainChatFor(agentId: string, user: SessionUser): Promise<ChatSummary | undefined> {
-  try {
-    const response = await callAgent(agentId, "/chats/main", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        [CALLER_HEADER]: encodeCaller({ id: user.id, name: user.name }),
-      },
-    });
-    return response.ok ? ((await response.json()) as ChatSummary) : undefined;
-  } catch {
-    return undefined;
-  }
-}
+    if (!response.ok) return Option.none<ChatSummary>();
 
-/**
- * Make an agent in a workspace, as `ownerId`, who is in it. Resolves with the agent, or with why
- * there is none.
- */
-export async function makeAgent(
-  ownerId: string,
-  workspaceId: string,
-  prime = false,
-): Promise<{ agent: AgentSummary } | { status: number; error: string }> {
-  const { db } = getPlatform();
-  const count = await db.get<{ n: number }>("SELECT COUNT(*) AS n FROM dc_agents WHERE workspace_id = ?", workspaceId);
-  if ((count?.n ?? 0) >= MAX_AGENTS_PER_WORKSPACE) {
-    return {
+    return yield* Effect.tryPromise(() => response.json()).pipe(Effect.flatMap(readChat), Effect.option);
+  },
+  Effect.orElseSucceed(() => Option.none<ChatSummary>()),
+);
+
+const startFailed = () => new Refusal({ status: 502, message: "The Janet could not be started" });
+
+const initialize = Effect.fn("Agents.initialize")(function* (id: string, workspaceId: string, body: string) {
+  const response = yield* Effect.tryPromise({
+    try: () => callAgent(id, "/init", { method: "POST", headers: agentHeaders(workspaceId), body }),
+    catch: startFailed,
+  });
+
+  if (!response.ok) return yield* startFailed();
+
+  const { agent } = yield* Effect.tryPromise(() => response.json()).pipe(
+    Effect.flatMap(readAgent),
+    Effect.mapError(startFailed),
+  );
+
+  if (agent.id !== id) return yield* startFailed();
+
+  return agent;
+});
+
+const provision = Effect.fn("Agents.provision")(function* (ownerId: string, workspaceId: string, prime: boolean) {
+  const db = yield* WorkspaceDatabase;
+
+  const count = yield* Effect.promise(() =>
+    db.get<{ n: number }>("SELECT COUNT(*) AS n FROM dc_agents WHERE workspace_id = ?", workspaceId),
+  );
+
+  if (count === undefined) return yield* Effect.die(new Error("Missing workspace agent count"));
+
+  if (count.n >= MAX_AGENTS_PER_WORKSPACE) {
+    return yield* new Refusal({
       status: 409,
-      error: isPersonalWorkspace(workspaceId)
+      message: isPersonalWorkspace(workspaceId)
         ? `An account can have at most ${MAX_AGENTS_PER_WORKSPACE} Janets`
         : `A team can have at most ${MAX_AGENTS_PER_WORKSPACE} Janets`,
-    };
+    });
   }
-  const id = prime ? JANET_PRIME_ID : crypto.randomUUID();
-  const model = await defaultModelFor(ownerId, workspaceId);
-  const team = await teamName(workspaceId);
-  // Only the winning insert may initialize the actor or remove the reservation on failure.
-  const inserted = await db.get<{ id: string }>(
-    `INSERT INTO dc_agents (id, owner_id, workspace_id, created_at) VALUES (?, ?, ?, ?)
+
+  const id = prime ? JANET_PRIME_ID : yield* (yield* SecureRandom.SecureRandom).uuidV4();
+  const model = yield* Effect.promise(() => defaultModelFor(ownerId, workspaceId));
+  const team = yield* Effect.promise(() => teamName(workspaceId));
+  const body = yield* writeInit({ ownerId, team, model }).pipe(Effect.orDie);
+  const now = yield* Clock.currentTimeMillis;
+
+  const inserted = yield* Effect.promise(() =>
+    db.get<{ id: string }>(
+      `INSERT INTO dc_agents (id, owner_id, workspace_id, created_at) VALUES (?, ?, ?, ?)
       ON CONFLICT (id) DO NOTHING RETURNING id`,
-    id,
-    ownerId,
-    workspaceId,
-    Date.now(),
+      id,
+      ownerId,
+      workspaceId,
+      now,
+    ),
   );
-  if (!inserted) return { status: 409, error: "Janet Prime is already set up." };
-  const response = await callAgent(id, "/init", {
-    method: "POST",
-    headers: agentHeaders(workspaceId),
-    body: JSON.stringify({ ownerId, team, model }),
-  }).catch(() => undefined);
-  if (!response?.ok) {
-    await db.run("DELETE FROM dc_agents WHERE id = ?", id);
-    return { status: 502, error: "The Janet could not be started" };
-  }
-  // It has no computer of its own. It works on its workspace's, which gets one if it has none.
-  await provideFor(id, workspaceId, ownerId);
-  await giveOwnComputers(id, workspaceId, ownerId);
-  const { agent } = (await response.json()) as { agent: AgentSummary };
-  await announce(workspaceId);
-  return { agent };
+
+  if (inserted === undefined) return yield* new Refusal({ status: 409, message: "Janet Prime is already set up." });
+
+  const agent = yield* initialize(id, workspaceId, body).pipe(
+    Effect.onError(() => Effect.promise(() => db.run("DELETE FROM dc_agents WHERE id = ?", id))),
+  );
+
+  yield* Effect.promise(() => provideFor(id, workspaceId, ownerId));
+  yield* Effect.promise(() => giveOwnComputers(id, workspaceId, ownerId));
+  yield* Effect.promise(() => announce(workspaceId));
+
+  return agent;
+});
+
+const create = Effect.fn("Agents.create")(function* (user: SessionUser, request: Request) {
+  const invalid = () => new Refusal({ status: 400, message: "Invalid Janet creation options." });
+  const text = yield* Effect.tryPromise({ try: () => request.text(), catch: invalid });
+  const input = yield* readCreation(text === "" ? "{}" : text).pipe(Effect.mapError(invalid));
+  const workspaceId = input.workspaceId ?? personalWorkspaceId(user.id);
+  const role = yield* workspaceRole(user.id, workspaceId);
+
+  if (Option.isNone(role)) return yield* new Refusal({ status: 404, message: "Team not found" });
+  const prime = input.prime ?? false;
+
+  if (prime && workspaceId !== HOUSEHOLD_WORKSPACE_ID)
+    return yield* new Refusal({ status: 400, message: "Janet Prime belongs in Household." });
+
+  if (prime && !mayConfigureAgent({ id: JANET_PRIME_ID, workspaceId, role: role.value }))
+    return yield* new Refusal({ status: 403, message: PRIME_ADMIN_REQUIRED });
+  const agent = yield* provision(user.id, workspaceId, prime);
+  const chat = yield* mainChatFor(agent.id, user);
+
+  return json({ agent: { ...agent, workspaceId }, chat: Option.getOrUndefined(chat) } satisfies CreatedAgent, 201);
+});
+
+export function createAgent(user: SessionUser, request: Request): Promise<Response> {
+  return create(user, request).pipe(
+    Effect.provide(SecureRandom.layerWebCrypto),
+    Effect.provideService(WorkspaceDatabase, getPlatform().db),
+    Effect.catch((error) => Effect.succeed(fail(error.status, error.message))),
+    Effect.runPromise,
+  );
+}
+
+export function makeAgent(ownerId: string, workspaceId: string) {
+  return provision(ownerId, workspaceId, false).pipe(
+    Effect.provide(SecureRandom.layerWebCrypto),
+    Effect.provideService(WorkspaceDatabase, getPlatform().db),
+    Effect.match({
+      onFailure: ({ status, message }) => ({ status, error: message }),
+      onSuccess: (agent) => ({ agent }),
+    }),
+    Effect.runPromise,
+  );
 }
 
 /**

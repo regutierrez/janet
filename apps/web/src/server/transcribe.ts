@@ -1,3 +1,4 @@
+import * as Schema from "effect/Schema";
 import { getPlatform } from "#platform";
 import { BodyTooLarge, declaredTooLarge, readLimited } from "@do-computer/protocol";
 import { fail, json } from "./agents.ts";
@@ -27,14 +28,10 @@ export function audioFormat(contentType: string | null): string | undefined {
   return FORMATS[(contentType ?? "").split(";")[0]!.trim().toLowerCase()];
 }
 
-export class TranscriptionError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export class TranscriptionError extends Schema.TaggedError<TranscriptionError>()("TranscriptionError", {
+  message: Schema.String,
+  status: Schema.Int,
+}) {}
 
 function base64(bytes: Uint8Array): string {
   let binary = "";
@@ -52,11 +49,12 @@ export async function transcribeAudio(
 ): Promise<string> {
   const format = audioFormat(contentType);
   if (format === undefined) {
-    throw new TranscriptionError(415, `Audio of type "${contentType}" cannot be transcribed.`);
+    throw new TranscriptionError({ status: 415, message: `Audio of type "${contentType}" cannot be transcribed.` });
   }
-  if (audio.length === 0) throw new TranscriptionError(400, "The recording is empty.");
+
+  if (audio.length === 0) throw new TranscriptionError({ status: 400, message: "The recording is empty." });
   if (audio.length > MAX_AUDIO_BYTES) {
-    throw new TranscriptionError(413, "The recording is too long. Try a shorter one.");
+    throw new TranscriptionError({ status: 413, message: "The recording is too long. Try a shorter one." });
   }
   const response = await (options.fetch ?? fetch)("https://openrouter.ai/api/v1/audio/transcriptions", {
     method: "POST",
@@ -64,11 +62,11 @@ export async function transcribeAudio(
     body: JSON.stringify({ model: options.model, input_audio: { data: base64(audio), format } }),
   });
   if (!response.ok) {
-    throw new TranscriptionError(502, `The transcription service answered ${response.status}.`);
+    throw new TranscriptionError({ status: 502, message: `The transcription service answered ${response.status}.` });
   }
   const result = (await response.json()) as { text?: unknown };
   if (typeof result.text !== "string") {
-    throw new TranscriptionError(502, "The transcription service sent no text.");
+    throw new TranscriptionError({ status: 502, message: "The transcription service sent no text." });
   }
   return result.text.trim();
 }
@@ -95,7 +93,7 @@ export async function transcribe(request: Request): Promise<Response> {
     });
     return json({ text });
   } catch (error) {
-    if (error instanceof TranscriptionError) return fail(error.status, error.message);
+    if (Schema.is(TranscriptionError)(error)) return fail(error.status, error.message);
     throw error;
   }
 }

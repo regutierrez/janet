@@ -16,6 +16,7 @@ const world = vi.hoisted(() => ({
   destroyed: [] as string[],
   failDestroy: false,
   failInit: false,
+  invalidInit: false,
   household: null as string | null,
 }));
 
@@ -34,11 +35,26 @@ vi.mock("#platform", () => ({
           const path = new URL(request.url).pathname;
           world.household = request.headers.get("x-janet-household");
           if (path === "/init" && world.failInit) return new Response(null, { status: 502 });
+
           world.calls.push(`${request.method} ${agentId} ${path}`);
           if (request.method !== "GET") {
             world.bodies.push({ agentId, path, body: await request.json().catch(() => undefined) });
           }
-          return Response.json({ agent: { id: agentId, name: null }, computers: [] });
+
+          return Response.json({
+            agent: {
+              id: path === "/init" && world.invalidInit ? "other" : agentId,
+              name: null,
+              avatar: null,
+              tagline: null,
+              createdAt: 1,
+              model: "echo",
+              thinking: "medium",
+              hatched: false,
+              outfit: {},
+            },
+            computers: [],
+          });
         },
       }),
     },
@@ -88,6 +104,7 @@ beforeEach(async () => {
   world.bodies.length = 0;
   world.destroyed.length = 0;
   world.failInit = false;
+  world.invalidInit = false;
   world.failDestroy = false;
   await migrateAppDatabase(db());
   // The accounts table is the sign-in library's, which these tests do without.
@@ -123,6 +140,28 @@ describe("Janet Prime", () => {
     expect(await db().all("SELECT id FROM dc_agents WHERE workspace_id = 'household'")).toEqual([
       { id: "janet-prime" },
     ]);
+  });
+
+  it("accepts an empty private creation request but rejects malformed options without creating an agent", async () => {
+    const post = (body: string) =>
+      createAgent(user("sawyer"), new Request("http://app/api/agents", { method: "POST", body }));
+
+    for (const body of ["{", "null", '{"workspaceId":42}', '{"workspaceId":"household","prime":"false"}']) {
+      expect((await post(body)).status, body).toBe(400);
+    }
+
+    expect(world.calls).toEqual([]);
+    const personal = await post("");
+    expect(personal.status).toBe(201);
+    expect(await personal.json()).toMatchObject({ agent: { workspaceId: WORKSPACE } });
+  });
+
+  it("releases the reservation if initialization reports another agent", async () => {
+    world.invalidInit = true;
+    expect((await create("sawyer")).status).toBe(502);
+    expect(await db().all("SELECT id FROM dc_agents WHERE workspace_id = 'household'")).toEqual([]);
+    world.invalidInit = false;
+    expect((await create("jon")).status).toBe(201);
   });
 
   it("releases a failed reservation for an admin to retry", async () => {

@@ -1,3 +1,5 @@
+import * as Schema from "effect/Schema";
+import * as Data from "effect/Data";
 import {
   type ChangeLoginRequest,
   MAX_LOGIN_NAME_CHARS,
@@ -36,15 +38,11 @@ const PAD_BYTES = 64;
 const json = (value: unknown, status = 200) => Response.json(value, { status });
 
 /** Something asked of the vault that cannot be done, with the reason, as opposed to a bug. */
-export class VaultRefusal extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-    readonly code?: string,
-  ) {
-    super(message);
-  }
-}
+export class VaultRefusal extends Schema.TaggedError<VaultRefusal>()("VaultRefusal", {
+  message: Schema.String,
+  status: Schema.Int,
+  code: Schema.optional(Schema.String),
+}) {}
 
 const hex = (bytes: Uint8Array) => [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
@@ -177,39 +175,47 @@ function line(value: unknown, limit: number): string | undefined {
 function nameOf(value: unknown): string {
   const name = line(value, MAX_LOGIN_NAME_CHARS);
   if (name === undefined) {
-    throw new VaultRefusal(400, `Give it a name of at most ${MAX_LOGIN_NAME_CHARS} characters.`);
+    throw new VaultRefusal({ status: 400, message: `Give it a name of at most ${MAX_LOGIN_NAME_CHARS} characters.` });
   }
   return name.replace(/\s+/g, " ");
 }
 
 function usernameOf(value: unknown): string {
   const username = line(value, MAX_USERNAME_CHARS);
-  if (username === undefined) throw new VaultRefusal(400, "Give the username or email it signs in as.");
+
+  if (username === undefined)
+    throw new VaultRefusal({ status: 400, message: "Give the username or email it signs in as." });
   return username;
 }
 
 /** A password is kept exactly as it was typed: spaces at either end are part of it. */
 function passwordOf(value: unknown): string {
   if (typeof value !== "string" || value === "" || value.length > MAX_PASSWORD_CHARS || /[\r\n\0]/.test(value)) {
-    throw new VaultRefusal(400, `Give a password of one line and at most ${MAX_PASSWORD_CHARS} characters.`);
+    throw new VaultRefusal({
+      status: 400,
+      message: `Give a password of one line and at most ${MAX_PASSWORD_CHARS} characters.`,
+    });
   }
   return value;
 }
 
 function sitesOf(value: unknown): string[] {
   if (!Array.isArray(value) || value.length === 0) {
-    throw new VaultRefusal(400, "Say which site it is for, such as github.com.");
+    throw new VaultRefusal({ status: 400, message: "Say which site it is for, such as github.com." });
   }
   const sites: string[] = [];
   for (const entry of value) {
     const site = typeof entry === "string" ? siteHost(entry) : null;
     if (site === null) {
-      throw new VaultRefusal(400, `"${String(entry).slice(0, 80)}" is not a site. Give its name, such as github.com.`);
+      throw new VaultRefusal({
+        status: 400,
+        message: `"${String(entry).slice(0, 80)}" is not a site. Give its name, such as github.com.`,
+      });
     }
     if (!sites.includes(site)) sites.push(site);
   }
   if (sites.length > MAX_LOGIN_SITES) {
-    throw new VaultRefusal(400, `A login can be for at most ${MAX_LOGIN_SITES} sites.`);
+    throw new VaultRefusal({ status: 400, message: `A login can be for at most ${MAX_LOGIN_SITES} sites.` });
   }
   return sites;
 }
@@ -234,11 +240,12 @@ export function createVault(host: ActorHost, options: VaultOptions = {}) {
   const sealer = (): Promise<Sealer> => {
     const { key } = options;
     if (key === undefined || key === "") {
-      throw new VaultRefusal(
-        503,
-        "This deployment has nothing to keep passwords safe with. Whoever runs it has to set DC_SECRETS_KEY or DC_AUTH_SECRET.",
-        "no_key",
-      );
+      throw new VaultRefusal({
+        status: 503,
+        message:
+          "This deployment has nothing to keep passwords safe with. Whoever runs it has to set DC_SECRETS_KEY or DC_AUTH_SECRET.",
+        code: "no_key",
+      });
     }
     return (sealing ??= Sealer.for(key, host.name));
   };
@@ -251,7 +258,9 @@ export function createVault(host: ActorHost, options: VaultOptions = {}) {
   const find = async (id: string): Promise<Row> => {
     await prepare();
     const row = await host.sql.get<Row>(`SELECT ${COLUMNS} FROM dc_saved_logins WHERE id = ?`, id);
-    if (row === undefined) throw new VaultRefusal(404, "There is no such saved login.", "gone");
+
+    if (row === undefined)
+      throw new VaultRefusal({ status: 404, message: "There is no such saved login.", code: "gone" });
     return row;
   };
 
@@ -289,7 +298,10 @@ export function createVault(host: ActorHost, options: VaultOptions = {}) {
     const sites = sitesOf(input.sites);
     const all = await rows();
     if (all.length >= MAX_SAVED_LOGINS) {
-      throw new VaultRefusal(409, `A workspace keeps at most ${MAX_SAVED_LOGINS} logins. Remove one first.`);
+      throw new VaultRefusal({
+        status: 409,
+        message: `A workspace keeps at most ${MAX_SAVED_LOGINS} logins. Remove one first.`,
+      });
     }
     const key = await sealer();
     const id = `l${crypto.randomUUID().replaceAll("-", "").slice(0, 16)}`;
@@ -357,11 +369,11 @@ export function createVault(host: ActorHost, options: VaultOptions = {}) {
     const key = await sealer();
     const password = row.key_id === key.id ? await key.open(id, row.sealed) : undefined;
     if (password === undefined) {
-      throw new VaultRefusal(
-        409,
-        `The password kept for "${row.name}" can no longer be read: the deployment's key was changed after it was saved. Someone has to give it again, under Passwords in the workspace's settings.`,
-        "unreadable",
-      );
+      throw new VaultRefusal({
+        status: 409,
+        message: `The password kept for "${row.name}" can no longer be read: the deployment's key was changed after it was saved. Someone has to give it again, under Passwords in the workspace's settings.`,
+        code: "unreadable",
+      });
     }
     await host.sql.run(
       "UPDATE dc_saved_logins SET used_at = ?, used_by = ? WHERE id = ?",
@@ -410,7 +422,7 @@ export function createVault(host: ActorHost, options: VaultOptions = {}) {
         return json({ login: await use(id, typeof agent === "string" ? agent : "A Janet") });
       }
     } catch (error) {
-      if (error instanceof VaultRefusal) {
+      if (Schema.is(VaultRefusal)(error)) {
         return json({ error: error.message, code: error.code }, error.status);
       }
       throw error;
@@ -425,12 +437,12 @@ export function createVault(host: ActorHost, options: VaultOptions = {}) {
 export type VaultAccess = () => Promise<ActorStub | undefined>;
 
 /** Asked of a workspace's vault and answered with an error: what it said, to be told on. */
-export class VaultError extends Error {
+export class VaultError extends Data.TaggedError("VaultError")<{ message: string }> {
   constructor(
     message: string,
     readonly code?: string,
   ) {
-    super(message);
+    super({ message });
   }
 }
 

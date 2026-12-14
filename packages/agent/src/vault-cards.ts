@@ -49,7 +49,7 @@ const json = (value: unknown, status = 200) => Response.json(value, { status });
 function optional(value: unknown, limit: number, what: string): string {
   if (value === undefined || value === null) return "";
   if (typeof value !== "string" || value.length > limit || /[\r\n\0]/.test(value)) {
-    throw new VaultRefusal(400, `${what} is one line of at most ${limit} characters.`);
+    throw new VaultRefusal({ status: 400, message: `${what} is one line of at most ${limit} characters.` });
   }
   return value.trim().replace(/\s+/g, " ");
 }
@@ -58,7 +58,7 @@ function optional(value: unknown, limit: number, what: string): string {
 function whole(value: unknown, least: number, most: number, what: string): number {
   const number = typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value) : value;
   if (typeof number !== "number" || !Number.isInteger(number) || number < least || number > most) {
-    throw new VaultRefusal(400, what);
+    throw new VaultRefusal({ status: 400, message: what });
   }
   return number;
 }
@@ -88,7 +88,9 @@ export function createCardVault(
   const find = async (id: string): Promise<Row> => {
     await prepare();
     const row = await host.sql.get<Row>(`SELECT ${COLUMNS} FROM dc_saved_cards WHERE id = ?`, id);
-    if (row === undefined) throw new VaultRefusal(404, "There is no such saved card.", "gone");
+
+    if (row === undefined)
+      throw new VaultRefusal({ status: 404, message: "There is no such saved card.", code: "gone" });
     return row;
   };
 
@@ -111,7 +113,7 @@ export function createCardVault(
   const save = async (input: SaveCardRequest, by: Caller | undefined): Promise<SavedCard> => {
     const digits = cardDigits(typeof input.number === "string" ? input.number : "");
     if (!isCardNumber(digits)) {
-      throw new VaultRefusal(400, "That is not a card number: check it against the card.");
+      throw new VaultRefusal({ status: 400, message: "That is not a card number: check it against the card." });
     }
     const expMonth = whole(input.expMonth, 1, 12, "Give the month the card runs out, 1 to 12.");
     const said = whole(input.expYear, 0, 2100, "Give the year the card runs out.");
@@ -119,8 +121,10 @@ export function createCardVault(
     const expYear = said < 100 ? 2000 + said : said;
     const now = new Date(host.now());
     const months = (expYear - now.getUTCFullYear()) * 12 + (expMonth - 1 - now.getUTCMonth());
-    if (months < 0) throw new VaultRefusal(400, "That card has run out.");
-    if (months > 30 * 12) throw new VaultRefusal(400, "Give the year the card runs out.");
+
+    if (months < 0) throw new VaultRefusal({ status: 400, message: "That card has run out." });
+
+    if (months > 30 * 12) throw new VaultRefusal({ status: 400, message: "Give the year the card runs out." });
     const holder = optional(input.holder, MAX_CARD_HOLDER_CHARS, "The name on the card");
     const postal = optional(input.postalCode, MAX_POSTAL_CODE_CHARS, "The postal code");
     const brand = cardBrand(digits);
@@ -128,7 +132,10 @@ export function createCardVault(
     const name = optional(input.name, MAX_LOGIN_NAME_CHARS, "Its name") || `${brand ?? "Card"} ending ${last4}`;
     const all = await rows();
     if (all.length >= MAX_SAVED_CARDS) {
-      throw new VaultRefusal(409, `A workspace keeps at most ${MAX_SAVED_CARDS} cards. Remove one first.`);
+      throw new VaultRefusal({
+        status: 409,
+        message: `A workspace keeps at most ${MAX_SAVED_CARDS} cards. Remove one first.`,
+      });
     }
     const key = await sealer();
     const id = `c${crypto.randomUUID().replaceAll("-", "").slice(0, 16)}`;
@@ -176,11 +183,11 @@ export function createCardVault(
     const key = await sealer();
     const number = row.key_id === key.id ? await key.open(id, row.sealed) : undefined;
     if (number === undefined) {
-      throw new VaultRefusal(
-        409,
-        `The number kept for "${row.name}" can no longer be read: the deployment's key was changed after it was saved. Someone has to remove the card and add it again, under Passwords in the workspace's settings.`,
-        "unreadable",
-      );
+      throw new VaultRefusal({
+        status: 409,
+        message: `The number kept for "${row.name}" can no longer be read: the deployment's key was changed after it was saved. Someone has to remove the card and add it again, under Passwords in the workspace's settings.`,
+        code: "unreadable",
+      });
     }
     await host.sql.run(
       "UPDATE dc_saved_cards SET used_at = ?, used_by = ? WHERE id = ?",

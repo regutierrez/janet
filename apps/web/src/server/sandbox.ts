@@ -86,12 +86,12 @@ export function offeredKinds(
   // A setting that cannot work must stop the server, not quietly give agents something else.
   const missing = lacks(config.sandbox, config, target);
   if (missing !== undefined) {
-    throw new ConfigError(`DC_SANDBOX is ${config.sandbox}, which ${missing}.`);
+    throw new ConfigError({ message: `DC_SANDBOX is ${config.sandbox}, which ${missing}.` });
   }
   for (const kind of config.sandboxKinds ?? []) {
     const missing = lacks(kind, config, target);
     if (missing !== undefined) {
-      throw new ConfigError(`DC_SANDBOX_KINDS includes ${kind}, which ${missing}.`);
+      throw new ConfigError({ message: `DC_SANDBOX_KINDS includes ${kind}, which ${missing}.` });
     }
   }
   const offered = new Set<SandboxKind>(
@@ -135,7 +135,8 @@ function factoryFor(kind: SandboxKind, config: Config, providers: RuntimeProvide
     }
     case "daytona": {
       const { apiKey, apiUrl, target, snapshot, image } = config.daytona;
-      if (apiKey === undefined) throw new ConfigError("Daytona needs DAYTONA_API_KEY.");
+
+      if (apiKey === undefined) throw new ConfigError({ message: "Daytona needs DAYTONA_API_KEY." });
       return (key) =>
         daytonaSandbox({
           id: key,
@@ -150,7 +151,8 @@ function factoryFor(kind: SandboxKind, config: Config, providers: RuntimeProvide
     case "modal":
     case "cloudflare": {
       const provider = providers[kind];
-      if (provider === undefined) throw new ConfigError(`This runtime cannot provide ${kind}.`);
+
+      if (provider === undefined) throw new ConfigError({ message: `This runtime cannot provide ${kind}.` });
       return provider(config);
     }
   }

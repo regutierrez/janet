@@ -1,3 +1,4 @@
+import * as Data from "effect/Data";
 import {
   type AgentUsage,
   filterModels,
@@ -14,7 +15,11 @@ const TOOL = "settings";
 const MAX_MODELS_SHOWN = 12;
 
 /** A change that cannot be made, with the reason, as opposed to a bug. */
-export class SettingsError extends Error {}
+export class SettingsError extends Data.TaggedError("SettingsError")<{ message: string }> {
+  constructor(message: string) {
+    super({ message });
+  }
+}
 
 export type SettingsState = {
   model: string;

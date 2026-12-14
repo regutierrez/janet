@@ -1,3 +1,4 @@
+import * as Data from "effect/Data";
 import {
   type AddConnectorRequest,
   type ConnectorResult,
@@ -71,7 +72,11 @@ export const SecretsDoc = defineDoc<State>({
   initial: () => ({ requests: {} }),
 });
 
-export class SecretError extends Error {}
+export class SecretError extends Data.TaggedError("SecretError")<{ message: string }> {
+  constructor(message: string) {
+    super({ message });
+  }
+}
 
 type Turn = Awaited<ReturnType<Conversation["submit"]>>;
 /** The chat that was told how a request went, and the turn the agent was given there. */

@@ -1,3 +1,4 @@
+import * as Data from "effect/Data";
 import {
   CALL_VOICES,
   type CallDialect,
@@ -30,13 +31,13 @@ import type { ReviewOptions } from "./journal.ts";
  */
 
 /** Something about a call that whoever asked is told in words. */
-export class CallError extends Error {
+export class CallError extends Data.TaggedError("CallError")<{ message: string }> {
   constructor(
     message: string,
     readonly status = 400,
     readonly code?: string,
   ) {
-    super(message);
+    super({ message });
   }
 }
 

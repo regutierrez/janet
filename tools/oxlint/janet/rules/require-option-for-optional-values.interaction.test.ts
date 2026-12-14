@@ -2,8 +2,9 @@ import { describe, it } from "node:test";
 import { RuleTester } from "oxlint/plugins-dev";
 import { requireOptionForOptionalValuesRule } from "./require-option-for-optional-values.ts";
 
-RuleTester.describe = describe;
-RuleTester.it = it;
+RuleTester.describe = (name, run) => void describe(name, run);
+
+RuleTester.it = (name, run) => void it(name, run);
 
 const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } });
 const missing = { messageId: "option" };

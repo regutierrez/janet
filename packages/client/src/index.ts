@@ -20,7 +20,6 @@ import {
   type JobSummary,
   type LiveView,
   type UseWhat,
-  type ApiError as ApiErrorBody,
   type Avatar,
   type ChatEvent,
   type CallLine,
@@ -43,9 +42,7 @@ import {
   type CreateWorkspaceRequest,
   type CreatureState,
   EMPTY_CHAT,
-  type FeedEvent,
   type Invitation,
-  type InvitationPreview,
   type InviteRequest,
   type InviteResult,
   type Json,
@@ -61,7 +58,6 @@ import {
   type Outfit,
   personalWorkspaceId,
   PING_FRAME,
-  type PresenceEvent,
   type PresenceUpdate,
   readSse,
   SSE_HEARTBEAT_MS,
@@ -86,20 +82,31 @@ import {
   type WorkspaceOptions,
   type UserSettings,
   type WorkspaceRole,
-  type WorkspacesState,
   type WorkspaceSummary,
 } from "@do-computer/protocol";
-
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-    readonly code?: string,
-  ) {
-    super(message);
-  }
-}
-
+import {
+  AgentList,
+  type CreateAgentRequest,
+  CreatedAgent,
+  FeedEvent,
+  InvitationPreview,
+  PresenceEvent,
+  WorkspacesState,
+} from "@do-computer/protocol/requests";
+import * as Cause from "effect/Cause";
+import * as Data from "effect/Data";
+import * as Deferred from "effect/Deferred";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientError from "effect/http/HttpClientError";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as Option from "effect/Option";
+import * as Schedule from "effect/Schedule";
+import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import {
   type Attention,
   attended,
@@ -109,7 +116,58 @@ import {
   type Subscription,
   whenUnattended,
 } from "./attention.ts";
-import { createFollowing, type SocketConstructor } from "./follow.ts";
+import { createFollowing, type SocketConstructor, type SocketLike } from "./follow.ts";
+
+export class ApiError extends Data.TaggedError("ApiError")<{ message: string }> {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly code?: string,
+  ) {
+    super({ message });
+  }
+}
+
+const ErrorPayload = Schema.Struct({
+  error: Schema.optionalKey(Schema.String),
+  message: Schema.optionalKey(Schema.String),
+  code: Schema.optionalKey(Schema.String),
+});
+
+interface ErrorPayload extends Schema.Schema.Type<typeof ErrorPayload> {}
+
+const decodePresence = Schema.decodeUnknownOption(Schema.fromJsonString(PresenceEvent));
+const decodeFeed = Schema.decodeUnknownOption(Schema.fromJsonString(FeedEvent));
+const decodeError = Schema.decodeUnknownEffect(ErrorPayload);
+const decodeCreated = Schema.decodeUnknownPromise(CreatedAgent);
+const decodeList = Schema.decodeUnknownPromise(AgentList);
+const decodeWorkspaces = Schema.decodeUnknownPromise(WorkspacesState);
+const decodeInvitation = Schema.decodeUnknownPromise(InvitationPreview);
+
+function readJson<T>(response: HttpClientResponse.HttpClientResponse) {
+  const source = Option.getOrThrow(HttpClientResponse.toWeb(response));
+
+  return Effect.tryPromise<T, HttpClientError.DecodeError>({
+    try: () => source.json(),
+    catch: (cause) => new HttpClientError.DecodeError({ request: response.request, response, cause }),
+  });
+}
+
+const rejectStatus = Effect.fn("Client.rejectStatus")(function* (response: HttpClientResponse.HttpClientResponse) {
+  const body = yield* readJson<unknown>(response).pipe(
+    Effect.flatMap(decodeError),
+    Effect.catchTag(["DecodeError", "SchemaError"], () => Effect.succeed<ErrorPayload>({})),
+  );
+
+  return yield* new ApiError(
+    response.status,
+    body.error ?? body.message ?? `Request failed (${response.status})`,
+    body.code,
+  );
+});
+
+type JsonRequestInit = RequestInit & Pick<HttpClientRequest.Options, "method">;
+
 export { type AppDisplayMode, type AppHostContext, type AppHostOptions, createAppHost } from "./app-host.ts";
 
 export type { Attention, StreamStatus, Subscription } from "./attention.ts";
@@ -228,41 +286,80 @@ const STREAM_SILENCE_MS = 3 * SSE_HEARTBEAT_MS;
 export function createClient(options: ClientOptions) {
   const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
 
-  async function send(path: string, init: RequestInit = {}): Promise<Response> {
+  async function prepare(init: RequestInit): Promise<RequestInit> {
     const headers = new Headers(init.headers);
+
     for (const [name, value] of Object.entries((await options.headers?.()) ?? {})) {
       headers.set(name, value);
     }
+
     if (init.body !== undefined && !headers.has("content-type")) {
       headers.set("content-type", "application/json");
     }
-    return doFetch(`${options.baseUrl}${path}`, {
-      credentials: options.credentials ?? "include",
-      ...init,
-      headers,
-    });
+
+    return { credentials: options.credentials ?? "include", ...init, headers };
   }
 
-  async function request<T>(path: string, init?: RequestInit): Promise<T> {
-    const response = await send(path, init);
-    if (!response.ok) {
-      let body: Partial<ApiErrorBody> & { message?: string } = {};
-      try {
-        body = await response.json();
-      } catch {
-        // Not every failure has a JSON body.
-      }
-      throw new ApiError(
-        response.status,
-        body.error ?? body.message ?? `Request failed (${response.status})`,
-        body.code,
-      );
-    }
-    return (await response.json()) as T;
+  async function send(path: string, init: RequestInit = {}): Promise<Response> {
+    return doFetch(`${options.baseUrl}${path}`, await prepare(init));
+  }
+
+  const http = HttpClient.makeWith(
+    Effect.fn("Client.fetch")(function* (pending: Effect.Effect<HttpClientRequest.HttpClientRequest>) {
+      const outgoing = yield* pending;
+      const init = yield* FetchHttpClient.RequestInit;
+      const transportError = (cause: unknown) => new HttpClientError.TransportError({ request: outgoing, cause });
+
+      const prepared = yield* Effect.tryPromise({
+        try: () => prepare({ ...init, method: outgoing.method, headers: outgoing.headers }),
+        catch: transportError,
+      });
+
+      const response = yield* Effect.tryPromise({
+        try: (cancel) => doFetch(outgoing.url, { ...prepared, signal: init.signal ?? cancel }),
+        catch: transportError,
+      });
+
+      return HttpClientResponse.fromWeb(outgoing, response);
+    }),
+    Effect.succeed,
+  );
+
+  function execute(path: string, init: JsonRequestInit) {
+    const outgoing = HttpClientRequest.make(init.method ?? "GET")(`${options.baseUrl}${path}`, {
+      headers: init.headers,
+    });
+
+    return http.execute(outgoing).pipe(Effect.provideService(FetchHttpClient.RequestInit, init));
+  }
+
+  const requestJson = Effect.fn("Client.request")(function* <T>(path: string, init: JsonRequestInit) {
+    const response = yield* execute(path, init);
+
+    return yield* HttpClientResponse.matchStatus(response, { "2xx": readJson<T>, orElse: rejectStatus });
+  });
+
+  async function request<T>(path: string, init: JsonRequestInit = {}): Promise<T> {
+    const signal = init.signal ?? undefined;
+    const exit = await Effect.runPromiseExit(requestJson<T>(path, init), { signal });
+
+    if (Exit.isSuccess(exit)) return exit.value;
+
+    if (signal?.aborted && Cause.hasInterruptsOnly(exit.cause)) throw signal.reason;
+
+    const error = Option.getOrThrowWith(Cause.findErrorOption(exit.cause), () => Cause.squash(exit.cause));
+    throw error instanceof ApiError ? error : error.cause;
   }
 
   const post = <T>(path: string, body?: unknown) =>
     request<T>(path, { method: "POST", body: JSON.stringify(body ?? {}) });
+
+  const makeAgent = async (workspaceId?: string, prime?: boolean) => {
+    const body = await post<unknown>("/api/agents", { workspaceId, prime } satisfies CreateAgentRequest);
+
+    return decodeCreated(body);
+  };
+
   const patch = <T>(path: string, body: unknown) => request<T>(path, { method: "PATCH", body: JSON.stringify(body) });
 
   /**
@@ -276,70 +373,83 @@ export function createClient(options: ClientOptions) {
     onEvent: (event: T) => void,
     onStatus?: (status: StreamStatus) => void,
   ): Subscription {
-    const controller = new AbortController();
+    const { attention } = options;
     let attempt = 0;
-    const run = async () => {
-      onStatus?.("connecting");
-      while (!controller.signal.aborted) {
-        // Each connection can be given up by itself, without closing the subscription.
-        const lost = new AbortController();
-        const give = () => lost.abort();
-        controller.signal.addEventListener("abort", give);
-        let silence: ReturnType<typeof setTimeout> | undefined;
-        // A connection can die without ending: a laptop that slept, a network that changed.
-        // The server is never this quiet, so one that is has gone, and is asked for again.
-        // That goes for one that was never answered too: a server that is stuck says nothing.
-        const hear = () => {
+
+    const connect = Effect.fn("Client.connectStream")(function* () {
+      const signal = yield* Effect.abortSignal;
+      const ended = yield* Deferred.make<"resume" | "retry">();
+      let silence: ReturnType<typeof setTimeout>;
+
+      const hear = () => {
+        clearTimeout(silence);
+        silence = setTimeout(() => Deferred.doneUnsafe(ended, Effect.succeed("retry")), STREAM_SILENCE_MS);
+      };
+
+      const unwatch =
+        attention &&
+        whenUnattended(attention, options.restAfterMs ?? REST_AFTER_MS, () => {
+          Deferred.doneUnsafe(ended, Effect.succeed("resume"));
+        });
+
+      yield* Effect.addFinalizer(() =>
+        Effect.sync(() => {
           clearTimeout(silence);
-          silence = setTimeout(() => lost.abort(), STREAM_SILENCE_MS);
-        };
+          unwatch?.();
+        }),
+      );
+
+      hear();
+
+      const listen = Effect.gen(function* () {
+        const response = yield* execute(path, { headers: { accept: "text/event-stream" }, signal });
+        const { status, ok, body } = Option.getOrThrow(HttpClientResponse.toWeb(response));
+
+        if (status >= 400 && status < 500) return "closed" as const;
+
+        if (!ok || body === null) return "retry" as const;
+
+        attempt = 0;
+        onStatus?.("open");
         hear();
-        // A stream nobody is looking at is let go of. Whoever comes back gets where things
-        // stand from the first event of the next connection, as after any other break.
-        let resting = false;
-        const attention = options.attention;
-        const unrest =
-          attention === undefined
-            ? undefined
-            : whenUnattended(attention, options.restAfterMs ?? REST_AFTER_MS, () => {
-                resting = true;
-                lost.abort();
-              });
-        try {
-          const response = await send(path, {
-            headers: { accept: "text/event-stream" },
-            signal: lost.signal,
-          });
-          // A refused stream will be refused again; only transport failures are retried.
-          if (response.status >= 400 && response.status < 500) {
-            onStatus?.("closed");
-            return;
-          }
-          if (!response.ok || response.body === null) throw new Error(`HTTP ${response.status}`);
-          attempt = 0;
-          onStatus?.("open");
-          hear();
-          for await (const event of readSse<T>(response.body, hear)) onEvent(event);
-        } catch {
-          // Fall through to reconnect.
-        } finally {
-          clearTimeout(silence);
-          unrest?.();
-          controller.signal.removeEventListener("abort", give);
+
+        yield* Stream.fromAsyncIterable(
+          readSse<T>(body, hear),
+          (cause) => new HttpClientError.DecodeError({ request: response.request, response, cause }),
+        ).pipe(Stream.runForEach((event) => Effect.sync(() => onEvent(event))));
+
+        return "retry" as const;
+      });
+
+      return yield* listen.pipe(
+        Effect.orElseSucceed(() => "retry" as const),
+        Effect.raceFirst(Deferred.await(ended)),
+      );
+    });
+
+    const reconnect = Schedule.forever.pipe(
+      Schedule.setInputType<Effect.Success<ReturnType<typeof connect>>>(),
+      Schedule.while(({ input }) => input !== "closed"),
+      Schedule.addDelay(({ input }) => {
+        if (input === "resume" && attention) {
+          return Effect.promise((signal) => attended(attention, signal)).pipe(Effect.as(0));
         }
-        if (controller.signal.aborted) break;
-        if (resting && options.attention !== undefined) {
-          // Not a failure, so it is not said to be one, and there is nothing to back off from.
-          await attended(options.attention, controller.signal);
-          continue;
-        }
-        onStatus?.("reconnecting");
-        await new Promise((resolve) => setTimeout(resolve, reconnectDelay(attempt++)));
-      }
-      onStatus?.("closed");
-    };
-    void run();
-    return { close: () => controller.abort() };
+
+        return Effect.sync(() => {
+          onStatus?.("reconnecting");
+
+          return reconnectDelay(attempt++);
+        });
+      }),
+    );
+
+    onStatus?.("connecting");
+
+    const stop = Effect.runCallback(connect().pipe(Effect.scoped, Effect.repeat(reconnect)), {
+      onExit: () => onStatus?.("closed"),
+    });
+
+    return { close: () => stop() };
   }
 
   /** A chat by its event stream: its state as a client holds it, after every change. */
@@ -366,10 +476,72 @@ export function createClient(options: ClientOptions) {
   ): Subscription => stream<AgentEvent>(`/api/agents/${encodeURIComponent(agentId)}/events`, onEvent, onStatus);
 
   const webSocket = options.webSocket ?? (globalThis as { WebSocket?: SocketConstructor }).WebSocket;
-  // Presence and the feed are sockets of their own. They are opened with the same constructor,
-  // so that a platform whose sockets do not carry the session can pass one that does.
-  const Socket = webSocket as unknown as typeof WebSocket;
-  const OPEN = 1;
+
+  function live<A>(
+    workspaceId: string,
+    decode: (frame: string) => Option.Option<A>,
+    onEvent: (event: A) => void,
+    opened: (socket: SocketLike) => void,
+    disconnected: (code: number) => boolean,
+  ) {
+    if (!webSocket) throw new Error("Presence and the activity feed require WebSocket support.");
+    const Socket = webSocket;
+    const origin = options.baseUrl === "" ? globalThis.location.origin : options.baseUrl;
+    const url = origin.replace(/^http/, "ws") + "/api/presence/" + encodeURIComponent(workspaceId);
+    let attempt = 0;
+
+    const connect = Effect.fn("Client.connectPresence")(function* () {
+      const ready = yield* Deferred.make<void>();
+      const ended = yield* Deferred.make<number>();
+      const socket = new Socket(url);
+
+      yield* Effect.addFinalizer(() =>
+        Effect.sync(() => {
+          Object.assign(socket, { onopen: null, onmessage: null, onclose: null });
+
+          if (!Deferred.isDoneUnsafe(ended)) socket.close();
+        }),
+      );
+
+      const ping = Effect.sync(() => socket.send(PING_FRAME));
+
+      yield* Deferred.await(ready).pipe(
+        Effect.andThen(Effect.schedule(ping, Schedule.spaced(PRESENCE_PING_MS))),
+        Effect.forkScoped,
+      );
+
+      Object.assign(socket, {
+        onopen() {
+          attempt = 0;
+          Deferred.doneUnsafe(ready, Effect.void);
+          opened(socket);
+        },
+        onmessage({ data }: { data: unknown }) {
+          const event = decode(String(data));
+
+          if (Option.isSome(event)) onEvent(event.value);
+        },
+        onclose({ code }: { code: number }) {
+          Deferred.doneUnsafe(ended, Effect.succeed(code));
+        },
+      } satisfies Pick<SocketLike, "onopen" | "onmessage" | "onclose">);
+
+      const code = yield* Deferred.await(ended);
+
+      return disconnected(code);
+    });
+
+    const reconnect = Schedule.forever.pipe(
+      Schedule.setInputType<boolean>(),
+      Schedule.while(({ input }) => input),
+      Schedule.addDelay(() => Effect.sync(() => reconnectDelay(attempt++))),
+    );
+
+    const stop = Effect.runCallback(connect().pipe(Effect.scoped, Effect.repeat(reconnect)));
+
+    return () => stop();
+  }
+
   const following =
     options.sockets !== true || webSocket === undefined
       ? undefined
@@ -413,7 +585,7 @@ export function createClient(options: ClientOptions) {
       admit: (userId: string) => post<{ ok: true }>(`/api/waitlist/${encodeURIComponent(userId)}`),
     },
     listAgents: async (init?: { signal?: AbortSignal }) =>
-      (await request<{ agents: AgentSummary[] }>("/api/agents", init)).agents,
+      (await decodeList(await request<unknown>("/api/agents", init))).agents,
     /**
      * The order the user put each workspace's Janets in by hand, by workspace: their ids from the
      * top down. A workspace that is not in it has its Janets latest-first. It is the user's own,
@@ -440,24 +612,17 @@ export function createClient(options: ClientOptions) {
     updateSettings: (change: { defaultModel?: string | null; defaultComputer?: string | null }) =>
       patch<UserSettings>("/api/settings", change),
     /** Make an agent in a workspace: the user's own, unless a team is named. */
-    createAgent: async (workspaceId?: string) =>
-      (await post<{ agent: AgentSummary }>("/api/agents", { workspaceId })).agent,
-    /**
-     * The same, answering with the main chat the agent was given as well, which is where it is
-     * first talked to. A server from before it gave one sends none. Pass prime only for the
-     * explicit setup of Janet Prime in Household.
-     */
-    makeAgent: (workspaceId?: string, prime?: boolean) =>
-      post<{ agent: AgentSummary; chat?: ChatSummary }>("/api/agents", { workspaceId, prime }),
+    createAgent: async (workspaceId?: string) => (await makeAgent(workspaceId)).agent,
+    makeAgent,
     /** Move an agent, with everything it has, to another workspace the user is in. */
     moveAgent: (agentId: string, workspaceId: string) =>
       post<{ ok: true }>(`/api/agents/${encodeURIComponent(agentId)}/move`, { workspaceId }),
     /** The user's workspaces, and the invitations waiting for them. */
-    workspaces: () => request<WorkspacesState>("/api/workspaces"),
+    workspaces: () => request<unknown>("/api/workspaces").then(decodeWorkspaces),
     createWorkspace: (input: CreateWorkspaceRequest) =>
       post<{ workspace: WorkspaceSummary; invited?: InviteResult }>("/api/workspaces", input),
     /** What an invitation is to, by the token in its link or by its id. */
-    invitation: (key: string) => request<InvitationPreview>(`/api/invitations/${encodeURIComponent(key)}`),
+    invitation: (key: string) => request<unknown>(`/api/invitations/${encodeURIComponent(key)}`).then(decodeInvitation),
     acceptInvitation: (key: string) =>
       post<{ workspaceId: string }>(`/api/invitations/${encodeURIComponent(key)}/accept`),
     declineInvitation: (invitationId: string) =>
@@ -569,54 +734,37 @@ export function createClient(options: ClientOptions) {
          * a platform with WebSockets that carry the session: a browser, or one given `webSocket`.
          */
         presence(onEvent: (event: PresenceEvent) => void): PresenceLink {
-          let socket: WebSocket | undefined;
-          let where: PresenceUpdate | undefined;
-          let closed = false;
-          let attempt = 0;
-          let ping: ReturnType<typeof setInterval> | undefined;
-          let retry: ReturnType<typeof setTimeout> | undefined;
-          const origin = options.baseUrl === "" ? globalThis.location.origin : options.baseUrl;
-          const url = `${origin.replace(/^http/, "ws")}/api/presence/${encodeURIComponent(workspaceId)}`;
-          const connect = () => {
-            if (closed) return;
-            const current = new Socket(url);
-            socket = current;
-            current.onopen = () => {
-              attempt = 0;
-              if (where !== undefined) current.send(JSON.stringify(where));
-              ping = setInterval(() => current.send(PING_FRAME), PRESENCE_PING_MS);
-            };
-            current.onmessage = (message) => {
-              try {
-                const event = JSON.parse(String(message.data)) as PresenceEvent;
-                if (event.type === "presence" || event.type === "changed") onEvent(event);
-              } catch {
-                // Not for us.
-              }
-            };
-            current.onclose = (event) => {
-              clearInterval(ping);
-              if (socket === current) socket = undefined;
-              // Nobody is here as far as this tab can tell, until it is back.
+          let where = Option.none<PresenceUpdate>();
+          let active = Option.none<SocketLike>();
+
+          const close = live(
+            workspaceId,
+            decodePresence,
+            onEvent,
+            (socket) => {
+              active = Option.some(socket);
+
+              if (Option.isSome(where)) socket.send(JSON.stringify(where.value));
+            },
+            (code) => {
+              active = Option.none();
               onEvent({ type: "presence", here: [] });
-              // Let go because they are no longer in the team: what they have of it is stale.
-              if (event.code === 4403) onEvent({ type: "changed" });
-              // Turned away for good: signed out, or no longer in the team.
-              if (closed || event.code === 4401 || event.code === 4403) return;
-              retry = setTimeout(connect, reconnectDelay(attempt++));
-            };
-          };
-          connect();
+
+              if (code === 4403) onEvent({ type: "changed" });
+
+              return code !== 4401 && code !== 4403;
+            },
+          );
+
           return {
             update(next) {
-              where = next;
-              if (socket?.readyState === OPEN) socket.send(JSON.stringify(next));
+              where = Option.some(next);
+
+              if (Option.isSome(active)) active.value.send(JSON.stringify(next));
             },
             close() {
-              closed = true;
-              clearTimeout(retry);
-              clearInterval(ping);
-              socket?.close();
+              active = Option.none();
+              close();
             },
           };
         },
@@ -631,56 +779,21 @@ export function createClient(options: ClientOptions) {
      * again. Reconnects with backoff. Needs a platform with WebSockets that carry the session:
      * a browser, or one given `webSocket`.
      */
-    feed(
-      userId: string,
-      on: { event: (event: FeedEvent) => void; connected: (again: boolean) => void },
-    ): { close(): void } {
-      let socket: WebSocket | undefined;
-      let closed = false;
-      let attempt = 0;
+    feed(userId: string, on: { event: (event: FeedEvent) => void; connected: (again: boolean) => void }): Subscription {
       let again = false;
-      let ping: ReturnType<typeof setInterval> | undefined;
-      let retry: ReturnType<typeof setTimeout> | undefined;
-      const origin = options.baseUrl === "" ? globalThis.location.origin : options.baseUrl;
-      // A person's feed is at the presence address of their own workspace.
-      const url = `${origin.replace(/^http/, "ws")}/api/presence/${encodeURIComponent(personalWorkspaceId(userId))}`;
-      const connect = () => {
-        if (closed) return;
-        const current = new Socket(url);
-        socket = current;
-        current.onopen = () => {
-          attempt = 0;
-          ping = setInterval(() => current.send(PING_FRAME), PRESENCE_PING_MS);
+
+      const close = live(
+        personalWorkspaceId(userId),
+        decodeFeed,
+        (event) => on.event(event),
+        () => {
           on.connected(again);
           again = true;
-        };
-        current.onmessage = (message) => {
-          try {
-            const event = JSON.parse(String(message.data)) as FeedEvent;
-            if (event.type === "agent" || event.type === "seen" || event.type === "order") {
-              on.event(event);
-            }
-          } catch {
-            // Not for us.
-          }
-        };
-        current.onclose = (event) => {
-          clearInterval(ping);
-          if (socket === current) socket = undefined;
-          // Turned away for good: signed out.
-          if (closed || event.code === 4401) return;
-          retry = setTimeout(connect, reconnectDelay(attempt++));
-        };
-      };
-      connect();
-      return {
-        close() {
-          closed = true;
-          clearTimeout(retry);
-          clearInterval(ping);
-          socket?.close();
         },
-      };
+        (code) => code !== 4401,
+      );
+
+      return { close };
     },
     /**
      * Delete an agent for good, with its memory, chats, schedules and skills. The machines of

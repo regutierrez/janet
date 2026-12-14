@@ -1,3 +1,4 @@
+import * as Data from "effect/Data";
 import type { ImageLimits, PreparedImage } from "@do-computer/protocol";
 import type { SandboxJobs } from "./jobs.ts";
 
@@ -35,13 +36,13 @@ export type SandboxErrorCode =
   | "unknown";
 
 /** A file operation that failed for a reason the caller can act on. */
-export class SandboxError extends Error {
+export class SandboxError extends Data.TaggedError("SandboxError")<{ message: string }> {
   constructor(
     readonly code: SandboxErrorCode,
     message: string,
     readonly path?: string,
   ) {
-    super(message);
+    super({ message });
   }
 }
 

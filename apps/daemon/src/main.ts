@@ -17,6 +17,7 @@ import { UseRefused } from "@do-computer/computers/use";
 import { fakeScreen } from "@do-computer/computers/fake-screen";
 import { nodeDaemonIO, shownPath } from "@do-computer/computers/node";
 import { PING_FRAME, PONG_FRAME, REVOKED_CLOSE_CODE, SUPERSEDED_CLOSE_CODE } from "@do-computer/protocol";
+import * as Option from "effect/Option";
 import WebSocket from "ws";
 import { parseArguments, withScreenArguments } from "./args.ts";
 import { BROWSER_ENV, type DaemonEvent, formatEvent, SCREEN_ENV } from "./events.ts";
@@ -321,8 +322,9 @@ async function run(config: Config): Promise<void> {
         current: VERSION,
         script: realpathSync(process.argv[1]!),
         node: process.execPath,
-        env: nodeEnv(),
-        bad: state.bad,
+        env: Option.fromUndefinedOr(nodeEnv()),
+        bad: Option.fromUndefinedOr(state.bad),
+        fetch: globalThis.fetch,
       });
       if (result.outcome === "skipped" && !passedOver) {
         passedOver = true;

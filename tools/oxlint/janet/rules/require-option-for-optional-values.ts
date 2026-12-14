@@ -41,6 +41,7 @@ export const requireOptionForOptionalValuesRule = defineRule({
         const binding = param.type === "TSParameterProperty" ? param.parameter : param;
         check(binding, functionParameterTypeAnnotation(binding));
       }
+
       if (node.returnType) {
         check(node.returnType, node.returnType);
       }

@@ -2,31 +2,42 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import * as Option from "effect/Option";
+import * as Effect from "effect/Effect";
 import { describe, expect, it } from "vitest";
 import { supervise } from "../src/supervisor.ts";
 import { incomingPath, previousPath, RESTART_EXIT_CODE, restorePrevious, update } from "../src/update.ts";
 
-/** A daemon that can only say which version it is, which is all an update asks of a new one. */
 const daemon = (version: string) => `if (process.argv.includes("--version")) console.log("${version}")\n`;
 const sum = (text: string) => createHash("sha256").update(text).digest("hex");
 
-/** A server that serves `bundle` and says of it what `offered` says. */
-function server(bundle: string, offered: Record<string, unknown>) {
+function server(bundle: string, offered: { version: string | number | null; sha256?: string }) {
   const asked: string[] = [];
-  const serve = (async (input: string | URL | Request) => {
-    const url = String(input);
+
+  const serve: typeof globalThis.fetch = async (input) => {
+    const url = input instanceof Request ? input.url : input.toString();
     asked.push(new URL(url).pathname);
+
     return url.endsWith("/api/daemon-version") ? Response.json(offered) : new Response(bundle);
-  }) as typeof fetch;
+  };
+
   return { asked, fetch: serve };
 }
 
 function installed(version: string) {
   const script = join(mkdtempSync(join(tmpdir(), "dc-daemon-update-")), "daemon.cjs");
   writeFileSync(script, daemon(version));
+
   return {
     script,
-    options: { server: "https://app.example", current: version, script, node: process.execPath },
+    options: {
+      server: "https://app.example",
+      current: version,
+      script,
+      node: process.execPath,
+      env: Option.none<NodeJS.ProcessEnv>(),
+      bad: Option.none<string>(),
+    },
   };
 }
 
@@ -50,7 +61,6 @@ describe("updating the daemon", () => {
     expect(readFileSync(script, "utf8")).toBe(daemon("two"));
     expect(readFileSync(previousPath(script), "utf8")).toBe(daemon("one"));
     expect(existsSync(incomingPath(script))).toBe(false);
-    // The one before can be put back, once.
     expect(await restorePrevious(script)).toBe(true);
     expect(readFileSync(script, "utf8")).toBe(daemon("one"));
     expect(await restorePrevious(script)).toBe(false);
@@ -82,12 +92,24 @@ describe("updating the daemon", () => {
   it("does not fetch again a version that would not start", async () => {
     const { script, options } = installed("one");
     const at = server(daemon("two"), { version: "two", sha256: sum(daemon("two")) });
-    expect(await update({ ...options, bad: "two", fetch: at.fetch })).toEqual({
+    expect(await update({ ...options, bad: Option.some("two"), fetch: at.fetch })).toEqual({
       outcome: "skipped",
       version: "two",
     });
     expect(at.asked).toEqual(["/api/daemon-version"]);
     expect(readFileSync(script, "utf8")).toBe(daemon("one"));
+  });
+
+  it("accepts an old server's current version without a checksum and rejects malformed versions", async () => {
+    const { options } = installed("one");
+    const current = server("", { version: "one" });
+    expect(await update({ ...options, fetch: current.fetch })).toEqual({ outcome: "current" });
+
+    for (const version of ["", 2, null]) {
+      const invalid = server("", { version });
+      await expect(update({ ...options, fetch: invalid.fetch })).rejects.toThrow(/which version/);
+      expect(invalid.asked).toEqual(["/api/daemon-version"]);
+    }
   });
 
   it("says so when the server is from before daemons updated themselves", async () => {
@@ -101,21 +123,27 @@ describe("keeping the daemon running across updates", () => {
   const run = async (codes: number[], options: { restore?: boolean; stopping?: boolean; ms?: number } = {}) => {
     const events: string[] = [];
     let now = 0;
-    const code = await supervise({
-      work: async () => {
-        events.push("start");
-        now += options.ms ?? 1_000;
-        return codes.shift() ?? 0;
+
+    const code = await supervise(
+      {
+        work: async () => {
+          events.push("start");
+          now += options.ms ?? 1_000;
+
+          return codes.shift() ?? 0;
+        },
+        restore: async () => {
+          events.push("restore");
+
+          return options.restore ?? true;
+        },
+        onBad: () => void events.push("bad"),
+        stopping: () => options.stopping === true,
+        log: () => {},
       },
-      restore: async () => {
-        events.push("restore");
-        return options.restore ?? true;
-      },
-      onBad: () => void events.push("bad"),
-      stopping: () => options.stopping === true,
-      log: () => {},
-      now: () => now,
-    });
+      Effect.sync(() => now),
+    );
+
     return { code, events };
   };
 
@@ -143,6 +171,17 @@ describe("keeping the daemon running across updates", () => {
       events: ["start", "start"],
     });
     expect(await run([RESTART_EXIT_CODE, 0])).toEqual({ code: 0, events: ["start", "start"] });
+  });
+
+  it("rolls back only once and only before the settling deadline", async () => {
+    expect(await run([RESTART_EXIT_CODE, 1, 2], { ms: 29_999 })).toEqual({
+      code: 2,
+      events: ["start", "start", "restore", "bad", "start"],
+    });
+    expect(await run([RESTART_EXIT_CODE, 1], { ms: 30_000 })).toEqual({
+      code: 1,
+      events: ["start", "start"],
+    });
   });
 
   it("does not take being stopped for the new daemon failing", async () => {

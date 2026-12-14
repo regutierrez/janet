@@ -343,11 +343,16 @@ export function nodeAppDatabase(database: DatabaseSync): AppDatabase {
     all: async <T extends object>(sql: string, ...params: SqlValue[]) =>
       statement(sql).all(...params.map(bindNode)) as T[],
     batch: async (statements) => {
-      if (statements.length === 0) return;
+      if (statements.length === 0) return [];
       database.exec("BEGIN IMMEDIATE");
+
       try {
-        for (const { sql, params } of statements) statement(sql).run(...(params ?? []).map(bindNode));
+        const changes = statements.map(({ sql, params }) =>
+          Number(statement(sql).run(...(params ?? []).map(bindNode)).changes),
+        );
         database.exec("COMMIT");
+
+        return changes;
       } catch (error) {
         database.exec("ROLLBACK");
         throw error;

@@ -1,3 +1,4 @@
+import * as Data from "effect/Data";
 import type { PreparedImage } from "@do-computer/protocol";
 import type { ActorStub } from "@do-computer/runtime";
 import {
@@ -28,7 +29,11 @@ const CODES: Record<string, SandboxErrorCode> = {
 };
 
 /** A failure reaching or using a paired computer that is not about one file. */
-export class ComputerUnavailable extends Error {}
+export class ComputerUnavailable extends Data.TaggedError("ComputerUnavailable")<{ message: string }> {
+  constructor(message: string) {
+    super({ message });
+  }
+}
 
 export type ComputerSandboxOptions = {
   readonly id: string;

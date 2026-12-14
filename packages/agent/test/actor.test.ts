@@ -168,9 +168,19 @@ describe("agent actor", () => {
     const answer = "Hello there, it is very nice to meet you today. ".repeat(3).trim();
     // In the main chat what the agent says to the person is what it sends.
     world.faux.setResponses([sent(answer)]);
-    const following = follow(world, chat.id, answered(1));
+    const ready = Promise.withResolvers<void>();
+    const complete = answered(1);
+
+    const following = follow(world, chat.id, (state, events) => {
+      if (events.length === 1 && events[0]?.type === "snapshot") ready.resolve();
+
+      return complete(state);
+    });
+
+    await Promise.race([ready.promise, following]);
     await send(world, chat.id, "hi, who are you?\nsecond line");
     const { state, events } = await following;
+    expect(events[0]).toMatchObject({ type: "snapshot", state: { busy: false, messages: [] } });
 
     expect(state.messages.map((m) => [m.role, m.status])).toEqual([
       ["user", "done"],

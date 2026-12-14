@@ -74,8 +74,10 @@ test("a Janet is talked to in its main chat alone, and an old side chat is kept 
   const agentId = /\/a\/([^/]+)/.exec(main)![1]!;
   // There is no way to start another chat: none in the menu on the name, and none on the server.
   await nameMenu(page).click();
+  await expect(page.getByRole("menu")).toBeVisible();
   await expect(page.getByRole("menuitem", { name: /side chat/i })).toHaveCount(0);
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
   expect((await page.request.post(`/api/agents/${agentId}/chats`, { data: {} })).status()).toBe(410);
 
   // A side chat from before there were none, as a Janet that had one keeps it: archived.

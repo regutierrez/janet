@@ -1,10 +1,15 @@
+import * as Data from "effect/Data";
 import { USE_HELD_WAIT_MS, USE_LINGER_MS, type UsingAgent } from "@do-computer/protocol";
 
 /**
  * Thrown by a screen or a browser that will not do what was asked: its owner has it switched
  * off, or stopped the agent. The message is for the agent to read.
  */
-export class UseRefused extends Error {}
+export class UseRefused extends Data.TaggedError("UseRefused")<{ message: string }> {
+  constructor(message: string) {
+    super({ message });
+  }
+}
 
 /** How long an agent that was stopped is kept off, so that trying again at once gets nowhere. */
 const STOPPED_MS = 60_000;

@@ -1,3 +1,4 @@
+import * as Data from "effect/Data";
 import { JOB_LOG_CAP_BYTES } from "@do-computer/protocol";
 import type { ExecOptions, ExecOutcome } from "./index.ts";
 import { quote } from "./shell-fs.ts";
@@ -50,7 +51,11 @@ export type JobStart = {
 };
 
 /** The computer cannot keep a command going by itself, where one of its kind usually can. */
-export class JobsUnsupported extends Error {}
+export class JobsUnsupported extends Data.TaggedError("JobsUnsupported")<{ message: string }> {
+  constructor(message: string) {
+    super({ message });
+  }
+}
 
 /**
  * Commands that outlive the call that started them. A job runs in a session of its own with

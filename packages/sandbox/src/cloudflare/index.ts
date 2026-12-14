@@ -1,3 +1,4 @@
+import * as Schema from "effect/Schema";
 import { type ExecOptions, type ExecOutcome, type Sandbox, SandboxError, type SandboxErrorCode } from "../index.ts";
 import { shellFs } from "../shell-fs.ts";
 import { DEFAULT_HOME, type ExecLine, type ExecRequest } from "./machine.ts";
@@ -25,7 +26,9 @@ export type ContainerSandboxClientOptions = {
 };
 
 /** The machine could not be reached or started; not a failure of one command or file. */
-export class ContainerUnavailable extends Error {}
+export class ContainerUnavailable extends Schema.TaggedError<ContainerUnavailable>()("ContainerUnavailable", {
+  message: Schema.String,
+}) {}
 
 async function* lines(
   body: ReadableStream<Uint8Array>,
@@ -70,7 +73,8 @@ export function containerSandbox(options: ContainerSandboxClientOptions): Sandbo
     if (file !== undefined && body.code !== undefined) {
       throw new SandboxError(body.code as SandboxErrorCode, message, file);
     }
-    throw new ContainerUnavailable(message);
+
+    throw new ContainerUnavailable({ message });
   };
   const post = (path: string, value: unknown) =>
     call(path, {
@@ -99,7 +103,7 @@ export function containerSandbox(options: ContainerSandboxClientOptions): Sandbo
     const abort = () => stop(execOptions.signal?.reason ?? new Error("Command aborted"));
     execOptions.signal?.addEventListener("abort", abort, { once: true });
     timer = setTimeout(
-      () => stop(new ContainerUnavailable("Timed out waiting for the computer")),
+      () => stop(new ContainerUnavailable({ message: "Timed out waiting for the computer" })),
       START_TIMEOUT_MS + SETUP_TIMEOUT_MS + execDeadline(execOptions.timeoutMs) + EXEC_GRACE_MS,
     );
     const run = (async () => {
@@ -112,7 +116,7 @@ export function containerSandbox(options: ContainerSandboxClientOptions): Sandbo
       } satisfies ExecRequest);
       if (settled) {
         void response.body?.cancel().catch(() => {});
-        throw new ContainerUnavailable("Command is no longer being awaited");
+        throw new ContainerUnavailable({ message: "Command is no longer being awaited" });
       }
       let output = "";
       for await (const line of lines(response.body!, (cancel) => {
@@ -127,7 +131,7 @@ export function containerSandbox(options: ContainerSandboxClientOptions): Sandbo
         }
       }
       execOptions.signal?.throwIfAborted();
-      throw new ContainerUnavailable("The computer stopped before the command finished.");
+      throw new ContainerUnavailable({ message: "The computer stopped before the command finished." });
     })();
     try {
       return await Promise.race([run, stopped]);

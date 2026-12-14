@@ -1,3 +1,4 @@
+import * as Schema from "effect/Schema";
 import type { ChatHistoryPage, HistoryHit } from "@do-computer/protocol";
 import type { Context } from "@earendil-works/chord/context";
 import { Type } from "typebox";
@@ -32,7 +33,7 @@ const SNIPPET_LENGTH = 280;
 export const DEFAULT_HISTORY_PAGE = 50;
 const MAX_HISTORY_PAGE = 200;
 
-export class HistoryError extends Error {}
+export class HistoryError extends Schema.TaggedError<HistoryError>()("HistoryError", { message: Schema.String }) {}
 
 /** The words of a query, lowercased. Quotes keep a phrase together. */
 export function searchTerms(query: string): string[] {
@@ -265,7 +266,8 @@ export async function searchHistory(
   context: Context,
 ): Promise<SearchResult> {
   const terms = searchTerms(query);
-  if (terms.length === 0) throw new HistoryError("Give at least one word to search for.");
+
+  if (terms.length === 0) throw new HistoryError({ message: "Give at least one word to search for." });
   const limit = Math.max(1, Math.min(options.limit ?? 20, 50));
   const all = Object.entries((await harness.snapshot(ChatsDoc, context))?.chats ?? {});
   const searched = ([id, chat]: readonly [string, ChatRecord]) =>
@@ -296,7 +298,8 @@ export async function readHistory(
   context: Context,
 ): Promise<ChatHistoryPage> {
   const conversation = await harness.conversation(Number(chatId) as ConversationId, context);
-  if (conversation === undefined) throw new HistoryError("There is no such chat.");
+
+  if (conversation === undefined) throw new HistoryError({ message: "There is no such chat." });
   const limit = Math.max(1, Math.min(options.limit ?? DEFAULT_HISTORY_PAGE, MAX_HISTORY_PAGE));
   // A side chat's own messages begin after the ones it carries from the chat it branched off.
   const record = own((await harness.snapshot(ChatsDoc, context))?.chats, chatId);
@@ -305,7 +308,8 @@ export async function readHistory(
   let maxEntryId: EntryId | undefined;
   if (options.before !== undefined) {
     const before = Number(options.before);
-    if (!Number.isInteger(before) || before < 1) throw new HistoryError("`before` is not a message.");
+
+    if (!Number.isInteger(before) || before < 1) throw new HistoryError({ message: "`before` is not a message." });
     if (before === 1) return { messages: [], before: null };
     maxEntryId = (before - 1) as EntryId;
   }
@@ -460,7 +464,7 @@ export function historyExtension(harness: () => Harness, index: HistoryIndex): E
           .join("\n\n");
         return { output: [{ type: "text", text: text || "That chat has nothing there." }] };
       } catch (error) {
-        if (error instanceof HistoryError) return fail(error.message);
+        if (Schema.is(HistoryError)(error)) return fail(error.message);
         throw error;
       }
     },

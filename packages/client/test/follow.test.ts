@@ -2,6 +2,9 @@ import {
   type AgentEvent,
   type AgentSocketMessage,
   type ChatState,
+  type FeedEvent,
+  type Json,
+  type PresenceEvent,
   digest,
   EMPTY_CHAT,
   encodeSse,
@@ -19,7 +22,9 @@ class FakeSocket implements SocketLike {
   static serve: ((socket: FakeSocket) => void) | undefined;
   onopen: ((event: never) => unknown) | null = null;
   onmessage: ((event: { data: unknown }) => unknown) | null = null;
-  onclose: ((event: never) => unknown) | null = null;
+  onclose: ((event: { code: number }) => void) | null = null;
+  pings = 0;
+  readyState = 0;
   readonly said: unknown[] = [];
   readonly path: string;
   closed = false;
@@ -29,23 +34,33 @@ class FakeSocket implements SocketLike {
     queueMicrotask(() => FakeSocket.serve?.(this));
   }
   send(data: string): void {
-    if (data === PING_FRAME) return void queueMicrotask(() => this.onmessage?.({ data: PONG_FRAME }));
+    if (data === PING_FRAME) {
+      this.pings++;
+
+      return queueMicrotask(() => this.onmessage?.({ data: PONG_FRAME }));
+    }
     this.said.push(JSON.parse(data));
   }
   close(): void {
     this.closed = true;
+    this.readyState = 3;
   }
   /** The server accepted it. */
   open(): void {
+    this.readyState = 1;
     this.onopen?.(undefined as never);
   }
   tell(message: AgentSocketMessage | LibrarySocketMessage): void {
+    this.frame(message);
+  }
+  frame(message: AgentSocketMessage | LibrarySocketMessage | FeedEvent | Json): void {
     this.onmessage?.({ data: JSON.stringify(message) });
   }
   /** The connection went away, or was never made. */
-  drop(): void {
+  drop(code = 1006): void {
     this.closed = true;
-    this.onclose?.(undefined as never);
+    this.readyState = 3;
+    this.onclose?.({ code });
   }
 }
 
@@ -77,6 +92,107 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+});
+
+const latestSocket = (path: string) => {
+  const socket = sockets(path).at(-1);
+
+  if (!socket) throw new Error("Missing socket at " + path);
+
+  return socket;
+};
+
+describe("workspace presence and the personal feed", () => {
+  it("replays only the latest location and stops on removal", async () => {
+    const events: PresenceEvent[] = [];
+
+    const link = client()
+      .workspace("household")
+      .presence((event) => events.push(event));
+
+    const path = "/api/presence/household";
+    const here = { agentId: "janet-prime", chatId: "7", typing: false };
+    const first = latestSocket(path);
+    link.update(here);
+    first.open();
+    expect(first.said).toEqual([here]);
+    const typing = { ...here, typing: true };
+    link.update(typing);
+    expect(first.said).toEqual([here, typing]);
+    first.frame({ type: "presence", here: [{ userId: "maya", ...typing }] });
+    first.frame({ type: "presence", here: [null] });
+    first.frame({ type: "changed" });
+    first.drop();
+    expect(events).toEqual([
+      { type: "presence", here: [{ userId: "maya", ...typing }] },
+      { type: "changed" },
+      { type: "presence", here: [] },
+    ]);
+    await vi.advanceTimersByTimeAsync(1_000);
+    const second = latestSocket(path);
+    expect(second).not.toBe(first);
+    second.open();
+    expect(second.said).toEqual([typing]);
+    second.drop(4403);
+    expect(events.slice(-2)).toEqual([{ type: "presence", here: [] }, { type: "changed" }]);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sockets(path)).toHaveLength(2);
+    expect(second.pings).toBe(0);
+  });
+
+  it("rejects malformed feed entries, keeps the connection alive and stops on sign-out", async () => {
+    const events: FeedEvent[] = [];
+    const connections: boolean[] = [];
+    client().feed("alex", { connected: (again) => connections.push(again), event: (event) => events.push(event) });
+    const path = "/api/presence/personal%3Aalex";
+    const first = latestSocket(path);
+    first.open();
+
+    const frames: FeedEvent[] = [
+      { type: "agent", agentId: "a", working: false, asking: true, latest: { kind: "reply", at: 1, text: "hi" } },
+      { type: "order", workspaceId: "household", ids: null },
+      { type: "seen", agentId: "a", seenAt: 2 },
+    ];
+
+    for (const frame of frames) first.frame(frame);
+    first.frame({ type: "seen", agentId: "a", seenAt: "later" });
+    first.frame({ type: "agent", agentId: "a" });
+    first.frame({ type: "order", workspaceId: "household", ids: [2] });
+    expect(events).toEqual(frames);
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(first.pings).toBe(0);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(first.pings).toBe(1);
+    first.drop();
+    await vi.advanceTimersByTimeAsync(1_000);
+    const second = latestSocket(path);
+    second.open();
+    expect(connections).toEqual([false, true]);
+    second.drop(4401);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sockets(path)).toHaveLength(2);
+    expect(first.pings).toBe(1);
+    expect(second.pings).toBe(0);
+  });
+
+  it("ignores queued events after close and cancels a pending retry", async () => {
+    const events: PresenceEvent[] = [];
+    const api = client();
+    const team = api.workspace("household").presence((event) => events.push(event));
+    const socket = latestSocket("/api/presence/household");
+    socket.open();
+    team.close();
+    socket.frame({ type: "changed" });
+    expect(events).toEqual([]);
+    expect(socket.closed).toBe(true);
+    const feed = api.feed("alex", { connected: vi.fn(), event: vi.fn() });
+    latestSocket("/api/presence/personal%3Aalex").drop();
+    await tick();
+    feed.close();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(FakeSocket.made).toHaveLength(2);
+    expect(socket.pings).toBe(0);
+  });
 });
 
 describe("following an agent over a socket", () => {

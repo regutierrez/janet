@@ -1,3 +1,4 @@
+import * as Schema from "effect/Schema";
 import { type ChatState, DEFAULT_THINKING, type SubagentStatus } from "@do-computer/protocol";
 import type { Context } from "@earendil-works/chord/context";
 import { Type } from "typebox";
@@ -73,13 +74,13 @@ function pointers(files: readonly string[] | undefined, links: readonly string[]
   const named = clean(files);
   const linked = clean(links);
   if (named.length + linked.length > MAX_POINTERS) {
-    return new SubagentError(`A brief can point at ${MAX_POINTERS} files and links at most.`);
+    return new SubagentError({ message: `A brief can point at ${MAX_POINTERS} files and links at most.` });
   }
   if ([...named, ...linked].some((item) => item.length > MAX_POINTER_CHARS)) {
-    return new SubagentError("A file's path or a link is too long.");
+    return new SubagentError({ message: "A file's path or a link is too long." });
   }
   if ([...named, ...linked].some((item) => /[\r\n]/.test(item))) {
-    return new SubagentError("A file's path or a link is one line.");
+    return new SubagentError({ message: "A file's path or a link is one line." });
   }
   for (const link of linked) {
     let url: URL | undefined;
@@ -89,7 +90,7 @@ function pointers(files: readonly string[] | undefined, links: readonly string[]
       url = undefined;
     }
     if (url === undefined || (url.protocol !== "https:" && url.protocol !== "http:")) {
-      return new SubagentError(`"${link}" is not a web address.`);
+      return new SubagentError({ message: `"${link}" is not a web address.` });
     }
   }
   return [
@@ -113,7 +114,7 @@ const titleOf = (task: string) => {
 const live = (status: SubagentStatus) => status === "working" || status === "waiting";
 
 /** A problem the caller should be told about, as opposed to a bug. */
-export class SubagentError extends Error {}
+export class SubagentError extends Schema.TaggedError<SubagentError>()("SubagentError", { message: Schema.String }) {}
 
 export type SubagentsOptions = {
   readonly now: () => number;
@@ -234,16 +235,19 @@ export class Subagents {
     const harness = this.#require();
     const now = this.#options.now();
     const brief = input.task.trim();
-    if (brief === "") throw new SubagentError("A task is required: what should the sub-agent do?");
+
+    if (brief === "") throw new SubagentError({ message: "A task is required: what should the sub-agent do?" });
     if (brief.length > MAX_TASK_CHARS) {
-      throw new SubagentError(`A task can be at most ${MAX_TASK_CHARS} characters.`);
+      throw new SubagentError({ message: `A task can be at most ${MAX_TASK_CHARS} characters.` });
     }
     const pointed = pointers(input.files, input.links);
-    if (pointed instanceof SubagentError) throw pointed;
+
+    if (Schema.is(SubagentError)(pointed)) throw pointed;
     const task = pointed === "" ? brief : `${brief}\n\n${pointed}`;
     const title = (input.title?.trim() || titleOf(brief)).slice(0, MAX_TITLE_CHARS);
     const identity = await harness.snapshot(IdentityDoc, context);
-    if (identity === undefined) throw new SubagentError("The agent is not set up yet.");
+
+    if (identity === undefined) throw new SubagentError({ message: "The agent is not set up yet." });
     const conversation = await harness.createConversation(
       {
         ownership: { kind: "ownerless" },
@@ -254,15 +258,15 @@ export class Subagents {
         init: async (tx, conversationId) => {
           const { chats, main } = await tx.doc(ChatsDoc);
           if (parentId !== main) {
-            throw new SubagentError("Only your main conversation can start sub-agents.");
+            throw new SubagentError({ message: "Only your main conversation can start sub-agents." });
           }
           const working = Object.values(chats).filter(
             (chat) => chat.subagent !== undefined && live(chat.subagent.status),
           ).length;
           if (working >= MAX_WORKING_SUBAGENTS) {
-            throw new SubagentError(
-              `There are already ${MAX_WORKING_SUBAGENTS} sub-agents at work. Wait for one to report, or stop one: one that is waiting for a person's answer can be stopped too, and what it asked for is taken back.`,
-            );
+            throw new SubagentError({
+              message: `There are already ${MAX_WORKING_SUBAGENTS} sub-agents at work. Wait for one to report, or stop one: one that is waiting for a person's answer can be stopped too, and what it asked for is taken back.`,
+            });
           }
           chats[String(conversationId)] = {
             title,
@@ -284,13 +288,15 @@ export class Subagents {
   async message(id: string, text: string, parentId: string, context: Context): Promise<void> {
     const harness = this.#require();
     const said = text.trim();
-    if (said === "") throw new SubagentError("A message needs something to say.");
+
+    if (said === "") throw new SubagentError({ message: "A message needs something to say." });
     if (said.length > MAX_TASK_CHARS) {
-      throw new SubagentError(`A message can be at most ${MAX_TASK_CHARS} characters.`);
+      throw new SubagentError({ message: `A message can be at most ${MAX_TASK_CHARS} characters.` });
     }
     await this.#find(id, parentId, context);
     const conversation = await harness.conversation(Number(id) as ConversationId, context);
-    if (conversation === undefined) throw new SubagentError(`There is no sub-agent "${id}".`);
+
+    if (conversation === undefined) throw new SubagentError({ message: `There is no sub-agent "${id}".` });
     // Sent before it is marked as working: marked first, it could be seen at rest and reported
     // as done before this reached it.
     await conversation.submit(
@@ -319,7 +325,8 @@ export class Subagents {
   async stop(id: string, by: "user" | "agent", context: Context, parentId?: string): Promise<void> {
     const harness = this.#require();
     const { subagent } = await this.#find(id, parentId, context);
-    if (!live(subagent.status)) throw new SubagentError("That sub-agent is not at work.");
+
+    if (!live(subagent.status)) throw new SubagentError({ message: "That sub-agent is not at work." });
     await this.#change(id, context, (stored) => {
       stored.stopping = by;
     });
@@ -348,10 +355,10 @@ export class Subagents {
     const chat = own(chats, id);
     const subagent = chat?.subagent;
     if (chat === undefined || subagent === undefined) {
-      throw new SubagentError(`There is no sub-agent "${id}".`);
+      throw new SubagentError({ message: `There is no sub-agent "${id}".` });
     }
     if (parentId !== undefined && subagent.parentId !== parentId) {
-      throw new SubagentError(`Sub-agent "${id}" was started in another chat.`);
+      throw new SubagentError({ message: `Sub-agent "${id}" was started in another chat.` });
     }
     return { chat, subagent };
   }
@@ -653,7 +660,7 @@ export class Subagents {
             }
           }
         } catch (error) {
-          if (error instanceof SubagentError) return fail(error.message);
+          if (Schema.is(SubagentError)(error)) return fail(error.message);
           throw error;
         }
       },

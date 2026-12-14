@@ -18,7 +18,20 @@ vi.mock("#platform", () => ({
     db: world.db,
     agents: {
       get: (agentId: string) => ({
-        fetch: async () => Response.json({ agent: { id: agentId, name: null }, ok: true }),
+        fetch: async () =>
+          Response.json({
+            agent: {
+              id: agentId,
+              name: null,
+              avatar: null,
+              tagline: null,
+              createdAt: 1,
+              model: "echo",
+              thinking: "medium",
+              hatched: false,
+            } satisfies AgentSummary,
+            ok: true,
+          }),
       }),
     },
     presence: {

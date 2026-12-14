@@ -1,3 +1,4 @@
+import * as Data from "effect/Data";
 import {
   base64ToBytes,
   chunkBytes,
@@ -22,12 +23,12 @@ import {
 export type RemoteErrorCode = DaemonErrorCode | "offline" | "timeout" | "aborted";
 
 /** A failed operation on a paired computer, in words fit to show the agent. */
-export class RemoteError extends Error {
+export class RemoteError extends Data.TaggedError("RemoteError")<{ message: string }> {
   constructor(
     readonly code: RemoteErrorCode,
     message: string,
   ) {
-    super(message);
+    super({ message });
   }
 }
 

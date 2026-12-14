@@ -4,10 +4,13 @@ import { sourceFiles } from "./source-files.ts";
 
 const tokensFile = "apps/web/src/theme-tokens.css";
 const referenceFile = "packages/protocol/src/theme.ts";
+
 const files = sourceFiles.filter(
   (file) => file.startsWith("apps/web/src/") || file.startsWith("apps/desktop/src/pages/"),
 );
+
 const isStyleSheet = (file: string) => file.endsWith(".css") && file !== tokensFile;
+
 const isSource = (file: string) =>
   /\.(css|tsx?)$/.test(file) && file !== tokensFile && !file.includes(".test.") && !file.endsWith(".generated.ts");
 
@@ -65,7 +68,7 @@ const webLibraryTokens = new Set(["--anchor-width", "--available-height", "--col
 const allowed = new Set([
   ...declared,
   ...sources.flatMap(({ text }) =>
-    [...text.matchAll(/(?:^|[\s{;"'\[])(--[a-z0-9-]+)(?=\s*:|["'])/gm)].map((match) => match[1] ?? ""),
+    [...text.matchAll(/(?:^|[\s{;"'[])(--[a-z0-9-]+)(?=\s*:|["'])/gm)].map((match) => match[1] ?? ""),
   ),
 ]);
 
@@ -84,9 +87,10 @@ const literalViolations = files.filter(isStyleSheet).flatMap((file) => {
 });
 
 const unknownViolations = [{ file: tokensFile, text: tokens }, ...sources].flatMap(({ file, text }) =>
-  Array.from(text.matchAll(/var\(\s*(--[a-z0-9-]+)(?=\s*[,\)])/g))
+  Array.from(text.matchAll(/var\(\s*(--[a-z0-9-]+)(?=\s*[,)])/g))
     .filter((match) => {
       const name = match[1] ?? "";
+
       return !allowed.has(name) && !(file.startsWith("apps/web/") && webLibraryTokens.has(name));
     })
     .map((match) => ({
@@ -97,8 +101,12 @@ const unknownViolations = [{ file: tokensFile, text: tokens }, ...sources].flatM
 );
 
 const violations = [...literalViolations, ...unknownViolations];
+
 if (tokens !== appThemeCss())
   violations.push({ file: tokensFile, line: 1, message: "theme output differs from " + referenceFile });
+
 for (const violation of violations) console.error(violation.file + ":" + violation.line + " " + violation.message);
+
 console.log(declared.size + " theme tokens; " + violations.length + " design system problems");
+
 if (violations.length) process.exitCode = 1;

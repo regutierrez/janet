@@ -18,14 +18,7 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-class ApiError extends Error {
-  constructor(
-    readonly statusCode: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+const apiError = (statusCode: number, message: string) => Object.assign(new Error(message), { statusCode });
 
 type FakeMachine = DaytonaSandboxLike & { name: string; created: Record<string, unknown> };
 
@@ -48,7 +41,7 @@ function fakeDaytona() {
   };
 
   const requireStarted = (machine: FakeMachine) => {
-    if (machine.state !== "started") throw new ApiError(400, "Sandbox is not started");
+    if (machine.state !== "started") throw apiError(400, "Sandbox is not started");
   };
   const make = (name: string, params: Record<string, unknown>): FakeMachine => {
     const machine: FakeMachine = {
@@ -104,7 +97,8 @@ function fakeDaytona() {
       log.push(`get ${name}`);
       if (faults.get) throw faults.get;
       const machine = machines.get(name);
-      if (machine === undefined) throw new ApiError(404, "Sandbox not found");
+
+      if (machine === undefined) throw apiError(404, "Sandbox not found");
       const next = faults.script.shift();
       if (next !== undefined) machine.state = next;
       return machine;
@@ -179,7 +173,7 @@ describe("daytona: finding and starting the machine", () => {
 
   it("does not create a replacement when the lookup fails for another reason", async () => {
     const { sandbox, log, faults } = open();
-    faults.get = new ApiError(503, "upstream unavailable");
+    faults.get = apiError(503, "upstream unavailable");
     await expect(sandbox.exec("true")).rejects.toThrow(SandboxUnavailableError);
     await expect(sandbox.exec("true")).rejects.toThrow(/Not creating a replacement/);
     expect(log.some((entry) => entry.startsWith("create"))).toBe(false);
@@ -194,7 +188,7 @@ describe("daytona: finding and starting the machine", () => {
     client.create = async () => {
       // Someone else gets there first.
       machines.set(name, make(name, { by: "other" }));
-      throw new ApiError(409, "Sandbox name already exists");
+      throw apiError(409, "Sandbox name already exists");
     };
     expect((await sandbox.exec("echo shared")).output).toBe("shared\n");
     expect(machines.get(name)!.created).toEqual({ by: "other" });
@@ -265,7 +259,7 @@ describe("daytona: finding and starting the machine", () => {
     const machine = make(name, {});
     Object.assign(machine, { state: "error", errorReason: "runner lost", recoverable: true });
     machines.set(name, machine);
-    faults.recover = new ApiError(500, "recovery timed out");
+    faults.recover = apiError(500, "recovery timed out");
     const failure = sandbox.exec("true");
     await expect(failure).rejects.toBeInstanceOf(SandboxUnavailableError);
     await expect(failure).rejects.toThrow(
@@ -306,7 +300,7 @@ describe("daytona: finding and starting the machine", () => {
     expect(log).toEqual([`get ${name}`, `delete ${name}`, `get ${name}`]);
 
     // "Could not tell" is not "gone": the caller has to hear about it.
-    faults.get = new ApiError(503, "upstream unavailable");
+    faults.get = apiError(503, "upstream unavailable");
     await expect(sandbox.destroy!()).rejects.toThrow("upstream unavailable");
   });
 

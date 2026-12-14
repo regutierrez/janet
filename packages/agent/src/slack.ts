@@ -1,3 +1,4 @@
+import * as Schema from "effect/Schema";
 import {
   bytesToBase64,
   type ChatState,
@@ -160,7 +161,7 @@ export type SlackRead = {
 export type SlackSaid = { channel: string; url: string | null };
 
 /** A problem the caller should be told about, as opposed to a bug. */
-export class SlackError extends Error {}
+export class SlackError extends Schema.TaggedError<SlackError>()("SlackError", { message: Schema.String }) {}
 
 /** A name as it is written into a note for the model, which it must not be able to end. */
 const nameOf = (name: string | null | undefined) =>
@@ -443,7 +444,7 @@ export class SlackChats {
       typeof message.text !== "string" ||
       (message.thread !== null && !text(message.thread, 100))
     ) {
-      throw new SlackError("That message cannot be read.");
+      throw new SlackError({ message: "That message cannot be read." });
     }
     const chats = (await harness.snapshot(ChatsDoc, context))?.chats ?? {};
     let chatId = Object.entries(chats).find(
@@ -455,14 +456,17 @@ export class SlackChats {
     // Also one that was opened and then never given its message, which a crash can leave.
     const fresh = known?.woken === undefined;
     const found = await directory.describe(agentId, message, known?.seen ?? null);
-    if (found === undefined) throw new SlackError("The agent is not in Slack.");
+
+    if (found === undefined) throw new SlackError({ message: "The agent is not in Slack." });
     const words = found.text.trim().slice(0, MAX_MESSAGE_CHARS);
     const files = Array.isArray(message.files) ? message.files.slice(0, MAX_FILES) : [];
-    if (words === "" && files.length === 0) throw new SlackError("A message needs something to say.");
+
+    if (words === "" && files.length === 0) throw new SlackError({ message: "A message needs something to say." });
     const name = nameOf(found.from.name);
     const now = this.#options.now();
     const identity = await harness.snapshot(IdentityDoc, context);
-    if (identity === undefined) throw new SlackError("The agent is not set up yet.");
+
+    if (identity === undefined) throw new SlackError({ message: "The agent is not set up yet." });
     if (chatId === undefined) {
       const created = await harness.createConversation(
         {
@@ -497,7 +501,8 @@ export class SlackChats {
       chatId = String(created.id);
     }
     const conversation = await harness.conversation(Number(chatId) as ConversationId, context);
-    if (conversation === undefined) throw new SlackError("That conversation is gone.");
+
+    if (conversation === undefined) throw new SlackError({ message: "That conversation is gone." });
     // Not being able to set it up costs nobody their message: it is tried again with the next.
     await this.#options.prepare?.(chatId, context).catch((error: unknown) => {
       this.#options.onError?.(error);
@@ -624,8 +629,10 @@ export class SlackChats {
   async stop(id: string, context: Context): Promise<void> {
     const harness = this.#require();
     const slack = own((await harness.snapshot(ChatsDoc, context))?.chats ?? {}, id)?.slack;
-    if (slack === undefined) throw new SlackError(`There is no thread "${id}".`);
-    if (!live(slack.status)) throw new SlackError("That thread is not at work.");
+
+    if (slack === undefined) throw new SlackError({ message: `There is no thread "${id}".` });
+
+    if (!live(slack.status)) throw new SlackError({ message: "That thread is not at work." });
     await this.#change(id, context, (stored) => {
       stored.stopping = true;
     });

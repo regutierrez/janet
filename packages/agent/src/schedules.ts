@@ -1,3 +1,5 @@
+import * as Predicate from "effect/Predicate";
+import * as Schema from "effect/Schema";
 import {
   DEFAULT_THINKING,
   type ScheduleCheck,
@@ -152,7 +154,7 @@ const titleOf = (prompt: string) => {
 };
 
 /** A problem the caller should be told about, as opposed to a bug. */
-export class ScheduleError extends Error {}
+export class ScheduleError extends Schema.TaggedError<ScheduleError>()("ScheduleError", { message: Schema.String }) {}
 
 /** What the agent says about a schedule's check when it makes or changes one. */
 export type CheckInput = {
@@ -240,25 +242,27 @@ export class Scheduler {
     const command = input.check === undefined ? existing?.command : input.check.trim();
     if (input.check !== undefined && command === "") return null;
     if (command === undefined) {
-      throw new ScheduleError(
-        "`computer` and `wake_on` are about a check, and this task has none. Give its command in `check`.",
-      );
+      throw new ScheduleError({
+        message: "`computer` and `wake_on` are about a check, and this task has none. Give its command in `check`.",
+      });
     }
     if (command.length > MAX_CHECK_CHARS) {
-      throw new ScheduleError(
-        `A check can be at most ${MAX_CHECK_CHARS} characters. Put a longer one in a script file and run that.`,
-      );
+      throw new ScheduleError({
+        message: `A check can be at most ${MAX_CHECK_CHARS} characters. Put a longer one in a script file and run that.`,
+      });
     }
     const wake = input.wakeOn ?? existing?.wake ?? "output";
     if (wake !== "output" && wake !== "change") {
-      throw new ScheduleError('`wake_on` is "output" or "change".');
+      throw new ScheduleError({ message: '`wake_on` is "output" or "change".' });
     }
     const checks = this.#options.checks;
-    if (checks === undefined) throw new ScheduleError("Checks cannot be run here.");
+
+    if (checks === undefined) throw new ScheduleError({ message: "Checks cannot be run here." });
     let computer = existing?.computer;
     if (computer === undefined || input.computer !== undefined) {
       const where = await checks.where(input.computer?.trim() || undefined, context);
-      if (typeof where === "string") throw new ScheduleError(where);
+
+      if (Predicate.isString(where)) throw new ScheduleError({ message: where });
       computer = where.name;
     }
     return { command, computer, wake };
@@ -282,9 +286,10 @@ export class Scheduler {
     const harness = this.#require();
     const now = this.#options.now();
     const prompt = input.prompt.trim();
-    if (prompt === "") throw new ScheduleError("A prompt is required: what should happen on each run?");
+
+    if (prompt === "") throw new ScheduleError({ message: "A prompt is required: what should happen on each run?" });
     if (prompt.length > MAX_PROMPT_CHARS) {
-      throw new ScheduleError(`A prompt can be at most ${MAX_PROMPT_CHARS} characters.`);
+      throw new ScheduleError({ message: `A prompt can be at most ${MAX_PROMPT_CHARS} characters.` });
     }
     const identity = await harness.snapshot(IdentityDoc, context);
     const timezone = input.timezone ?? identity?.timezone ?? undefined;
@@ -292,7 +297,9 @@ export class Scheduler {
     try {
       next = nextRunAt(parseSchedule(input.schedule, now, timezone), now);
     } catch (error) {
-      throw new ScheduleError((error as Error).message);
+      if (!Predicate.isError(error)) throw error;
+
+      throw new ScheduleError({ message: error.message });
     }
     const check = await this.#checkOf(input, undefined, context);
     const id = crypto.randomUUID().slice(0, 8);
@@ -316,9 +323,9 @@ export class Scheduler {
       const { schedules } = await tx.doc(SchedulesDoc);
       const enabled = Object.values(schedules).filter((schedule) => schedule.enabled).length;
       if (enabled >= MAX_ENABLED_SCHEDULES) {
-        throw new ScheduleError(
-          `There are already ${MAX_ENABLED_SCHEDULES} active schedules. Pause or remove one first.`,
-        );
+        throw new ScheduleError({
+          message: `There are already ${MAX_ENABLED_SCHEDULES} active schedules. Pause or remove one first.`,
+        });
       }
       schedules[id] = record;
     }, context);
@@ -335,12 +342,14 @@ export class Scheduler {
     const now = this.#options.now();
     const harness = this.#require();
     const before = own((await harness.snapshot(SchedulesDoc, context))?.schedules, id);
-    if (before === undefined) throw new ScheduleError(`There is no schedule "${id}".`);
+
+    if (before === undefined) throw new ScheduleError({ message: `There is no schedule "${id}".` });
     const check = await this.#checkOf(checkInput, before.check, context);
     return harness.commit(async (tx) => {
       const { schedules } = await tx.doc(SchedulesDoc);
       const record = own(schedules, id);
-      if (record === undefined) throw new ScheduleError(`There is no schedule "${id}".`);
+
+      if (record === undefined) throw new ScheduleError({ message: `There is no schedule "${id}".` });
       if (check !== undefined) {
         if (check === null) delete record.check;
         else record.check = check;
@@ -353,14 +362,14 @@ export class Scheduler {
       }
       if (typeof change.prompt === "string" && change.prompt.trim() !== "") {
         if (change.prompt.length > MAX_PROMPT_CHARS) {
-          throw new ScheduleError(`A prompt can be at most ${MAX_PROMPT_CHARS} characters.`);
+          throw new ScheduleError({ message: `A prompt can be at most ${MAX_PROMPT_CHARS} characters.` });
         }
         record.prompt = change.prompt.trim();
       }
       const moved = typeof change.timezone === "string" && change.timezone.trim() !== "";
       if (moved) {
         if (!isValidTimezone(change.timezone!.trim())) {
-          throw new ScheduleError(`"${change.timezone}" is not an IANA timezone.`);
+          throw new ScheduleError({ message: `"${change.timezone}" is not an IANA timezone.` });
         }
         record.timezone = change.timezone!.trim();
       }
@@ -372,7 +381,7 @@ export class Scheduler {
         if (change.enabled && !record.enabled) {
           const enabled = Object.values(schedules).filter((schedule) => schedule.enabled).length;
           if (enabled >= MAX_ENABLED_SCHEDULES) {
-            throw new ScheduleError(`There are already ${MAX_ENABLED_SCHEDULES} active schedules.`);
+            throw new ScheduleError({ message: `There are already ${MAX_ENABLED_SCHEDULES} active schedules.` });
           }
         }
         record.enabled = change.enabled;
@@ -383,7 +392,9 @@ export class Scheduler {
           const spec = parseSchedule(record.schedule, now, record.timezone ?? undefined);
           record.nextRunAt = nextRunAt(spec, now);
         } catch (error) {
-          throw new ScheduleError((error as Error).message);
+          if (!Predicate.isError(error)) throw error;
+
+          throw new ScheduleError({ message: error.message });
         }
         if (record.nextRunAt === null) record.enabled = false;
       }
@@ -399,7 +410,7 @@ export class Scheduler {
     await this.#require().commit(async (tx) => {
       const { schedules } = await tx.doc(SchedulesDoc);
       if (own(schedules, id) === undefined) {
-        throw new ScheduleError(`There is no schedule "${id}".`);
+        throw new ScheduleError({ message: `There is no schedule "${id}".` });
       }
       delete schedules[id];
     }, context);
@@ -409,8 +420,10 @@ export class Scheduler {
   async runNow(id: string, context: Context): Promise<void> {
     const schedules = (await this.#require().snapshot(SchedulesDoc, context))?.schedules ?? {};
     const record = own(schedules, id);
-    if (record === undefined) throw new ScheduleError(`There is no schedule "${id}".`);
-    if (record.pending !== null) throw new ScheduleError("That schedule is already running.");
+
+    if (record === undefined) throw new ScheduleError({ message: `There is no schedule "${id}".` });
+
+    if (record.pending !== null) throw new ScheduleError({ message: "That schedule is already running." });
     await this.#fire(id, { advance: false }, context);
     await this.tick(context);
   }
@@ -617,10 +630,11 @@ export class Scheduler {
   /** Run a schedule's check now and say what a run would have done with it. Changes nothing. */
   async tryCheck(id: string, context: Context): Promise<string> {
     const record = own((await this.#require().snapshot(SchedulesDoc, context))?.schedules, id);
-    if (record === undefined) throw new ScheduleError(`There is no schedule "${id}".`);
+
+    if (record === undefined) throw new ScheduleError({ message: `There is no schedule "${id}".` });
     const check = record.check;
     if (check === undefined) {
-      throw new ScheduleError("That task has no check: you are started every time it runs.");
+      throw new ScheduleError({ message: "That task has no check: you are started every time it runs." });
     }
     const result = await this.#run(check, context);
     if (!result.ok) {
@@ -920,7 +934,7 @@ export class Scheduler {
             }
           }
         } catch (error) {
-          if (error instanceof ScheduleError) return reply(error.message, true);
+          if (Schema.is(ScheduleError)(error)) return reply(error.message, true);
           throw error;
         }
       },

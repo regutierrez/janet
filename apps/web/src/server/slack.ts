@@ -1,3 +1,4 @@
+import * as Schema from "effect/Schema";
 import {
   MAX_LIBRARY_FILE_BYTES,
   type SlackChannel,
@@ -57,14 +58,10 @@ export type SlackDeps = {
 };
 
 /** A problem with what someone asked for, answered with its status and words. */
-export class SlackRefusal extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export class SlackRefusal extends Schema.TaggedError<SlackRefusal>()("SlackRefusal", {
+  message: Schema.String,
+  status: Schema.Int,
+}) {}
 
 type AppRow = {
   agent_id: string;
@@ -325,22 +322,29 @@ export async function connectSlack(
   const botToken = field(input?.botToken);
   const signingSecret = field(input?.signingSecret);
   if (!botToken.startsWith("xoxb-")) {
-    throw new SlackRefusal(
-      400,
-      "The bot token begins with xoxb-. It is under OAuth & Permissions on the app's page in Slack, once the app is installed.",
-    );
+    throw new SlackRefusal({
+      status: 400,
+      message:
+        "The bot token begins with xoxb-. It is under OAuth & Permissions on the app's page in Slack, once the app is installed.",
+    });
   }
   if (signingSecret === "" || signingSecret.length > 200) {
-    throw new SlackRefusal(400, "The signing secret is under Basic Information on the app's page in Slack.");
+    throw new SlackRefusal({
+      status: 400,
+      message: "The signing secret is under Basic Information on the app's page in Slack.",
+    });
   }
   let answer: Answer;
   try {
     answer = await slack(deps, botToken, "auth.test", {});
   } catch {
-    throw new SlackRefusal(502, "Slack could not be reached to try the bot token. Try again.");
+    throw new SlackRefusal({ status: 502, message: "Slack could not be reached to try the bot token. Try again." });
   }
   if (!answer.ok || typeof answer.user_id !== "string" || typeof answer.team_id !== "string") {
-    throw new SlackRefusal(400, `Slack did not accept that bot token${answer.error ? ` (${answer.error})` : ""}.`);
+    throw new SlackRefusal({
+      status: 400,
+      message: `Slack did not accept that bot token${answer.error ? ` (${answer.error})` : ""}.`,
+    });
   }
   const row: AppRow = {
     agent_id: agentId,

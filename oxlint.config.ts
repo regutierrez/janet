@@ -17,6 +17,10 @@ const ignored: ReadonlyArray<Ignored> = [
   { pattern: "**/node_modules/**", reason: "Dependencies" },
   { pattern: "**/dist/**", reason: "Build output" },
   { pattern: "**/dist-web-test/**", reason: "Expo test export" },
+  {
+    pattern: "apps/do-exact/protocol/**",
+    reason: "Symlink to packages/protocol/src, checked in its TypeScript project",
+  },
   { pattern: "apps/do-exact/modules/web/markdown-built/**", reason: "Exact Markdown bundles" },
   { pattern: "apps/do-exact/modules/web/{engine,call-core,call-media}.js", reason: "Generated Exact bundles" },
   { pattern: "**/.output/**", reason: "Web server build output" },

@@ -1,3 +1,5 @@
+import * as Predicate from "effect/Predicate";
+import * as Schema from "effect/Schema";
 import { type JobStatus, type JobSummary, spanOf } from "@do-computer/protocol";
 import {
   JOB_LOG_CAP_BYTES,
@@ -223,7 +225,7 @@ export type JobReport = {
 };
 
 /** A problem the caller should be told about, as opposed to a bug. */
-export class JobError extends Error {}
+export class JobError extends Schema.TaggedError<JobError>()("JobError", { message: Schema.String }) {}
 
 export type JobsOptions = {
   /** Whose jobs these are. Names their folder on a machine that agents share. */
@@ -456,7 +458,7 @@ export class Jobs {
   async #find(id: string, context: Context): Promise<JobRecord> {
     const job = own(await this.#jobs(context), id.trim());
     if (job === undefined) {
-      throw new JobError(`There is no background command "${id}". "list" shows the ones there are.`);
+      throw new JobError({ message: `There is no background command "${id}". "list" shows the ones there are.` });
     }
     return job;
   }
@@ -464,10 +466,11 @@ export class Jobs {
   /** Where a job runs, or a job error saying why it cannot be reached. */
   async #reach(job: JobRecord, context: Context): Promise<SandboxJobs> {
     const target = await this.#options.computer(job.computerId, context);
-    if (typeof target === "string") throw new JobError(target);
+
+    if (Predicate.isString(target)) throw new JobError({ message: target });
     const runner = this.#runner(target);
     if (runner === undefined) {
-      throw new JobError(`"${job.computer}" cannot run commands in the background.`);
+      throw new JobError({ message: `"${job.computer}" cannot run commands in the background.` });
     }
     return runner;
   }
@@ -520,7 +523,8 @@ export class Jobs {
    */
   async stop(id: string, by: "user" | "agent", context: Context): Promise<JobRecord> {
     const job = await this.#find(id, context);
-    if (job.status !== "running") throw new JobError(`${id.trim()} is not running.`);
+
+    if (job.status !== "running") throw new JobError({ message: `${id.trim()} is not running.` });
     await (await this.#reach(job, context)).stop(job.folder);
     const now = this.#options.now();
     const stopped: JobRecord = { ...job, status: "stopped", endedAt: now };
@@ -677,7 +681,7 @@ export class Jobs {
           // Its computer was taken away or removed: nothing is left there to stop, and nobody to
           // ask. One that is past its time limit by far has been stopped by its computer anyway,
           // if the computer is ever there to; it is not kept looking in on forever.
-          if (error instanceof JobError || now - intent.startedAt > intent.lifeMs + OVERDUE_MS) {
+          if (Schema.is(JobError)(error) || now - intent.startedAt > intent.lifeMs + OVERDUE_MS) {
             await this.#forgetIntent(folder).catch((error) => this.#options.onError?.(error));
           }
           // A computer that cannot be reached right now is asked again at the next look. A
@@ -1119,7 +1123,7 @@ export class Jobs {
             }
           }
         } catch (error) {
-          if (error instanceof JobError) return fail(error.message);
+          if (Schema.is(JobError)(error)) return fail(error.message);
           throw error;
         }
       },
