@@ -3,7 +3,7 @@ import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NO_SHARED_SCHEMA_CHECK, seedAuthStores } from "./auth-guard.ts";
-import { DESKTOP_TOKEN_REFUSED, DESKTOP_TOKEN_SECONDS, desktopHandoff } from "./desktop-handoff.ts";
+import { DESKTOP_TOKEN_REFUSED, DESKTOP_TOKEN_SECONDS, desktopHandoff, handoffIdentifier } from "./desktop-handoff.ts";
 
 seedAuthStores();
 
@@ -84,6 +84,12 @@ describe("signing in to the desktop app through the browser", () => {
     await auth.api.signOut({ headers: app });
     expect(await auth.api.getSession({ headers: app })).toBeNull();
     expect((await auth.api.getSession({ headers: browser }))?.user.id).toBe(inBrowser?.user.id);
+  });
+
+  it("keeps a token under the lowercase SHA-256 of it, as tokens already kept are", async () => {
+    expect(await handoffIdentifier("abc")).toBe(
+      "desktop-sign-in:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    );
   });
 
   it("takes a token once", async () => {

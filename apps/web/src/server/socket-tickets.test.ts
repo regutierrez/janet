@@ -35,6 +35,7 @@ const { getPlatform } = await import("#platform");
 const { admitToAgent, agentSocket } = await import("./agent-socket.ts");
 const { getAuth, socketUser } = await import("./auth.ts");
 const { MOST_TICKETS, SOCKET_TICKET_SECONDS } = await import("./socket-tickets.ts");
+const { admitToPresence } = await import("./presence.ts");
 
 const ask = async (path: string, init: { headers?: Record<string, string>; body?: unknown }) =>
   (await getAuth()).handler(
@@ -124,6 +125,27 @@ describe("socket tickets", () => {
     expect(own?.request.headers.has(HOUSEHOLD_HEADER)).toBe(false);
   });
 
+  it("admits presence only to the person's own feed and to current members, as themselves", async () => {
+    const ada = await person();
+    const bob = await person();
+    const { db } = getPlatform();
+    await db.run("INSERT INTO dc_members VALUES ('presence-team',?,'member',1)", ada.id);
+    const [own, theirs, team, left] = await tickets(ada.bearer, 4);
+
+    const at = (ticket: string | undefined) =>
+      new Request(`${ORIGIN}/api/presence/x?ticket=${ticket}`, {
+        headers: { upgrade: "websocket", origin: CLIENT, [CALLER_HEADER]: "wrong" },
+      });
+
+    const feed = await admitToPresence(at(own), personalWorkspaceId(ada.id));
+    expect(feed === undefined ? undefined : readCaller(feed)).toEqual({ id: ada.id, name: "Ada" });
+    expect(await admitToPresence(at(theirs), personalWorkspaceId(bob.id))).toBeUndefined();
+    const shared = await admitToPresence(at(team), "presence-team");
+    expect(shared === undefined ? undefined : readCaller(shared)).toEqual({ id: ada.id, name: "Ada" });
+    await db.run("DELETE FROM dc_members WHERE workspace_id = 'presence-team'");
+    expect(await admitToPresence(at(left), "presence-team")).toBeUndefined();
+  });
+
   it("recognizes only a single agent id for agent and library sockets", () => {
     expect(agentSocket("/api/agents/a%20b/socket")).toEqual({ agentId: "a b", library: false });
     expect(agentSocket("/api/agents/a1/library/socket")).toEqual({ agentId: "a1", library: true });
@@ -190,6 +212,16 @@ describe("socket tickets", () => {
       expect(refused.status).toBe(400);
     }
     expect(await tickets(ada.bearer, MOST_TICKETS)).toHaveLength(MOST_TICKETS);
+
+    const withoutBody = await (
+      await getAuth()
+    ).api.socketTickets({
+      headers: new Headers({ authorization: `Bearer ${ada.bearer}` }),
+    });
+
+    expect(withoutBody.tickets).toHaveLength(1);
+    const notAnObject = await ask("/socket/tickets", { headers: { authorization: `Bearer ${ada.bearer}` }, body: "2" });
+    expect(notAnObject.status).toBe(400);
   });
 
   it("cannot be used up over HTTP: only the server does that", async () => {

@@ -1,6 +1,11 @@
 import type { BetterAuthPlugin } from "better-auth";
-import { createAuthEndpoint, sessionMiddleware } from "better-auth/api";
+import { createAuthEndpoint, type getEndpoints, sessionMiddleware } from "better-auth/api";
 import { generateRandomString } from "better-auth/crypto";
+import * as Digest from "effect/crypto/Digest";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import type { SessionUser } from "./auth.ts";
 
 /**
@@ -27,48 +32,103 @@ export const TICKET_SHAPE = /^[A-Za-z0-9_-]{32}$/;
 
 const PREFIX = "socket-ticket:";
 
-/** What a ticket is kept under. The ticket itself is never kept, as a desktop token is not. */
-async function ticketIdentifier(ticket: string): Promise<string> {
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ticket));
-  return `${PREFIX}${Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
-}
+type AuthContext = Awaited<Parameters<typeof getEndpoints>[0]>;
 
-type Issue = { message: string };
+const ticketIdentifier = Effect.fn("SocketTickets.identifier")(function* (ticket: string) {
+  const digest = yield* Digest.Digest;
 
-/** `{ count }`, checked by hand: see `tokenBody` in desktop-handoff.ts. */
-const countBody = {
-  "~standard": {
-    version: 1 as const,
-    vendor: "do-computer",
-    validate: (value: unknown): { value: { count?: number } } | { issues: Issue[] } => {
-      const count = (value as { count?: unknown } | null)?.count;
-      if (count === undefined) return { value: {} };
-      if (typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > MOST_TICKETS) {
-        return { issues: [{ message: `A count is a whole number from 1 to ${MOST_TICKETS}.` }] };
-      }
-      return { value: { count } };
-    },
-    types: undefined as unknown as { input: { count?: number }; output: { count?: number } },
-  },
-};
+  return PREFIX + (yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(ticket)));
+});
 
-const ticketBody = {
-  "~standard": {
-    version: 1 as const,
-    vendor: "do-computer",
-    validate: (value: unknown): { value: { ticket: string } } | { issues: Issue[] } => {
-      const ticket = (value as { ticket?: unknown } | null)?.ticket;
-      if (typeof ticket !== "string" || ticket === "" || ticket.length > 256) {
-        return { issues: [{ message: "A ticket is needed." }] };
-      }
-      return { value: { ticket } };
-    },
-    types: undefined as unknown as { input: { ticket: string }; output: { ticket: string } },
-  },
-};
+const TicketCount = Schema.Struct({
+  count: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: MOST_TICKETS }))),
+});
 
-type Kept = { value: string; expiresAt: Date };
-type SessionRow = { id: string; userId: string; expiresAt: Date };
+interface TicketCount extends Schema.Schema.Type<typeof TicketCount> {}
+
+const TicketRequest = Schema.Struct({ ticket: Schema.String.check(Schema.isNonEmpty(), Schema.isMaxLength(256)) });
+
+interface TicketRequest extends Schema.Schema.Type<typeof TicketRequest> {}
+
+const countRefused = `A count is a whole number from 1 to ${MOST_TICKETS}.`;
+const ticketRefused = "A ticket is needed.";
+
+const countOrNoBody = Schema.toStandardSchemaV1(TicketCount.pipe(Schema.withDecodingDefault(Effect.succeed({}))), {
+  leafHook: () => countRefused,
+  checkHook: () => countRefused,
+});
+
+const ticketBody = Schema.toStandardSchemaV1(TicketRequest, {
+  leafHook: () => ticketRefused,
+  checkHook: () => ticketRefused,
+});
+
+const Kept = Schema.Struct({ value: Schema.String, expiresAt: Schema.Date });
+
+interface Kept extends Schema.Schema.Type<typeof Kept> {}
+
+const SessionRow = Schema.Struct({ id: Schema.String, userId: Schema.String, expiresAt: Schema.Date });
+
+interface SessionRow extends Schema.Schema.Type<typeof SessionRow> {}
+
+const unexpired = (expiresAt: Date, now: DateTime.Utc) =>
+  DateTime.make(expiresAt).pipe(Option.exists((at) => !DateTime.isLessThan(at, now)));
+
+const issue = Effect.fn("SocketTickets.issue")(function* (
+  context: AuthContext,
+  sessionId: string,
+  request: TicketCount,
+) {
+  const now = yield* DateTime.now;
+
+  const removeExpiredTickets = () =>
+    context.adapter.deleteMany({
+      model: "verification",
+      where: [
+        { field: "identifier", operator: "starts_with", value: PREFIX },
+        { field: "expiresAt", operator: "lt", value: DateTime.toDateUtc(now) },
+      ],
+    });
+
+  yield* Effect.promise(removeExpiredTickets);
+
+  const expiresAt = DateTime.toDateUtc(DateTime.add(now, { seconds: SOCKET_TICKET_SECONDS }));
+  const tickets = Array.from({ length: request.count ?? 1 }, () => generateRandomString(32));
+
+  const keepForSession = (identifier: string) =>
+    Effect.promise(() => context.internalAdapter.createVerificationValue({ identifier, value: sessionId, expiresAt }));
+
+  yield* Effect.forEach(tickets, (ticket) => ticketIdentifier(ticket).pipe(Effect.flatMap(keepForSession)), {
+    discard: true,
+  });
+
+  return { tickets, expiresIn: SOCKET_TICKET_SECONDS };
+});
+
+const redeem = Effect.fn("SocketTickets.redeem")(function* (context: AuthContext, request: TicketRequest) {
+  const identifier = yield* ticketIdentifier(request.ticket);
+
+  const consumeOnce = () =>
+    context.adapter.consumeOne<Kept>({ model: "verification", where: [{ field: "identifier", value: identifier }] });
+
+  const kept = yield* Effect.promise(consumeOnce);
+  const now = yield* DateTime.now;
+
+  if (kept === null || !unexpired(kept.expiresAt, now)) return Option.none<SessionUser>();
+
+  const session = yield* Effect.promise(() =>
+    context.adapter.findOne<SessionRow>({ model: "session", where: [{ field: "id", value: kept.value }] }),
+  );
+
+  if (session === null || !unexpired(session.expiresAt, now)) return Option.none<SessionUser>();
+
+  const user = yield* Effect.promise(() => context.internalAdapter.findUserById(session.userId));
+
+  return Option.fromNullOr(user);
+});
+
+const run = <A>(work: Effect.Effect<A, never, Digest.Digest>) =>
+  work.pipe(Effect.provide(Digest.layerWebCrypto), Effect.runPromise);
 
 export const socketTickets = () =>
   ({
@@ -77,54 +137,14 @@ export const socketTickets = () =>
       /** POST `/socket/tickets`: tickets for whoever is signed in, one socket each. */
       socketTickets: createAuthEndpoint(
         "/socket/tickets",
-        { method: "POST", body: countBody, use: [sessionMiddleware] },
-        async (ctx) => {
-          const { adapter, internalAdapter, session } = ctx.context;
-          // Those that ran out unused go now, so the table holds no more than are live.
-          await adapter.deleteMany({
-            model: "verification",
-            where: [
-              { field: "identifier", operator: "starts_with", value: PREFIX },
-              { field: "expiresAt", operator: "lt", value: new Date() },
-            ],
-          });
-          const expiresAt = new Date(Date.now() + SOCKET_TICKET_SECONDS * 1000);
-          const tickets = Array.from({ length: ctx.body.count ?? 1 }, () => generateRandomString(32));
-          for (const ticket of tickets) {
-            await internalAdapter.createVerificationValue({
-              identifier: await ticketIdentifier(ticket),
-              // The session's id, which signs nobody in: the session is looked up when it is used.
-              value: session.session.id,
-              expiresAt,
-            });
-          }
-          // How long they last from now, which needs no clock of the client's to agree with this one.
-          return ctx.json({ tickets, expiresIn: SOCKET_TICKET_SECONDS });
-        },
+        { method: "POST", body: countOrNoBody, use: [sessionMiddleware] },
+        async (ctx) => ctx.json(await run(issue(ctx.context, ctx.context.session.session.id, ctx.body))),
       ),
       /** Who a ticket is for, using it up. Called by the server only: it has no address. */
       redeemSocketTicket: createAuthEndpoint(
         "/socket/redeem",
         { method: "POST", body: ticketBody, metadata: { SERVER_ONLY: true } },
-        async (ctx) => {
-          const { adapter, internalAdapter } = ctx.context;
-          // Taken out of the table before anything is done with it, in the one statement, so of
-          // two sockets with the same ticket one finds nothing (as in desktop-handoff.ts).
-          const kept = await adapter.consumeOne<Kept>({
-            model: "verification",
-            where: [{ field: "identifier", value: await ticketIdentifier(ctx.body.ticket) }],
-          });
-          const now = new Date();
-          if (kept === null || new Date(kept.expiresAt) < now) return ctx.json({ user: null });
-          // Signed out since, or the session ran out: the ticket went with it.
-          const session = await adapter.findOne<SessionRow>({
-            model: "session",
-            where: [{ field: "id", value: kept.value }],
-          });
-          if (session === null || new Date(session.expiresAt) < now) return ctx.json({ user: null });
-          const user = (await internalAdapter.findUserById(session.userId)) as SessionUser | null;
-          return ctx.json({ user });
-        },
+        async (ctx) => ctx.json({ user: Option.getOrNull(await run(redeem(ctx.context, ctx.body))) }),
       ),
     },
   }) satisfies BetterAuthPlugin;

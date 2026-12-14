@@ -1,7 +1,12 @@
 import type { BetterAuthPlugin } from "better-auth";
-import { createAuthEndpoint, sessionMiddleware } from "better-auth/api";
+import { createAuthEndpoint, type getEndpoints, sessionMiddleware } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { generateRandomString } from "better-auth/crypto";
+import * as Digest from "effect/crypto/Digest";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 
 /**
  * Signing in to the desktop app through the owner's own browser.
@@ -18,68 +23,89 @@ export const DESKTOP_TOKEN_SECONDS = 60;
 /** What is said of a token that is unknown, used already, or too old: they look the same. */
 export const DESKTOP_TOKEN_REFUSED = "That sign-in has run out or was used already. Start again from the Janet app.";
 
+type AuthContext = Awaited<Parameters<typeof getEndpoints>[0]>;
+
+const identifier = Effect.fn("DesktopHandoff.identifier")(function* (token: string) {
+  const digest = yield* Digest.Digest;
+
+  return `desktop-sign-in:${yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(token))}`;
+});
+
 /**
  * What a token is kept under. The token itself is never kept: whoever can read the table
  * cannot sign in with what is there.
  */
-export async function handoffIdentifier(token: string): Promise<string> {
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
-  return `desktop-sign-in:${Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+export function handoffIdentifier(token: string): Promise<string> {
+  return identifier(token).pipe(Effect.provide(Digest.layerWebCrypto), Effect.runPromise);
 }
 
-type Issue = { message: string };
+const TokenRequest = Schema.Struct({ token: Schema.String.check(Schema.isNonEmpty(), Schema.isMaxLength(256)) });
 
-/**
- * The body of the exchange, checked by hand: Better Auth takes any Standard Schema, and its own
- * validation library is not one this package can import.
- */
-const tokenBody = {
-  "~standard": {
-    version: 1 as const,
-    vendor: "do-computer",
-    validate: (value: unknown): { value: { token: string } } | { issues: Issue[] } => {
-      const token = (value as { token?: unknown } | null)?.token;
-      if (typeof token !== "string" || token === "" || token.length > 256) {
-        return { issues: [{ message: "A token is needed." }] };
-      }
-      return { value: { token } };
-    },
-    types: undefined as unknown as { input: { token: string }; output: { token: string } },
-  },
-};
+interface TokenRequest extends Schema.Schema.Type<typeof TokenRequest> {}
+
+const tokenRefused = "A token is needed.";
+
+const tokenBody = Schema.toStandardSchemaV1(TokenRequest, {
+  leafHook: () => tokenRefused,
+  checkHook: () => tokenRefused,
+});
+
+const Kept = Schema.Struct({ value: Schema.String, expiresAt: Schema.Date });
+
+interface Kept extends Schema.Schema.Type<typeof Kept> {}
+
+const unexpired = (expiresAt: Date, now: DateTime.Utc) =>
+  DateTime.make(expiresAt).pipe(Option.exists((at) => !DateTime.isLessThan(at, now)));
+
+const issue = Effect.fn("DesktopHandoff.issue")(function* (context: AuthContext, userId: string) {
+  const token = generateRandomString(32);
+  const now = yield* DateTime.now;
+  const kept = yield* identifier(token);
+
+  yield* Effect.promise(() =>
+    context.internalAdapter.createVerificationValue({
+      identifier: kept,
+      value: userId,
+      expiresAt: DateTime.toDateUtc(DateTime.add(now, { seconds: DESKTOP_TOKEN_SECONDS })),
+    }),
+  );
+
+  return { token };
+});
+
+const redeem = Effect.fn("DesktopHandoff.redeem")(function* (context: AuthContext, request: TokenRequest) {
+  const kept = yield* identifier(request.token);
+
+  const consumeOnce = () =>
+    context.adapter.consumeOne<Kept>({ model: "verification", where: [{ field: "identifier", value: kept }] });
+
+  const row = yield* Effect.promise(consumeOnce);
+  const now = yield* DateTime.now;
+
+  if (row === null || !unexpired(row.expiresAt, now)) return Option.none();
+
+  return Option.fromNullOr(yield* Effect.promise(() => context.internalAdapter.findUserById(row.value)));
+});
+
+const run = <A>(work: Effect.Effect<A, never, Digest.Digest>) =>
+  work.pipe(Effect.provide(Digest.layerWebCrypto), Effect.runPromise);
 
 export const desktopHandoff = () =>
   ({
     id: "desktop-handoff",
     endpoints: {
       /** POST `/desktop/token`: a token for whoever is signed in, to pass to the desktop app. */
-      desktopToken: createAuthEndpoint("/desktop/token", { method: "POST", use: [sessionMiddleware] }, async (ctx) => {
-        const token = generateRandomString(32);
-        await ctx.context.internalAdapter.createVerificationValue({
-          identifier: await handoffIdentifier(token),
-          value: ctx.context.session.user.id,
-          expiresAt: new Date(Date.now() + DESKTOP_TOKEN_SECONDS * 1000),
-        });
-        return ctx.json({ token });
-      }),
+      desktopToken: createAuthEndpoint("/desktop/token", { method: "POST", use: [sessionMiddleware] }, async (ctx) =>
+        ctx.json(await run(issue(ctx.context, ctx.context.session.user.id))),
+      ),
       /** POST `/desktop/session`: a new session for the person a token was made for. */
       desktopSession: createAuthEndpoint("/desktop/session", { method: "POST", body: tokenBody }, async (ctx) => {
-        // Taken out of the table before anything is done with it, in the one statement, so of
-        // two requests with the same token one finds nothing. Better Auth's own way of doing
-        // this waits on a promise it keeps between requests, which on Workers may never
-        // settle: see `auth-guard.ts`.
-        const kept = await ctx.context.adapter.consumeOne<{ value: string; expiresAt: Date }>({
-          model: "verification",
-          where: [{ field: "identifier", value: await handoffIdentifier(ctx.body.token) }],
-        });
-        if (kept === null || new Date(kept.expiresAt) < new Date()) {
-          throw ctx.error("BAD_REQUEST", { message: DESKTOP_TOKEN_REFUSED });
-        }
-        const user = await ctx.context.internalAdapter.findUserById(kept.value);
-        if (user === null) throw ctx.error("BAD_REQUEST", { message: DESKTOP_TOKEN_REFUSED });
-        // A session of the app's own, and not the browser's: each is signed out by itself.
-        const session = await ctx.context.internalAdapter.createSession(user.id);
-        await setSessionCookie(ctx, { session, user });
+        const user = await run(redeem(ctx.context, ctx.body));
+
+        if (Option.isNone(user)) throw ctx.error("BAD_REQUEST", { message: DESKTOP_TOKEN_REFUSED });
+
+        const session = await ctx.context.internalAdapter.createSession(user.value.id);
+        await setSessionCookie(ctx, { session, user: user.value });
         return ctx.json({ ok: true });
       }),
     },
