@@ -7,8 +7,30 @@ import {
   type McpAppToolResult,
   readMcpAppMessage,
 } from "@do-computer/protocol";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as Semaphore from "effect/Semaphore";
 
-/** How a page is shown: in the reply, or large over the page. */
+class AppRefusal extends Schema.TaggedError<AppRefusal>()("AppRefusal", { message: Schema.String }) {}
+
+const refusal = (cause: unknown) =>
+  new AppRefusal({ message: cause instanceof Error ? cause.message : "It was not done." });
+
+const attempt = <A>(work: () => Promise<A>) => Effect.tryPromise({ try: work, catch: refusal });
+const nonempty = Schema.is(Schema.NonEmptyString);
+const webAddress = Schema.is(Schema.String.check(Schema.isPattern(/^https?:\/\//i)));
+const positiveHeight = Schema.is(Schema.Finite.check(Schema.isGreaterThan(0)));
+const isArguments = Schema.is(Schema.JsonObject);
+
+const decodeTool = Schema.decodeUnknownOption(
+  Schema.Struct({ name: Schema.NonEmptyString, arguments: Schema.optionalKey(Schema.JsonObject) }),
+);
+
+const decodeWords = Schema.decodeUnknownOption(
+  Schema.Array(Schema.Struct({ type: Schema.tag("text"), text: Schema.String })),
+);
+
 export type AppDisplayMode = "inline" | "fullscreen";
 
 /** What a page is told of where it is shown. */
@@ -46,8 +68,10 @@ export type AppHostOptions = {
 
 /** How many things a page may have asked for that are not yet answered. */
 const MAX_WAITING = 8;
+
 /** What a page is told when it asks for something only a press of the reader's own gets it. */
 const UNPRESSED = "Only when the person has just pressed something.";
+
 /** The longest thing a page can put in the message box. */
 const MAX_SAID = 4_000;
 
@@ -63,7 +87,7 @@ const MAX_SAID = 4_000;
 export function createAppHost(details: McpAppDetails, options: AppHostOptions) {
   let ready = false;
   let told = false;
-  let waiting = 0;
+  const slots = Semaphore.makeUnsafe(MAX_WAITING);
   let sent: AppHostContext | undefined;
 
   const tell = () => {
@@ -72,34 +96,43 @@ export function createAppHost(details: McpAppDetails, options: AppHostOptions) {
     const input = details.input;
     options.post(
       mcpAppNotice("ui/notifications/tool-input", {
-        arguments: typeof input === "object" && input !== null && !Array.isArray(input) ? input : {},
+        arguments: isArguments(input) ? input : {},
       }),
     );
     options.post(mcpAppNotice("ui/notifications/tool-result", details.result));
   };
 
-  /** Answer `id` with what `work` comes to, or with why it failed. */
-  const answer = (id: string | number, work: () => Promise<unknown>) => {
-    if (waiting >= MAX_WAITING) {
-      return options.post(mcpAppError(id, "Too much is being asked for at once."));
-    }
-    waiting++;
-    void work().then(
-      (result) => {
-        waiting--;
-        options.post(mcpAppResult(id, result));
-      },
-      (error: unknown) => {
-        waiting--;
-        options.post(mcpAppError(id, error instanceof Error ? error.message : "It was not done."));
-      },
+  const respond = Effect.fn("AppHost.respond")(function* <A>(id: string | number, work: Effect.Effect<A, AppRefusal>) {
+    const result = yield* work.pipe(
+      Effect.match({
+        onFailure: (error) => mcpAppError(id, error.message),
+        onSuccess: (value) => mcpAppResult(id, value),
+      }),
+      slots.withPermitsIfAvailable(1),
     );
+
+    options.post(Option.getOrElse(result, () => mcpAppError(id, "Too much is being asked for at once.")));
+  });
+
+  const answer = <A>(id: string | number, work: Effect.Effect<A, AppRefusal>) => {
+    Effect.runCallback(respond(id, work));
   };
 
-  const asked = (id: string | number, method: string, params: Record<string, unknown>) => {
+  const pressed = attempt(() => options.pressed());
+
+  const requirePress = pressed.pipe(
+    Effect.flatMap((allowed) => (allowed ? Effect.void : Effect.fail(new AppRefusal({ message: UNPRESSED })))),
+  );
+
+  const asked = (
+    id: string | number,
+    method: string,
+    params: NonNullable<ReturnType<typeof readMcpAppMessage>>["params"],
+  ) => {
     switch (method) {
       case "ui/initialize": {
         sent = options.context();
+
         return options.post(
           mcpAppResult(id, {
             protocolVersion: MCP_APP_PROTOCOL_VERSION,
@@ -116,62 +149,103 @@ export function createAppHost(details: McpAppDetails, options: AppHostOptions) {
           }),
         );
       }
+
       case "ping":
         return options.post(mcpAppResult(id, {}));
       case "tools/call": {
-        const { name, arguments: given = {} } = params;
-        if (typeof name !== "string" || name === "" || typeof given !== "object" || given === null) {
-          return options.post(mcpAppError(id, "tools/call needs a tool's name.", -32602));
-        }
-        return answer(id, () => options.callTool(name, given as Record<string, unknown>));
+        const input = decodeTool(params);
+
+        if (Option.isNone(input)) return options.post(mcpAppError(id, "tools/call needs a tool's name.", -32602));
+
+        const { name, arguments: given = {} } = input.value;
+
+        return answer(
+          id,
+          attempt(() => options.callTool(name, given)),
+        );
       }
+
       case "resources/read": {
         const { uri } = params;
-        if (typeof uri !== "string" || uri === "") {
-          return options.post(mcpAppError(id, "resources/read needs a uri.", -32602));
-        }
-        return answer(id, () => options.readResource(uri));
+
+        if (!nonempty(uri)) return options.post(mcpAppError(id, "resources/read needs a uri.", -32602));
+
+        return answer(
+          id,
+          attempt(() => options.readResource(uri)),
+        );
       }
+
       case "ui/open-link": {
         const { url } = params;
-        if (typeof url !== "string" || !/^https?:\/\//i.test(url)) {
-          return options.post(mcpAppError(id, "Only a web address can be opened.", -32602));
-        }
-        // Only on the reader's own press: a page opens no tabs by itself.
-        return answer(id, async () => {
-          if (!(await options.pressed())) throw new Error(UNPRESSED);
-          options.openLink(url);
-          return {};
-        });
+
+        if (!webAddress(url)) return options.post(mcpAppError(id, "Only a web address can be opened.", -32602));
+
+        return answer(
+          id,
+          requirePress.pipe(
+            Effect.andThen(
+              Effect.try({
+                try: () => {
+                  options.openLink(url);
+
+                  return {};
+                },
+                catch: refusal,
+              }),
+            ),
+          ),
+        );
       }
+
       case "ui/message": {
-        const blocks = Array.isArray(params.content) ? params.content : [params.content];
-        const words = blocks.map((block) => {
-          const { type, text } = (block ?? {}) as { type?: unknown; text?: unknown };
-          return type === "text" && typeof text === "string" ? text : undefined;
-        });
-        const text = words.includes(undefined) ? "" : words.join("\n").trim().slice(0, MAX_SAID);
-        if (params.role !== "user" || text === "") {
+        const content = decodeWords(Array.isArray(params.content) ? params.content : [params.content]);
+
+        const text = Option.isSome(content)
+          ? content.value
+              .map((block) => block.text)
+              .join("\n")
+              .trim()
+              .slice(0, MAX_SAID)
+          : "";
+
+        if (params.role !== "user" || text === "")
           return options.post(mcpAppError(id, "Only words from the person's side.", -32602));
-        }
-        // The words go in the message box, for the person to send or not.
-        return answer(id, async () => {
-          if (!(await options.pressed())) throw new Error(UNPRESSED);
-          if (!options.say(text)) throw new Error("There is no message box here.");
-          return {};
-        });
+
+        return answer(
+          id,
+          requirePress.pipe(
+            Effect.andThen(
+              Effect.try({
+                try: () => options.say(text),
+                catch: refusal,
+              }),
+            ),
+            Effect.flatMap((accepted) =>
+              accepted ? Effect.succeed({}) : Effect.fail(new AppRefusal({ message: "There is no message box here." })),
+            ),
+          ),
+        );
       }
+
       case "ui/request-display-mode": {
         const { mode } = params;
         const now = options.context().displayMode;
+
         if (mode !== "inline" && mode !== "fullscreen") return options.post(mcpAppResult(id, { mode: now }));
-        return answer(id, async () => {
-          // Put back by itself it may be; made large only on the reader's own press.
-          if (mode === "fullscreen" && !(await options.pressed())) return { mode: now };
-          options.setMode(mode);
-          return { mode };
-        });
+
+        return answer(
+          id,
+          Effect.gen(function* () {
+            if (mode === "fullscreen" && !(yield* pressed)) return { mode: now };
+
+            yield* Effect.try({ try: () => options.setMode(mode), catch: refusal });
+
+            return { mode };
+          }),
+        );
       }
+
       default:
         return options.post(mcpAppError(id, `${method} is not something this app does.`, -32601));
     }
@@ -181,15 +255,21 @@ export function createAppHost(details: McpAppDetails, options: AppHostOptions) {
     /** What the page posted. */
     receive(data: unknown) {
       const message = readMcpAppMessage(data);
+
       if (message === undefined) return;
+
       if (message.id !== undefined) return asked(message.id, message.method, message.params);
+
       if (message.method === "ui/notifications/initialized") {
         ready = true;
+
         return tell();
       }
+
       if (message.method === "ui/notifications/size-changed") {
         const { height } = message.params;
-        if (typeof height === "number" && Number.isFinite(height) && height > 0) {
+
+        if (positiveHeight(height)) {
           options.onHeight(height);
         }
       }
@@ -199,10 +279,14 @@ export function createAppHost(details: McpAppDetails, options: AppHostOptions) {
       if (sent === undefined) return;
       const now = options.context();
       const changed: Partial<AppHostContext> = {};
+
       if (now.theme !== sent.theme) changed.theme = now.theme;
+
       if (now.displayMode !== sent.displayMode) changed.displayMode = now.displayMode;
+
       if (JSON.stringify(now.styles) !== JSON.stringify(sent.styles)) changed.styles = now.styles;
       sent = now;
+
       if (Object.keys(changed).length > 0) {
         options.post(mcpAppNotice("ui/notifications/host-context-changed", changed));
       }

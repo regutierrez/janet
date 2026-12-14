@@ -38,9 +38,12 @@ function open(with_: { pressed?: boolean; box?: boolean } = {}) {
     post: (message) => posted.push(message as Record<string, unknown>),
     context: () => ({ ...context }),
     pressed: async () => state.pressed,
-    callTool: async (name) => {
-      if (name === "refused") throw new Error("The person said no.");
-      return { content: [{ type: "text", text: `${name} done` }] };
+    callTool: (name) => {
+      if (name === "throws") throw new Error("Not connected");
+
+      if (name === "refused") return Promise.reject(new Error("The person said no."));
+
+      return Promise.resolve({ content: [{ type: "text", text: name + " done" }] });
     },
     readResource: async (uri) => ({ contents: [{ uri }] }),
     openLink: (url) => void done.opened.push(url),
@@ -96,6 +99,23 @@ describe("the app's side of the talk with a connector's page", () => {
     expect(page.answer(3)!.error).toMatchObject({ message: "The person said no." });
     expect(page.answer(4)!.result).toEqual({ contents: [{ uri: "ui://w/other" }] });
     expect(page.answer(5)!.error).toMatchObject({ code: -32602 });
+  });
+
+  it("refuses array arguments before asking the connector", () => {
+    const page = open();
+    page.ask(1, "tools/call", { name: "refresh", arguments: ["invalid"] });
+    expect(page.answer(1)?.error).toMatchObject({ code: -32602 });
+  });
+
+  it("releases the request slot when a connector throws before returning a promise", async () => {
+    const page = open();
+    page.ask(1, "tools/call", { name: "throws" });
+    expect(page.answer(1)?.error).toMatchObject({ message: "Not connected" });
+
+    for (let id = 2; id <= 9; id++) page.ask(id, "tools/call", { name: "refresh" });
+
+    await settle();
+    expect(page.posted.filter((message) => message.result !== undefined)).toHaveLength(8);
   });
 
   it("answers only so much at once", async () => {

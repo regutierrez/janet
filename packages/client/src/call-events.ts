@@ -1,4 +1,7 @@
 import type { CallDialect } from "@do-computer/protocol";
+import { absurd } from "effect/Function";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 
 /**
  * What the voice on a call says to the device, and what the device says back, in one set of
@@ -22,78 +25,126 @@ export type Heard =
   | { type: "closed" }
   | { type: "error"; message: string };
 
-type Raw = Record<string, unknown>;
-const object = (value: unknown): Raw | undefined =>
-  typeof value === "object" && value !== null ? (value as Raw) : undefined;
-const text = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
+const Start = Schema.Struct({ type: Schema.tag("session.started") });
+const End = Schema.Struct({ type: Schema.tag("session.closed") });
 
-/** A provider's refusal of a voice reads as a refusal of the caller. It is said as what it is. */
+const Failure = Schema.Struct({
+  type: Schema.tag("error"),
+  error: Schema.optionalKey(Schema.Unknown),
+  message: Schema.optionalKey(Schema.Unknown),
+});
+
+const Request = Schema.Struct({ id: Schema.String, target: Schema.Literal("client") });
+const Input = Schema.Struct({ type: Schema.tag("input_text"), text: Schema.String });
+const decodeText = Schema.decodeUnknownOption(Schema.String);
+const decodeProblem = Schema.decodeUnknownOption(Schema.Struct({ message: Schema.String }));
+const decodeContent = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown));
+const decodeInput = Schema.decodeUnknownOption(Input);
+
+const CodexEvent = Schema.Union([
+  Start,
+  End,
+  Failure,
+  Schema.Struct({
+    type: Schema.Literals(["input_transcript.added", "output_transcript.added"]),
+    item: Schema.Struct({ text: Schema.String }),
+  }),
+  Schema.Struct({
+    type: Schema.tag("turn.done"),
+    turn: Schema.Struct({ role: Schema.Literals(["user", "assistant"]), transcript: Schema.String }),
+  }),
+  Schema.Struct({
+    type: Schema.tag("delegation.created"),
+    item: Schema.Struct({ ...Request.fields, content: Schema.optionalKey(Schema.Unknown) }),
+  }),
+]);
+
+const decodeCodex = Schema.decodeUnknownOption(Schema.fromJsonString(CodexEvent));
+
+const OpenAIEvent = Schema.Union([
+  Start,
+  End,
+  Failure,
+  Schema.Struct({
+    type: Schema.Literals(["session.input_transcript.delta", "session.output_transcript.delta"]),
+    delta: Schema.String,
+  }),
+  Schema.Struct({ type: Schema.tag("session.delegation.created"), delegation: Request }),
+]);
+
+const decodeOpenAI = Schema.decodeUnknownOption(Schema.fromJsonString(OpenAIEvent));
+
 const explain = (message: string) =>
   /voice session access denied/i.test(message)
     ? "The call was refused. Its voice may be one this kind of call cannot speak in: choose another in the Janet's settings."
     : message;
 
-/** Read one event from the voice. Null for one that carries nothing the app shows or acts on. */
 export function readVoiceEvent(dialect: CallDialect, data: string): Heard | null {
-  let event: Raw | undefined;
-  try {
-    event = object(JSON.parse(data));
-  } catch {
-    return null;
-  }
-  const type = text(event?.type);
-  if (event === undefined || type === undefined) return null;
-  if (type === "session.started") return { type: "started" };
-  if (type === "session.closed") return { type: "closed" };
-  if (type === "error") {
-    const message = text(object(event.error)?.message) ?? text(event.message);
-    return { type: "error", message: explain(message ?? "The call ran into a problem.") };
-  }
-  if (dialect === "openai") {
-    if (type === "session.input_transcript.delta" || type === "session.output_transcript.delta") {
-      const words = text(event.delta);
-      return words === undefined || words === ""
+  const decoded: Option.Option<typeof CodexEvent.Type | typeof OpenAIEvent.Type> =
+    dialect === "openai" ? decodeOpenAI(data) : decodeCodex(data);
+
+  if (Option.isNone(decoded)) return null;
+
+  const event = decoded.value;
+
+  switch (event.type) {
+    case "session.started":
+      return { type: "started" };
+    case "session.closed":
+      return { type: "closed" };
+    case "error": {
+      const message = decodeProblem(event.error).pipe(
+        Option.map((problem) => problem.message),
+        Option.orElse(() => decodeText(event.message)),
+        Option.getOrElse(() => "The call ran into a problem."),
+      );
+
+      return { type: "error", message: explain(message) };
+    }
+
+    case "session.input_transcript.delta":
+    case "session.output_transcript.delta":
+      return event.delta === ""
         ? null
-        : { type: "words", who: type.includes(".input_") ? "you" : "dood", text: words };
+        : { type: "words", who: event.type === "session.input_transcript.delta" ? "you" : "dood", text: event.delta };
+    case "input_transcript.added":
+    case "output_transcript.added":
+      return event.item.text === ""
+        ? null
+        : { type: "words", who: event.type === "input_transcript.added" ? "you" : "dood", text: event.item.text };
+    case "turn.done": {
+      const text = event.turn.transcript.trim();
+
+      return text === "" ? null : { type: "line", who: event.turn.role === "user" ? "you" : "dood", text };
     }
-    if (type === "session.delegation.created") {
-      const delegation = object(event.delegation);
-      const id = text(delegation?.id);
-      // Only what is handed to the app is the app's to answer.
-      if (id === undefined || text(delegation?.target) !== "client") return null;
-      return { type: "handOn", id };
+
+    case "session.delegation.created":
+      return { type: "handOn", id: event.delegation.id };
+    case "delegation.created": {
+      const { id, content } = event.item;
+      const parts = Option.getOrElse(decodeContent(content), () => []);
+
+      const ask = parts
+        .flatMap((part) => {
+          const input = decodeInput(part);
+
+          return Option.isSome(input) ? [input.value.text] : [];
+        })
+        .join("")
+        .trim();
+
+      return ask === "" ? { type: "handOn", id } : { type: "handOn", id, ask };
     }
-    return null;
+
+    default:
+      return absurd(event);
   }
-  if (type === "input_transcript.added" || type === "output_transcript.added") {
-    const words = text(object(event.item)?.text);
-    return words === undefined || words === ""
-      ? null
-      : { type: "words", who: type.startsWith("input") ? "you" : "dood", text: words };
-  }
-  if (type === "turn.done") {
-    const turn = object(event.turn);
-    const role = text(turn?.role);
-    const said = text(turn?.transcript)?.trim();
-    if (said === undefined || said === "" || (role !== "user" && role !== "assistant")) return null;
-    return { type: "line", who: role === "user" ? "you" : "dood", text: said };
-  }
-  if (type === "delegation.created") {
-    const item = object(event.item);
-    const id = text(item?.id);
-    if (id === undefined || text(item?.target) !== "client") return null;
-    const ask = (Array.isArray(item?.content) ? item.content : [])
-      .map((part) => (text(object(part)?.type) === "input_text" ? (text(object(part)?.text) ?? "") : ""))
-      .join("")
-      .trim();
-    return ask === "" ? { type: "handOn", id } : { type: "handOn", id, ask };
-  }
-  return null;
 }
 
 /** The longest one piece of an answer can be, on a call of each kind. */
 const CODEX_PIECE_BYTES = 480;
 const OPENAI_ANSWER_CHARS = 1_800;
+
 /** How many pieces of an answer are sent. What is longer than that is in the chat. */
 const MAX_PIECES = 4;
 
@@ -103,13 +154,16 @@ const bytes = (said: string) => new TextEncoder().encode(said).length;
 export function pieces(said: string, limit = CODEX_PIECE_BYTES, most = MAX_PIECES): string[] {
   const out: string[] = [];
   let rest = said.replace(/\s+/g, " ").trim();
+
   while (rest !== "" && out.length < most) {
     if (bytes(rest) <= limit) {
       out.push(rest);
       break;
     }
+
     // As much as fits, by characters, since a character can be several bytes.
     let end = Math.min(rest.length, limit);
+
     while (end > 1 && bytes(rest.slice(0, end)) > limit) end--;
     const head = rest.slice(0, end);
     const stop = Math.max(head.lastIndexOf(". "), head.lastIndexOf("? "), head.lastIndexOf("! "));
@@ -117,6 +171,7 @@ export function pieces(said: string, limit = CODEX_PIECE_BYTES, most = MAX_PIECE
     out.push(rest.slice(0, cut).trim());
     rest = rest.slice(cut).trim();
   }
+
   return out;
 }
 
@@ -130,6 +185,7 @@ const eventId = () => `dc_${Date.now().toString(36)}_${(sent++).toString(36)}`;
 export function voiceReply(dialect: CallDialect, id: string, said: string, kind: "answer" | "progress"): string[] {
   if (dialect === "openai") {
     const content = said.length > OPENAI_ANSWER_CHARS ? `${said.slice(0, OPENAI_ANSWER_CHARS - 1).trimEnd()}…` : said;
+
     return [
       JSON.stringify({
         type: kind === "answer" ? "session.commentary.append" : "session.thinking.append",
@@ -139,6 +195,7 @@ export function voiceReply(dialect: CallDialect, id: string, said: string, kind:
       }),
     ];
   }
+
   return pieces(said).map((piece) =>
     JSON.stringify({
       type: "delegation.context.append",

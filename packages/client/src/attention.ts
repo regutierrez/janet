@@ -1,59 +1,68 @@
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Queue from "effect/Queue";
+import * as Random from "effect/Random";
+
 export type StreamStatus = "connecting" | "open" | "reconnecting" | "closed";
 
 export type Subscription = { close(): void };
 
-/** Says whether anyone is looking at what the client's streams feed. */
 export type Attention = {
   here(): boolean;
-  /** Call `changed` whenever that may have changed. Returns how to stop. */
   watch(changed: () => void): () => void;
 };
 
-const RECONNECT_DELAYS_MS = [500, 1_000, 2_000, 5_000];
-/**
- * How long to wait before the next try: the delay of that try, and up to as long again. Every
- * client of a server loses its connection at the same moment when the server is replaced, and
- * without this they would all be back at the same moment too.
- */
-export const reconnectDelay = (attempt: number) =>
-  RECONNECT_DELAYS_MS[Math.min(attempt, RECONNECT_DELAYS_MS.length - 1)]! * (1 + Math.random());
-/**
- * How long nobody has to have been looking before a stream is let go of. An open stream keeps
- * the agent it follows in memory on the server, which is paid for by the second, and a tab left
- * open in the background would keep it there for days.
- */
-export const REST_AFTER_MS = 60_000;
+const RECONNECT_DELAYS_MS = [500, 1_000, 2_000];
+const MAX_RECONNECT_MS = 5_000;
+const REST_AFTER_MS = 60_000;
 
-/** Call `then` once nobody has been looking for `ms` without a break. Returns how to stop. */
-export function whenUnattended(attention: Attention, ms: number, then: () => void): () => void {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const look = () => {
-    if (attention.here()) {
-      clearTimeout(timer);
-      timer = undefined;
-    } else {
-      timer ??= setTimeout(then, ms);
-    }
-  };
-  const stop = attention.watch(look);
-  look();
-  return () => {
-    stop();
-    clearTimeout(timer);
-  };
+export function reconnectDelay(attempt: number) {
+  const delay = RECONNECT_DELAYS_MS[attempt] ?? MAX_RECONNECT_MS;
+
+  return Random.nextBetween(delay, delay * 2);
 }
 
-/** Resolves once someone is looking, or `signal` is aborted. */
-export function attended(attention: Attention, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    if (attention.here() || signal.aborted) return resolve();
-    const look = () => {
-      if (!attention.here() && !signal.aborted) return;
-      stop();
-      signal.removeEventListener("abort", look);
-      resolve();
-    };
-    const stop = attention.watch(look);
-    signal.addEventListener("abort", look);
+const watch = Effect.fnUntraced(function* (attention: Attention) {
+  const changes = yield* Queue.unbounded<boolean>();
+  let here = attention.here();
+
+  const stop = attention.watch(() => {
+    const next = attention.here();
+
+    if (next === here) return;
+
+    here = next;
+    Queue.offerUnsafe(changes, here);
+    Queue.flushUnsafe(changes);
   });
-}
+
+  yield* Effect.addFinalizer(() => Effect.sync(stop));
+
+  return changes;
+});
+
+export const unattended = Effect.fn("Client.waitForRest")(function* (attention: Attention, ms: number = REST_AFTER_MS) {
+  const changes = yield* watch(attention);
+  let here = attention.here();
+
+  while (true) {
+    if (here) {
+      here = yield* Queue.take(changes);
+      continue;
+    }
+
+    const next = yield* Queue.take(changes).pipe(Effect.timeoutOption(ms));
+
+    if (Option.isNone(next)) return;
+
+    here = next.value;
+  }
+}, Effect.scoped);
+
+export const attended = Effect.fn("Client.waitForAttention")(function* (attention: Attention) {
+  if (attention.here()) return;
+
+  const changes = yield* watch(attention);
+
+  while (!attention.here()) yield* Queue.take(changes);
+}, Effect.scoped);

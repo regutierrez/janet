@@ -193,3 +193,229 @@ export const FeedEvent = Schema.Union([
 ]);
 
 export type FeedEvent = Schema.Schema.Type<typeof FeedEvent>;
+
+export const AgentDocument = Schema.Literals([
+  "identity",
+  "chats",
+  "schedules",
+  "skills",
+  "computers",
+  "connectors",
+  "approvals",
+  "library",
+  "memory",
+  "secrets",
+  "creature",
+  "jobs",
+  "pins",
+]);
+
+export const AgentEvent = Schema.Union([
+  Schema.Struct({ type: Schema.tag("ready") }).mapFields(writable),
+  Schema.Struct({ type: Schema.tag("changed"), what: AgentDocument }).mapFields(writable),
+]);
+
+export type AgentEvent = Schema.Schema.Type<typeof AgentEvent>;
+
+const ToolStatus = Schema.Literals(["pending", "running", "done", "error"]);
+
+export type ToolStatus = Schema.Schema.Type<typeof ToolStatus>;
+
+const TextPart = Schema.Struct({ type: Schema.tag("text"), text: Schema.String }).mapFields(writable);
+
+export interface TextPart extends Schema.Schema.Type<typeof TextPart> {}
+
+const ThinkingPart = Schema.Struct({
+  type: Schema.tag("thinking"),
+  text: Schema.String,
+  written: Schema.optionalKey(Schema.Literal(true)),
+}).mapFields(writable);
+
+export interface ThinkingPart extends Schema.Schema.Type<typeof ThinkingPart> {}
+
+const ToolPart = Schema.Struct({
+  type: Schema.tag("tool"),
+  toolCallId: Schema.String,
+  name: Schema.String,
+  args: Schema.MutableJson,
+  status: ToolStatus,
+  output: Schema.optionalKey(Schema.String),
+  details: Schema.optionalKey(Schema.MutableJson),
+}).mapFields(writable);
+
+export interface ToolPart extends Schema.Schema.Type<typeof ToolPart> {}
+
+const ImagePart = Schema.Struct({ type: Schema.tag("image"), mimeType: Schema.String, data: Schema.String }).mapFields(
+  writable,
+);
+
+export interface ImagePart extends Schema.Schema.Type<typeof ImagePart> {}
+
+const JobStatus = Schema.Literals(["running", "done", "failed", "stopped", "timed_out", "lost"]);
+
+export type JobStatus = Schema.Schema.Type<typeof JobStatus>;
+
+const CallLine = Schema.Struct({ who: Schema.Literals(["you", "dood"]), text: Schema.String }).mapFields(writable);
+
+export interface CallLine extends Schema.Schema.Type<typeof CallLine> {}
+
+const NoticePart = Schema.Struct({
+  type: Schema.tag("notice"),
+  kind: Schema.Literals([
+    "reset",
+    "compaction",
+    "branch",
+    "error",
+    "schedule",
+    "subagent",
+    "computer",
+    "agent",
+    "secret",
+    "connector",
+    "command",
+    "call",
+    "approval",
+    "automation",
+    "asked",
+    "slack",
+  ]),
+  text: Schema.String,
+  approved: Schema.optionalKey(Schema.Boolean),
+  by: Schema.optionalKey(Schema.String),
+  chatId: Schema.optionalKey(Schema.String),
+  agentId: Schema.optionalKey(Schema.String),
+  outcome: Schema.optionalKey(Schema.Literals(["reported", "failed", "stopped"])),
+  detail: Schema.optionalKey(Schema.String),
+  job: Schema.optionalKey(
+    Schema.Struct({
+      id: Schema.String,
+      computer: Schema.String,
+      status: JobStatus,
+      exitCode: Schema.optionalKey(Schema.Finite),
+      ms: Schema.Finite,
+    }).mapFields(writable),
+  ),
+  call: Schema.optionalKey(
+    Schema.Struct({
+      id: Schema.String,
+      seconds: Schema.Finite,
+      summary: Schema.mutable(Schema.Array(Schema.String)),
+      lines: Schema.mutable(Schema.Array(CallLine)),
+      chatId: Schema.optionalKey(Schema.String),
+      by: Schema.optionalKey(Schema.String),
+    }).mapFields(writable),
+  ),
+}).mapFields(writable);
+
+export interface NoticePart extends Schema.Schema.Type<typeof NoticePart> {}
+
+const MessagePart = Schema.Union([TextPart, ThinkingPart, ToolPart, ImagePart, NoticePart]);
+
+export type MessagePart = Schema.Schema.Type<typeof MessagePart>;
+
+const Sender = Schema.Struct({ id: Schema.String, name: Schema.String }).mapFields(writable);
+
+const ChatMessage = Schema.Struct({
+  id: Schema.String,
+  role: Schema.Literals(["user", "assistant", "notice"]),
+  parts: Schema.mutable(Schema.Array(MessagePart)),
+  status: Schema.Literals(["streaming", "done", "error", "aborted"]),
+  error: Schema.optionalKey(Schema.String),
+  createdAt: Schema.optionalKey(Schema.Finite),
+  model: Schema.optionalKey(Schema.String),
+  author: Schema.optionalKey(Sender),
+  agent: Schema.optionalKey(Sender),
+  slack: Schema.optionalKey(Sender),
+  spoken: Schema.optionalKey(Schema.Struct({ call: Schema.String, request: Schema.String }).mapFields(writable)),
+  notSent: Schema.optionalKey(Schema.String),
+  sent: Schema.optionalKey(Schema.Literals(["sending", "sent"])),
+  done: Schema.optionalKey(Schema.Literal(true)),
+}).mapFields(writable);
+
+export interface ChatMessage extends Schema.Schema.Type<typeof ChatMessage> {}
+
+const QueuedInput = Schema.Struct({
+  id: Schema.String,
+  mode: Schema.Literals(["steer", "followUp"]),
+  text: Schema.String,
+}).mapFields(writable);
+
+export interface QueuedInput extends Schema.Schema.Type<typeof QueuedInput> {}
+
+const ChatUsage = Schema.Struct({
+  inputTokens: Schema.Finite,
+  outputTokens: Schema.Finite,
+  cost: Schema.Finite,
+}).mapFields(writable);
+
+export interface ChatUsage extends Schema.Schema.Type<typeof ChatUsage> {}
+
+const ChatState = Schema.Struct({
+  messages: Schema.mutable(Schema.Array(ChatMessage)),
+  busy: Schema.Boolean,
+  queued: Schema.mutable(Schema.Array(QueuedInput)),
+  usage: ChatUsage,
+}).mapFields(writable);
+
+export interface ChatState extends Schema.Schema.Type<typeof ChatState> {}
+
+export const ChatEvent = Schema.Union([
+  Schema.Struct({ type: Schema.tag("snapshot"), state: ChatState }).mapFields(writable),
+  Schema.Struct({
+    type: Schema.tag("message"),
+    message: ChatMessage,
+    replaces: Schema.optionalKey(Schema.String),
+  }).mapFields(writable),
+  Schema.Struct({
+    type: Schema.tag("delta"),
+    messageId: Schema.String,
+    index: Schema.Natural,
+    text: Schema.String,
+  }).mapFields(writable),
+  Schema.Struct({
+    type: Schema.tag("part"),
+    messageId: Schema.String,
+    index: Schema.Natural,
+    part: MessagePart,
+  }).mapFields(writable),
+  Schema.Struct({
+    type: Schema.tag("tool"),
+    toolCallId: Schema.String,
+    status: Schema.optionalKey(ToolStatus),
+    output: Schema.optionalKey(
+      Schema.Union([
+        Schema.Struct({ set: Schema.String }).mapFields(writable),
+        Schema.Struct({
+          trimStart: Schema.optionalKey(Schema.Natural),
+          append: Schema.optionalKey(Schema.String),
+        }).mapFields(writable),
+      ]),
+    ),
+    details: Schema.optionalKey(Schema.MutableJson),
+  }).mapFields(writable),
+  Schema.Struct({ type: Schema.tag("busy"), busy: Schema.Boolean }).mapFields(writable),
+  Schema.Struct({ type: Schema.tag("queued"), queued: ChatState.fields.queued }).mapFields(writable),
+  Schema.Struct({ type: Schema.tag("usage"), usage: ChatUsage }).mapFields(writable),
+]);
+
+export type ChatEvent = Schema.Schema.Type<typeof ChatEvent>;
+
+const Digests = Schema.Record(Schema.String, Schema.mutableKey(Schema.String));
+
+export const AgentSocketMessage = Schema.Union([
+  Schema.Struct({
+    type: Schema.tag("agent"),
+    event: AgentEvent,
+    docs: Schema.optionalKey(Digests),
+    at: Schema.optionalKey(Schema.String),
+  }).mapFields(writable),
+  Schema.Struct({ type: Schema.tag("chat"), chat: Schema.String, event: ChatEvent }).mapFields(writable),
+  Schema.Struct({ type: Schema.tag("gone"), chat: Schema.String }).mapFields(writable),
+  Schema.Struct({ type: Schema.tag("resumed"), docs: Digests, chats: Digests }).mapFields(writable),
+]);
+
+export type AgentSocketMessage = Schema.Schema.Type<typeof AgentSocketMessage>;
+
+export const LibrarySocketMessage = Schema.Struct({ type: Schema.tag("at"), rev: Schema.Finite }).mapFields(writable);
+
+export interface LibrarySocketMessage extends Schema.Schema.Type<typeof LibrarySocketMessage> {}

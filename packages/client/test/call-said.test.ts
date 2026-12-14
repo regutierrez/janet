@@ -6,10 +6,12 @@ import { addWords, NOTHING_SAID, type Said, takePause, takePauses, turnDone } fr
 function call() {
   let said: Said = NOTHING_SAID;
   const told: CallLine[] = [];
+
   const keep = (next: { said: Said; line?: CallLine | undefined; lines?: CallLine[] }) => {
     said = next.said;
     told.push(...(next.lines ?? (next.line === undefined ? [] : [next.line])));
   };
+
   return {
     words: (who: "you" | "dood", text: string, at: number) => {
       said = addWords(said, who, text, at);

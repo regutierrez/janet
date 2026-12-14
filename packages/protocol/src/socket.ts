@@ -1,5 +1,4 @@
-import type { AgentEvent } from "./agent.ts";
-import type { ChatEvent } from "./chat.ts";
+import type { AgentSocketMessage, LibrarySocketMessage } from "./requests.ts";
 
 /**
  * What an agent is followed over: one WebSocket for everything a client follows of it, in place
@@ -21,25 +20,7 @@ export type AgentSocketRequest =
 export type DocDigests = Record<string, string>;
 
 /** What an agent says on its socket. */
-export type AgentSocketMessage =
-  /**
-   * What an agent's event stream says. `ready` comes with where every document stands, and
-   * `changed` with where the one that changed now does.
-   */
-  | { type: "agent"; event: AgentEvent; docs?: DocDigests; at?: string }
-  /** One change to a chat the socket follows. The first is always its `snapshot`. */
-  | { type: "chat"; chat: string; event: ChatEvent }
-  /** There is no such chat, or no longer. It is not followed. */
-  | { type: "gone"; chat: string }
-  /**
-   * The agent was put away and has come back, to this socket among others. `docs` is where its
-   * documents stand and `chats` where each chat this socket follows does, as `digest` has it. A
-   * client that has something else follows the chat again, or reads the document again.
-   */
-  | { type: "resumed"; docs: DocDigests; chats: Record<string, string> };
-
-/** What a workspace's library says on its socket: where it stands, each time that may be news. */
-export type LibrarySocketMessage = { type: "at"; rev: number };
+export type { AgentSocketMessage, LibrarySocketMessage };
 
 /** How many chats one socket can follow. A client shows one or two; this is to bound the rest. */
 export const MAX_FOLLOWED_CHATS = 16;

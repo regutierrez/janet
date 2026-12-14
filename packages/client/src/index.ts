@@ -1,7 +1,6 @@
 import {
   type AddComputerRequest,
   type AddConnectorRequest,
-  type AgentEvent,
   type AgentSummary,
   type AgentUsage,
   type ApprovalDecision,
@@ -21,7 +20,6 @@ import {
   type LiveView,
   type UseWhat,
   type Avatar,
-  type ChatEvent,
   type CallLine,
   type CallsState,
   type CallWorkRequest,
@@ -85,8 +83,10 @@ import {
   type WorkspaceSummary,
 } from "@do-computer/protocol";
 import {
+  AgentEvent,
   AgentList,
-  type CreateAgentRequest,
+  ChatEvent,
+  CreateAgentRequest,
   CreatedAgent,
   FeedEvent,
   InvitationPreview,
@@ -104,17 +104,18 @@ import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Option from "effect/Option";
+import * as Queue from "effect/Queue";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import type * as Struct from "effect/Struct";
 import {
   type Attention,
   attended,
   reconnectDelay,
-  REST_AFTER_MS,
   type StreamStatus,
   type Subscription,
-  whenUnattended,
+  unattended,
 } from "./attention.ts";
 import { createFollowing, type SocketConstructor, type SocketLike } from "./follow.ts";
 
@@ -139,10 +140,11 @@ interface ErrorPayload extends Schema.Schema.Type<typeof ErrorPayload> {}
 const decodePresence = Schema.decodeUnknownOption(Schema.fromJsonString(PresenceEvent));
 const decodeFeed = Schema.decodeUnknownOption(Schema.fromJsonString(FeedEvent));
 const decodeError = Schema.decodeUnknownEffect(ErrorPayload);
-const decodeCreated = Schema.decodeUnknownPromise(CreatedAgent);
-const decodeList = Schema.decodeUnknownPromise(AgentList);
-const decodeWorkspaces = Schema.decodeUnknownPromise(WorkspacesState);
-const decodeInvitation = Schema.decodeUnknownPromise(InvitationPreview);
+const encodeCreation = Schema.encodeEffect(Schema.fromJsonString(CreateAgentRequest));
+const decodeCreated = Schema.decodeUnknownEffect(CreatedAgent);
+const decodeList = Schema.decodeUnknownEffect(AgentList);
+const decodeWorkspaces = Schema.decodeUnknownEffect(WorkspacesState);
+const decodeInvitation = Schema.decodeUnknownEffect(InvitationPreview);
 
 function readJson<T>(response: HttpClientResponse.HttpClientResponse) {
   const source = Option.getOrThrow(HttpClientResponse.toWeb(response));
@@ -168,14 +170,19 @@ const rejectStatus = Effect.fn("Client.rejectStatus")(function* (response: HttpC
 
 type JsonRequestInit = RequestInit & Pick<HttpClientRequest.Options, "method">;
 
-export { type AppDisplayMode, type AppHostContext, type AppHostOptions, createAppHost } from "./app-host.ts";
+export * from "./app-host.ts";
 
 export type { Attention, StreamStatus, Subscription } from "./attention.ts";
+
 export type { SocketConstructor, SocketLike } from "./follow.ts";
+
 export * from "./call.ts";
-export { type Heard, pieces, readVoiceEvent, voiceClose, voiceReply } from "./call-events.ts";
+
+export * from "./call-events.ts";
+
 export { playCallScript } from "./call-script.ts";
-export { addWords, NOTHING_SAID, type Said, takePause, takePauses, turnDone } from "./call-said.ts";
+
+export * from "./call-said.ts";
 
 export type ClientOptions = {
   /** Origin of the deployment, or "" for same-origin requests from the web app. */
@@ -300,10 +307,6 @@ export function createClient(options: ClientOptions) {
     return { credentials: options.credentials ?? "include", ...init, headers };
   }
 
-  async function send(path: string, init: RequestInit = {}): Promise<Response> {
-    return doFetch(`${options.baseUrl}${path}`, await prepare(init));
-  }
-
   const http = HttpClient.makeWith(
     Effect.fn("Client.fetch")(function* (pending: Effect.Effect<HttpClientRequest.HttpClientRequest>) {
       const outgoing = yield* pending;
@@ -339,26 +342,73 @@ export function createClient(options: ClientOptions) {
     return yield* HttpClientResponse.matchStatus(response, { "2xx": readJson<T>, orElse: rejectStatus });
   });
 
-  async function request<T>(path: string, init: JsonRequestInit = {}): Promise<T> {
-    const signal = init.signal ?? undefined;
-    const exit = await Effect.runPromiseExit(requestJson<T>(path, init), { signal });
+  async function runRequest<T>(
+    work: Effect.Effect<
+      T,
+      ApiError | Schema.SchemaError | HttpClientError.TransportError | HttpClientError.DecodeError
+    >,
+    signal?: AbortSignal,
+  ): Promise<T> {
+    const exit = await Effect.runPromiseExit(work, { signal });
 
     if (Exit.isSuccess(exit)) return exit.value;
 
     if (signal?.aborted && Cause.hasInterruptsOnly(exit.cause)) throw signal.reason;
 
     const error = Option.getOrThrowWith(Cause.findErrorOption(exit.cause), () => Cause.squash(exit.cause));
-    throw error instanceof ApiError ? error : error.cause;
+    throw error instanceof ApiError || Schema.isSchemaError(error) ? error : error.cause;
   }
+
+  function request<T>(path: string, init: JsonRequestInit = {}): Promise<T> {
+    return runRequest(requestJson<T>(path, init), init.signal ?? undefined);
+  }
+
+  const discard = (response: HttpClientResponse.HttpClientResponse) =>
+    Effect.sync(() => {
+      const { body } = Option.getOrThrow(HttpClientResponse.toWeb(response));
+      void body?.cancel().catch(() => {});
+    });
+
+  const probe = Effect.fn("Client.probeAccess")(function* (agentId: string) {
+    const result = yield* execute(`/api/agents/${encodeURIComponent(agentId)}`, {}).pipe(Effect.option);
+
+    if (Option.isNone(result)) return Option.none<number>();
+
+    yield* discard(result.value);
+
+    return Option.some(result.value.status);
+  });
+
+  const libraryText = Effect.fn("Client.libraryText")(function* (path: string) {
+    const response = yield* execute(path, {});
+    const source = Option.getOrThrow(HttpClientResponse.toWeb(response));
+
+    if (!source.ok) {
+      yield* discard(response);
+
+      return yield* new ApiError(response.status, "The file could not be read.");
+    }
+
+    return yield* Effect.tryPromise({
+      try: () => source.text(),
+      catch: (cause) => new HttpClientError.DecodeError({ request: response.request, response, cause }),
+    });
+  });
 
   const post = <T>(path: string, body?: unknown) =>
     request<T>(path, { method: "POST", body: JSON.stringify(body ?? {}) });
 
-  const makeAgent = async (workspaceId?: string, prime?: boolean) => {
-    const body = await post<unknown>("/api/agents", { workspaceId, prime } satisfies CreateAgentRequest);
+  const create = Effect.fn("Client.createAgent")(function* (workspaceId?: string, prime?: boolean) {
+    const input: Struct.Mutable<CreateAgentRequest> = {};
 
-    return decodeCreated(body);
-  };
+    if (workspaceId !== undefined) input.workspaceId = workspaceId;
+
+    if (prime !== undefined) input.prime = prime;
+    const body = yield* encodeCreation(input);
+    const response = yield* requestJson<unknown>("/api/agents", { method: "POST", body });
+
+    return yield* decodeCreated(response);
+  });
 
   const patch = <T>(path: string, body: unknown) => request<T>(path, { method: "PATCH", body: JSON.stringify(body) });
 
@@ -370,61 +420,63 @@ export function createClient(options: ClientOptions) {
    */
   function stream<T>(
     path: string,
+    schema: Schema.Decoder<T>,
     onEvent: (event: T) => void,
     onStatus?: (status: StreamStatus) => void,
   ): Subscription {
+    const decode = Schema.decodeUnknownOption(schema);
     const { attention } = options;
     let attempt = 0;
 
     const connect = Effect.fn("Client.connectStream")(function* () {
       const signal = yield* Effect.abortSignal;
-      const ended = yield* Deferred.make<"resume" | "retry">();
-      let silence: ReturnType<typeof setTimeout>;
+      const bytes = yield* Queue.sliding<void>(1);
 
       const hear = () => {
-        clearTimeout(silence);
-        silence = setTimeout(() => Deferred.doneUnsafe(ended, Effect.succeed("retry")), STREAM_SILENCE_MS);
+        Queue.offerUnsafe(bytes, undefined);
       };
 
-      const unwatch =
-        attention &&
-        whenUnattended(attention, options.restAfterMs ?? REST_AFTER_MS, () => {
-          Deferred.doneUnsafe(ended, Effect.succeed("resume"));
-        });
-
-      yield* Effect.addFinalizer(() =>
-        Effect.sync(() => {
-          clearTimeout(silence);
-          unwatch?.();
-        }),
+      const silence = Queue.take(bytes).pipe(
+        Effect.timeoutOption(STREAM_SILENCE_MS),
+        Effect.repeat({ while: Option.isSome }),
+        Effect.as("retry" as const),
       );
-
-      hear();
 
       const listen = Effect.gen(function* () {
         const response = yield* execute(path, { headers: { accept: "text/event-stream" }, signal });
         const { status, ok, body } = Option.getOrThrow(HttpClientResponse.toWeb(response));
 
-        if (status >= 400 && status < 500) return "closed" as const;
+        if (!ok || body === null) {
+          yield* discard(response);
 
-        if (!ok || body === null) return "retry" as const;
+          return status >= 400 && status < 500 ? ("closed" as const) : ("retry" as const);
+        }
 
         attempt = 0;
         onStatus?.("open");
         hear();
 
         yield* Stream.fromAsyncIterable(
-          readSse<T>(body, hear),
+          readSse<unknown>(body, hear),
           (cause) => new HttpClientError.DecodeError({ request: response.request, response, cause }),
-        ).pipe(Stream.runForEach((event) => Effect.sync(() => onEvent(event))));
+        ).pipe(
+          Stream.runForEach((raw) =>
+            Effect.sync(() => {
+              const event = decode(raw);
+
+              if (Option.isSome(event)) onEvent(event.value);
+            }),
+          ),
+        );
 
         return "retry" as const;
       });
 
-      return yield* listen.pipe(
-        Effect.orElseSucceed(() => "retry" as const),
-        Effect.raceFirst(Deferred.await(ended)),
-      );
+      return yield* Effect.raceAllFirst([
+        listen.pipe(Effect.orElseSucceed(() => "retry" as const)),
+        silence,
+        attention ? unattended(attention, options.restAfterMs).pipe(Effect.as("resume" as const)) : Effect.never,
+      ]);
     });
 
     const reconnect = Schedule.forever.pipe(
@@ -432,14 +484,12 @@ export function createClient(options: ClientOptions) {
       Schedule.while(({ input }) => input !== "closed"),
       Schedule.addDelay(({ input }) => {
         if (input === "resume" && attention) {
-          return Effect.promise((signal) => attended(attention, signal)).pipe(Effect.as(0));
+          return attended(attention).pipe(Effect.as(0));
         }
 
-        return Effect.sync(() => {
-          onStatus?.("reconnecting");
+        onStatus?.("reconnecting");
 
-          return reconnectDelay(attempt++);
-        });
+        return reconnectDelay(attempt++);
       }),
     );
 
@@ -460,8 +510,10 @@ export function createClient(options: ClientOptions) {
     onStatus?: (status: StreamStatus) => void,
   ): Subscription => {
     let state = EMPTY_CHAT;
+
     return stream<ChatEvent>(
       `/api/agents/${encodeURIComponent(agentId)}/chats/${chatId}/events`,
+      ChatEvent,
       (event) => {
         state = reduceChat(state, event);
         onState(state);
@@ -469,19 +521,21 @@ export function createClient(options: ClientOptions) {
       onStatus,
     );
   };
+
   const agentStream = (
     agentId: string,
     onEvent: (event: AgentEvent) => void,
     onStatus?: (status: StreamStatus) => void,
-  ): Subscription => stream<AgentEvent>(`/api/agents/${encodeURIComponent(agentId)}/events`, onEvent, onStatus);
+  ): Subscription =>
+    stream<AgentEvent>(`/api/agents/${encodeURIComponent(agentId)}/events`, AgentEvent, onEvent, onStatus);
 
-  const webSocket = options.webSocket ?? (globalThis as { WebSocket?: SocketConstructor }).WebSocket;
+  const webSocket = options.webSocket ?? globalThis.WebSocket;
 
   function live<A>(
     workspaceId: string,
     decode: (frame: string) => Option.Option<A>,
     onEvent: (event: A) => void,
-    opened: (socket: SocketLike) => void,
+    opened: (socket: Pick<SocketLike, "send">) => void,
     disconnected: (code: number) => boolean,
   ) {
     if (!webSocket) throw new Error("Presence and the activity feed require WebSocket support.");
@@ -534,7 +588,7 @@ export function createClient(options: ClientOptions) {
     const reconnect = Schedule.forever.pipe(
       Schedule.setInputType<boolean>(),
       Schedule.while(({ input }) => input),
-      Schedule.addDelay(() => Effect.sync(() => reconnectDelay(attempt++))),
+      Schedule.addDelay(() => reconnectDelay(attempt++)),
     );
 
     const stop = Effect.runCallback(connect().pipe(Effect.scoped, Effect.repeat(reconnect)));
@@ -550,15 +604,7 @@ export function createClient(options: ClientOptions) {
           socket: webSocket,
           attention: options.attention,
           restAfterMs: options.restAfterMs,
-          probe: async (agentId) => {
-            try {
-              const response = await send(`/api/agents/${encodeURIComponent(agentId)}`);
-              void response.body?.cancel().catch(() => {});
-              return response.status;
-            } catch {
-              return undefined;
-            }
-          },
+          probe,
           streams: { agent: agentStream, chat: chatStream },
         });
 
@@ -584,8 +630,14 @@ export function createClient(options: ClientOptions) {
       list: () => request<{ people: WaitingPerson[]; total: number }>("/api/waitlist"),
       admit: (userId: string) => post<{ ok: true }>(`/api/waitlist/${encodeURIComponent(userId)}`),
     },
-    listAgents: async (init?: { signal?: AbortSignal }) =>
-      (await decodeList(await request<unknown>("/api/agents", init))).agents,
+    listAgents: (init: { signal?: AbortSignal } = {}) =>
+      runRequest(
+        requestJson<unknown>("/api/agents", init).pipe(
+          Effect.flatMap(decodeList),
+          Effect.map((list) => list.agents),
+        ),
+        init.signal,
+      ),
     /**
      * The order the user put each workspace's Janets in by hand, by workspace: their ids from the
      * top down. A workspace that is not in it has its Janets latest-first. It is the user's own,
@@ -612,17 +664,21 @@ export function createClient(options: ClientOptions) {
     updateSettings: (change: { defaultModel?: string | null; defaultComputer?: string | null }) =>
       patch<UserSettings>("/api/settings", change),
     /** Make an agent in a workspace: the user's own, unless a team is named. */
-    createAgent: async (workspaceId?: string) => (await makeAgent(workspaceId)).agent,
-    makeAgent,
+    createAgent: (workspaceId?: string) =>
+      runRequest(create(workspaceId).pipe(Effect.map((response) => response.agent))),
+    makeAgent: (workspaceId?: string, prime?: boolean) => runRequest(create(workspaceId, prime)),
     /** Move an agent, with everything it has, to another workspace the user is in. */
     moveAgent: (agentId: string, workspaceId: string) =>
       post<{ ok: true }>(`/api/agents/${encodeURIComponent(agentId)}/move`, { workspaceId }),
     /** The user's workspaces, and the invitations waiting for them. */
-    workspaces: () => request<unknown>("/api/workspaces").then(decodeWorkspaces),
+    workspaces: () => runRequest(requestJson<unknown>("/api/workspaces", {}).pipe(Effect.flatMap(decodeWorkspaces))),
     createWorkspace: (input: CreateWorkspaceRequest) =>
       post<{ workspace: WorkspaceSummary; invited?: InviteResult }>("/api/workspaces", input),
     /** What an invitation is to, by the token in its link or by its id. */
-    invitation: (key: string) => request<unknown>(`/api/invitations/${encodeURIComponent(key)}`).then(decodeInvitation),
+    invitation: (key: string) =>
+      runRequest(
+        requestJson<unknown>(`/api/invitations/${encodeURIComponent(key)}`, {}).pipe(Effect.flatMap(decodeInvitation)),
+      ),
     acceptInvitation: (key: string) =>
       post<{ workspaceId: string }>(`/api/invitations/${encodeURIComponent(key)}/accept`),
     declineInvitation: (invitationId: string) =>
@@ -632,6 +688,7 @@ export function createClient(options: ClientOptions) {
 
     workspace(workspaceId: string) {
       const base = `/api/workspaces/${encodeURIComponent(workspaceId)}`;
+
       return {
         update: (change: UpdateWorkspaceRequest) => patch<{ ok: true }>(base, change),
         /**
@@ -639,11 +696,11 @@ export function createClient(options: ClientOptions) {
          * up with null. `carried` is an order kept before the server kept them, which stands
          * only where there is none yet. Answers with what is kept now.
          */
-        putAgentOrder: async (ids: readonly string[] | null, options: { carried?: boolean } = {}) =>
+        putAgentOrder: async (ids: readonly string[] | null, order: { carried?: boolean } = {}) =>
           (
             await request<{ ids: string[] | null }>(`${base}/agent-order`, {
               method: ids === null ? "DELETE" : "PUT",
-              ...(ids === null ? {} : { body: JSON.stringify({ ids, ...(options.carried ? { carried: true } : {}) }) }),
+              body: ids === null ? undefined : JSON.stringify({ ids, carried: order.carried || undefined }),
             })
           ).ids,
         /** What the workspace has chosen for all its agents. */
@@ -735,7 +792,7 @@ export function createClient(options: ClientOptions) {
          */
         presence(onEvent: (event: PresenceEvent) => void): PresenceLink {
           let where = Option.none<PresenceUpdate>();
-          let active = Option.none<SocketLike>();
+          let active = Option.none<Pick<SocketLike, "send">>();
 
           const close = live(
             workspaceId,
@@ -799,8 +856,8 @@ export function createClient(options: ClientOptions) {
      * Delete an agent for good, with its memory, chats, schedules and skills. The machines of
      * its workspace that only it can use are deleted with it unless `keepComputers` is set.
      */
-    deleteAgent: (agentId: string, options: { keepComputers?: boolean } = {}) =>
-      request<{ ok: true }>(`/api/agents/${agentId}${options.keepComputers === true ? "?computers=keep" : ""}`, {
+    deleteAgent: (agentId: string, deletion: { keepComputers?: boolean } = {}) =>
+      request<{ ok: true }>(`/api/agents/${agentId}${deletion.keepComputers === true ? "?computers=keep" : ""}`, {
         method: "DELETE",
       }),
     /** Register this device for push notifications, with the token its push service issued. */
@@ -867,6 +924,7 @@ export function createClient(options: ClientOptions) {
 
     agent(agentId: string) {
       const base = `/api/agents/${encodeURIComponent(agentId)}`;
+
       return {
         state: () => request<AgentState>(base),
         update: (change: AgentPatch) => patch<AgentState>(base, change),
@@ -990,7 +1048,7 @@ export function createClient(options: ClientOptions) {
         ) =>
           post<{ ok: true }>(`${base}/secrets/${encodeURIComponent(requestId)}`, {
             values,
-            ...(sites === undefined ? {} : { sites }),
+            sites,
           }),
         /** Say no to a request for secrets. The agent is told. */
         declineSecretRequest: (requestId: string) =>
@@ -1015,7 +1073,7 @@ export function createClient(options: ClientOptions) {
         ) =>
           post<{ ok: true }>(`${base}/approvals/${requestId}`, {
             decision,
-            ...(typed === undefined ? {} : { typed }),
+            typed,
           }),
         /** What the agent has spent on models so far. */
         usage: () => request<AgentUsage>(`${base}/usage`),
@@ -1047,11 +1105,8 @@ export function createClient(options: ClientOptions) {
         libraryViewUrl: (view: string, path: string) =>
           `${options.baseUrl}/d/${agentId}/${view}/${path.split("/").map(encodeURIComponent).join("/")}`,
         /** A file's content as text, as it is now or as it was at `rev`. */
-        libraryText: async (fileId: string, rev?: number) => {
-          const response = await send(`${base}/library/${fileId}${rev === undefined ? "" : `?rev=${rev}`}`);
-          if (!response.ok) throw new ApiError(response.status, "The file could not be read.");
-          return response.text();
-        },
+        libraryText: (fileId: string, rev?: number) =>
+          runRequest(libraryText(`${base}/library/${fileId}${rev === undefined ? "" : `?rev=${rev}`}`)),
         removeLibraryFile: (fileId: string) => request<{ ok: true }>(`${base}/library/${fileId}`, { method: "DELETE" }),
         /**
          * Put a file in the library. From a chat it goes with the uploads; `dir` names another
@@ -1108,7 +1163,7 @@ export function createClient(options: ClientOptions) {
           (
             await request<{ pins: Pin[] }>(`${base}/pins/${fileId}`, {
               method: "PUT",
-              ...(title === undefined ? {} : { body: JSON.stringify({ title }) }),
+              body: title === undefined ? undefined : JSON.stringify({ title }),
             })
           ).pins,
         /** Take a pin off, by the file it is of. The file stays in the library. */
@@ -1155,4 +1210,5 @@ export function createClient(options: ClientOptions) {
 }
 
 export type Client = ReturnType<typeof createClient>;
+
 export type AgentClient = ReturnType<Client["agent"]>;

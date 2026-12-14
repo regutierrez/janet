@@ -1,9 +1,11 @@
+import type { JobStatus } from "./requests.ts";
+
 /**
  * How a command an agent left running in the background stands. `done` ended with exit code 0
  * and `failed` with another; `timed_out` was stopped at its time limit; `stopped` was stopped by
  * the agent or a person; `lost` went with its machine, which stopped or restarted under it.
  */
-export type JobStatus = "running" | "done" | "failed" | "stopped" | "timed_out" | "lost";
+export type { JobStatus };
 
 /** A background command, as the app lists it. */
 export type JobSummary = {

@@ -1,4 +1,5 @@
 import type { MessageOrigin } from "./origin.ts";
+import type { CallLine } from "./requests.ts";
 
 /**
  * A voice call with an agent. The sound goes straight between the person's device and the
@@ -9,11 +10,7 @@ import type { MessageOrigin } from "./origin.ts";
  */
 
 /** One thing said on a call. */
-export type CallLine = {
-  /** `you` is the person, `dood` the agent's voice. */
-  who: "you" | "dood";
-  text: string;
-};
+export type { CallLine };
 
 /**
  * How the device talks to the voice. `codex` is a call paid for by a ChatGPT subscription, on

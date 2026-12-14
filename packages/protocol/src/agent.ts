@@ -2,6 +2,7 @@ import type { ChatUsage } from "./chat.ts";
 import type { MessageOrigin } from "./origin.ts";
 import type {
   AgentActivity,
+  AgentEvent,
   AgentIdentity,
   AgentLatest,
   AgentSummary,
@@ -52,25 +53,7 @@ export type SubagentStatus = NonNullable<ChatSummary["status"]>;
  * first on every connection: changes are told from then on, and whatever a client fetched before
  * it may be out of date. A client that has no use for a `what` refetches all it has of the agent.
  */
-export type AgentEvent =
-  | { type: "ready" }
-  | {
-      type: "changed";
-      what:
-        | "identity"
-        | "chats"
-        | "schedules"
-        | "skills"
-        | "computers"
-        | "connectors"
-        | "approvals"
-        | "library"
-        | "memory"
-        | "secrets"
-        | "creature"
-        | "jobs"
-        | "pins";
-    };
+export type { AgentEvent };
 
 export type ModelOption = {
   /** `provider/model`. */

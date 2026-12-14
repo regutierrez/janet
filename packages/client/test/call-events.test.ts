@@ -1,9 +1,11 @@
+import type { Json } from "@do-computer/protocol";
+import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vitest";
 import { pieces, readVoiceEvent, voiceClose, voiceReply } from "../src/call-events.ts";
 
 /** Events as the two kinds of call really sent them, taken from calls placed on 2026-10-14. */
-const codex = (event: unknown) => readVoiceEvent("codex", JSON.stringify(event));
-const openai = (event: unknown) => readVoiceEvent("openai", JSON.stringify(event));
+const codex = (event: Json) => readVoiceEvent("codex", JSON.stringify(event));
+const openai = (event: Json) => readVoiceEvent("openai", JSON.stringify(event));
 
 describe("what a call on a ChatGPT sign-in says", () => {
   it("is read: ready, words as they come, whole turns, a hand-off with its request, the end", () => {
@@ -54,6 +56,7 @@ describe("what a call on a ChatGPT sign-in says", () => {
     for (const type of ["turn.created", "turn.delta", "session.usage.updated", "delegation.context.appended"]) {
       expect(codex({ type, turn: { role: "user", transcript: "x" } })).toBeNull();
     }
+
     // A hand-off to something else is not the app's to answer.
     expect(
       codex({
@@ -71,8 +74,12 @@ describe("what a call on a ChatGPT sign-in says", () => {
       type: "error",
       error: { message: "Voice session access denied.", type: "", code: "forbidden" },
     });
+
     expect(refused).toMatchObject({ type: "error" });
-    expect((refused as { message: string }).message).toContain("choose another");
+
+    if (refused?.type !== "error") throw new Error("Expected a refusal");
+
+    expect(refused.message).toContain("choose another");
     expect(codex({ type: "error", error: { message: "Out of capacity." } })).toEqual({
       type: "error",
       message: "Out of capacity.",
@@ -115,21 +122,45 @@ describe("what a call on an OpenAI key says", () => {
   });
 });
 
+const codexReply = Schema.decodeUnknownSync(
+  Schema.fromJsonString(
+    Schema.Struct({
+      type: Schema.String,
+      delegation_item_id: Schema.String,
+      channel: Schema.String,
+      content: Schema.Tuple([Schema.Struct({ type: Schema.String, text: Schema.String })]),
+    }),
+  ),
+  { onExcessProperty: "error" },
+);
+
+const openAIReply = Schema.decodeUnknownSync(
+  Schema.fromJsonString(
+    Schema.Struct({
+      type: Schema.String,
+      event_id: Schema.String,
+      delegation_id: Schema.String,
+      content: Schema.String,
+    }),
+  ),
+);
+
 describe("what the app says back", () => {
   it("answers a hand-off on a ChatGPT sign-in, in pieces that fit", () => {
     const [answer] = voiceReply("codex", "item_9", "There are 42 files.", "answer");
-    expect(JSON.parse(answer!)).toEqual({
+    expect(codexReply(answer)).toEqual({
       type: "delegation.context.append",
       delegation_item_id: "item_9",
       channel: "speakable",
       content: [{ type: "input_text", text: "There are 42 files." }],
     });
     const [progress] = voiceReply("codex", "item_9", "Running a command", "progress");
-    expect(JSON.parse(progress!).channel).toBe("commentary");
+    expect(codexReply(progress).channel).toBe("commentary");
     const long = voiceReply("codex", "item_9", "One sentence here. ".repeat(60), "answer");
     expect(long.length).toBeGreaterThan(1);
+
     for (const piece of long) {
-      const text = (JSON.parse(piece) as { content: { text: string }[] }).content[0]!.text;
+      const text = codexReply(piece).content[0].text;
       expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(480);
       // Each piece ends where a sentence does.
       expect(text.endsWith(".")).toBe(true);
@@ -139,20 +170,17 @@ describe("what the app says back", () => {
   it("answers one on an OpenAI key, once, cut short where it is too long", () => {
     const sent = voiceReply("openai", "item_3", "Friday.", "answer");
     expect(sent).toHaveLength(1);
-    expect(JSON.parse(sent[0]!)).toMatchObject({
+    expect(openAIReply(sent[0])).toMatchObject({
       type: "session.commentary.append",
       delegation_id: "item_3",
       content: "Friday.",
     });
-    expect(JSON.parse(voiceReply("openai", "item_3", "Reading", "progress")[0]!).type).toBe("session.thinking.append");
-    const long = JSON.parse(voiceReply("openai", "item_3", "x".repeat(5_000), "answer")[0]!) as {
-      content: string;
-      event_id: string;
-    };
+    expect(openAIReply(voiceReply("openai", "item_3", "Reading", "progress")[0]).type).toBe("session.thinking.append");
+    const long = openAIReply(voiceReply("openai", "item_3", "x".repeat(5_000), "answer")[0]);
     expect(long.content).toHaveLength(1_800);
     expect(long.content.endsWith("…")).toBe(true);
     // Each has an id of its own.
-    expect(long.event_id).not.toBe(JSON.parse(sent[0]!).event_id);
+    expect(long.event_id).not.toBe(openAIReply(sent[0]).event_id);
   });
 
   it("cuts by bytes, and gives up after a few pieces", () => {
@@ -160,6 +188,7 @@ describe("what the app says back", () => {
     expect(pieces("")).toEqual([]);
     const wide = pieces("é".repeat(1_000), 100);
     expect(wide).toHaveLength(4);
+
     for (const piece of wide) expect(new TextEncoder().encode(piece).length).toBeLessThanOrEqual(100);
     expect(pieces("word ".repeat(400), 50, 2)).toHaveLength(2);
   });

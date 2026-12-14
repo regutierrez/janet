@@ -24,16 +24,105 @@ function sse(events: ChatEvent[]): Response {
 }
 
 describe("client", () => {
+  it("drops invalid stream payloads but retains authors, attachments and tool details", async () => {
+    const message: ChatState["messages"][number] = {
+      id: "1",
+      role: "user",
+      status: "done",
+      author: { id: "maya", name: "Maya" },
+      parts: [
+        { type: "text", text: "Hi" },
+        { type: "image", data: "YWJj", mimeType: "image/png" },
+      ],
+    };
+
+    const snapshot: ChatState = { ...EMPTY_CHAT, messages: [message] };
+
+    const tool = {
+      type: "tool",
+      toolCallId: "t1",
+      name: "lookup",
+      args: { values: [false, null] },
+      status: "running",
+    } as const;
+
+    const updates: ChatState[] = [];
+    const done = Promise.withResolvers<void>();
+
+    const frames = [
+      { type: "snapshot", state: { messages: [null] } },
+      { type: "snapshot", state: snapshot },
+      { type: "part", index: -1, messageId: "1", part: tool },
+      { type: "part", index: 2, messageId: "1", part: tool },
+      { type: "tool", toolCallId: "t1", output: { set: "found" }, details: { nested: [1, "two"] }, status: "done" },
+      { type: "busy", busy: true },
+    ];
+
+    const api = createClient({
+      baseUrl: "",
+      fetch: async () =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              for (const frame of frames) controller.enqueue(encodeSse(frame));
+            },
+          }),
+        ),
+    });
+
+    const sub = api.agent("a").watchChat("7", (state) => {
+      updates.push(state);
+
+      if (state.busy) done.resolve();
+    });
+
+    await done.promise;
+    sub.close();
+    expect(updates).toHaveLength(4);
+    expect(updates[0]).toEqual(snapshot);
+    expect(updates.at(-1)?.messages[0]).toEqual({
+      ...message,
+      parts: [...message.parts, { ...tool, status: "done", output: "found", details: { nested: [1, "two"] } }],
+    });
+  });
+
+  it("discards a rejected library body and keeps the file-specific error", async () => {
+    const cancel = vi.fn();
+    const body = new ReadableStream<Uint8Array>({ cancel });
+    const api = createClient({ baseUrl: "", fetch: async () => new Response(body, { status: 404 }) });
+    await expect(api.agent("a").libraryText("missing")).rejects.toMatchObject({
+      status: 404,
+      message: "The file could not be read.",
+    });
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it("reads library text at the requested revision with the session headers", async () => {
+    const api = createClient({
+      baseUrl: "https://app.test",
+      headers: async () => ({ "x-session": "fake" }),
+      fetch: async (url, init) => {
+        expect(url).toBe("https://app.test/api/agents/a/library/f?rev=2");
+        expect(new Headers(init?.headers).get("x-session")).toBe("fake");
+
+        return new Response("Café 🍵");
+      },
+    });
+
+    await expect(api.agent("a").libraryText("f", 2)).resolves.toBe("Café 🍵");
+  });
+
   it("turns an error response into an ApiError with its code", async () => {
     const client = createClient({
       baseUrl: "http://app",
       fetch: async () => Response.json({ error: "Sign in first", code: "unauthenticated" }, { status: 401 }),
     });
-    const error = await client.me().catch((caught) => caught);
-    expect(error).toBeInstanceOf(ApiError);
-    expect(error).toBeInstanceOf(Error);
-    expect(error).toHaveProperty("_tag", "ApiError");
-    expect(error).toMatchObject({ status: 401, code: "unauthenticated", message: "Sign in first" });
+
+    const result = client.me();
+    await expect(result).rejects.toBeInstanceOf(ApiError);
+    await expect(result).rejects.toBeInstanceOf(Error);
+    await expect(result).rejects.toHaveProperty("_tag", "ApiError");
+    await expect(result).rejects.toMatchObject({ status: 401, code: "unauthenticated", message: "Sign in first" });
   });
 
   it.each([
@@ -191,6 +280,7 @@ describe("client", () => {
 
   it("only asks to set up Prime on explicit creation in Household", async () => {
     const bodies: unknown[] = [];
+
     const client = createClient({
       baseUrl: "http://app",
       fetch: async (input, init) => {
@@ -202,22 +292,32 @@ describe("client", () => {
         return Response.json({ agent: created }, { status: 201 });
       },
     });
+
     await client.makeAgent();
     await client.makeAgent("household");
+    await client.makeAgent("household", false);
     await client.makeAgent("household", true);
-    expect(bodies).toEqual([{}, { workspaceId: "household" }, { workspaceId: "household", prime: true }]);
+    expect(bodies).toEqual([
+      {},
+      { workspaceId: "household" },
+      { workspaceId: "household", prime: false },
+      { workspaceId: "household", prime: true },
+    ]);
   });
 
   it("sends JSON with credentials and any extra headers", async () => {
     let seen: Request | undefined;
+
     const client = createClient({
       baseUrl: "http://app",
       headers: () => ({ cookie: "session=abc" }),
       fetch: async (input, init) => {
         seen = new Request(input, init);
+
         return Response.json({ submissionId: "7" });
       },
     });
+
     await client.agent("a 1").send("3", { text: "hi", requestId: "r" });
     expect(seen?.url).toBe("http://app/api/agents/a%201/chats/3/messages");
     expect(seen?.credentials).toBe("include");
@@ -232,40 +332,52 @@ describe("client", () => {
       busy: true,
       messages: [{ id: "1", role: "user", parts: [{ type: "text", text: "hi" }], status: "done" }],
     };
+
+    const reply: ChatState["messages"][number] = {
+      id: "2",
+      role: "assistant",
+      parts: [{ type: "text", text: "hello" }],
+      status: "done",
+    };
+
     const second: ChatState = {
       ...first,
       busy: false,
-      messages: [
-        ...first.messages,
-        { id: "2", role: "assistant", parts: [{ type: "text", text: "hello" }], status: "done" },
-      ],
+      messages: [...first.messages, reply],
     };
+
     let connections = 0;
+
     const client = createClient({
       baseUrl: "",
       fetch: async () => {
         connections++;
+
         // The first connection drops after its snapshot; the second carries the rest.
         return connections === 1
           ? sse([{ type: "snapshot", state: first }])
           : sse([
               { type: "snapshot", state: first },
-              { type: "message", message: second.messages[1]! },
+              { type: "message", message: reply },
               { type: "busy", busy: false },
             ]);
       },
     });
+
     const states: ChatState[] = [];
     const statuses: string[] = [];
     const done = Promise.withResolvers<void>();
+
     const subscription = client.agent("a").watchChat(
       "1",
       (state) => {
         states.push(state);
+
         if (!state.busy) done.resolve();
       },
       (status) => statuses.push(status),
     );
+
     await done.promise;
     subscription.close();
     expect(states.at(-1)).toEqual(second);
@@ -338,27 +450,35 @@ describe("client", () => {
 
   it("asks again for a stream that has gone quiet without ending", async () => {
     vi.useFakeTimers();
+
     try {
       const state: ChatState = { ...EMPTY_CHAT, busy: true };
       const given: AbortSignal[] = [];
       const beats: ReadableStreamDefaultController<Uint8Array>[] = [];
+
       const client = createClient({
         baseUrl: "",
         fetch: async (_input, init) => {
-          given.push(init!.signal!);
+          const signal = init?.signal;
+
+          if (!signal) throw new Error("Missing stream signal");
+
+          given.push(signal);
           // Neither connection ever ends. The second is told the chat is no longer busy.
           const later = given.length > 1;
+
           return new Response(
             new ReadableStream<Uint8Array>({
               start(controller) {
                 beats.push(controller);
                 controller.enqueue(encodeSse({ type: "snapshot", state: { ...state, busy: !later } }));
-                init!.signal!.addEventListener("abort", () => controller.error(new Error("gone")));
+                signal.addEventListener("abort", () => controller.error(new Error("gone")));
               },
             }),
           );
         },
       });
+
       const states: ChatState[] = [];
       const subscription = client.agent("a").watchChat("1", (next) => states.push(next));
       await vi.advanceTimersByTimeAsync(0);
@@ -367,18 +487,23 @@ describe("client", () => {
       // One that still sends its heartbeat is kept, however long it has nothing to say.
       for (let beat = 0; beat < 6; beat++) {
         await vi.advanceTimersByTimeAsync(SSE_HEARTBEAT_MS);
-        beats[0]!.enqueue(SSE_HEARTBEAT);
+        const stream = beats[0];
+
+        if (!stream) throw new Error("Missing stream");
+
+        stream.enqueue(SSE_HEARTBEAT);
       }
+
       await vi.advanceTimersByTimeAsync(0);
       expect(given).toHaveLength(1);
 
       // Then nothing at all: it is given up, and the chat is read again from the start.
       await vi.advanceTimersByTimeAsync(3 * SSE_HEARTBEAT_MS + 1_000);
-      expect(given[0]!.aborted).toBe(true);
+      expect(given[0]?.aborted).toBe(true);
       expect(given).toHaveLength(2);
       expect(states.at(-1)?.busy).toBe(false);
       subscription.close();
-      expect(given[1]!.aborted).toBe(true);
+      expect(given[1]?.aborted).toBe(true);
     } finally {
       vi.useRealTimers();
     }
@@ -386,18 +511,26 @@ describe("client", () => {
 
   it("asks again for a stream the server never answered", async () => {
     vi.useFakeTimers();
+
     try {
       const given: AbortSignal[] = [];
+
       const client = createClient({
         baseUrl: "",
         fetch: (_input, init) => {
-          given.push(init!.signal!);
+          const signal = init?.signal;
+
+          if (!signal) throw new Error("Missing stream signal");
+
+          given.push(signal);
+
           // The first is never answered, as by a server that is stuck. The second is.
           if (given.length === 1) {
             return new Promise<Response>((_resolve, reject) => {
-              init!.signal!.addEventListener("abort", () => reject(new Error("gone")));
+              signal.addEventListener("abort", () => reject(new Error("gone")));
             });
           }
+
           return Promise.resolve(
             new Response(
               new ReadableStream<Uint8Array>({
@@ -409,14 +542,15 @@ describe("client", () => {
           );
         },
       });
+
       const states: ChatState[] = [];
       const subscription = client.agent("a").watchChat("1", (next) => states.push(next));
       await vi.advanceTimersByTimeAsync(3 * SSE_HEARTBEAT_MS - 1_000);
       expect(given).toHaveLength(1);
-      expect(given[0]!.aborted).toBe(false);
+      expect(given[0]?.aborted).toBe(false);
 
       await vi.advanceTimersByTimeAsync(2_000);
-      expect(given[0]!.aborted).toBe(true);
+      expect(given[0]?.aborted).toBe(true);
       expect(given).toHaveLength(2);
       expect(states).toHaveLength(1);
       subscription.close();
@@ -427,18 +561,25 @@ describe("client", () => {
 
   it("lets go of a stream nobody is looking at, and asks again when someone is", async () => {
     vi.useFakeTimers();
+
     try {
       const given: AbortSignal[] = [];
+
       const client = createClient({
         baseUrl: "",
         fetch: async (_input, init) => {
-          given.push(init!.signal!);
+          const signal = init?.signal;
+
+          if (!signal) throw new Error("Missing stream signal");
+
+          given.push(signal);
           const later = given.length > 1;
+
           return new Response(
             new ReadableStream<Uint8Array>({
               start(controller) {
                 controller.enqueue(encodeSse({ type: "snapshot", state: { ...EMPTY_CHAT, busy: !later } }));
-                init!.signal!.addEventListener("abort", () => controller.error(new Error("gone")));
+                signal.addEventListener("abort", () => controller.error(new Error("gone")));
               },
             }),
           );
@@ -447,24 +588,31 @@ describe("client", () => {
           here: () => looking,
           watch(changed) {
             watching.add(changed);
+
             return () => watching.delete(changed);
           },
         },
         restAfterMs: 10_000,
       });
+
       let looking = true;
       const watching = new Set<() => void>();
+
       const look = (now: boolean) => {
         looking = now;
-        for (const changed of [...watching]) changed();
+
+        for (const changed of Array.from(watching)) changed();
       };
+
       const states: ChatState[] = [];
       const statuses: string[] = [];
+
       const subscription = client.agent("a").watchChat(
         "1",
         (next) => states.push(next),
         (status) => statuses.push(status),
       );
+
       await vi.advanceTimersByTimeAsync(0);
       expect(states.at(-1)?.busy).toBe(true);
 
@@ -474,12 +622,12 @@ describe("client", () => {
       look(true);
       await vi.advanceTimersByTimeAsync(9_000);
       expect(given).toHaveLength(1);
-      expect(given[0]!.aborted).toBe(false);
+      expect(given[0]?.aborted).toBe(false);
 
       // Away for all of it: let go of, and not asked for again however long it lasts.
       look(false);
       await vi.advanceTimersByTimeAsync(10_000);
-      expect(given[0]!.aborted).toBe(true);
+      expect(given[0]?.aborted).toBe(true);
       await vi.advanceTimersByTimeAsync(3_600_000);
       expect(given).toHaveLength(1);
       // It did not fail, so it is not said to have.
@@ -506,13 +654,16 @@ describe("client", () => {
 
   it("stops instead of retrying a stream the server refuses", async () => {
     let connections = 0;
+
     const client = createClient({
       baseUrl: "",
       fetch: async () => {
         connections++;
+
         return Response.json({ error: "Chat not found" }, { status: 404 });
       },
     });
+
     const closed = Promise.withResolvers<void>();
     client.agent("a").watchChat(
       "nope",

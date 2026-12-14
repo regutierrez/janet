@@ -13,6 +13,15 @@ import {
   type StartedCall,
   toolActivity,
 } from "@do-computer/protocol";
+import * as Clock from "effect/Clock";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as FiberSet from "effect/FiberSet";
+import * as Option from "effect/Option";
+import * as Schedule from "effect/Schedule";
+import * as Schema from "effect/Schema";
+import * as Scope from "effect/Scope";
+import * as Semaphore from "effect/Semaphore";
 import { type Heard, readVoiceEvent, voiceClose, voiceReply } from "./call-events.ts";
 import { playCallScript } from "./call-script.ts";
 import { addWords, NOTHING_SAID, type Said, takePause, takePauses, turnDone } from "./call-said.ts";
@@ -123,26 +132,31 @@ export type CallerOptions = {
  * said, on a call that never says when somebody has finished.
  */
 const SENTENCE_MS = 1_600;
+
 /**
  * The same, on a call that does say: it says so a couple of seconds after the last word, so
  * this is only for a turn whose end never comes.
  */
 const TURN_MS = 8_000;
+
 /** How long a sound keeps a face moving after it stops. */
 const SOUND_MS = 350;
+
 /** How loud counts as talking, of the 0 to 1 a level is given as. */
 const TALKING = 0.035;
+
 /** How often the Janet's steps are passed on to its voice while it works, and how many. */
 const PROGRESS_MS = 4_000;
 const MAX_PROGRESS = 5;
+
 /** How long the Janet is waited for before the voice is told to say the answer will be in the chat. */
 const ANSWER_MS = 4 * 60_000;
+
 /** How long a call's record is waited for once it has ended. */
 const WRAP_UP_MS = 25_000;
 
 type Handoff = {
   id: string;
-  ask: string;
   /** The id it was sent under, by which its message in the chat is known. */
   request: string;
   sentAt: number;
@@ -171,23 +185,32 @@ type Session = {
   said: Said;
   /** When anything was last said by anyone. */
   activeAt: number;
-  quietSeconds: number;
-  timers: ReturnType<typeof setInterval>[];
-  cleanups: (() => void)[];
+  scope: Scope.Closeable;
+  run: (task: Effect.Effect<void>) => void;
+  recordings: Semaphore.Semaphore;
 };
+
+class CallFailure extends Schema.TaggedError<CallFailure>()("CallFailure", { message: Schema.String }) {}
+
+const callEnded = Schema.is(Schema.Struct({ status: Schema.Literal(404) }));
 
 /** How long a call has lasted, as a clock shows it: 0:41, 12:05. */
 export function callClock(startedAt: number | undefined, now: number): string {
   const seconds = startedAt === undefined ? 0 : Math.max(0, Math.floor((now - startedAt) / 1000));
+
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
 /** What is going on in a call, in a word or two. */
 export function callPhaseWords(call: Pick<CallView, "phase" | "muted">): string {
   if (call.phase === "starting") return "Waiting for your microphone";
+
   if (call.phase === "connecting") return "Connecting…";
+
   if (call.phase === "speaking") return "Talking";
+
   if (call.phase === "working") return "Working on it";
+
   return call.muted ? "You’re muted" : "Listening";
 }
 
@@ -217,15 +240,21 @@ export function createCaller(options: CallerOptions) {
 
   const set = (change: Partial<CallerState>) => {
     state = { ...state, ...change };
+
     for (const listener of listeners) listener();
   };
+
   const view = () => state.call;
+
   const patch = (change: Partial<CallView>) => {
     const current = view();
+
     if (current !== undefined) set({ call: { ...current, ...change } });
   };
+
   function setPhase(phase: CallPhase): void {
     const current = view();
+
     if (current === undefined || current.phase === phase) return;
     set({ call: { ...current, phase } });
   }
@@ -238,6 +267,7 @@ export function createCaller(options: CallerOptions) {
   /** What was said has changed: it is shown, and the server is owed the new lines. */
   function keep(mine: Session, said: Said, lines: readonly (CallLine | undefined)[] = []): void {
     mine.said = said;
+
     for (const line of lines) if (line !== undefined) mine.unsent.push(line);
     patch({ lines: said.lines, you: said.you, dood: said.dood });
   }
@@ -246,159 +276,187 @@ export function createCaller(options: CallerOptions) {
   function takeAll(mine: Session): void {
     for (const who of ["you", "dood"] as const) {
       const taken = takePause(mine.said, who, false);
-      keep(mine, taken.said, [taken.line]);
+      mine.said = taken.said;
+
+      if (taken.line !== undefined) mine.unsent.push(taken.line);
     }
   }
 
-  /** Tell the server what was said since it was last told. What does not get there goes the next time. */
-  async function tell(): Promise<void> {
-    const mine = session;
-    if (mine === undefined || mine.id === undefined || mine.unsent.length === 0) return;
+  const tell = Effect.fn("Calls.record")(function* (mine: Session) {
+    const { id } = mine;
+
+    if (session !== mine || id === undefined || mine.unsent.length === 0) return;
+
     const lines = mine.unsent.splice(0);
-    try {
-      await options.agent(mine.agentId).callSaid(mine.id, lines);
-    } catch (error) {
-      if (session !== mine) return;
-      mine.unsent.unshift(...lines);
-      // The server has it as over: the same person called from somewhere else, or its time is up.
-      if ((error as { status?: number }).status === 404) {
-        void end("The call was ended from somewhere else.");
-      }
-    }
-  }
+    yield* Effect.tryPromise(() => options.agent(mine.agentId).callSaid(id, lines)).pipe(
+      Effect.catch((error) =>
+        Effect.sync(() => {
+          if (session !== mine) return;
 
-  // --- What the voice says to the device.
+          mine.unsent.unshift(...lines);
+
+          if (callEnded(error.cause)) void end("The call was ended from somewhere else.");
+        }),
+      ),
+    );
+  });
 
   function heard(event: Heard): void {
     const mine = session;
     const current = view();
+
     if (mine === undefined || current === undefined) return;
     const now = Date.now();
+
     switch (event.type) {
       case "started":
         mine.activeAt = now;
         set({ call: { ...current, startedAt: current.startedAt ?? now } });
         setPhase("listening");
+
         return;
       case "words": {
         mine.activeAt = now;
+
         if (event.who === "you") mine.youAt = now;
         else mine.doodAt = now;
         keep(mine, addWords(mine.said, event.who, event.text, now));
+
         // Its mouth moves with its words where the sound itself cannot be measured.
         if (event.who === "dood" && mine.line?.levels().dood === 0) options.onVoice?.(mine.agentId);
+
         return;
       }
+
       case "line": {
         mine.activeAt = now;
         const done = turnDone(mine.said, event.who, event.text);
         keep(mine, done.said, [done.line]);
+
         return;
       }
+
       case "handOn":
-        void handOn(event.id, event.ask);
+        mine.run(handOn(mine, event.id, event.ask));
+
         return;
       case "closed":
         void end();
+
         return;
       case "error":
         void end(event.message);
+
         return;
     }
   }
 
-  /** The voice handed something on: it goes to the Janet's chat, as said out loud. */
-  async function handOn(id: string, given: string | undefined): Promise<void> {
-    const mine = session;
-    if (mine === undefined || mine.id === undefined) return;
-    // On a call that never says when somebody has finished, what the person was saying is the
-    // request, and is said by now. One that does say gives the request in words, and says that
-    // the person has finished a moment later: it is not taken twice.
+  const handOn = Effect.fn("Calls.handOn")(function* (mine: Session, id: string, given: string | undefined) {
+    const callId = mine.id;
+
+    if (session !== mine || callId === undefined) return;
+
     if (!saysTurns(mine)) {
       const taken = takePause(mine.said, "you", false);
       keep(mine, taken.said, [taken.line]);
     }
+
     const current = view();
+
     if (current === undefined) return;
+
     const ask =
       given?.trim() ||
       mine.said.you.replace(/\s+/g, " ").trim() ||
       current.lines.findLast((line) => line.who === "you")?.text ||
       "(Something was asked out loud that was not caught in words.)";
+
     set({ call: { ...current, works: [...current.works, { id, ask, done: false }] } });
-    const handoff: Handoff = {
-      id,
-      ask,
-      request: randomId(),
-      sentAt: Date.now(),
-      told: new Set(),
-      toldAt: Date.now(),
-    };
+    const now = yield* Clock.currentTimeMillis;
+    const handoff: Handoff = { id, request: randomId(), sentAt: now, told: new Set(), toldAt: now };
     mine.handoffs.push(handoff);
-    // The Janet is shown what was said before this, so the server is told first.
-    await tell();
+    yield* mine.recordings.withPermit(tell(mine));
+
     if (session !== mine) return;
-    try {
-      const from = await options.origin?.();
-      const sent = await options.agent(mine.agentId).callWork(mine.id, {
+
+    const submit = Effect.gen(function* () {
+      const from = yield* Effect.tryPromise(async () => options.origin?.());
+
+      if (session !== mine) return;
+
+      const input: CallWorkRequest = {
         text: ask,
         requestId: handoff.request,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        ...(from === undefined ? {} : { from }),
-      });
-      if (session === mine) follow(mine, sent.chatId);
-    } catch (error) {
-      answer(handoff, `That did not reach me: ${error instanceof Error ? error.message : "something went wrong"}.`);
-    }
-  }
+      };
 
-  /**
-   * The chat the call's work goes to is followed for as long as the call lasts, wherever the
-   * person goes: what the Janet sends there is what its voice says.
-   */
-  function follow(mine: Session, chatId: string): void {
-    if (mine.workChatId === chatId) return;
-    mine.workChatId = chatId;
-    mine.workChat = EMPTY_CHAT;
-    mine.cleanups.push(
-      options.follow(mine.agentId, chatId, (chat) => {
-        if (session !== mine || mine.workChatId !== chatId) return;
+      if (from !== undefined) input.from = from;
+
+      const sent = yield* Effect.tryPromise(() => options.agent(mine.agentId).callWork(callId, input));
+
+      if (session !== mine || mine.workChatId === sent.chatId) return;
+
+      mine.workChatId = sent.chatId;
+      mine.workChat = EMPTY_CHAT;
+
+      const stop = options.follow(mine.agentId, sent.chatId, (chat) => {
+        if (session !== mine || mine.workChatId !== sent.chatId) return;
+
         mine.workChat = chat;
         chatChanged(chat);
-      }),
+      });
+
+      yield* Scope.addFinalizer(mine.scope, Effect.sync(stop));
+    });
+
+    yield* submit.pipe(
+      Effect.catch(({ cause }) =>
+        Effect.sync(() => {
+          if (session === mine)
+            answer(
+              handoff,
+              "That did not reach me: " + (cause instanceof Error ? cause.message : "something went wrong") + ".",
+            );
+        }),
+      ),
     );
-  }
+  });
 
   function answer(handoff: Handoff, said: string): void {
     const mine = session;
-    if (mine === undefined || mine.dialect === undefined) return;
+
+    if (mine === undefined || mine.dialect === undefined || !mine.handoffs.includes(handoff)) return;
+
     mine.handoffs = mine.handoffs.filter((one) => one !== handoff);
     mine.line?.send(voiceReply(mine.dialect, handoff.id, said, "answer"));
     const current = view();
+
     if (current === undefined) return;
-    set({
-      call: {
-        ...current,
-        works: current.works.map((work) => (work.id === handoff.id ? { ...work, done: true } : work)),
-      },
-    });
+    const index = current.works.findIndex((work) => work.id === handoff.id);
+    const work = current.works[index];
+
+    if (!work) return;
+
+    const works = current.works.slice();
+    works[index] = { ...work, done: true };
+    patch({ works });
   }
 
   /** What the Janet is doing about something handed on is shown where the call is. */
   function showStep(id: string, step: string | undefined): void {
     const current = view();
-    const work = current?.works.find((one) => one.id === id);
-    if (current === undefined || work === undefined || work.step === step) return;
-    set({
-      call: {
-        ...current,
-        works: current.works.map((one) => {
-          if (one.id !== id) return one;
-          const { step: _was, ...rest } = one;
-          return step === undefined ? rest : { ...rest, step };
-        }),
-      },
-    });
+
+    if (!current) return;
+
+    const index = current.works.findIndex((one) => one.id === id);
+    const work = current.works[index];
+
+    if (!work || work.step === step) return;
+
+    const { step: _was, ...rest } = work;
+    const works = current.works.slice();
+    works[index] = step === undefined ? rest : { ...rest, step };
+    patch({ works });
   }
 
   /**
@@ -407,61 +465,80 @@ export function createCaller(options: CallerOptions) {
    */
   function chatChanged(chat: ChatState): void {
     const mine = session;
+
     if (mine === undefined || mine.dialect === undefined) return;
     const now = Date.now();
-    for (const handoff of [...mine.handoffs]) {
+
+    for (const handoff of mine.handoffs) {
       // Its own message in the chat, known by the id it was sent under.
       const at = chat.messages.findIndex(
         (message) => message.role === "user" && message.spoken?.request === handoff.request,
       );
+
       if (at === -1) {
         if (now - handoff.sentAt > ANSWER_MS) answer(handoff, "I could not get to that. Ask me again.");
         continue;
       }
+
       // What follows it, up to whatever a person says next. A later handoff of the call that came
       // before anything was sent joins the run that is answering this one, and what that run
       // sends is the answer to both: each is settled with the same words. One that came after a
       // send has an answer of its own, and this one was answered by what came before it.
       let sentSince = false;
+
       const next = chat.messages.findIndex((message, index) => {
         if (index <= at) return false;
+
         if (message.role === "user" && (message.spoken?.call !== mine.id || sentSince)) return true;
+
         if (isSent(message)) sentSince = true;
+
         return false;
       });
+
       const after = chat.messages.slice(at + 1, next === -1 ? undefined : next);
       // What the Janet sent. The first send is said as soon as it is whole, so that the voice is not
       // kept waiting while the Janet carries on, or hands the work to a sub-agent; at rest,
       // everything it sent is said.
       const sent = after.filter(isSent);
-      if (chat.busy && sent.length > 0) {
-        answer(handoff, wordsOf(sent[0]!));
+      const first = sent.at(0);
+
+      if (chat.busy && first) {
+        answer(handoff, wordsOf(first));
         continue;
       }
+
       if (!chat.busy) {
         const failed = after.findLast((message) => message.role === "assistant");
+
         if (sent.length > 0) answer(handoff, sent.map(wordsOf).join(" "));
         else if (failed?.status === "error") {
           answer(handoff, "Something went wrong on my side. What happened is in the chat.");
         } else if (now - handoff.sentAt > 6_000) {
           answer(handoff, "I have nothing to say on that yet. Have a look at the chat.");
         }
+
         continue;
       }
+
       if (now - handoff.sentAt > ANSWER_MS) {
         answer(handoff, "This is taking me a while. I will have it in the chat when it is done.");
         continue;
       }
+
       const steps = after.flatMap((message) =>
         message.parts.flatMap((part) =>
           part.type === "tool" && (part.status === "running" || part.status === "pending") ? [part] : [],
         ),
       );
+
       const doing = steps.at(-1);
       showStep(handoff.id, doing === undefined ? undefined : toolActivity(doing));
+
       // While it works, its voice hears what it is doing, a step now and then.
       if (handoff.told.size >= MAX_PROGRESS || now - handoff.toldAt < PROGRESS_MS) continue;
       const step = steps.findLast((part) => !handoff.told.has(part.toolCallId));
+
       if (step === undefined) continue;
       handoff.told.add(step.toolCallId);
       handoff.toldAt = now;
@@ -469,12 +546,73 @@ export function createCaller(options: CallerOptions) {
     }
   }
 
-  // --- Starting and ending.
+  const monitor = Effect.fn("Calls.monitor")(function* (mine: Session, started: StartedCall) {
+    const deadline = (yield* Clock.currentTimeMillis) + started.maxSeconds * 1000;
 
-  /** Call a Janet, in a chat of its own that the person talks in. Does nothing while a call is on. */
-  async function start(agent: { id: string; name: string | null }, chatId: string): Promise<void> {
+    const levels = Effect.gen(function* () {
+      const current = view();
+
+      if (session !== mine || current?.startedAt === undefined || !mine.line) return;
+
+      const now = yield* Clock.currentTimeMillis;
+      const { you, dood } = mine.line.levels();
+
+      if (dood > TALKING) {
+        mine.doodAt = now;
+        options.onVoice?.(mine.agentId, Math.min(1, dood * 1.6));
+      }
+
+      if (you > TALKING && !current.muted) mine.youAt = now;
+
+      const speaking = now - mine.doodAt < SOUND_MS;
+      const hearing = !current.muted && now - mine.youAt < SOUND_MS;
+      setPhase(speaking ? "speaking" : mine.handoffs.length > 0 ? "working" : hearing ? "hearing" : "listening");
+    });
+
+    const record = Effect.gen(function* () {
+      if (session !== mine) return;
+
+      const now = yield* Clock.currentTimeMillis;
+      const turns = saysTurns(mine);
+      const paused = takePauses(mine.said, now, turns ? TURN_MS : SENTENCE_MS, turns);
+
+      if (paused.lines.length > 0) keep(mine, paused.said, paused.lines);
+
+      if (mine.unsent.length > 0) mine.run(tell(mine).pipe(mine.recordings.withPermitsIfAvailable(1), Effect.asVoid));
+
+      chatChanged(mine.workChat);
+
+      if (now >= deadline) {
+        void end("The call reached its longest length.");
+
+        return;
+      }
+
+      const busy = mine.handoffs.length > 0 || now - Math.max(mine.youAt, mine.doodAt) < 5_000;
+
+      if (!busy && now - mine.activeAt > started.quietSeconds * 1000) {
+        void end("The call ended after nobody had said anything for a while.");
+      }
+    });
+
+    yield* Effect.schedule(levels, Schedule.spaced(70)).pipe(Effect.forkScoped);
+    yield* Effect.schedule(record, Schedule.spaced(800)).pipe(Effect.forkScoped);
+  });
+
+  const finish = (api: CallApi, id: string, lines: CallLine[]) =>
+    Effect.tryPromise(() => api.endCall(id, lines)).pipe(Effect.ignore);
+
+  type Contact = { id: string; name: string | null };
+
+  const startCall = Effect.fn("Calls.start")(function* (agent: Contact, chatId: string) {
     if (session !== undefined) return;
+
+    const scope = yield* Scope.make();
+
     const mine: Session = {
+      scope,
+      run: yield* FiberSet.makeRuntime<never, void, never>().pipe(Scope.provide(scope)),
+      recordings: yield* Semaphore.make(1),
       agentId: agent.id,
       chatId,
       workChatId: undefined,
@@ -487,15 +625,14 @@ export function createCaller(options: CallerOptions) {
       youAt: 0,
       doodAt: 0,
       said: NOTHING_SAID,
-      activeAt: Date.now(),
-      quietSeconds: 120,
-      timers: [],
-      cleanups: [],
+      activeAt: yield* Clock.currentTimeMillis,
     };
+
     session = mine;
+    cancelExpiry();
     set({
-      problem: undefined,
       wrapUp: undefined,
+      problem: undefined,
       call: {
         agentId: agent.id,
         agentName: agent.name ?? "Your Janet",
@@ -510,123 +647,144 @@ export function createCaller(options: CallerOptions) {
       },
     });
     const api = options.agent(agent.id);
-    const fail = (text: string) => {
-      if (session !== mine) return;
-      void end(text);
+
+    const run = Effect.runPromiseWith(yield* Effect.context());
+
+    const place = async (sdp: string) => {
+      if (session !== mine) throw new Error("The call has ended.");
+
+      setPhase("connecting");
+      const started = await api.startCall({ chatId, sdp });
+
+      if (session !== mine) {
+        await run(finish(api, started.id, []));
+        throw new Error("The call has ended.");
+      }
+
+      mine.id = started.id;
+
+      return started;
     };
-    try {
-      const { dialect } = await api.calls();
+
+    const open = Effect.gen(function* () {
+      const { dialect } = yield* Effect.tryPromise(() => api.calls());
+
       if (session !== mine) return;
-      // Known before the call is placed: the voice starts talking the moment it is.
+
       mine.dialect = dialect;
       let started: StartedCall;
+
       if (dialect === "scripted") {
-        started = await api.startCall({ chatId, sdp: "" });
-        if (session !== mine) return void api.endCall(started.id).catch(() => {});
-        mine.line = playCallScript(started.script ?? [], heard);
+        started = yield* Effect.tryPromise(() => place(""));
+
+        if (session !== mine) return;
+
+        mine.line = playCallScript(started.script ?? [], (event) => {
+          if (session === mine) heard(event);
+        });
       } else {
-        const opened = await options
-          .openLine(
-            (offer) => {
-              setPhase("connecting");
-              return api.startCall({ chatId, sdp: offer });
-            },
+        const opened = yield* Effect.tryPromise(() =>
+          options.openLine(
+            place,
             (data) => {
               if (session !== mine || mine.dialect === undefined) return;
+
               const event = readVoiceEvent(mine.dialect, data);
+
               if (event !== null) heard(event);
             },
-            () => fail("The call was cut off."),
-          )
-          .catch((error: unknown) => {
-            // Before the call was placed, what failed was the microphone.
-            throw mine.id === undefined && view()?.phase === "starting"
-              ? new Error(options.microphoneProblem(error))
-              : error;
-          });
-        started = opened.call;
+            () => {
+              if (session === mine) void end("The call was cut off.");
+            },
+          ),
+        ).pipe(
+          Effect.mapError((error) => {
+            if (session !== mine || view()?.phase !== "starting") return error;
+
+            return new CallFailure({ message: options.microphoneProblem(error.cause) });
+          }),
+        );
+
         if (session !== mine) {
           opened.line.close();
-          return void api.endCall(started.id).catch(() => {});
+
+          return;
         }
+
+        started = opened.call;
         mine.line = opened.line;
       }
+
       mine.id = started.id;
       mine.dialect = started.dialect;
-      mine.quietSeconds = started.quietSeconds;
       setPhase(view()?.startedAt === undefined ? "connecting" : "listening");
 
-      const deadline = Date.now() + started.maxSeconds * 1000;
-      mine.timers.push(
-        // Who is talking, by the sound of it, and the creature's mouth with its voice.
-        setInterval(() => {
-          const current = view();
-          if (session !== mine || current === undefined || current.startedAt === undefined) return;
-          const now = Date.now();
-          const { you, dood } = mine.line?.levels() ?? { you: 0, dood: 0 };
-          if (dood > TALKING) {
-            mine.doodAt = now;
-            options.onVoice?.(mine.agentId, Math.min(1, dood * 1.6));
-          }
-          if (you > TALKING && !current.muted) mine.youAt = now;
-          const speaking = now - mine.doodAt < SOUND_MS;
-          const hearing = !current.muted && now - mine.youAt < SOUND_MS;
-          setPhase(speaking ? "speaking" : mine.handoffs.length > 0 ? "working" : hearing ? "hearing" : "listening");
-        }, 70),
-        setInterval(() => {
-          const current = view();
-          if (session !== mine || current === undefined) return;
-          const now = Date.now();
-          // A sentence that was left hanging is taken as said.
-          const turns = saysTurns(mine);
-          const paused = takePauses(mine.said, now, turns ? TURN_MS : SENTENCE_MS, turns);
-          if (paused.lines.length > 0) keep(mine, paused.said, paused.lines);
-          if (mine.unsent.length > 0) void tell();
-          // What the Janet was handed is looked at again, for one that never answers.
-          chatChanged(mine.workChat);
-          if (now >= deadline) return void end("The call reached its longest length.");
-          const busy = mine.handoffs.length > 0 || now - Math.max(mine.youAt, mine.doodAt) < 5_000;
-          if (!busy && now - mine.activeAt > mine.quietSeconds * 1000) {
-            void end("The call ended after nobody had said anything for a while.");
-          }
-        }, 800),
-      );
-    } catch (error) {
-      fail(error instanceof Error ? error.message : "The call could not be started.");
-    }
+      if (session === mine) yield* monitor(mine, started).pipe(Scope.provide(scope));
+    });
+
+    yield* open.pipe(
+      Effect.catch((error) => {
+        if (session !== mine) return Effect.void;
+
+        const reason = Schema.is(CallFailure)(error) ? error : error.cause;
+
+        return endCall(reason instanceof Error ? reason.message : "The call could not be started.");
+      }),
+    );
+  });
+
+  let stopWaiting = Option.none<() => void>();
+
+  function cancelExpiry(): void {
+    if (Option.isSome(stopWaiting)) stopWaiting.value();
+
+    stopWaiting = Option.none();
   }
 
-  /** Hang up. `problem` is why, where the call ended by itself. */
-  async function end(problem?: string): Promise<void> {
+  const endCall = Effect.fn("Calls.end")(function* (problem?: string) {
     const mine = session;
+
     if (mine === undefined) return;
-    takeAll(mine);
+
     session = undefined;
-    for (const timer of mine.timers) clearInterval(timer);
-    for (const cleanup of mine.cleanups) cleanup();
-    mine.line?.send([voiceClose()]);
-    // The voice is given a moment to hear that, and then the line is let go of.
-    const line = mine.line;
-    setTimeout(() => line?.close(), 300);
-    const wrapUp = mine.id === undefined ? undefined : { agentId: mine.agentId, chatId: mine.chatId, callId: mine.id };
-    set({
-      call: undefined,
-      ...(problem === undefined ? {} : { problem: { agentId: mine.agentId, text: problem } }),
-      ...(wrapUp === undefined ? {} : { wrapUp }),
-    });
-    if (mine.id === undefined) return;
-    setTimeout(() => {
-      if (state.wrapUp === wrapUp) set({ wrapUp: undefined });
-    }, WRAP_UP_MS);
-    try {
-      await options.agent(mine.agentId).endCall(mine.id, mine.unsent);
-    } catch {
-      // The server ends it by itself at its time, with what it was told.
+    takeAll(mine);
+
+    const { line, id, agentId, chatId } = mine;
+
+    if (line) {
+      if (mine.dialect === "scripted") line.close();
+      else {
+        yield* Effect.try(() => line.send([voiceClose()])).pipe(Effect.ignore);
+        yield* Effect.sync(() => line.close()).pipe(Effect.delay(300), Effect.forkDetach({ startImmediately: true }));
+      }
     }
+
+    const wrapUp = id === undefined ? undefined : { agentId, chatId, callId: id };
+
+    if (wrapUp) {
+      const expire = Effect.sync(() => {
+        if (state.wrapUp !== wrapUp) return;
+
+        stopWaiting = Option.none();
+        set({ wrapUp: undefined });
+      }).pipe(Effect.delay(WRAP_UP_MS));
+
+      const timer = yield* Effect.forkDetach(expire, { startImmediately: true });
+      stopWaiting = Option.some(() => timer.interruptUnsafe());
+    }
+
+    set({ call: undefined, problem: problem === undefined ? undefined : { agentId, text: problem }, wrapUp });
+    yield* Scope.close(mine.scope, Exit.void);
+
+    if (id !== undefined) yield* finish(options.agent(agentId), id, mine.unsent);
+  });
+
+  function end(problem?: string): Promise<void> {
+    return Effect.runPromise(endCall(problem));
   }
 
   return {
-    start,
+    start: (agent: Contact, chatId: string) => Effect.runPromise(startCall(agent, chatId)),
     end,
     /** Stop the person being heard, or let them be heard again. The Janet's voice goes on. */
     setMuted(muted: boolean): void {
@@ -641,8 +799,11 @@ export function createCaller(options: CallerOptions) {
      */
     leaving(): { agentId: string; callId: string; lines: CallLine[] } | undefined {
       const mine = session;
+
       if (mine === undefined || mine.id === undefined) return undefined;
       takeAll(mine);
+      patch({ lines: mine.said.lines, you: mine.said.you, dood: mine.said.dood });
+
       return { agentId: mine.agentId, callId: mine.id, lines: mine.unsent };
     },
     /** The problem was read and put away. */
@@ -651,12 +812,15 @@ export function createCaller(options: CallerOptions) {
     },
     /** The call's record is in its chat: nothing need stand in for it. */
     clearWrapUp(): void {
+      cancelExpiry();
+
       if (state.wrapUp !== undefined) set({ wrapUp: undefined });
     },
     getState: (): CallerState => state,
     /** Called whenever anything about calls changes. Gives back how to stop. */
     subscribe(listener: () => void): () => void {
       listeners.add(listener);
+
       return () => listeners.delete(listener);
     },
   };
