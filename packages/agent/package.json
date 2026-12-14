@@ -21,6 +21,7 @@
     "@earendil-works/pi-durable": "catalog:",
     "@earendil-works/pi-mcp": "1.7.0",
     "croner": "^11.0.1",
+    "effect": "catalog:",
     "typebox": "^1.4.7"
   },
   "devDependencies": {

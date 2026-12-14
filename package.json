@@ -16,13 +16,29 @@
     "check": "pnpm -r run check",
     "test": "pnpm -r run test",
     "test:e2e": "pnpm --filter @do-computer/web test:e2e",
-    "format": "prettier --write .",
+    "format": "oxfmt --threads=2 --write .",
     "mobile": "pnpm --filter @do-computer/mobile start",
-    "desktop": "pnpm --filter @do-computer/desktop start"
+    "desktop": "pnpm --filter @do-computer/desktop start",
+    "lint": "GOMAXPROCS=2 oxlint --threads=2",
+    "lint:dead": "knip",
+    "check:css-tokens": "node scripts/check-css-tokens.ts",
+    "check:test-kinds": "node scripts/check-test-kinds.ts",
+    "lint:tools": "tsc --noEmit -p tools/oxlint/tsconfig.json",
+    "test:lint": "node --test --test-concurrency=2 \"tools/oxlint/**/*.test.ts\"",
+    "lint:effect": "policy=$(cat tools/oxlint/effect.json) || exit 1; status=0; for project in apps/*/tsconfig.json apps/web/tsconfig.cloudflare.json packages/*/tsconfig.json tools/oxlint/tsconfig.json; do effect-tsgo diagnostics --strict --project \"$project\" --lspconfig \"$policy\" || status=1; done; exit $status",
+    "format:check": "oxfmt --threads=2 --check .",
+    "check:fast": "pnpm format:check && pnpm lint && pnpm check && pnpm lint:tools && pnpm lint:effect && pnpm lint:dead && pnpm check:test-kinds && pnpm check:css-tokens",
+    "check:strict": "pnpm check:fast && pnpm test:lint && pnpm test"
   },
   "devDependencies": {
+    "@effect/tsgo": "0.74.1",
+    "@oxlint/plugins": "1.87.0",
+    "@types/node": "catalog:",
     "@typescript/native": "catalog:",
-    "prettier": "^3.10.1",
+    "knip": "6.41.0",
+    "oxfmt": "0.72.0",
+    "oxlint": "1.87.0",
+    "oxlint-tsgolint": "7.0.2003",
     "typescript": "catalog:"
   }
 }

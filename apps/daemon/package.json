@@ -18,6 +18,7 @@
   "dependencies": {
     "@do-computer/computers": "workspace:*",
     "@do-computer/protocol": "workspace:*",
+    "effect": "catalog:",
     "ws": "^8.23.0"
   },
   "devDependencies": {

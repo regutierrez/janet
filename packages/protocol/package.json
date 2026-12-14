@@ -11,6 +11,9 @@
     "check": "tsc --noEmit",
     "test": "vitest run"
   },
+  "dependencies": {
+    "effect": "catalog:"
+  },
   "devDependencies": {
     "@typescript/native": "catalog:",
     "typescript": "catalog:",
