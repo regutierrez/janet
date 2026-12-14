@@ -1,6 +1,8 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { CALLER_HEADER, readCaller } from "@do-computer/agent";
+import { HOUSEHOLD_HEADER, personalWorkspaceId } from "@do-computer/protocol";
 import { openNodeAppDatabase } from "@do-computer/runtime/node";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readConfig } from "./platform.ts";
@@ -29,6 +31,8 @@ vi.mock("#platform", () => ({
 }));
 world.opened = openNodeAppDatabase(join(mkdtempSync(join(tmpdir(), "dc-tickets-")), "app.sqlite"));
 
+const { getPlatform } = await import("#platform");
+const { admitToAgent, agentSocket } = await import("./agent-socket.ts");
 const { getAuth, socketUser } = await import("./auth.ts");
 const { MOST_TICKETS, SOCKET_TICKET_SECONDS } = await import("./socket-tickets.ts");
 
@@ -92,6 +96,41 @@ describe("socket tickets", () => {
     // Nor is the session's token: only which session it is.
     expect(rows).not.toContain(ada.bearer.split(".")[0]);
     expect(await tickets(ada.bearer)).toHaveLength(1);
+  });
+
+  it("admits only current workspace members and replaces caller and Household headers", async () => {
+    const ada = await person();
+    const { db } = getPlatform();
+    await db.run(
+      "INSERT INTO dc_agents (id,owner_id,workspace_id,created_at) VALUES ('follow',?,'household',1)",
+      ada.id,
+    );
+    await db.run("INSERT INTO dc_members VALUES ('household',?,'member',1)", ada.id);
+    const [ticket] = await tickets(ada.bearer);
+    const headers = { [CALLER_HEADER]: "wrong", [HOUSEHOLD_HEADER]: "0", origin: CLIENT };
+    const shared = await admitToAgent(socket("?ticket=" + ticket, headers), "follow");
+
+    if (shared === undefined) throw new Error("Missing Household admission");
+    expect(shared.workspaceId).toBe("household");
+    expect(readCaller(shared.request)).toEqual({ id: ada.id, name: "Ada" });
+    expect(shared.request.headers.get(HOUSEHOLD_HEADER)).toBe("1");
+    expect(await admitToAgent(socket("?ticket=" + ticket, headers), "follow")).toBeUndefined();
+    await db.run("DELETE FROM dc_members WHERE user_id = ?", ada.id);
+    const fromApp = () => socket("", { cookie: ada.cookie, origin: ORIGIN, [HOUSEHOLD_HEADER]: "1" });
+    expect(await admitToAgent(fromApp(), "follow")).toBeUndefined();
+    await db.run("UPDATE dc_agents SET workspace_id = ? WHERE id = 'follow'", personalWorkspaceId(ada.id));
+    const own = await admitToAgent(fromApp(), "follow");
+    expect(own?.workspaceId).toBe(personalWorkspaceId(ada.id));
+    expect(own?.request.headers.has(HOUSEHOLD_HEADER)).toBe(false);
+  });
+
+  it("recognizes only a single agent id for agent and library sockets", () => {
+    expect(agentSocket("/api/agents/a%20b/socket")).toEqual({ agentId: "a b", library: false });
+    expect(agentSocket("/api/agents/a1/library/socket")).toEqual({ agentId: "a1", library: true });
+
+    for (const path of ["a%2Fb/socket", "%/socket", "/socket", "a/library/socket/extra"]) {
+      expect(agentSocket("/api/agents/" + path)).toBeUndefined();
+    }
   });
 
   it("open one socket each, as whoever asked for them", async () => {

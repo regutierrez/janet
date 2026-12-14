@@ -18,8 +18,12 @@ const world = vi.hoisted(() => ({
   failInit: false,
   onModels: async (): Promise<void> => {},
   onTeam: async (): Promise<void> => {},
+  onDestroy: async (): Promise<void> => {},
   invalidInit: false,
   rejectName: false,
+  refuseDelete: false,
+  library: Array.of<{ id: string; request: Request }>(),
+  cancelled: false,
   household: null as string | null,
 }));
 
@@ -39,6 +43,8 @@ vi.mock("#platform", () => ({
           world.household = request.headers.get("x-janet-household");
 
           if (request.method === "PATCH" && path === "/" && world.rejectName) throw new Error("offline");
+
+          if (path === "/destroy" && world.refuseDelete) return new Response("Try again", { status: 502 });
           if (path === "/init" && world.failInit) return new Response(null, { status: 502 });
 
           world.calls.push(`${request.method} ${agentId} ${path}`);
@@ -65,6 +71,26 @@ vi.mock("#platform", () => ({
         },
       }),
     },
+    libraries: {
+      get: (id: string) => ({
+        fetch: async (request: Request) => {
+          world.library.push({ id, request });
+
+          if (new URL(request.url).pathname.endsWith("/missing")) {
+            return new Response(
+              new ReadableStream({
+                cancel() {
+                  world.cancelled = true;
+                },
+              }),
+              { status: 404 },
+            );
+          }
+
+          return new Response("sample", { status: 206 });
+        },
+      }),
+    },
     presence: { get: () => ({ fetch: async () => Response.json({ ok: true }) }) },
     // No workspace here is signed in to a model provider.
     modelAccess: {
@@ -86,6 +112,7 @@ vi.mock("#platform", () => ({
               destroy: async () => {
                 if (world.failDestroy) throw new Error("the provider is down");
                 world.destroyed.push(key);
+                await world.onDestroy();
               },
             }
           : undefined,
@@ -94,8 +121,11 @@ vi.mock("#platform", () => ({
 }));
 
 const { addableKinds, addMachineFor, removeMachineFor } = await import("./computers.ts");
+const { deleteAgent } = await import("./agent-delete.ts");
 const { moveAgent } = await import("./agent-move.ts");
-const { createAgent, createAgentBeside, proxyToAgent, MAX_AGENTS_PER_WORKSPACE } = await import("./agents.ts");
+
+const { createAgent, createAgentBeside, proxyToAgent, viewLibraryFile, MAX_AGENTS_PER_WORKSPACE } =
+  await import("./agents.ts");
 const { patchWorkspace, patchWorkspaceOptions, postInvitations, postWorkspace } = await import("./workspaces.ts");
 
 const { computerDirectory } = await import("./computer-directory.ts");
@@ -120,14 +150,19 @@ beforeEach(async () => {
   world.db = openNodeAppDatabase(join(mkdtempSync(join(tmpdir(), "dc-requests-")), "app.sqlite")).app;
   world.calls.length = 0;
   world.bodies.length = 0;
+  world.library.length = 0;
+  world.cancelled = false;
   world.destroyed.length = 0;
   world.onModels = async () => {};
 
   world.onTeam = async () => {};
 
+  world.onDestroy = async () => {};
+
   world.failInit = false;
   world.invalidInit = false;
   world.rejectName = false;
+  world.refuseDelete = false;
   world.failDestroy = false;
   await migrateAppDatabase(db());
   // The accounts table is the sign-in library's, which these tests do without.
@@ -386,6 +421,157 @@ describe("Janet Prime", () => {
     expect((await create("sawyer")).status).toBe(502);
     world.failInit = false;
     expect((await create("jon")).status).toBe(201);
+  });
+
+  const upload = (during: () => Promise<void>) => {
+    const body = new ReadableStream<Uint8Array>(
+      {
+        async pull(controller) {
+          await during();
+          controller.enqueue(new TextEncoder().encode('{"model":"echo"}'));
+          controller.close();
+        },
+      },
+      { highWaterMark: 0 },
+    );
+
+    const init = { method: "PATCH", body, duplex: "half" } as const;
+
+    return new Request("http://app/", init);
+  };
+
+  it("checks Prime permissions again after reading a request body", async () => {
+    await agent("janet-prime", "sawyer", "household");
+    const request = upload(() => db().run("UPDATE dc_members SET role = 'member' WHERE user_id = 'jon'"));
+    expect((await proxyToAgent(request, user("jon"), "janet-prime", "")).status).toBe(403);
+    expect(world.calls).toEqual([]);
+  });
+
+  it("does not forward a request after the caller loses access during upload", async () => {
+    await agent("shared", "sawyer", "household");
+    const request = upload(() => db().run("DELETE FROM dc_members WHERE user_id = 'maya'"));
+    expect((await proxyToAgent(request, user("maya"), "shared", "")).status).toBe(404);
+    expect(world.calls).toEqual([]);
+  });
+
+  it("does not carry a private request into Household even when the sender belongs to both", async () => {
+    const request = upload(() => db().run("UPDATE dc_agents SET workspace_id = 'household' WHERE id = 'a1'"));
+    expect((await proxyToAgent(request, user("sawyer"), "a1", "")).status).toBe(409);
+    expect(world.calls).toEqual([]);
+  });
+
+  it("rejects hidden routes and oversized requests before reading any bytes", async () => {
+    let reads = 0;
+
+    const request = upload(async () => {
+      reads++;
+    });
+
+    expect((await proxyToAgent(request, user("sawyer"), "a1", "team")).status).toBe(404);
+    request.headers.set("content-length", "1048577");
+    expect((await proxyToAgent(request, user("sawyer"), "a1", "")).status).toBe(413);
+    expect(reads).toBe(0);
+    expect(world.calls).toEqual([]);
+  });
+
+  it("distinguishes malformed approvals from disallowed persistent rules", async () => {
+    await agent("janet-prime", "sawyer", "household");
+
+    const decide = (body: string) =>
+      proxyToAgent(new Request("http://app/", { method: "POST", body }), user("maya"), "janet-prime", "approvals/1");
+
+    expect((await decide("{")).status).toBe(400);
+    expect((await decide("null")).status).toBe(403);
+    expect((await decide('{"decision":"always"}')).status).toBe(403);
+    expect((await decide('{"decision":"deny"}')).status).toBe(200);
+    expect(world.calls).toEqual(["POST janet-prime /approvals/1"]);
+  });
+
+  it("keeps media ranges in the current library and releases an unused error response", async () => {
+    await agent("shared", "sawyer", "household");
+
+    const view = (name: string) =>
+      viewLibraryFile(
+        new Request("http://app/d/shared/" + name, { headers: { range: "bytes=1-6", cookie: "ignored" } }),
+        "shared",
+      );
+
+    expect((await view("bad%?page")).status).toBe(404);
+    expect(world.library).toEqual([]);
+    const answer = await view("sample");
+    expect(answer.status).toBe(206);
+    expect(await answer.text()).toBe("sample");
+    expect(world.library[0]?.id).toBe("household");
+    expect(world.library[0]?.request.headers.get("range")).toBe("bytes=1-6");
+    expect(world.library[0]?.request.headers.has("cookie")).toBe(false);
+    const missing = await view("missing?page");
+    expect(missing.status).toBe(404);
+    expect(await missing.text()).toBe("Not found");
+    expect(world.library[1]?.request.headers.has("range")).toBe(false);
+    expect(world.cancelled).toBe(true);
+  });
+
+  it("checks the actual size and handles interruptions even without a declared length", async () => {
+    const large = new Request("http://app/", { method: "PATCH", body: new Uint8Array(1024 * 1024 + 1) });
+    expect((await proxyToAgent(large, user("sawyer"), "a1", "")).status).toBe(413);
+
+    const cut = upload(async () => {
+      throw new Error("connection closed");
+    });
+
+    expect((await proxyToAgent(cut, user("sawyer"), "a1", "")).status).toBe(400);
+    expect(world.calls).toEqual([]);
+  });
+
+  const giveMachine = async () => {
+    await agent("shared", "sawyer", "household");
+    await db().run(
+      "INSERT INTO dc_computers (id,owner_id,workspace_id,name,platform,hostname,read_only,created_at,kind,machine_key,access) VALUES ('box','sawyer','household','Box','linux','',0,1,'daytona','box','chosen')",
+    );
+    await db().run("INSERT INTO dc_computer_grants VALUES ('box','shared','sawyer',1)");
+  };
+
+  it("stops before destroying a moved Janet when its previous machine finishes shutting down", async () => {
+    await giveMachine();
+    world.onDestroy = () => db().run("UPDATE dc_agents SET workspace_id = ? WHERE id = 'shared'", WORKSPACE);
+    expect((await deleteAgent(user("sawyer"), "shared")).status).toBe(409);
+    expect(world.destroyed).toEqual(["box"]);
+    expect(await machines()).toEqual([]);
+    expect(world.calls).not.toContain("POST shared /destroy");
+    expect(await db().get("SELECT workspace_id FROM dc_agents WHERE id = 'shared'")).toEqual({
+      workspace_id: WORKSPACE,
+    });
+  });
+
+  it("stops before destroying a shared Janet when shutdown outlasts administrator access", async () => {
+    await giveMachine();
+    world.onDestroy = () => db().run("UPDATE dc_members SET role = 'member' WHERE user_id = 'jon'");
+    expect((await deleteAgent(user("jon"), "shared")).status).toBe(403);
+    expect(world.calls).not.toContain("POST shared /destroy");
+    expect(await db().get("SELECT id FROM dc_agents WHERE id = 'shared'")).toEqual({ id: "shared" });
+  });
+
+  it("keeps the agent and retained computer connected if the actor refuses destruction", async () => {
+    await giveMachine();
+    world.refuseDelete = true;
+    const response = await deleteAgent(user("sawyer"), "shared", true);
+    expect(response.status).toBe(502);
+    expect(await response.text()).toBe("Try again");
+    expect(await db().get("SELECT id FROM dc_agents WHERE id = 'shared'")).toEqual({ id: "shared" });
+    expect(await db().all("SELECT agent_id FROM dc_computer_grants")).toEqual([{ agent_id: "shared" }]);
+  });
+
+  it("keeps a failed shutdown retryable and preserves a computer on request", async () => {
+    await giveMachine();
+    world.failDestroy = true;
+    expect((await deleteAgent(user("sawyer"), "shared")).status).toBe(502);
+    expect(await machines()).toHaveLength(1);
+    expect(world.calls).not.toContain("POST shared /destroy");
+    expect((await deleteAgent(user("sawyer"), "shared", true)).status).toBe(200);
+    expect(await machines()).toHaveLength(1);
+    expect(world.destroyed).toEqual([]);
+    expect(await db().all("SELECT agent_id FROM dc_computer_grants")).toEqual([]);
+    expect(await db().all("SELECT id FROM dc_agents WHERE id = 'shared'")).toEqual([]);
   });
 
   it("uses the actual workspace, never a caller-supplied household header", async () => {

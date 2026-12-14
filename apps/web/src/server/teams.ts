@@ -159,7 +159,7 @@ export const storedAgent = Effect.fn("Workspaces.storedAgent")(function* (agentI
   });
 });
 
-const accessFor = Effect.fn("Workspaces.agentAccess")(function* (userId: string, agentId: string) {
+export const accessFor = Effect.fn("Workspaces.agentAccess")(function* (userId: string, agentId: string) {
   const found = yield* storedAgent(agentId);
 
   if (Option.isNone(found)) return Option.none<AgentAccess>();
@@ -167,6 +167,24 @@ const accessFor = Effect.fn("Workspaces.agentAccess")(function* (userId: string,
   const membership = yield* workspaceRole(userId, agent.workspaceId);
 
   return Option.map(membership, (role) => ({ ...agent, role }));
+});
+
+export const requireAgent = Effect.fn("Workspaces.requireAgent")(function* (userId: string, agentId: string) {
+  const access = yield* accessFor(userId, agentId);
+
+  if (Option.isNone(access)) return yield* new Refusal({ status: 404, message: "Janet not found" });
+
+  return access.value;
+});
+
+export const recheckAgent = Effect.fn("Workspaces.recheckAgent")(function* (userId: string, previous: AgentAccess) {
+  const access = yield* requireAgent(userId, previous.id);
+
+  if (access.workspaceId !== previous.workspaceId) {
+    return yield* new Refusal({ status: 409, message: "This Janet has moved. Try again." });
+  }
+
+  return access;
 });
 
 export function agentAccess(db: AppDatabase, userId: string, agentId: string) {
@@ -291,13 +309,11 @@ export const checkMove = Effect.fn("Workspaces.checkMove")(function* (
   agentId: string,
   requested: Option.Option<string>,
 ) {
-  const found = yield* accessFor(userId, agentId);
-
-  if (Option.isNone(found)) return yield* new Refusal({ status: 404, message: "Janet not found" });
+  const access = yield* requireAgent(userId, agentId);
 
   if (Option.isNone(requested)) return yield* invalid("Say which workspace to move it to.");
 
-  if (!mayRemoveAgent(found.value)) return yield* moveDenied();
+  if (!mayRemoveAgent(access)) return yield* moveDenied();
 
   const target = requested.value;
 
@@ -305,7 +321,7 @@ export const checkMove = Effect.fn("Workspaces.checkMove")(function* (
     return yield* new Refusal({ status: 404, message: "Team not found" });
   }
 
-  const source = found.value.workspaceId;
+  const source = access.workspaceId;
 
   if (source !== target) {
     const db = yield* WorkspaceDatabase;

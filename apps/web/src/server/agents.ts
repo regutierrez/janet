@@ -42,6 +42,8 @@ import {
   mayConfigureAgent,
   PRIME_ADMIN_REQUIRED,
   Refusal,
+  recheckAgent,
+  requireAgent,
   requireCreator,
   reserveAgent,
   storedAgent,
@@ -384,75 +386,94 @@ export const createAgentBeside: CreateBeside = (agentId, input) =>
     Effect.runPromise,
   );
 
+const readDecision = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
+const temporaryDecision = Schema.is(Schema.Struct({ decision: Schema.Literals(["once", "deny"]) }));
+
 /** A member can chat with Prime and answer a prompt once, but cannot change its settings. */
-function memberAction(method: string, route: string[], body: ArrayBuffer): boolean {
+const memberAction = Effect.fn("Agents.memberAction")(function* (
+  method: string,
+  route: readonly string[],
+  body: ArrayBuffer,
+) {
   if (route[0] === "library") return true;
   if (method !== "POST") return false;
+
   if (route[0] === "chats") {
     return (
       (route.length === 2 && route[1] === "main") ||
       (route.length === 3 && ["messages", "abort", "reset"].includes(route[2] ?? ""))
     );
   }
-  if (route[0] === "approvals" && route.length === 2) {
-    const input: unknown = JSON.parse(new TextDecoder().decode(body));
-    return (
-      typeof input === "object" &&
-      input !== null &&
-      "decision" in input &&
-      (input.decision === "once" || input.decision === "deny")
-    );
-  }
-  return false;
-}
 
-/** Forward a request to one of the user's agents. `path` is what follows the agent id. */
-export async function proxyToAgent(
+  if (route[0] !== "approvals" || route.length !== 2) return false;
+
+  const action = yield* readDecision(new TextDecoder().decode(body)).pipe(
+    Effect.mapError(() => new Refusal({ status: 400, message: "Invalid JSON." })),
+  );
+
+  return temporaryDecision(action);
+});
+
+const tooLarge = () => new Refusal({ status: 413, message: "That is too large to send." });
+
+const readUpload = Effect.fn("Agents.readUpload")(function* (request: Request, route: readonly string[]) {
+  const limit =
+    route[0] === "library"
+      ? MAX_UPLOAD_BYTES
+      : route[0] === "chats" && route[2] === "messages" && route.length === 3
+        ? MAX_MESSAGE_BYTES
+        : MAX_BODY_BYTES;
+
+  if (declaredTooLarge(request.headers, limit)) return yield* tooLarge();
+  const declared = Number(request.headers.get("content-length") ?? "");
+
+  const bytes = yield* Effect.tryPromise({
+    try: () => readLimited(request.body, limit, declared),
+    catch: (cause) =>
+      cause instanceof BodyTooLarge
+        ? tooLarge()
+        : new Refusal({ status: 400, message: "The request was cut off before it was complete." }),
+  });
+
+  return bytes.buffer;
+});
+
+const forward = Effect.fn("Agents.forward")(function* (
   request: Request,
   user: SessionUser,
   agentId: string,
   path: string,
-): Promise<Response> {
-  const access = await agentFor(user, agentId);
-  if (access === undefined) return fail(404, "Janet not found");
+) {
+  const initial = yield* requireAgent(user.id, agentId);
   // The route as the actor will read it, which is after the address has been parsed: `..`, an
   // encoded dot, a backslash or a doubled slash each change what comes first, and judging the
   // path as it was sent would let any of them past.
   const route = new URL(`http://agent/${path}`).pathname.split("/").filter(Boolean);
+
   // Routes the actor keeps for the gateway itself.
-  if (route[0] !== undefined && INTERNAL.includes(route[0])) return fail(404, "Not found");
+  if (route[0] !== undefined && INTERNAL.includes(route[0]))
+    return yield* new Refusal({ status: 404, message: "Not found" });
+
   const url = new URL(request.url);
-  let body: ArrayBuffer | undefined;
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    // Every user's requests share this process's memory, so a body is read only up to a limit.
-    const limit =
-      route[0] === "library"
-        ? MAX_UPLOAD_BYTES
-        : route[0] === "chats" && route[2] === "messages" && route.length === 3
-          ? MAX_MESSAGE_BYTES
-          : MAX_BODY_BYTES;
-    if (declaredTooLarge(request.headers, limit)) return fail(413, "That is too large to send.");
-    try {
-      // The length the browser gave is passed on so that an upload is held in memory once.
-      // What is read is a buffer of its own, so it is handed on as it is and not copied.
-      const declared = Number(request.headers.get("content-length") ?? "");
-      body = (await readLimited(request.body, limit, declared)).buffer;
-    } catch (error) {
-      if (error instanceof BodyTooLarge) return fail(413, "That is too large to send.");
-      // The client went away mid-upload. Nobody is left to answer; this only keeps it quiet.
-      return fail(400, "The request was cut off before it was complete.");
-    }
+
+  const upload =
+    request.method === "GET" || request.method === "HEAD"
+      ? Option.none<ArrayBuffer>()
+      : Option.some(yield* readUpload(request, route));
+
+  const access = Option.isSome(upload) ? yield* recheckAgent(user.id, initial) : initial;
+
+  if (
+    Option.isSome(upload) &&
+    !mayConfigureAgent(access) &&
+    !(yield* memberAction(request.method, route, upload.value))
+  ) {
+    return yield* new Refusal({ status: 403, message: PRIME_ADMIN_REQUIRED });
   }
-  if (body !== undefined && !mayConfigureAgent(access)) {
-    try {
-      if (!memberAction(request.method, route, body)) return fail(403, PRIME_ADMIN_REQUIRED);
-    } catch (error) {
-      if (error instanceof SyntaxError) return fail(400, "Invalid JSON.");
-      throw error;
-    }
-  }
-  // Its creature is its own and its workspace's wardrobe's, which is kept here.
-  if (route[0] === "creature") return creatureRoute(access, route, request.method, body);
+
+  const body = Option.getOrUndefined(upload);
+
+  if (route[0] === "creature") return yield* Effect.promise(() => creatureRoute(access, route, request.method, body));
   // Built from nothing, so that who is asking is only ever what this gateway says.
   const headers: Record<string, string> = {
     ...agentHeaders(access.workspaceId),
@@ -470,67 +491,92 @@ export async function proxyToAgent(
   // The library is its workspace's, which answers for itself. It is told which agent the
   // request came through: a file's chat is that agent's.
   if (route[0] === "library") {
-    return getPlatform()
-      .libraries.get(access.workspaceId)
-      .fetch(
-        // The path as it was parsed, which is as the library will read it.
-        new Request(`http://library/${route.join("/")}${url.search}`, {
-          method: request.method,
-          headers: { ...headers, [LIBRARY_AGENT_HEADER]: agentId },
-          body,
-          signal: request.signal,
-        }),
-      );
+    const library = getPlatform().libraries.get(access.workspaceId);
+
+    const forwarded = new Request(`http://library/${route.join("/")}${url.search}`, {
+      method: request.method,
+      headers: { ...headers, [LIBRARY_AGENT_HEADER]: agentId },
+      body,
+      signal: request.signal,
+    });
+
+    return yield* Effect.promise(() => library.fetch(forwarded));
   }
-  return callAgent(agentId, `/${path}${url.search}`, {
-    method: request.method,
-    headers,
-    body,
-    signal: request.signal,
-  });
+
+  return yield* Effect.promise(() =>
+    callAgent(agentId, `/${path}${url.search}`, {
+      method: request.method,
+      headers,
+      body,
+      signal: request.signal,
+    }),
+  );
+});
+
+export function proxyToAgent(request: Request, user: SessionUser, agentId: string, path: string): Promise<Response> {
+  return forward(request, user, agentId, path).pipe(
+    Effect.provideService(WorkspaceDatabase, getPlatform().db),
+    Effect.catch(({ status, message }) => Effect.succeed(fail(status, message))),
+    Effect.runPromise,
+  );
 }
+
+const libraryView = Effect.fn("Agents.libraryView")(function* (request: Request, agentId: string) {
+  const missing = () => new Response("Not found", { status: 404 });
+  const known = yield* storedAgent(agentId);
+
+  if (Option.isNone(known)) return missing();
+  const { pathname, searchParams } = new URL(request.url);
+  const rest = pathname.slice(`/d/${encodeURIComponent(agentId)}/`.length);
+  const asPage = searchParams.has(LIBRARY_PAGE_PARAM);
+
+  const name = asPage
+    ? Option.liftThrowable(decodeURIComponent)(rest.split("/").findLast(Boolean) ?? "")
+    : Option.none<string>();
+
+  if (asPage && Option.isNone(name)) return missing();
+  const headers: Record<string, string> = {};
+
+  for (const key of asPage ? [] : ["if-none-match", "sec-fetch-dest", "range", "if-range"]) {
+    const value = request.headers.get(key);
+
+    if (value !== null) headers[key] = value;
+  }
+
+  const library = getPlatform().libraries.get(known.value.workspaceId);
+  const view = new Request(`http://library/view/${rest}`, { headers, signal: request.signal });
+  const response = yield* Effect.promise(() => library.fetch(view));
+
+  if (response.status === 404) {
+    const body = response.body;
+
+    if (body !== null) yield* Effect.tryPromise(() => body.cancel()).pipe(Effect.ignore);
+
+    return missing();
+  }
+
+  if (Option.isNone(name)) return response;
+  const page = new Request(request.url, { headers: { "sec-fetch-dest": "document" } });
+
+  return yield* Effect.promise(() =>
+    shownAs(page, response, {
+      title: name.value,
+      name: name.value,
+      own: encodeURIComponent(name.value),
+    }),
+  );
+});
 
 /**
  * Serve a library file as a page, to whoever holds an address for it. There is no session here:
  * a page is shown in a frame that is kept apart from the app, and so apart from its cookies, and
  * the address itself carries the permission, which the library checks.
  */
-export async function viewLibraryFile(request: Request, agentId: string): Promise<Response> {
-  const missing = () => new Response("Not found", { status: 404 });
-  // The library is the one of the agent's workspace. An agent the record does not have has none.
-  const known = await getPlatform().db.get<{ owner_id: string; workspace_id: string | null }>(
-    "SELECT owner_id, workspace_id FROM dc_agents WHERE id = ?",
-    agentId,
+export function viewLibraryFile(request: Request, agentId: string): Promise<Response> {
+  return libraryView(request, agentId).pipe(
+    Effect.provideService(WorkspaceDatabase, getPlatform().db),
+    Effect.runPromise,
   );
-  if (known === undefined) return missing();
-  const { pathname, searchParams } = new URL(request.url);
-  const rest = pathname.slice(`/d/${encodeURIComponent(agentId)}/`.length);
-  // Asked for as a page whatever it is: the file is had whole, and a page is made of it here.
-  const asPage = searchParams.has(LIBRARY_PAGE_PARAM);
-  const headers: Record<string, string> = {};
-  // `range` and `if-range` are how a player asks for a part of a film or a sound.
-  for (const name of asPage ? [] : ["if-none-match", "sec-fetch-dest", "range", "if-range"]) {
-    const value = request.headers.get(name);
-    if (value !== null) headers[name] = value;
-  }
-  const response = await getPlatform()
-    .libraries.get(known.workspace_id ?? personalWorkspaceId(known.owner_id))
-    .fetch(new Request(`http://library/view/${rest}`, { headers, signal: request.signal }));
-  // The library answers in JSON, for the app. This is read by a browser.
-  if (response.status === 404) return missing();
-  if (!asPage) return response;
-  let name = "";
-  try {
-    name = decodeURIComponent(rest.split("/").filter(Boolean).at(-1) ?? "");
-  } catch {
-    return missing();
-  }
-  // Whoever asks is taken to be going there, which is what asking for the page says.
-  return shownAs(new Request(request.url, { headers: { "sec-fetch-dest": "document" } }), response, {
-    title: name,
-    name,
-    own: encodeURIComponent(name),
-  });
 }
 
 export { getAuth };
