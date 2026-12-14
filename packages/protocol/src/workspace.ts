@@ -1,10 +1,13 @@
 import type { AgentSummary } from "./agent.ts";
 import type {
+  CreateWorkspaceRequest,
   FeedEvent,
   InvitationPreview,
+  InviteRequest,
   Person,
   Presence,
   PresenceEvent,
+  UpdateWorkspaceRequest,
   WorkspaceKind,
   WorkspaceMember,
   WorkspaceRole,
@@ -13,11 +16,14 @@ import type {
 } from "./requests.ts";
 
 export type {
+  CreateWorkspaceRequest,
   FeedEvent,
   InvitationPreview,
+  InviteRequest,
   Person,
   Presence,
   PresenceEvent,
+  UpdateWorkspaceRequest,
   WorkspaceKind,
   WorkspaceMember,
   WorkspaceRole,
@@ -90,28 +96,11 @@ export type SentInvitation = Invitation & {
   emailed: boolean;
 };
 
-export type InviteRequest = {
-  /** Email addresses and GitHub usernames. A username may start with `@`. */
-  who: string[];
-  role?: Exclude<WorkspaceRole, "owner">;
-  note?: string;
-};
-
 export type InviteResult = {
   invitations: SentInvitation[];
   /** The entries that could not be invited, each with why. */
   problems: { who: string; error: string }[];
 };
-
-export type CreateWorkspaceRequest = {
-  name: string;
-  color?: string;
-  /** Agents of the user's own to move into the new team. */
-  agentIds?: string[];
-  invite?: InviteRequest;
-};
-
-export type UpdateWorkspaceRequest = { name?: string; color?: string };
 
 /** What a workspace has chosen for all its agents. */
 export type WorkspaceOptions = {

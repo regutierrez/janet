@@ -1,19 +1,14 @@
-import { WorkspaceRole } from "@do-computer/protocol/requests";
+import { AgentSummary, WorkspaceRole } from "@do-computer/protocol/requests";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import { letInByInvitation } from "./waitlist.ts";
 import { getPlatform } from "#platform";
-import {
-  type AgentSummary,
-  type CreateWorkspaceRequest,
-  type InvitationPreview,
-  type InviteRequest,
-  type InviteResult,
-  type WorkspacesState,
-} from "@do-computer/protocol";
+import type { InvitationPreview, WorkspacesState } from "@do-computer/protocol";
 import { moveAgent } from "./agent-move.ts";
-import { callAgent, fail, json, reauthorize, tellAgentItsTeam } from "./agents.ts";
+import { callAgent, fail, json, MAX_AGENTS_PER_WORKSPACE, reauthorize, tellAgentItsTeam } from "./agents.ts";
 import type { SessionUser } from "./auth.ts";
 import { removeComputersOfMember, removeComputersOfWorkspace } from "./computers.ts";
 import { sendEmail } from "./email.ts";
@@ -21,43 +16,58 @@ import { findGithubUser } from "./github.ts";
 import { removeModelAccessOf, removeModelSignInsOf } from "./model-access.ts";
 import { announce, dismiss } from "./presence.ts";
 import {
-  acceptInvitation,
-  createWorkspace,
-  declineInvitation,
-  deleteWorkspace,
+  changeWorkspace,
+  decline,
+  dropWorkspace,
   ensureHousehold,
-  invitationsFor,
-  invite,
+  getOptions,
+  invitationFor,
+  inviteMembers,
   type InviteDeps,
-  listInvitations,
-  listWorkspaces,
-  previewInvitation,
+  listTeams,
+  pendingInvitations,
+  readCreation,
+  readInvite,
+  readSettings,
+  readUpdate,
+  redeem,
   Refusal,
   removeMember,
-  renewInvitation,
+  renew,
+  sendInvitations,
+  setOptions,
   setRole,
-  updateWorkspace,
-  updateWorkspaceOptions,
-  withdrawInvitation,
+  startWorkspace,
+  waitingFor,
+  withdraw,
   WorkspaceDatabase,
-  workspaceOptions,
 } from "./teams.ts";
 import { withSavedLogins } from "./passwords-directory.ts";
 
-/** Answer with what `work` resolves to, or with the refusal it threw. */
-async function answer(work: () => Promise<unknown>, status = 200): Promise<Response> {
-  try {
-    return json((await work()) ?? { ok: true }, status);
-  } catch (error) {
-    if (Schema.is(Refusal)(error)) return fail(error.status, error.message);
-    throw error;
-  }
+function answer<A>(work: Effect.Effect<A, Refusal, WorkspaceDatabase | SecureRandom.SecureRandom>, status = 200) {
+  return work.pipe(
+    Effect.provideService(WorkspaceDatabase, getPlatform().db),
+    Effect.provide(SecureRandom.layerWebCrypto),
+    Effect.match({
+      onFailure: (error) => fail(error.status, error.message),
+      onSuccess: (value) => json(value ?? { ok: true }, status),
+    }),
+    Effect.runPromise,
+  );
 }
 
-const read = async <T>(request: Request): Promise<T> => ((await request.json().catch(() => ({}))) ?? {}) as T;
+function read(request: Request) {
+  return Effect.tryPromise<unknown, Refusal>({
+    try: () => request.json(),
+    catch: () => new Refusal({ status: 400, message: "Invalid workspace request." }),
+  });
+}
+
+const notify = (workspaceId: string) => Effect.promise(() => announce(workspaceId));
 
 function inviteDeps(request: Request): InviteDeps {
   const { config } = getPlatform();
+
   return {
     origin: config.baseUrl ?? new URL(request.url).origin,
     github: (login) => findGithubUser(config, login),
@@ -65,33 +75,41 @@ function inviteDeps(request: Request): InviteDeps {
   };
 }
 
-/** Who the agents of a team are, for someone deciding whether to join it. */
-async function withAgents(preview: InvitationPreview): Promise<InvitationPreview> {
-  const rows = await getPlatform().db.all<{ id: string }>(
-    "SELECT id FROM dc_agents WHERE workspace_id = ? ORDER BY created_at",
-    preview.workspace.id,
+const readAgent = Schema.decodeUnknownEffect(Schema.Struct({ agent: AgentSummary }));
+
+const invitedAgent = Effect.fn("Workspaces.invitedAgent")(function* (id: string) {
+  const response = yield* Effect.tryPromise(() => callAgent(id, "/"));
+
+  if (!response.ok) return [];
+  const { agent } = yield* Effect.tryPromise(() => response.json()).pipe(Effect.flatMap(readAgent));
+
+  return [{ id: agent.id, name: agent.name, avatar: agent.avatar, hatched: agent.hatched }];
+});
+
+const withAgents = Effect.fn("Workspaces.withAgents")(function* (preview: InvitationPreview) {
+  const db = yield* WorkspaceDatabase;
+
+  const rows = yield* Effect.promise(() =>
+    db.all<{ id: string }>("SELECT id FROM dc_agents WHERE workspace_id = ? ORDER BY created_at", preview.workspace.id),
   );
-  const agents = await Promise.all(
-    rows.map(async (row) => {
-      const response = await callAgent(row.id, "/").catch(() => undefined);
-      if (response === undefined || !response.ok) return undefined;
-      const { agent } = (await response.json()) as { agent: AgentSummary };
-      return { id: agent.id, name: agent.name, avatar: agent.avatar, hatched: agent.hatched };
-    }),
-  );
-  return { ...preview, agents: agents.filter((agent) => agent !== undefined) };
-}
+
+  const agents = yield* Effect.forEach(rows, ({ id }) => invitedAgent(id).pipe(Effect.orElseSucceed(() => [])), {
+    concurrency: "unbounded",
+  });
+
+  return Struct.assign(preview, { agents: agents.flat() }) satisfies InvitationPreview;
+});
 
 const workspaceState = Effect.fn("Workspaces.state")(function* (user: SessionUser) {
   const db = yield* WorkspaceDatabase;
   const { config } = getPlatform();
 
   if (config.ownerKey === undefined) yield* ensureHousehold();
-  const invitations = yield* Effect.promise(() => invitationsFor(db, user));
-  const entries = yield* Effect.promise(() => listWorkspaces(db, user));
+  const invitations = yield* waitingFor(user);
+  const entries = yield* listTeams(user);
   const workspaces = yield* Effect.promise(() => withSavedLogins(db, config, entries));
 
-  const previews = yield* Effect.forEach(invitations, (invitation) => Effect.promise(() => withAgents(invitation)), {
+  const previews = yield* Effect.forEach(invitations, withAgents, {
     concurrency: "unbounded",
   });
 
@@ -99,93 +117,100 @@ const workspaceState = Effect.fn("Workspaces.state")(function* (user: SessionUse
 });
 
 export function getWorkspaces(user: SessionUser): Promise<Response> {
-  return workspaceState(user).pipe(
-    Effect.provideService(WorkspaceDatabase, getPlatform().db),
-    Effect.map((state) => json(state)),
-    Effect.runPromise,
+  return answer(workspaceState(user));
+}
+
+const create = Effect.fn("Workspaces.createWithAgents")(function* (user: SessionUser, request: Request) {
+  const input = yield* read(request).pipe(Effect.flatMap(readCreation));
+  const { id, invitation } = yield* startWorkspace(user, input);
+
+  for (const agentId of input.agentIds?.slice(0, MAX_AGENTS_PER_WORKSPACE) ?? []) {
+    yield* Effect.promise(() => moveAgent(user, agentId, id));
+  }
+
+  const invited = yield* invitation.pipe(
+    Option.filter(({ entries }) => entries.length > 0),
+    Option.map((prepared) => sendInvitations(user, id, prepared, inviteDeps(request))),
+    Effect.transposeOption,
   );
+
+  const entries = yield* listTeams(user);
+  const workspace = entries.find((entry) => entry.id === id);
+
+  if (workspace === undefined) return yield* new Refusal({ status: 404, message: "Team not found" });
+
+  return { workspace, invited: Option.getOrUndefined(invited) };
+});
+
+export function postWorkspace(user: SessionUser, request: Request): Promise<Response> {
+  return answer(create(user, request), 201);
 }
 
-/** Start a team, optionally bringing agents of the user's own and asking people to join. */
-export async function postWorkspace(user: SessionUser, request: Request): Promise<Response> {
-  const input = await read<CreateWorkspaceRequest>(request);
-  return answer(async () => {
-    const { db } = getPlatform();
-    const id = await createWorkspace(db, user, input);
-    for (const agentId of Array.isArray(input.agentIds) ? input.agentIds.slice(0, 20) : []) {
-      if (typeof agentId === "string") await moveAgent(user, agentId, id);
-    }
-    let invited: InviteResult | undefined;
-    if (input.invite !== undefined && Array.isArray(input.invite.who) && input.invite.who.length > 0) {
-      invited = await invite(db, user, id, input.invite, inviteDeps(request));
-    }
-    const workspace = (await listWorkspaces(db, user)).find((entry) => entry.id === id);
-    return { workspace, invited };
-  }, 201);
-}
-
-export async function patchWorkspace(user: SessionUser, request: Request, workspaceId: string): Promise<Response> {
-  const input = await read<{ name?: unknown; color?: unknown }>(request);
-  return answer(async () => {
-    const { db } = getPlatform();
-    const { name } = await updateWorkspace(db, user, workspaceId, input);
-    if (input.name !== undefined) {
-      // Its agents know the team by name.
-      const agents = await db.all<{ id: string }>("SELECT id FROM dc_agents WHERE workspace_id = ?", workspaceId);
-      for (const agent of agents) await tellAgentItsTeam(agent.id, workspaceId, name).catch(() => undefined);
-    }
-    await announce(workspaceId);
-  });
-}
-
-export function getWorkspaceOptions(user: SessionUser, workspaceId: string): Promise<Response> {
-  return answer(() => workspaceOptions(getPlatform().db, user, workspaceId));
-}
-
-/**
- * Change what a workspace has chosen for all its agents. Nothing is sent to them: an agent asks
- * each time it is about to act on a choice.
- */
-export async function patchWorkspaceOptions(
+const update = Effect.fn("Workspaces.updateAndNotify")(function* (
   user: SessionUser,
   request: Request,
   workspaceId: string,
-): Promise<Response> {
-  const input = await read<{ showBrowser?: unknown }>(request);
-  return answer(async () => {
-    await updateWorkspaceOptions(getPlatform().db, user, workspaceId, input);
-    await announce(workspaceId);
-  });
+) {
+  const change = yield* changeWorkspace(user, workspaceId, read(request).pipe(Effect.flatMap(readUpdate)));
+
+  if (change.renamed) {
+    const db = yield* WorkspaceDatabase;
+
+    const agents = yield* Effect.promise(() =>
+      db.all<{ id: string }>("SELECT id FROM dc_agents WHERE workspace_id = ?", workspaceId),
+    );
+
+    for (const agent of agents) {
+      yield* Effect.tryPromise(() => tellAgentItsTeam(agent.id, workspaceId, change.name)).pipe(Effect.ignore);
+    }
+  }
+
+  yield* notify(workspaceId);
+});
+
+export function patchWorkspace(user: SessionUser, request: Request, workspaceId: string): Promise<Response> {
+  return answer(update(user, request, workspaceId));
 }
 
+export function getWorkspaceOptions(user: SessionUser, workspaceId: string): Promise<Response> {
+  return answer(getOptions(user, workspaceId));
+}
+
+export function patchWorkspaceOptions(user: SessionUser, request: Request, workspaceId: string): Promise<Response> {
+  return answer(
+    setOptions(user, workspaceId, read(request).pipe(Effect.flatMap(readSettings))).pipe(
+      Effect.andThen(notify(workspaceId)),
+    ),
+  );
+}
+
+const remove = Effect.fn("Workspaces.remove")(function* (user: SessionUser, workspaceId: string) {
+  yield* dropWorkspace(user, workspaceId);
+  yield* Effect.promise(() => removeComputersOfWorkspace(workspaceId));
+  const library = getPlatform().libraries.get(workspaceId);
+
+  yield* Effect.tryPromise(() => library.fetch(new Request("http://library/destroy", { method: "POST" }))).pipe(
+    Effect.ignore,
+  );
+  yield* Effect.promise(() => removeModelAccessOf(workspaceId));
+  yield* notify(workspaceId);
+});
+
 export function removeWorkspace(user: SessionUser, workspaceId: string): Promise<Response> {
-  return answer(async () => {
-    await deleteWorkspace(getPlatform().db, user, workspaceId);
-    await removeComputersOfWorkspace(workspaceId);
-    // Its library goes with it: there is nobody left whose it is.
-    await getPlatform()
-      .libraries.get(workspaceId)
-      .fetch(new Request("http://library/destroy", { method: "POST" }))
-      .catch(() => {});
-    // So does what it was signed in to model providers with.
-    await removeModelAccessOf(workspaceId);
-    await announce(workspaceId);
-  });
+  return answer(remove(user, workspaceId));
 }
 
 export function getInvitations(user: SessionUser, workspaceId: string): Promise<Response> {
-  return answer(async () => ({
-    invitations: await listInvitations(getPlatform().db, user, workspaceId),
-  }));
+  return answer(pendingInvitations(user, workspaceId).pipe(Effect.map((invitations) => ({ invitations }))));
 }
 
-export async function postInvitations(user: SessionUser, request: Request, workspaceId: string): Promise<Response> {
-  const input = await read<InviteRequest>(request);
-  return answer(async () => {
-    const result = await invite(getPlatform().db, user, workspaceId, input, inviteDeps(request));
-    await announce(workspaceId);
-    return result;
-  }, 201);
+export function postInvitations(user: SessionUser, request: Request, workspaceId: string): Promise<Response> {
+  const input = read(request).pipe(Effect.flatMap(readInvite));
+
+  return answer(
+    inviteMembers(user, workspaceId, input, inviteDeps(request)).pipe(Effect.tap(notify(workspaceId))),
+    201,
+  );
 }
 
 export function renewInvite(
@@ -194,41 +219,29 @@ export function renewInvite(
   workspaceId: string,
   invitationId: string,
 ): Promise<Response> {
-  return answer(() => renewInvitation(getPlatform().db, user, workspaceId, invitationId, inviteDeps(request)));
+  return answer(renew(user, workspaceId, invitationId, inviteDeps(request)));
 }
 
 export function withdrawInvite(user: SessionUser, workspaceId: string, invitationId: string): Promise<Response> {
-  return answer(async () => {
-    await withdrawInvitation(getPlatform().db, user, workspaceId, invitationId);
-    await announce(workspaceId);
-  });
+  return answer(withdraw(user, workspaceId, invitationId).pipe(Effect.andThen(notify(workspaceId))));
 }
 
-function membershipResponse(work: Effect.Effect<void, Refusal, WorkspaceDatabase>) {
-  return work.pipe(
-    Effect.provideService(WorkspaceDatabase, getPlatform().db),
-    Effect.match({ onFailure: (error) => fail(error.status, error.message), onSuccess: () => json({ ok: true }) }),
-    Effect.runPromise,
-  );
-}
+const readRoleChange = Schema.decodeUnknownEffect(Schema.Struct({ role: WorkspaceRole }));
 
-const readRoleChange = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Struct({ role: WorkspaceRole })));
-
-export async function patchMember(
+export function patchMember(
   user: SessionUser,
   request: Request,
   workspaceId: string,
   userId: string,
 ): Promise<Response> {
-  const input = readRoleChange(await request.text());
-
-  return membershipResponse(
-    setRole(
-      user,
-      workspaceId,
-      userId,
-      Option.map(input, (change) => change.role),
-    ).pipe(Effect.andThen(() => Effect.promise(() => announce(workspaceId)))),
+  return answer(
+    read(request).pipe(
+      Effect.flatMap(readRoleChange),
+      Effect.map((change) => change.role),
+      Effect.option,
+      Effect.flatMap((role) => setRole(user, workspaceId, userId, role)),
+      Effect.andThen(notify(workspaceId)),
+    ),
   );
 }
 
@@ -262,31 +275,39 @@ const revokeAccess = Effect.fn("Workspaces.revokeAccess")(function* (workspaceId
 });
 
 export function deleteMember(user: SessionUser, workspaceId: string, userId: string): Promise<Response> {
-  return membershipResponse(
+  return answer(
     removeMember(user, workspaceId, userId).pipe(
       Effect.andThen(() => resetSubscriptions(workspaceId).pipe(Effect.ensuring(revokeAccess(workspaceId, userId)))),
     ),
   );
 }
 
-/** What an invitation is to. Whoever holds its link may look, signed in or not. */
-export async function getInvitation(user: SessionUser | undefined, key: string): Promise<Response> {
-  const preview = await previewInvitation(getPlatform().db, key, user);
-  if (preview === undefined) {
-    return fail(404, "That invitation is no longer good. Ask for a new one.");
+const invitationPreview = Effect.fn("Workspaces.invitationPreview")(function* (
+  user: SessionUser | undefined,
+  key: string,
+) {
+  const preview = yield* invitationFor(key, Option.fromUndefinedOr(user));
+
+  if (Option.isNone(preview)) {
+    return yield* new Refusal({ status: 404, message: "That invitation is no longer good. Ask for a new one." });
   }
-  return json(await withAgents(preview));
+
+  return yield* withAgents(preview.value);
+});
+
+export function getInvitation(user: SessionUser | undefined, key: string): Promise<Response> {
+  return answer(invitationPreview(user, key));
 }
 
 export function acceptInvite(user: SessionUser, key: string): Promise<Response> {
-  return answer(async () => {
-    const joined = await acceptInvitation(getPlatform().db, user, key);
-    await letInByInvitation(user.id);
-    await announce(joined.workspaceId);
-    return joined;
-  });
+  return answer(
+    redeem(user, key).pipe(
+      Effect.tap(() => Effect.promise(() => letInByInvitation(user.id))),
+      Effect.tap(({ workspaceId }) => notify(workspaceId)),
+    ),
+  );
 }
 
 export function declineInvite(user: SessionUser, invitationId: string): Promise<Response> {
-  return answer(() => declineInvitation(getPlatform().db, user, invitationId));
+  return answer(decline(user, invitationId));
 }

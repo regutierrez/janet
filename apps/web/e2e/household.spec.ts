@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import type { Page } from "@playwright/test";
-import { CreatedAgent, WorkspacesState } from "@do-computer/protocol/requests";
+import { AgentList, CreatedAgent, WorkspacesState } from "@do-computer/protocol/requests";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -65,6 +65,17 @@ test("Household is invitation-only, and a member can use but not configure Prime
     { kind: "personal" },
     { id: "household", name: "Household", role: "owner" },
   ]);
+
+  const rejected = await page.request.post("/api/workspaces", {
+    data: { name: "Not created", agentIds: [privateId], invite: { who: [maya.email], role: "owner" } },
+  });
+
+  expect(rejected.status()).toBe(400);
+  const remaining = await workspaces(page);
+  const listed = await Schema.decodeUnknownPromise(AgentList)(await (await page.request.get("/api/agents")).json());
+
+  expect(remaining).toHaveLength(2);
+  expect(listed.agents.find((agent) => agent.id === privateId)?.workspaceId).toBe(remaining[0]?.id);
   const mine = "/api/agents/" + privateId;
   expect((await page.request.patch(mine, { data: { name: "Janet Prime" } })).status()).toBe(200);
   expect((await page.request.post(mine + "/move", { data: { workspaceId: "household" } })).status()).toBe(409);

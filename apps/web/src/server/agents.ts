@@ -40,7 +40,7 @@ import {
   WorkspaceDatabase,
   workspaceRole,
   roleIn,
-  workspaceIdsOf,
+  visibleWorkspaceIds,
 } from "./teams.ts";
 import { creatureRoute } from "./wardrobe.ts";
 
@@ -163,7 +163,7 @@ const loadAgent = Effect.fn("Agents.load")(function* (row: AgentRow, seen: Reado
 
 const list = Effect.fn("Agents.list")(function* (userId: string) {
   const db = yield* WorkspaceDatabase;
-  const workspaceIds = yield* Effect.promise(() => workspaceIdsOf(db, userId));
+  const workspaceIds = yield* visibleWorkspaceIds(userId);
 
   const rows = yield* Effect.promise(() =>
     db.all<AgentRow>(

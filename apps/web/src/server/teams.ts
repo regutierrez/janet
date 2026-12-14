@@ -1,7 +1,12 @@
+import { CreateWorkspaceRequest, InviteRequest, UpdateWorkspaceRequest } from "@do-computer/protocol/requests";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Base64Url from "effect/encoding/Base64Url";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import { flow } from "effect/Function";
 import * as Option from "effect/Option";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import {
   canConfigureAgent,
@@ -9,7 +14,6 @@ import {
   HOUSEHOLD_WORKSPACE_ID,
   type Invitation,
   type InvitationPreview,
-  type InviteRequest,
   type InviteResult,
   isPersonalWorkspace,
   JANET_PRIME_ID,
@@ -79,13 +83,13 @@ export async function sha256(value: string): Promise<string> {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function randomToken(bytes = 32): string {
-  const raw = crypto.getRandomValues(new Uint8Array(bytes));
-  return btoa(String.fromCharCode(...raw))
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replaceAll("=", "");
-}
+const invitationToken = Effect.fn("Workspaces.invitationToken")(function* () {
+  const random = yield* SecureRandom.SecureRandom;
+  const token = Base64Url.encode(yield* random.randomBytes(32));
+  const hash = yield* Effect.promise(() => sha256(token));
+
+  return { token, hash };
+});
 
 export const workspaceRole = Effect.fn("Workspaces.role")(function* (userId: string, workspaceId: string) {
   if (isPersonalWorkspace(workspaceId)) {
@@ -136,15 +140,23 @@ interface StoredAgent extends Schema.Schema.Type<typeof StoredAgent> {}
 
 const readStoredAgent = Schema.decodeUnknownEffect(StoredAgent);
 
-const accessFor = Effect.fn("Workspaces.agentAccess")(function* (userId: string, agentId: string) {
+const storedAgent = Effect.fn("Workspaces.storedAgent")(function* (agentId: string) {
   const db = yield* WorkspaceDatabase;
 
   const record = yield* Effect.promise(() =>
     db.get("SELECT id, owner_id, workspace_id, created_at FROM dc_agents WHERE id = ?", agentId),
   );
 
-  if (record === undefined) return Option.none<AgentAccess>();
-  const row: StoredAgent = yield* readStoredAgent(record).pipe(Effect.orDie);
+  if (record === undefined) return Option.none<StoredAgent>();
+
+  return Option.some(yield* readStoredAgent(record).pipe(Effect.orDie));
+});
+
+const accessFor = Effect.fn("Workspaces.agentAccess")(function* (userId: string, agentId: string) {
+  const found = yield* storedAgent(agentId);
+
+  if (Option.isNone(found)) return Option.none<AgentAccess>();
+  const row = found.value;
   const workspaceId = Option.getOrElse(row.workspace_id, () => personalWorkspaceId(row.owner_id));
   const membership = yield* workspaceRole(userId, workspaceId);
 
@@ -173,27 +185,43 @@ export const mayManageCredentials = (workspaceId: string, role: WorkspaceRole) =
 export const PRIME_ADMIN_REQUIRED = "Only a Household admin can set up Janet Prime.";
 
 /** The ids of every workspace the user is in, their own first. */
-export async function workspaceIdsOf(db: AppDatabase, userId: string): Promise<string[]> {
-  const rows = await db.all<{ workspace_id: string }>(
-    "SELECT workspace_id FROM dc_members WHERE user_id = ? ORDER BY created_at",
-    userId,
+export const visibleWorkspaceIds = Effect.fn("Workspaces.ids")(function* (userId: string) {
+  const db = yield* WorkspaceDatabase;
+
+  const rows = yield* Effect.promise(() =>
+    db.all<{ workspace_id: string }>(
+      "SELECT workspace_id FROM dc_members WHERE user_id = ? ORDER BY created_at",
+      userId,
+    ),
   );
+
   return [personalWorkspaceId(userId), ...rows.map((row) => row.workspace_id)];
+});
+
+export function workspaceIdsOf(db: AppDatabase, userId: string) {
+  return run(db, visibleWorkspaceIds(userId));
 }
 
 /** Everyone who should hear from an agent: its owner, or the members of its team. */
-export async function peopleOfAgent(db: AppDatabase, agentId: string): Promise<string[]> {
-  const row = await db.get<{ owner_id: string; workspace_id: string | null }>(
-    "SELECT owner_id, workspace_id FROM dc_agents WHERE id = ?",
-    agentId,
+const audience = Effect.fn("Workspaces.audience")(function* (agentId: string) {
+  const found = yield* storedAgent(agentId);
+
+  if (Option.isNone(found)) return [];
+  const row = found.value;
+
+  if (Option.isNone(row.workspace_id) || isPersonalWorkspace(row.workspace_id.value)) return [row.owner_id];
+  const workspaceId = row.workspace_id.value;
+  const db = yield* WorkspaceDatabase;
+
+  const members = yield* Effect.promise(() =>
+    db.all<{ user_id: string }>("SELECT user_id FROM dc_members WHERE workspace_id = ?", workspaceId),
   );
-  if (row === undefined) return [];
-  if (row.workspace_id === null || isPersonalWorkspace(row.workspace_id)) return [row.owner_id];
-  const members = await db.all<{ user_id: string }>(
-    "SELECT user_id FROM dc_members WHERE workspace_id = ?",
-    row.workspace_id,
-  );
+
   return members.map((member) => member.user_id);
+});
+
+export function peopleOfAgent(db: AppDatabase, agentId: string) {
+  return run(db, audience(agentId));
 }
 
 type MemberRow = {
@@ -206,16 +234,22 @@ type MemberRow = {
   image: string | null;
 };
 
-async function membersOf(db: AppDatabase, workspaceIds: readonly string[]): Promise<Map<string, WorkspaceMember[]>> {
+const membersOf = Effect.fn("Workspaces.members")(function* (workspaceIds: readonly string[]) {
+  const db = yield* WorkspaceDatabase;
   const byWorkspace = new Map<string, WorkspaceMember[]>();
+
   if (workspaceIds.length === 0) return byWorkspace;
-  const rows = await db.all<MemberRow>(
-    `SELECT m.workspace_id, m.user_id, m.role, m.created_at, u.name, u.email, u.image
+
+  const rows = yield* Effect.promise(() =>
+    db.all<MemberRow>(
+      `SELECT m.workspace_id, m.user_id, m.role, m.created_at, u.name, u.email, u.image
        FROM dc_members m LEFT JOIN user u ON u.id = m.user_id
       WHERE m.workspace_id IN (${workspaceIds.map(() => "?").join(", ")})
       ORDER BY m.created_at, m.rowid`,
-    ...workspaceIds,
+      ...workspaceIds,
+    ),
   );
+
   for (const row of rows) {
     const list = byWorkspace.get(row.workspace_id) ?? [];
     list.push({
@@ -228,8 +262,9 @@ async function membersOf(db: AppDatabase, workspaceIds: readonly string[]): Prom
     });
     byWorkspace.set(row.workspace_id, list);
   }
+
   return byWorkspace;
-}
+});
 
 type WorkspaceRow = {
   id: string;
@@ -240,17 +275,20 @@ type WorkspaceRow = {
 };
 
 /** The user's workspaces: their own, then their teams in the order they joined them. */
-export async function listWorkspaces(db: AppDatabase, who: Who): Promise<WorkspaceSummary[]> {
-  const rows = await db.all<WorkspaceRow & { role: WorkspaceRole }>(
-    `SELECT w.id, w.name, w.color, w.created_by, w.created_at, m.role
+export const listTeams = Effect.fn("Workspaces.list")(function* (who: Who) {
+  const db = yield* WorkspaceDatabase;
+
+  const rows = yield* Effect.promise(() =>
+    db.all<WorkspaceRow & { role: WorkspaceRole }>(
+      `SELECT w.id, w.name, w.color, w.created_by, w.created_at, m.role
        FROM dc_members m JOIN dc_workspaces w ON w.id = m.workspace_id
       WHERE m.user_id = ? ORDER BY m.created_at`,
-    who.id,
+      who.id,
+    ),
   );
-  const members = await membersOf(
-    db,
-    rows.map((row) => row.id),
-  );
+
+  const members = yield* membersOf(rows.map((row) => row.id));
+
   return [
     {
       id: personalWorkspaceId(who.id),
@@ -279,25 +317,61 @@ export async function listWorkspaces(db: AppDatabase, who: Who): Promise<Workspa
       members: members.get(row.id) ?? [],
       createdAt: row.created_at,
     })),
-  ];
+  ] satisfies WorkspaceSummary[];
+});
+
+export function listWorkspaces(db: AppDatabase, who: Who): Promise<WorkspaceSummary[]> {
+  return run(db, listTeams(who));
 }
 
-function cleanName(value: unknown): string {
-  if (typeof value !== "string" || value.trim() === "") {
-    throw new Refusal({ status: 400, message: "A team needs a name." });
-  }
-  return value.trim().slice(0, MAX_NAME_CHARS);
+function invalid(message: string) {
+  return new Refusal({ status: 400, message });
 }
 
-function cleanColor(value: unknown): string {
-  if (value === undefined) return WORKSPACE_COLORS[0].id;
-  if (!WORKSPACE_COLORS.some((color) => color.id === value)) {
-    throw new Refusal({
-      status: 400,
-      message: `A team's color is one of: ${WORKSPACE_COLORS.map((c) => c.id).join(", ")}.`,
-    });
+const SettingsChange = Schema.Struct({ showBrowser: Schema.optionalKey(Schema.Boolean) });
+
+interface SettingsChange extends Schema.Schema.Type<typeof SettingsChange> {}
+
+function decode<A>(schema: Schema.Decoder<A>, message: string) {
+  return flow(
+    Schema.decodeUnknownEffect(schema),
+    Effect.mapError(() => invalid(message)),
+  );
+}
+
+export const readCreation = decode(CreateWorkspaceRequest, "Check the team name, color, Janets and invitations.");
+export const readUpdate = decode(UpdateWorkspaceRequest, "Check the team name and color.");
+export const readSettings = decode(SettingsChange, "Whether the browser is shown is true or false.");
+export const readInvite = decode(InviteRequest, "Invite members or admins by email address or GitHub username.");
+
+function cleanName(value: string) {
+  const name = value.trim().slice(0, MAX_NAME_CHARS);
+
+  return name === "" ? Effect.fail(invalid("A team needs a name.")) : Effect.succeed(name);
+}
+
+function cleanColor(value: string) {
+  if (WORKSPACE_COLORS.some((color) => color.id === value)) return Effect.succeed(value);
+
+  return Effect.fail(invalid(`A team's color is one of: ${WORKSPACE_COLORS.map((c) => c.id).join(", ")}.`));
+}
+
+const prepareInvitation = Effect.fn("Workspaces.prepareInvitation")(function* (input: InviteRequest) {
+  const entries = [...new Set(input.who.map((entry) => entry.trim()).filter(Boolean))];
+
+  if (entries.length > MAX_INVITED_AT_ONCE) {
+    return yield* invalid(`Invite at most ${MAX_INVITED_AT_ONCE} people at a time.`);
   }
-  return value as string;
+
+  const note = Option.fromUndefinedOr(input.note?.trim().slice(0, MAX_NOTE_CHARS)).pipe(
+    Option.filter((text) => text !== ""),
+  );
+
+  return { entries, note, role: input.role ?? "member" };
+});
+
+function run<A>(db: AppDatabase, work: Effect.Effect<A, Refusal, WorkspaceDatabase>) {
+  return work.pipe(Effect.provideService(WorkspaceDatabase, db), Effect.runPromise);
 }
 
 export const ensureHousehold = Effect.fn("Workspaces.ensureHousehold")(function* () {
@@ -328,35 +402,57 @@ export const ensureHousehold = Effect.fn("Workspaces.ensureHousehold")(function*
   );
 });
 
-/** Start a team, with the user as its owner. */
-export async function createWorkspace(
-  db: AppDatabase,
+export const startWorkspace = Effect.fn("Workspaces.create")(function* (
   who: Who,
-  input: { name?: unknown; color?: unknown },
-  now = Date.now(),
-): Promise<string> {
-  const name = cleanName(input.name);
-  const color = cleanColor(input.color);
-  const count = await db.get<{ n: number }>(
-    "SELECT COUNT(*) AS n FROM dc_members WHERE user_id = ? AND workspace_id != ?",
-    who.id,
-    HOUSEHOLD_WORKSPACE_ID,
+  input: CreateWorkspaceRequest,
+  time: Effect.Effect<number> = Clock.currentTimeMillis,
+) {
+  const name = yield* cleanName(input.name);
+  const color = yield* cleanColor(input.color ?? WORKSPACE_COLORS[0].id);
+
+  const invitation = yield* Option.fromUndefinedOr(input.invite).pipe(
+    Option.map(prepareInvitation),
+    Effect.transposeOption,
   );
-  if ((count?.n ?? 0) >= MAX_TEAMS_PER_USER) {
-    throw new Refusal({ status: 409, message: `An account can be in at most ${MAX_TEAMS_PER_USER} teams.` });
+
+  const db = yield* WorkspaceDatabase;
+  const id = yield* (yield* SecureRandom.SecureRandom).uuidV4();
+  const now = yield* time;
+
+  const [created] = yield* Effect.promise(() =>
+    db.batch([
+      {
+        sql: `INSERT INTO dc_workspaces (id, name, color, created_by, created_at)
+            SELECT ?, ?, ?, ?, ? WHERE
+            (SELECT COUNT(*) FROM dc_members WHERE user_id = ? AND workspace_id != ?) < ?`,
+        params: [id, name, color, who.id, now, who.id, HOUSEHOLD_WORKSPACE_ID, MAX_TEAMS_PER_USER],
+      },
+      {
+        sql: `INSERT INTO dc_members (workspace_id, user_id, role, created_at)
+            SELECT id, created_by, 'owner', created_at FROM dc_workspaces WHERE id = ?`,
+        params: [id],
+      },
+    ]),
+  );
+
+  if (created !== 1) {
+    return yield* new Refusal({ status: 409, message: `An account can be in at most ${MAX_TEAMS_PER_USER} teams.` });
   }
-  const id = crypto.randomUUID();
-  await db.batch([
-    {
-      sql: "INSERT INTO dc_workspaces (id, name, color, created_by, created_at) VALUES (?, ?, ?, ?, ?)",
-      params: [id, name, color, who.id, now],
-    },
-    {
-      sql: "INSERT INTO dc_members (workspace_id, user_id, role, created_at) VALUES (?, ?, 'owner', ?)",
-      params: [id, who.id, now],
-    },
-  ]);
-  return id;
+
+  return { id, invitation };
+});
+
+type TeamChange = Partial<{ name: unknown; color: unknown }>;
+
+export function createWorkspace(db: AppDatabase, who: Who, input: TeamChange, now = Date.now()) {
+  return run(
+    db,
+    readCreation(input).pipe(
+      Effect.flatMap((request) => startWorkspace(who, request, Effect.succeed(now))),
+      Effect.map(({ id }) => id),
+      Effect.provide(SecureRandom.layerWebCrypto),
+    ),
+  );
 }
 
 const requireRole = Effect.fn("Workspaces.requireRole")(function* (
@@ -380,96 +476,139 @@ const requireRole = Effect.fn("Workspaces.requireRole")(function* (
   return role.value;
 });
 
-function requireTeam(db: AppDatabase, userId: string, workspaceId: string, wanted: WorkspaceRole) {
-  return requireRole(userId, workspaceId, wanted).pipe(Effect.provideService(WorkspaceDatabase, db), Effect.runPromise);
-}
-
-/** Rename a team or change its color. Resolves with its new name. */
-export async function updateWorkspace(
-  db: AppDatabase,
+export const changeWorkspace = Effect.fn("Workspaces.update")(function* (
   who: Who,
   workspaceId: string,
-  input: { name?: unknown; color?: unknown },
-): Promise<{ name: string }> {
-  await requireTeam(db, who.id, workspaceId, "admin");
+  request: Effect.Effect<UpdateWorkspaceRequest, Refusal>,
+) {
+  yield* requireRole(who.id, workspaceId, "admin");
+  const input = yield* request;
+
   if (input.name !== undefined && workspaceId === HOUSEHOLD_WORKSPACE_ID && input.name !== "Household") {
-    throw new Refusal({ status: 409, message: "Household cannot be renamed." });
+    return yield* new Refusal({ status: 409, message: "Household cannot be renamed." });
   }
-  if (input.name !== undefined) {
-    await db.run("UPDATE dc_workspaces SET name = ? WHERE id = ?", cleanName(input.name), workspaceId);
-  }
-  if (input.color !== undefined) {
-    await db.run("UPDATE dc_workspaces SET color = ? WHERE id = ?", cleanColor(input.color), workspaceId);
-  }
-  const row = await db.get<{ name: string }>("SELECT name FROM dc_workspaces WHERE id = ?", workspaceId);
-  return { name: row?.name ?? "" };
+
+  const name = yield* Option.fromUndefinedOr(input.name).pipe(Option.map(cleanName), Effect.transposeOption);
+  const color = yield* Option.fromUndefinedOr(input.color).pipe(Option.map(cleanColor), Effect.transposeOption);
+  const db = yield* WorkspaceDatabase;
+
+  const row = yield* Effect.promise(() =>
+    db.get<{ name: string }>(
+      `UPDATE dc_workspaces SET name = COALESCE(?, name), color = COALESCE(?, color)
+     WHERE id = ? RETURNING name`,
+      Option.getOrNull(name),
+      Option.getOrNull(color),
+      workspaceId,
+    ),
+  );
+
+  if (row === undefined) return yield* new Refusal({ status: 404, message: "Team not found" });
+
+  return { name: row.name, renamed: Option.isSome(name) };
+});
+
+export function updateWorkspace(db: AppDatabase, who: Who, workspaceId: string, input: TeamChange) {
+  return run(db, changeWorkspace(who, workspaceId, readUpdate(input)).pipe(Effect.map(({ name }) => ({ name }))));
 }
 
 /**
  * Whether the browser a workspace's agents use on a computer opens in a window its owner can
  * watch. It does until someone there says otherwise.
  */
-export async function showsBrowser(db: AppDatabase, workspaceId: string): Promise<boolean> {
-  const row = await db.get<{ show_browser: number }>(
-    "SELECT show_browser FROM dc_workspace_settings WHERE workspace_id = ?",
-    workspaceId,
+const browserVisible = Effect.fn("Workspaces.browserVisible")(function* (workspaceId: string) {
+  const db = yield* WorkspaceDatabase;
+
+  const row = yield* Effect.promise(() =>
+    db.get<{ show_browser: number }>(
+      "SELECT show_browser FROM dc_workspace_settings WHERE workspace_id = ?",
+      workspaceId,
+    ),
   );
+
   return row === undefined || row.show_browser !== 0;
+});
+
+export function showsBrowser(db: AppDatabase, workspaceId: string) {
+  return run(db, browserVisible(workspaceId));
 }
 
-/** What a workspace has chosen for all its agents, for anyone in it to read. */
-export async function workspaceOptions(db: AppDatabase, who: Who, workspaceId: string): Promise<WorkspaceOptions> {
-  const role = await roleIn(db, who.id, workspaceId);
-  // Someone outside a workspace is not told that it exists.
+const settingsRole = Effect.fn("Workspaces.settingsRole")(function* (who: Who, workspaceId: string) {
+  const role = yield* workspaceRole(who.id, workspaceId);
 
-  if (role === undefined) throw new Refusal({ status: 404, message: "Workspace not found" });
-  return { showBrowser: await showsBrowser(db, workspaceId), canChange: atLeast(role, "admin") };
+  if (Option.isNone(role)) return yield* new Refusal({ status: 404, message: "Workspace not found" });
+
+  return role.value;
+});
+
+export const getOptions = Effect.fn("Workspaces.getOptions")(function* (who: Who, workspaceId: string) {
+  const role = yield* settingsRole(who, workspaceId);
+  const showBrowser = yield* browserVisible(workspaceId);
+
+  return { showBrowser, canChange: atLeast(role, "admin") } satisfies WorkspaceOptions;
+});
+
+export function workspaceOptions(db: AppDatabase, who: Who, workspaceId: string) {
+  return run(db, getOptions(who, workspaceId));
 }
 
-/**
- * Change what a workspace has chosen for all its agents: a team's admins may, and the owner of
- * a personal workspace.
- */
-export async function updateWorkspaceOptions(
-  db: AppDatabase,
+export const setOptions = Effect.fn("Workspaces.setOptions")(function* (
   who: Who,
   workspaceId: string,
-  input: { showBrowser?: unknown },
-): Promise<void> {
-  const role = await roleIn(db, who.id, workspaceId);
+  request: Effect.Effect<SettingsChange, Refusal>,
+) {
+  const role = yield* settingsRole(who, workspaceId);
 
-  if (role === undefined) throw new Refusal({ status: 404, message: "Workspace not found" });
+  if (!atLeast(role, "admin")) return yield* new Refusal({ status: 403, message: "Only an admin can do that." });
+  const { showBrowser } = yield* request;
 
-  if (!atLeast(role, "admin")) throw new Refusal({ status: 403, message: "Only an admin can do that." });
-  if (input.showBrowser === undefined) return;
-  if (typeof input.showBrowser !== "boolean") {
-    throw new Refusal({ status: 400, message: "Whether the browser is shown is true or false." });
-  }
-  await db.run(
-    `INSERT INTO dc_workspace_settings (workspace_id, show_browser) VALUES (?, ?)
+  if (showBrowser === undefined) return yield* Effect.void;
+  const db = yield* WorkspaceDatabase;
+
+  return yield* Effect.promise(() =>
+    db.run(
+      `INSERT INTO dc_workspace_settings (workspace_id, show_browser) VALUES (?, ?)
        ON CONFLICT (workspace_id) DO UPDATE SET show_browser = excluded.show_browser`,
-    workspaceId,
-    input.showBrowser ? 1 : 0,
+      workspaceId,
+      showBrowser ? 1 : 0,
+    ),
   );
+});
+
+type OptionsChange = Partial<{ showBrowser: unknown }>;
+
+export function updateWorkspaceOptions(db: AppDatabase, who: Who, workspaceId: string, input: OptionsChange) {
+  return run(db, setOptions(who, workspaceId, readSettings(input)));
 }
 
-/** Delete a team. It has to be empty of agents first: deleting those is a decision of its own. */
-export async function deleteWorkspace(db: AppDatabase, who: Who, workspaceId: string): Promise<void> {
-  await requireTeam(db, who.id, workspaceId, "owner");
+export const dropWorkspace = Effect.fn("Workspaces.delete")(function* (who: Who, workspaceId: string) {
+  yield* requireRole(who.id, workspaceId, "owner");
 
-  if (workspaceId === HOUSEHOLD_WORKSPACE_ID)
-    throw new Refusal({ status: 409, message: "Household cannot be deleted." });
-  const agents = await db.get<{ n: number }>("SELECT COUNT(*) AS n FROM dc_agents WHERE workspace_id = ?", workspaceId);
-  if ((agents?.n ?? 0) > 0) {
-    throw new Refusal({ status: 409, message: "Move or delete the team's Janets first." });
+  if (workspaceId === HOUSEHOLD_WORKSPACE_ID) {
+    return yield* new Refusal({ status: 409, message: "Household cannot be deleted." });
   }
-  await db.batch([
-    { sql: "DELETE FROM dc_invitations WHERE workspace_id = ?", params: [workspaceId] },
-    { sql: "DELETE FROM dc_members WHERE workspace_id = ?", params: [workspaceId] },
-    { sql: "DELETE FROM dc_workspaces WHERE id = ?", params: [workspaceId] },
-    { sql: "DELETE FROM dc_workspace_settings WHERE workspace_id = ?", params: [workspaceId] },
-    { sql: "DELETE FROM dc_sites WHERE workspace_id = ?", params: [workspaceId] },
-  ]);
+
+  const db = yield* WorkspaceDatabase;
+
+  const [removed] = yield* Effect.promise(() =>
+    db.batch([
+      {
+        sql: `DELETE FROM dc_workspaces WHERE id = ? AND NOT EXISTS (SELECT 1 FROM dc_agents WHERE workspace_id = ?)`,
+        params: [workspaceId, workspaceId],
+      },
+      ...["dc_invitations", "dc_members", "dc_workspace_settings", "dc_sites"].map((table) => ({
+        sql: `DELETE FROM ${table} WHERE workspace_id = ? AND NOT EXISTS (SELECT 1 FROM dc_workspaces WHERE id = ?)`,
+        params: [workspaceId, workspaceId],
+      })),
+    ]),
+  );
+
+  if (removed !== 1) return yield* new Refusal({ status: 409, message: "Move or delete the team's Janets first." });
+
+  return yield* Effect.void;
+});
+
+export function deleteWorkspace(db: AppDatabase, who: Who, workspaceId: string) {
+  return run(db, dropWorkspace(who, workspaceId));
 }
 
 export const setRole = Effect.fn("Workspaces.setRole")(function* (
@@ -583,20 +722,28 @@ const invitation = (row: InvitationRow): Invitation => ({
   expiresAt: row.expires_at,
 });
 
-/** The people a team has asked who have not answered. Any member can see who is on the way. */
-export async function listInvitations(
-  db: AppDatabase,
+export const pendingInvitations = Effect.fn("Workspaces.listInvitations")(function* (
   who: Who,
   workspaceId: string,
-  now = Date.now(),
-): Promise<Invitation[]> {
-  await requireTeam(db, who.id, workspaceId, "member");
-  const rows = await db.all<InvitationRow>(
-    `${INVITATIONS} WHERE i.workspace_id = ? AND i.expires_at >= ? ORDER BY i.created_at`,
-    workspaceId,
-    now,
+  time: Effect.Effect<number> = Clock.currentTimeMillis,
+) {
+  yield* requireRole(who.id, workspaceId, "member");
+  const db = yield* WorkspaceDatabase;
+  const now = yield* time;
+
+  const rows = yield* Effect.promise(() =>
+    db.all<InvitationRow>(
+      `${INVITATIONS} WHERE i.workspace_id = ? AND i.expires_at >= ? ORDER BY i.created_at`,
+      workspaceId,
+      now,
+    ),
   );
+
   return rows.map(invitation);
+});
+
+export function listInvitations(db: AppDatabase, who: Who, workspaceId: string, now = Date.now()) {
+  return run(db, pendingInvitations(who, workspaceId, Effect.succeed(now)));
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -622,200 +769,276 @@ function invitationText(
   };
 }
 
-/**
- * Ask people to join a team, each by an email address or a GitHub username. Everyone asked gets a
- * link of their own, which the sender is shown once; an email address is also written to, where
- * the deployment can send mail. Asking someone again replaces what they were sent before.
- */
-export async function invite(
-  db: AppDatabase,
+const recipient = Effect.fn("Workspaces.recipient")(function* (
+  entry: string,
+  members: readonly WorkspaceMember[],
+  deps: InviteDeps,
+) {
+  const alreadyIn = "They are already in this team.";
+
+  if (EMAIL.test(entry)) {
+    const address = entry.toLowerCase();
+
+    if (members.some((member) => member.email.toLowerCase() === address)) return yield* Effect.fail(alreadyIn);
+
+    return { email: Option.some(address), github: Option.none<GithubUser>() };
+  }
+
+  const login = entry.replace(/^@/, "");
+
+  if (!GITHUB_LOGIN.test(login)) return yield* Effect.fail("That is not an email address or a GitHub username.");
+
+  const github = yield* Effect.tryPromise({
+    try: () => deps.github(login),
+    catch: () => "GitHub could not be asked about that username just now. Try again.",
+  });
+
+  if (github === undefined) return yield* Effect.fail("There is no GitHub account with that username.");
+  const db = yield* WorkspaceDatabase;
+
+  const linked = yield* Effect.promise(() =>
+    db.get<{ userId: string }>("SELECT userId FROM account WHERE providerId = 'github' AND accountId = ?", github.id),
+  );
+
+  if (linked !== undefined && members.some((member) => member.id === linked.userId))
+    return yield* Effect.fail(alreadyIn);
+
+  return { email: Option.none<string>(), github: Option.some(github) };
+});
+
+const deliver = Effect.fn("Workspaces.deliverInvitation")(function* (
+  deps: InviteDeps,
+  team: string,
+  details: Invitation,
+  token: string,
+) {
+  const link = `${deps.origin}/invite/${token}`;
+  const { email, invitedBy, note } = details;
+
+  const emailed =
+    email === null
+      ? false
+      : yield* Effect.tryPromise(() =>
+          deps.email({ to: email, ...invitationText(team, invitedBy.name, link, note) }),
+        ).pipe(Effect.orElseSucceed(() => false));
+
+  return { ...details, link, emailed } satisfies SentInvitation;
+});
+
+type PreparedInvitation = Effect.Success<ReturnType<typeof prepareInvitation>>;
+
+const storeInvitation = Effect.fn("Workspaces.storeInvitation")(function* (
   who: Who,
   workspaceId: string,
-  input: InviteRequest,
-  deps: InviteDeps,
-): Promise<InviteResult> {
-  await requireTeam(db, who.id, workspaceId, "admin");
-  const now = deps.now?.() ?? Date.now();
-  const role = input.role ?? "member";
+  target: Effect.Success<ReturnType<typeof recipient>>,
+  input: PreparedInvitation,
+  now: number,
+) {
+  const db = yield* WorkspaceDatabase;
+  const id = yield* (yield* SecureRandom.SecureRandom).uuidV4();
+  const { token, hash } = yield* invitationToken();
+  const email = Option.getOrNull(target.email);
+  const githubId = Option.getOrNull(Option.map(target.github, (user) => user.id));
+  const githubLogin = Option.getOrNull(Option.map(target.github, (user) => user.login));
+  const note = Option.getOrNull(input.note);
+  const expiresAt = now + INVITATION_TTL_MS;
 
-  if (role !== "admin" && role !== "member")
-    throw new Refusal({ status: 400, message: "Invite as a member or an admin." });
-  if (!Array.isArray(input.who) || input.who.some((entry) => typeof entry !== "string")) {
-    throw new Refusal({ status: 400, message: "Say who to invite: email addresses or GitHub usernames." });
-  }
-  const note =
-    typeof input.note === "string" && input.note.trim() !== "" ? input.note.trim().slice(0, MAX_NOTE_CHARS) : null;
-  const team = await db.get<{ name: string }>("SELECT name FROM dc_workspaces WHERE id = ?", workspaceId);
-  const members = (await membersOf(db, [workspaceId])).get(workspaceId) ?? [];
-  const result: InviteResult = { invitations: [], problems: [] };
-  const entries = [...new Set(input.who.map((entry) => entry.trim()).filter(Boolean))];
-  if (entries.length > MAX_INVITED_AT_ONCE) {
-    throw new Refusal({ status: 400, message: `Invite at most ${MAX_INVITED_AT_ONCE} people at a time.` });
-  }
-
-  for (const entry of entries) {
-    const problem = (error: string) => result.problems.push({ who: entry, error });
-    let email: string | null = null;
-    let github: GithubUser | undefined;
-    if (EMAIL.test(entry)) {
-      email = entry.toLowerCase();
-      if (members.some((member) => member.email.toLowerCase() === email)) {
-        problem("They are already in this team.");
-        continue;
-      }
-    } else {
-      const login = entry.replace(/^@/, "");
-      if (!GITHUB_LOGIN.test(login)) {
-        problem("That is not an email address or a GitHub username.");
-        continue;
-      }
-      try {
-        github = await deps.github(login);
-      } catch {
-        problem("GitHub could not be asked about that username just now. Try again.");
-        continue;
-      }
-      if (github === undefined) {
-        problem("There is no GitHub account with that username.");
-        continue;
-      }
-      const linked = await db.get<{ userId: string }>(
-        "SELECT userId FROM account WHERE providerId = 'github' AND accountId = ?",
-        github.id,
-      );
-      if (linked !== undefined && members.some((member) => member.id === linked.userId)) {
-        problem("They are already in this team.");
-        continue;
-      }
-    }
-    const pending = await db.get<{ n: number }>(
-      "SELECT COUNT(*) AS n FROM dc_invitations WHERE workspace_id = ? AND expires_at >= ?",
-      workspaceId,
-      now,
-    );
-    if (members.length + (pending?.n ?? 0) >= MAX_MEMBERS) {
-      problem(`A team can have at most ${MAX_MEMBERS} people.`);
-      continue;
-    }
-    if ((pending?.n ?? 0) >= MAX_PENDING_INVITATIONS) {
-      problem("Too many invitations are waiting for an answer. Withdraw some first.");
-      continue;
-    }
-    const id = crypto.randomUUID();
-    const token = randomToken();
-    await db.batch([
-      // Expired ones are swept up here, and so is anything this person was sent before.
+  const [, inserted] = yield* Effect.promise(() =>
+    db.batch([
       { sql: "DELETE FROM dc_invitations WHERE expires_at < ?", params: [now] },
       {
-        sql:
-          email === null
-            ? "DELETE FROM dc_invitations WHERE workspace_id = ? AND github_id = ?"
-            : "DELETE FROM dc_invitations WHERE workspace_id = ? AND email = ?",
-        params: [workspaceId, email ?? github!.id],
-      },
-      {
         sql: `INSERT INTO dc_invitations
-                (id, workspace_id, email, github_id, github_login, role, note, invited_by,
-                 token_hash, created_at, expires_at)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              (id, workspace_id, email, github_id, github_login, role, note, invited_by, token_hash, created_at, expires_at)
+            SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+            FROM (SELECT COUNT(*) AS pending FROM dc_invitations
+                  WHERE workspace_id = ? AND NOT (email IS ? AND github_id IS ?))
+            WHERE pending < ? AND pending + (SELECT COUNT(*) FROM dc_members WHERE workspace_id = ?) < ?
+              AND EXISTS (SELECT 1 FROM dc_members WHERE workspace_id = ? AND user_id = ? AND role IN ('admin', 'owner'))`,
         params: [
           id,
           workspaceId,
           email,
-          github?.id ?? null,
-          github?.login ?? null,
-          role,
+          githubId,
+          githubLogin,
+          input.role,
           note,
           who.id,
-          await sha256(token),
+          hash,
           now,
-          now + INVITATION_TTL_MS,
+          expiresAt,
+          workspaceId,
+          email,
+          githubId,
+          MAX_PENDING_INVITATIONS,
+          workspaceId,
+          MAX_MEMBERS,
+          workspaceId,
+          who.id,
         ],
       },
-    ]);
-    const link = `${deps.origin}/invite/${token}`;
-    const emailed =
-      email === null
-        ? false
-        : await deps
-            .email({ to: email, ...invitationText(team?.name ?? "a team", who.name, link, note) })
-            .catch(() => false);
-    result.invitations.push({
-      id,
-      workspaceId,
-      email,
-      githubLogin: github?.login ?? null,
-      role,
-      note,
-      invitedBy: { id: who.id, name: who.name, image: who.image ?? null },
-      createdAt: now,
-      expiresAt: now + INVITATION_TTL_MS,
-      link,
-      emailed,
-    } satisfies SentInvitation);
+      {
+        sql: `DELETE FROM dc_invitations WHERE workspace_id = ? AND email IS ? AND github_id IS ? AND id != ?
+            AND EXISTS (SELECT 1 FROM dc_invitations WHERE id = ?)`,
+        params: [workspaceId, email, githubId, id, id],
+      },
+    ]),
+  );
+
+  if (inserted !== 1) {
+    yield* requireRole(who.id, workspaceId, "admin");
+
+    return Option.none<{ details: Invitation; token: string }>();
   }
+
+  const details: Invitation = {
+    id,
+    workspaceId,
+    email,
+    githubLogin,
+    role: input.role,
+    note,
+    invitedBy: { id: who.id, name: who.name, image: who.image ?? null },
+    createdAt: now,
+    expiresAt,
+  };
+
+  return Option.some({ details, token });
+});
+
+export const sendInvitations = Effect.fn("Workspaces.sendInvitations")(function* (
+  who: Who,
+  workspaceId: string,
+  input: PreparedInvitation,
+  deps: InviteDeps,
+) {
+  const db = yield* WorkspaceDatabase;
+  const now = deps.now?.() ?? (yield* Clock.currentTimeMillis);
+
+  const team = yield* Effect.promise(() =>
+    db.get<{ name: string }>("SELECT name FROM dc_workspaces WHERE id = ?", workspaceId),
+  );
+
+  if (team === undefined) return yield* new Refusal({ status: 404, message: "Team not found" });
+  const members = (yield* membersOf([workspaceId])).get(workspaceId) ?? [];
+  const result: InviteResult = { invitations: [], problems: [] };
+
+  for (const entry of input.entries) {
+    const target = yield* recipient(entry, members, deps).pipe(Effect.result);
+
+    if (Result.isFailure(target)) {
+      result.problems.push({ who: entry, error: target.failure });
+      continue;
+    }
+
+    const stored = yield* storeInvitation(who, workspaceId, target.success, input, now);
+
+    if (Option.isNone(stored)) {
+      result.problems.push({ who: entry, error: `A team can have at most ${MAX_MEMBERS} people.` });
+      continue;
+    }
+
+    result.invitations.push(yield* deliver(deps, team.name, stored.value.details, stored.value.token));
+  }
+
   return result;
+});
+
+export const inviteMembers = Effect.fn("Workspaces.invite")(function* (
+  who: Who,
+  workspaceId: string,
+  request: Effect.Effect<InviteRequest, Refusal>,
+  deps: InviteDeps,
+) {
+  yield* requireRole(who.id, workspaceId, "admin");
+  const input = yield* request.pipe(Effect.flatMap(prepareInvitation));
+
+  return yield* sendInvitations(who, workspaceId, input, deps);
+});
+
+export function invite(db: AppDatabase, who: Who, workspaceId: string, input: InviteRequest, deps: InviteDeps) {
+  return run(
+    db,
+    inviteMembers(who, workspaceId, readInvite(input), deps).pipe(Effect.provide(SecureRandom.layerWebCrypto)),
+  );
 }
 
-/**
- * Give an invitation a new link and seven more days, and send it again. The old link stops
- * working: a link is only ever shown when it is made, so this is also how one is copied later.
- */
-export async function renewInvitation(
+export const renew = Effect.fn("Workspaces.renewInvitation")(function* (
+  who: Who,
+  workspaceId: string,
+  invitationId: string,
+  deps: InviteDeps,
+) {
+  yield* requireRole(who.id, workspaceId, "admin");
+  const db = yield* WorkspaceDatabase;
+  const now = deps.now?.() ?? (yield* Clock.currentTimeMillis);
+  const expiresAt = now + INVITATION_TTL_MS;
+  const gone = () => new Refusal({ status: 404, message: "That invitation is gone." });
+
+  const row = yield* Effect.promise(() =>
+    db.get<InvitationRow & { team: string }>(
+      `SELECT ${INVITATION_COLUMNS}, w.name AS team FROM dc_invitations i
+     JOIN dc_workspaces w ON w.id = i.workspace_id LEFT JOIN user u ON u.id = i.invited_by
+     WHERE i.id = ? AND i.workspace_id = ?`,
+      invitationId,
+      workspaceId,
+    ),
+  );
+
+  if (row === undefined) return yield* gone();
+  const { token, hash } = yield* invitationToken();
+
+  const updated = yield* Effect.promise(() =>
+    db.get(
+      "UPDATE dc_invitations SET token_hash = ?, expires_at = ? WHERE id = ? AND token_hash = ? RETURNING id",
+      hash,
+      expiresAt,
+      row.id,
+      row.token_hash,
+    ),
+  );
+
+  if (updated === undefined) return yield* gone();
+
+  return yield* deliver(deps, row.team, { ...invitation(row), expiresAt }, token);
+});
+
+export function renewInvitation(
   db: AppDatabase,
   who: Who,
   workspaceId: string,
   invitationId: string,
   deps: InviteDeps,
-): Promise<SentInvitation> {
-  await requireTeam(db, who.id, workspaceId, "admin");
-  const now = deps.now?.() ?? Date.now();
-  const row = await db.get<InvitationRow>(
-    `${INVITATIONS} WHERE i.id = ? AND i.workspace_id = ?`,
-    invitationId,
-    workspaceId,
-  );
-
-  if (row === undefined) throw new Refusal({ status: 404, message: "That invitation is gone." });
-  const token = randomToken();
-  await db.run(
-    "UPDATE dc_invitations SET token_hash = ?, expires_at = ? WHERE id = ?",
-    await sha256(token),
-    now + INVITATION_TTL_MS,
-    row.id,
-  );
-  const team = await db.get<{ name: string }>("SELECT name FROM dc_workspaces WHERE id = ?", workspaceId);
-  const link = `${deps.origin}/invite/${token}`;
-  const emailed =
-    row.email === null
-      ? false
-      : await deps
-          .email({
-            to: row.email,
-            ...invitationText(team?.name ?? "a team", inviter(row).name, link, row.note),
-          })
-          .catch(() => false);
-  return { ...invitation(row), expiresAt: now + INVITATION_TTL_MS, link, emailed };
+) {
+  return run(db, renew(who, workspaceId, invitationId, deps).pipe(Effect.provide(SecureRandom.layerWebCrypto)));
 }
 
-export async function withdrawInvitation(
-  db: AppDatabase,
+export const withdraw = Effect.fn("Workspaces.withdrawInvitation")(function* (
   who: Who,
   workspaceId: string,
   invitationId: string,
-): Promise<void> {
-  await requireTeam(db, who.id, workspaceId, "admin");
-  await db.run("DELETE FROM dc_invitations WHERE id = ? AND workspace_id = ?", invitationId, workspaceId);
+) {
+  yield* requireRole(who.id, workspaceId, "admin");
+  const db = yield* WorkspaceDatabase;
+
+  yield* Effect.promise(() =>
+    db.run("DELETE FROM dc_invitations WHERE id = ? AND workspace_id = ?", invitationId, workspaceId),
+  );
+});
+
+export function withdrawInvitation(db: AppDatabase, who: Who, workspaceId: string, invitationId: string) {
+  return run(db, withdraw(who, workspaceId, invitationId));
 }
 
 /** The user's GitHub account ids, as Better Auth recorded them when they signed in with GitHub. */
-async function githubIdsOf(db: AppDatabase, userId: string): Promise<string[]> {
-  const rows = await db.all<{ accountId: string }>(
-    "SELECT accountId FROM account WHERE providerId = 'github' AND userId = ?",
-    userId,
+const githubIdsOf = Effect.fn("Workspaces.githubIds")(function* (userId: string) {
+  const db = yield* WorkspaceDatabase;
+
+  const rows = yield* Effect.promise(() =>
+    db.all<{ accountId: string }>("SELECT accountId FROM account WHERE providerId = 'github' AND userId = ?", userId),
   );
+
   return rows.map((row) => row.accountId);
-}
+});
 
 /**
  * Whether an invitation was sent to this user. An email address only counts once it is known to
@@ -826,88 +1049,125 @@ function addressedTo(row: InvitationRow, who: Who, githubIds: readonly string[])
   return who.emailVerified === true && row.email === who.email.toLowerCase();
 }
 
-/**
- * Find an invitation by what its holder has: the token from its link, or its id when it was
- * addressed to the user. Undefined when there is none, it expired, or it is not theirs.
- */
-async function findInvitation(
-  db: AppDatabase,
+const findInvitation = Effect.fn("Workspaces.findInvitation")(function* (
   key: string,
-  who: Who | undefined,
+  who: Option.Option<Who>,
   now: number,
-): Promise<InvitationRow | undefined> {
-  const byToken = await db.get<InvitationRow>(
-    `${INVITATIONS} WHERE i.token_hash = ? AND i.expires_at >= ?`,
-    await sha256(key),
-    now,
-  );
-  if (byToken !== undefined) return byToken;
-  if (who === undefined) return undefined;
-  const byId = await db.get<InvitationRow>(`${INVITATIONS} WHERE i.id = ? AND i.expires_at >= ?`, key, now);
-  if (byId === undefined) return undefined;
-  return addressedTo(byId, who, await githubIdsOf(db, who.id)) ? byId : undefined;
-}
+) {
+  const db = yield* WorkspaceDatabase;
+  const hash = yield* Effect.promise(() => sha256(key));
 
-async function preview(db: AppDatabase, row: InvitationRow): Promise<InvitationPreview | undefined> {
-  const team = await db.get<WorkspaceRow>(
-    "SELECT id, name, color, created_by, created_at FROM dc_workspaces WHERE id = ?",
-    row.workspace_id,
+  const byToken = yield* Effect.promise(() =>
+    db.get<InvitationRow>(`${INVITATIONS} WHERE i.token_hash = ? AND i.expires_at >= ?`, hash, now),
   );
-  if (team === undefined) return undefined;
-  const members = (await membersOf(db, [team.id])).get(team.id) ?? [];
-  return {
+
+  if (byToken !== undefined || Option.isNone(who)) return Option.fromUndefinedOr(byToken);
+
+  const byId = yield* Effect.promise(() =>
+    db.get<InvitationRow>(`${INVITATIONS} WHERE i.id = ? AND i.expires_at >= ?`, key, now),
+  );
+
+  if (byId === undefined) return Option.none<InvitationRow>();
+  const githubIds = yield* githubIdsOf(who.value.id);
+
+  return addressedTo(byId, who.value, githubIds) ? Option.some(byId) : Option.none<InvitationRow>();
+});
+
+const preview = Effect.fn("Workspaces.preview")(function* (row: InvitationRow) {
+  const db = yield* WorkspaceDatabase;
+
+  const team = yield* Effect.promise(() =>
+    db.get<WorkspaceRow>(
+      "SELECT id, name, color, created_by, created_at FROM dc_workspaces WHERE id = ?",
+      row.workspace_id,
+    ),
+  );
+
+  if (team === undefined) return Option.none<InvitationPreview>();
+  const members = (yield* membersOf([team.id])).get(team.id) ?? [];
+
+  return Option.some<InvitationPreview>({
     id: row.id,
     workspace: { id: team.id, name: team.name, color: team.color },
     invitedBy: inviter(row),
     note: row.note,
     role: row.role,
     members: members.map(({ id, name, image }) => ({ id, name, image })),
-    // Filled in by the caller, which can ask the agents who they are.
     agents: [],
     expiresAt: row.expires_at,
-  };
-}
+  });
+});
 
-/** What an invitation is to, for whoever holds its link. Signing in is not needed to look. */
-export async function previewInvitation(
+export const invitationFor = Effect.fn("Workspaces.invitationFor")(function* (
+  key: string,
+  who: Option.Option<Who>,
+  time: Effect.Effect<number> = Clock.currentTimeMillis,
+) {
+  const row = yield* findInvitation(key, who, yield* time);
+
+  if (Option.isNone(row)) return Option.none<InvitationPreview>();
+
+  return yield* preview(row.value);
+});
+
+export function previewInvitation(
   db: AppDatabase,
   key: string,
   who: Who | undefined,
   now = Date.now(),
 ): Promise<InvitationPreview | undefined> {
-  const row = await findInvitation(db, key, who, now);
-  return row === undefined ? undefined : preview(db, row);
+  return lookup(db, invitationFor(key, Option.fromUndefinedOr(who), Effect.succeed(now)));
 }
 
-/** The invitations waiting for this user, found by their GitHub account or their own address. */
-export async function invitationsFor(db: AppDatabase, who: Who, now = Date.now()): Promise<InvitationPreview[]> {
-  const githubIds = await githubIdsOf(db, who.id);
-  const rows = await db.all<InvitationRow>(
-    `${INVITATIONS} WHERE i.expires_at >= ? AND (i.email = ? OR i.github_id IN (${
-      githubIds.length === 0 ? "NULL" : githubIds.map(() => "?").join(", ")
-    })) ORDER BY i.created_at`,
-    now,
-    who.email.toLowerCase(),
-    ...githubIds,
+export const waitingFor = Effect.fn("Workspaces.waitingFor")(function* (
+  who: Who,
+  time: Effect.Effect<number> = Clock.currentTimeMillis,
+) {
+  const db = yield* WorkspaceDatabase;
+  const now = yield* time;
+  const githubIds = yield* githubIdsOf(who.id);
+
+  const rows = yield* Effect.promise(() =>
+    db.all<InvitationRow>(
+      `${INVITATIONS} WHERE i.expires_at >= ? AND (i.email = ? OR i.github_id IN (${
+        githubIds.length === 0 ? "NULL" : githubIds.map(() => "?").join(", ")
+      })) ORDER BY i.created_at`,
+      now,
+      who.email.toLowerCase(),
+      ...githubIds,
+    ),
   );
+
   const previews: InvitationPreview[] = [];
+
   for (const row of rows) {
     if (!addressedTo(row, who, githubIds)) continue;
-    // Already in: nothing to answer.
-    if ((await roleIn(db, who.id, row.workspace_id)) !== undefined) continue;
-    const one = await preview(db, row);
-    if (one !== undefined) previews.push(one);
+
+    if (Option.isSome(yield* workspaceRole(who.id, row.workspace_id))) continue;
+    const one = yield* preview(row);
+
+    if (Option.isSome(one)) previews.push(one.value);
   }
+
   return previews;
+});
+
+export function invitationsFor(db: AppDatabase, who: Who, now = Date.now()) {
+  return run(db, waitingFor(who, Effect.succeed(now)));
 }
 
-const redeem = Effect.fn("Workspaces.redeemInvitation")(function* (who: Who, key: string, now: number) {
+export const redeem = Effect.fn("Workspaces.redeemInvitation")(function* (
+  who: Who,
+  key: string,
+  time: Effect.Effect<number> = Clock.currentTimeMillis,
+) {
+  const now = yield* time;
   const db = yield* WorkspaceDatabase;
-  const row = yield* Effect.promise(() => findInvitation(db, key, who, now));
+  const found = yield* findInvitation(key, Option.some(who), now);
   const expired = () => new Refusal({ status: 404, message: "That invitation is no longer good. Ask for a new one." });
 
-  if (row === undefined) return yield* expired();
-
+  if (Option.isNone(found)) return yield* expired();
+  const row = found.value;
   const claim = [row.id, row.token_hash, now] as const;
 
   const [, consumed] = yield* Effect.promise(() =>
@@ -940,45 +1200,70 @@ const redeem = Effect.fn("Workspaces.redeemInvitation")(function* (who: Who, key
 });
 
 export function acceptInvitation(db: AppDatabase, who: Who, key: string, now = Date.now()) {
-  return redeem(who, key, now).pipe(Effect.provideService(WorkspaceDatabase, db), Effect.runPromise);
+  return run(db, redeem(who, key, Effect.succeed(now)));
 }
 
-/** Turn an invitation down. Only one that was addressed to the user: a link is not theirs to spend. */
-export async function declineInvitation(
-  db: AppDatabase,
+export const decline = Effect.fn("Workspaces.declineInvitation")(function* (
   who: Who,
   invitationId: string,
-  now = Date.now(),
-): Promise<void> {
-  const row = await db.get<InvitationRow>(`${INVITATIONS} WHERE i.id = ? AND i.expires_at >= ?`, invitationId, now);
-  if (row === undefined || !addressedTo(row, who, await githubIdsOf(db, who.id))) {
-    throw new Refusal({ status: 404, message: "That invitation is gone." });
-  }
-  await db.run("DELETE FROM dc_invitations WHERE id = ?", row.id);
+  time: Effect.Effect<number> = Clock.currentTimeMillis,
+) {
+  const db = yield* WorkspaceDatabase;
+  const now = yield* time;
+  const gone = () => new Refusal({ status: 404, message: "That invitation is gone." });
+
+  const row = yield* Effect.promise(() =>
+    db.get<InvitationRow>(`${INVITATIONS} WHERE i.id = ? AND i.expires_at >= ?`, invitationId, now),
+  );
+
+  if (row === undefined) return yield* gone();
+  const githubIds = yield* githubIdsOf(who.id);
+
+  if (!addressedTo(row, who, githubIds)) return yield* gone();
+
+  const removed = yield* Effect.promise(() =>
+    db.get("DELETE FROM dc_invitations WHERE id = ? AND token_hash = ? RETURNING id", row.id, row.token_hash),
+  );
+
+  if (removed === undefined) return yield* gone();
+
+  return yield* Effect.void;
+});
+
+export function declineInvitation(db: AppDatabase, who: Who, invitationId: string, now = Date.now()) {
+  return run(db, decline(who, invitationId, Effect.succeed(now)));
 }
 
 /**
  * Whether someone who has no account yet was invited to a team, so that a deployment where
  * sign-up is by invitation lets them in.
  */
-export async function isInvited(
+const hasInvitation = Effect.fn("Workspaces.hasInvitation")(function* (
+  email: Option.Option<string>,
+  githubId: Option.Option<string>,
+  now: number,
+) {
+  if (Option.isNone(email) && Option.isNone(githubId)) return false;
+  const db = yield* WorkspaceDatabase;
+
+  const row = yield* Effect.promise(() =>
+    db.get(
+      "SELECT id FROM dc_invitations WHERE (github_id = ? OR email = ?) AND expires_at >= ? LIMIT 1",
+      Option.getOrNull(githubId),
+      Option.getOrNull(email),
+      now,
+    ),
+  );
+
+  return row !== undefined;
+});
+
+export function isInvited(
   db: AppDatabase,
   identity: { email?: string | undefined; githubId?: string | undefined },
   now = Date.now(),
 ): Promise<boolean> {
-  if (identity.githubId !== undefined) {
-    const row = await db.get<{ id: string }>(
-      "SELECT id FROM dc_invitations WHERE github_id = ? AND expires_at >= ? LIMIT 1",
-      identity.githubId,
-      now,
-    );
-    if (row !== undefined) return true;
-  }
-  if (identity.email === undefined || identity.email === "") return false;
-  const row = await db.get<{ id: string }>(
-    "SELECT id FROM dc_invitations WHERE email = ? AND expires_at >= ? LIMIT 1",
-    identity.email.toLowerCase(),
-    now,
-  );
-  return row !== undefined;
+  const email = Option.fromUndefinedOr(identity.email?.toLowerCase()).pipe(Option.filter((value) => value !== ""));
+
+  return run(db, hasInvitation(email, Option.fromUndefinedOr(identity.githubId), now));
 }

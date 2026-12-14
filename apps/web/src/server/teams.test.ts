@@ -147,6 +147,24 @@ describe("teams", () => {
     expect(await listWorkspaces(db, priya)).toHaveLength(1);
   });
 
+  it("gives only one of two concurrent creations the last team slot, excluding Household", async () => {
+    const db = await database();
+
+    await db.run("INSERT INTO dc_members VALUES ('household', 'sawyer', 'owner', 1)");
+
+    for (let index = 0; index < 19; index++) await createWorkspace(db, sawyer, { name: "Team " + index });
+
+    const results = await Promise.allSettled([
+      createWorkspace(db, sawyer, { name: "Last slot A" }),
+      createWorkspace(db, sawyer, { name: "Last slot B" }),
+    ]);
+
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.find((result) => result.status === "rejected")).toMatchObject({ reason: { status: 409 } });
+    expect(await db.all("SELECT id FROM dc_workspaces")).toHaveLength(20);
+    expect(await db.all("SELECT workspace_id FROM dc_members WHERE user_id = 'sawyer'")).toHaveLength(21);
+  });
+
   it("lets the members of an agent's workspace reach it, and nobody else", async () => {
     const db = await database();
     const id = await team(db);
@@ -394,6 +412,74 @@ describe("teams", () => {
     expect((await invite(db, sawyer, id, { who: ["danvega"] }, mail)).problems).toEqual([
       { who: "danvega", error: "They are already in this team." },
     ]);
+  });
+
+  it("rechecks an admin's membership after a GitHub lookup", async () => {
+    const db = await database();
+    const id = await team(db);
+
+    const mail = deps({
+      github: async () => {
+        await runMembership(db, removeMember(sawyer, id, maya.id));
+
+        return { id: "4242", login: "danvega", name: "Dan" };
+      },
+    });
+
+    expect(await refused(invite(db, maya, id, { who: ["danvega"] }, mail))).toBe(404);
+    expect(await listInvitations(db, sawyer, id, 1_000)).toEqual([]);
+  });
+
+  it("reserves the last invitation slot once and can still replace that invitation", async () => {
+    const db = await database();
+    const id = await createWorkspace(db, sawyer, { name: "Tidewater" });
+
+    await db.batch(
+      Array.from({ length: 48 }, (_, index) => ({
+        sql: "INSERT INTO dc_members VALUES (?, ?, 'member', 1)",
+        params: [id, "member-" + index],
+      })),
+    );
+
+    const mail = deps();
+
+    const results = await Promise.all([maya, jon].map((user) => invite(db, sawyer, id, { who: [user.email] }, mail)));
+    const [sent] = results.flatMap((result) => result.invitations);
+
+    expect(results.flatMap((result) => result.problems)).toHaveLength(1);
+    expect(mail.sent).toHaveLength(1);
+
+    if (!sent?.email) throw new Error("Expected one invitation by email");
+    const replacement = await invite(db, sawyer, id, { who: [sent.email] }, mail);
+
+    expect(replacement.invitations).toHaveLength(1);
+    expect(await previewInvitation(db, tokenOf(sent.link), undefined, 1_000)).toBeUndefined();
+    expect(await listInvitations(db, sawyer, id, 1_000)).toHaveLength(1);
+  });
+
+  it("keeps usable links when email fails and reports GitHub problems per recipient", async () => {
+    const db = await database();
+    const id = await createWorkspace(db, sawyer, { name: "Tidewater" });
+
+    const mail = deps({
+      github: async () => {
+        throw new Error("offline");
+      },
+      email: async () => {
+        throw new Error("offline");
+      },
+    });
+
+    const result = await invite(db, sawyer, id, { who: ["@danvega", maya.email, " " + maya.email] }, mail);
+    expect(result.problems).toEqual([
+      { who: "@danvega", error: "GitHub could not be asked about that username just now. Try again." },
+    ]);
+    expect(result.invitations).toMatchObject([{ email: maya.email, emailed: false }]);
+    const [sent] = result.invitations;
+
+    if (!sent) throw new Error("Expected an invitation");
+    expect(tokenOf(sent.link)).toMatch(/^[a-zA-Z0-9_-]{43}$/);
+    expect(await acceptInvitation(db, maya, tokenOf(sent.link), 1_000)).toEqual({ workspaceId: id });
   });
 
   it("expires, renews, replaces and withdraws invitations", async () => {

@@ -104,6 +104,30 @@ export const WorkspaceRole = Schema.Literals(["owner", "admin", "member"]);
 
 export type WorkspaceRole = Schema.Schema.Type<typeof WorkspaceRole>;
 
+export const InviteRequest = Schema.Struct({
+  who: Schema.mutable(Schema.Array(Schema.String)),
+  role: Schema.optionalKey(WorkspaceRole.pick(["admin", "member"])),
+  note: Schema.optionalKey(Schema.String),
+}).mapFields(writable);
+
+export interface InviteRequest extends Schema.Schema.Type<typeof InviteRequest> {}
+
+export const UpdateWorkspaceRequest = Schema.Struct({
+  name: Schema.optionalKey(Schema.String),
+  color: Schema.optionalKey(Schema.String),
+}).mapFields(writable);
+
+export interface UpdateWorkspaceRequest extends Schema.Schema.Type<typeof UpdateWorkspaceRequest> {}
+
+export const CreateWorkspaceRequest = Schema.Struct({
+  name: Schema.String,
+  color: UpdateWorkspaceRequest.fields.color,
+  agentIds: Schema.optionalKey(Schema.mutable(Schema.Array(Schema.NonEmptyString.check(Schema.isTrimmed())))),
+  invite: Schema.optionalKey(InviteRequest),
+}).mapFields(writable);
+
+export interface CreateWorkspaceRequest extends Schema.Schema.Type<typeof CreateWorkspaceRequest> {}
+
 export const WorkspaceKind = Schema.Literals(["personal", "team"]);
 
 export type WorkspaceKind = Schema.Schema.Type<typeof WorkspaceKind>;

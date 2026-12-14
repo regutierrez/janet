@@ -80,6 +80,8 @@ vi.mock("#platform", () => ({
 
 const { addableKinds, addMachineFor, removeMachineFor } = await import("./computers.ts");
 const { createAgent, createAgentBeside, proxyToAgent, MAX_AGENTS_PER_WORKSPACE } = await import("./agents.ts");
+const { patchWorkspace, patchWorkspaceOptions, postInvitations, postWorkspace } = await import("./workspaces.ts");
+
 const { computerDirectory } = await import("./computer-directory.ts");
 type Row = import("./computer-access.ts").ComputerRow;
 type Db = import("@do-computer/runtime").AppDatabase;
@@ -140,6 +142,71 @@ describe("Janet Prime", () => {
     expect(await db().all("SELECT id FROM dc_agents WHERE workspace_id = 'household'")).toEqual([
       { id: "janet-prime" },
     ]);
+  });
+
+  it("does not rename or notify an agent when the team color is invalid", async () => {
+    const patch = new Request("http://app/api/workspaces/tide", {
+      method: "PATCH",
+      body: JSON.stringify({ name: "Changed", color: "beige" }),
+    });
+
+    await db().run("INSERT INTO dc_workspaces VALUES ('tide', 'Tidewater', 'teal', 'sawyer', 1)");
+    await db().run("INSERT INTO dc_members VALUES ('tide', 'sawyer', 'owner', 1)");
+    await agent("boat", "sawyer", "tide");
+    expect((await patchWorkspace(user("sawyer"), patch, "tide")).status).toBe(400);
+    expect(await db().get("SELECT name, color FROM dc_workspaces WHERE id = 'tide'")).toEqual({
+      name: "Tidewater",
+      color: "teal",
+    });
+    expect(world.calls).toEqual([]);
+  });
+
+  it.each([
+    { who: ["person@example.com"], role: "owner" },
+    { who: [3] },
+    { who: ["person@example.com"], note: 5 },
+    { role: "admin" },
+    { who: Array.from({ length: 21 }, (_, i) => "person" + i + "@example.com") },
+    null,
+  ])("leaves a private agent in place when the invitation is invalid: %j", async (invite) => {
+    const request = new Request("http://app/api/workspaces", {
+      method: "POST",
+      body: JSON.stringify({ name: "Family", agentIds: ["a1"], invite }),
+    });
+
+    expect((await postWorkspace(user("sawyer"), request)).status).toBe(400);
+    expect(await db().get("SELECT workspace_id FROM dc_agents WHERE id = 'a1'")).toEqual({ workspace_id: WORKSPACE });
+    expect(await db().all("SELECT id FROM dc_workspaces WHERE id != 'household'")).toEqual([]);
+    expect(world.calls).toEqual([]);
+  });
+
+  it.each([["a1", 3], ["a1", ""], "a1", null].map((agentIds) => ({ agentIds })))(
+    "rejects malformed agent selections before creating a team: %j",
+    async ({ agentIds }) => {
+      const request = new Request("http://app/api/workspaces", {
+        method: "POST",
+        body: JSON.stringify({ name: "Family", agentIds }),
+      });
+
+      expect((await postWorkspace(user("sawyer"), request)).status).toBe(400);
+      expect(await db().all("SELECT id FROM dc_workspaces WHERE id != 'household'")).toEqual([]);
+      expect(world.calls).toEqual([]);
+    },
+  );
+
+  it("checks access before rejecting malformed workspace changes", async () => {
+    for (const handler of [patchWorkspace, patchWorkspaceOptions, postInvitations]) {
+      for (const [id, status] of [
+        ["sawyer", 400],
+        ["maya", 403],
+        ["outsider", 404],
+      ] as const) {
+        for (const body of ["{", "null", "[]"]) {
+          const request = new Request("http://app/api/workspaces/household", { method: "PATCH", body });
+          expect((await handler(user(id), request, "household")).status).toBe(status);
+        }
+      }
+    }
   });
 
   it("accepts an empty private creation request but rejects malformed options without creating an agent", async () => {
